@@ -84,6 +84,7 @@ permission.
 | `oncall.plan`          |     |     |     |     | x   |
 | `oncall.admin`         |     |     |     |     | x   |
 | `oncall.read_names`    |     |     |     |     | x   |
+| `oncall.delete_history` |    |     |     |     | x   |
 | `user.read`            |     | x   |     | x   | x   |
 | `user.write`           |     |     |     |     | x   |
 | `role.read`            |     |     |     |     | x   |
@@ -99,7 +100,7 @@ permission.
 | `notification.read_all` |    |     |     |     | x   |
 | `system.update`        |     |     |     |     | x   |
 
-Totals: 45 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 45, `cu` 2.
+Totals: 46 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 46, `cu` 2.
 
 Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)**:
 
@@ -113,6 +114,9 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   (§5: "maintains objects").
 - `ticket.photo.write` belongs to reporting and to acknowledging; `manager` is
   read-only apart from `ticket.reopen` (§7 rule 9).
+- `oncall.delete_history` is the right to delete a shift that started and held
+  the duty together with its records (ADR-0066); it needs `oncall.admin` as
+  well and belongs to the admin only.
 - `oncall.read_names` is the right to the **names** of the technicians of the
   readiness calendar (`PLAN.md` §8): the calendar itself needs `oncall.read`,
   the names are a right of their own, so a role can read the plan of the
@@ -150,7 +154,7 @@ ticket.photo.write, ticket.comment.internal, ticket.customer.read
 object.read, object.write, object.delete, object.regenerate_qr, object.import,
 object.customer.read, object.assign
 oncall.read, oncall.plan, oncall.confirm, oncall.swap, oncall.admin,
-oncall.read_names
+oncall.read_names, oncall.delete_history
 user.read, user.write
 role.read, role.write
 settings.read, settings.write

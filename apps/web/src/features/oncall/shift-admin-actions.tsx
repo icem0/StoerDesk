@@ -61,8 +61,12 @@ export function ShiftAdminActions(props: {
   const { t } = useTranslation('oncall')
   const queryClient = useQueryClient()
   const mayAdmin = usePermission('oncall.admin')
+  // The delete of a shift of the past needs its own right (ADR-0066).
+  const mayDeleteHistory = usePermission('oncall.delete_history')
   const [technicianId, setTechnicianId] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // The second question of the delete of a shift of the past (ADR-0066).
+  const [confirmingHistory, setConfirmingHistory] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The clock of the view, read once: the state of the buttons must not move
   // while the admin reads them.
@@ -120,11 +124,15 @@ export function ShiftAdminActions(props: {
   })
 
   const remove = useMutation({
-    mutationFn: () =>
-      apiFetch<void>(`/v1/oncall/shifts/${props.shift.id}`, { method: 'DELETE' }),
+    mutationFn: (history: boolean) =>
+      apiFetch<void>(
+        `/v1/oncall/shifts/${props.shift.id}${history ? '?history=true' : ''}`,
+        { method: 'DELETE' },
+      ),
     onSuccess: () => {
       setError(null)
       setConfirmingDelete(false)
+      setConfirmingHistory(false)
       refresh()
     },
     onError: (cause) => {
@@ -158,7 +166,12 @@ export function ShiftAdminActions(props: {
   // (ADR-0058): a shift that has not started is released by the delete.
   const started = new Date(props.shift.startsAt).getTime() <= now
   const locked =
-    started && (props.shift.state === 'CONFIRMED' || props.shift.state === 'SWAP_REQUESTED')
+    started &&
+    !mayDeleteHistory &&
+    (props.shift.state === 'CONFIRMED' || props.shift.state === 'SWAP_REQUESTED')
+  // A shift of the past is deleted with a second question that names the loss
+  // of the records (ADR-0066).
+  const historyDelete = started && mayDeleteHistory
   // The reminder needs a technician and a shift that did not start yet.
   const remindable =
     props.shift.userId !== null && new Date(props.shift.startsAt).getTime() > now
@@ -233,7 +246,14 @@ export function ShiftAdminActions(props: {
             <button
               className="rounded bg-rose-700 px-3 py-1 text-white hover:bg-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
               disabled={busy}
-              onClick={() => remove.mutate()}
+              onClick={() => {
+                if (historyDelete) {
+                  setConfirmingDelete(false)
+                  setConfirmingHistory(true)
+                } else {
+                  remove.mutate(false)
+                }
+              }}
               type="button"
             >
               {t('admin.shiftDetail.deleteConfirm')}
@@ -259,6 +279,35 @@ export function ShiftAdminActions(props: {
           </button>
         )}
       </div>
+
+      {confirmingHistory ? (
+        <div
+          className="mt-3 rounded border border-rose-700 bg-rose-950/40 p-3 text-sm"
+          role="alertdialog"
+          aria-label={t('admin.shiftDetail.historyTitle')}
+        >
+          <p className="font-semibold text-rose-300">{t('admin.shiftDetail.historyTitle')}</p>
+          <p className="mt-1 text-slate-200">{t('admin.shiftDetail.historyWarning')}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              className="rounded bg-rose-700 px-3 py-1 text-white hover:bg-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => remove.mutate(true)}
+              type="button"
+            >
+              {t('admin.shiftDetail.historyConfirm')}
+            </button>
+            <button
+              className="rounded border border-slate-600 px-3 py-1 text-slate-300 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => setConfirmingHistory(false)}
+              type="button"
+            >
+              {t('admin.shiftDetail.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="mt-2 text-xs text-rose-400" role="alert">

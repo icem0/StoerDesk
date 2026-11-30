@@ -406,6 +406,28 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
+    it('deletes a shift that held the duty when the history is allowed (ADR-0066)', async () => {
+      const held = await createShift(db, { poolId, userId: techId, publish: true })
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, held.id))
+
+      await deleteShift(db, held.id, adminId, { allowHistory: true })
+
+      const remaining = await db
+        .select({ id: oncallShifts.id })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.id, held.id))
+
+      expect(remaining).toHaveLength(0)
+    })
+
     it('records an event trail for create and update', async () => {
       const shift = await createShift(db, { poolId, userId: techId })
       await updateShift(db, shift.id, { publish: true }, adminId)

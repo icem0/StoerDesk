@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **A past shift can be deleted, records included (WP-M46-07, ADR-0066).**
+  A shift that started and held the duty was locked for good. The admin may now
+  delete it: a new permission `oncall.delete_history` (admin only, grantable)
+  and a second question that warns that the records of the shift are destroyed
+  for good. Without the right the lock stays.
 - **The customer portal is switched on (WP-M43-01 … WP-M43-04, ADR-0062).**
   Not every installation wants customers: the new page `/admin/customers`
   (entry „Kundenportal“ in the settings menu) decides whether the instance has a

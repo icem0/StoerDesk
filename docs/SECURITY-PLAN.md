@@ -719,7 +719,7 @@ adds one route (`POST /api/v1/tickets/:ticketNo/comments/internal`,
 | GET | /api/v1/public/qr/:token | public QR resolve |
 | GET/POST/PATCH/DELETE | /api/v1/oncall/pools[/:id] | oncall.read / oncall.admin |
 | GET | /api/v1/oncall/pools/:id/members | oncall.read |
-| GET/POST/PATCH/DELETE | /api/v1/oncall/shifts[/:id] | oncall.read / oncall.plan / oncall.admin |
+| GET/POST/PATCH/DELETE | /api/v1/oncall/shifts[/:id] | oncall.read / oncall.plan / oncall.admin (`DELETE ?history=true` also `oncall.delete_history`) |
 | GET | /api/v1/oncall/shifts/:id/history | oncall.read |
 | POST | /api/v1/oncall/shifts/generate | oncall.plan |
 | POST | /api/v1/oncall/shifts/:id/{confirm,decline} | oncall.confirm (+ service-level owner/admin check) |

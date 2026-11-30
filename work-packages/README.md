@@ -1934,6 +1934,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | planned | yes |
 | WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | planned | yes |
 | WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | planned | yes |
+| WP-M46-07 | the delete of a past shift is a right of its own — `oncall.delete_history` (admin only), `?history=true`, a second warning (ADR-0066, out of band) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

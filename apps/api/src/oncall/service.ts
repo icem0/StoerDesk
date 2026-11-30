@@ -506,11 +506,16 @@ export async function updateShift(
  * because it counted for the ticket coupling (§4a.6) and the office may have
  * offered a ticket on it. Every other lock answers `409 oncall_shift_locked`
  * with the reason in its params.
+ *
+ * The locks do not apply when the caller passes `allowHistory` (ADR-0066): the
+ * route sets it only for an actor with `oncall.delete_history`, and the shift
+ * disappears with its records.
  */
 export async function deleteShift(
   database: Db,
   shiftId: string,
   actorUserId: string,
+  options: { allowHistory?: boolean } = {},
 ): Promise<void> {
   const shift = await findShift(database, shiftId)
 
@@ -520,7 +525,7 @@ export async function deleteShift(
 
   const started = shift.startsAt <= new Date()
 
-  if (started) {
+  if (started && options.allowHistory !== true) {
     if (shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED') {
       throw new OncallServiceError(409, 'oncall_shift_locked', {
         shiftId,
@@ -553,7 +558,10 @@ export async function deleteShift(
       shiftId,
       type: 'shift_deleted',
       actorUserId,
-      payload: { state: shift.state },
+      payload:
+        started && options.allowHistory === true
+          ? { state: shift.state, history: true }
+          : { state: shift.state },
     })
 
     // The technician who had the shift learns that his duty is gone

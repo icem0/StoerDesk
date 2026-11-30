@@ -272,4 +272,28 @@ describe('ShiftAdminActions', () => {
       expect(calls.some((call) => call.method === 'DELETE')).toBe(true)
     })
   })
+
+  it('asks a second time before it deletes a shift of the past (ADR-0066)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    stubRoutes(['oncall.admin', 'oncall.delete_history'], calls)
+    renderActions('CONFIRMED', new Date('2020-01-01T08:00:00.000Z'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Aktionen der Bereitschaftsleitung')).toBeDefined()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
+
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    expect(screen.getByRole('alertdialog')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vergangenheit unwiderruflich löschen' }))
+
+    await waitFor(() => {
+      expect(
+        calls.some((call) => call.method === 'DELETE' && call.url.endsWith('?history=true')),
+      ).toBe(true)
+    })
+  })
 })

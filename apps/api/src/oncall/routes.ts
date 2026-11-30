@@ -19,7 +19,11 @@ import {
   parseOncallPattern,
 } from '@stoerdesk/shared'
 
-import { loadEffectivePermissions, requirePermission } from '../auth/requirePermission'
+import {
+  effectivePermissions,
+  loadEffectivePermissions,
+  requirePermission,
+} from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
 import { oncallPools, oncallShifts, users } from '../db/schema'
@@ -392,7 +396,22 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
           return reply.code(400).send(invalidRequest(['id']))
         }
 
-        await deleteShift(database, shiftId, request.user?.id ?? '')
+        // `?history=true` is the explicit second step of the delete of a shift of
+        // the past (ADR-0066): it needs its own permission, the right of the
+        // plan (`oncall.admin`) is not enough.
+        const history = (request.query as { history?: string }).history === 'true'
+
+        if (history) {
+          const held = await effectivePermissions(request, database)
+
+          if (!held.includes(PERMISSIONS.oncall.deleteHistory)) {
+            return reply.code(403).send({ code: 'forbidden', params: {} })
+          }
+        }
+
+        await deleteShift(database, shiftId, request.user?.id ?? '', {
+          allowHistory: history,
+        })
 
         return reply.code(204).send()
       },

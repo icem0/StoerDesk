@@ -143,10 +143,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
-    function deleteShiftRoute(cookie: string, id: string) {
+    function deleteShiftRoute(cookie: string, id: string, history = false) {
       return app.inject({
         method: 'DELETE',
-        url: `/api/v1/oncall/shifts/${id}`,
+        url: `/api/v1/oncall/shifts/${id}${history ? '?history=true' : ''}`,
         headers: { cookie },
       })
     }
@@ -567,6 +567,37 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(badId.json<ErrorResponseBody>().code).toBe('invalid_request')
       expect(badBody.statusCode).toBe(400)
       expect(badBody.json<ErrorResponseBody>().code).toBe('invalid_request')
+    })
+
+    it('deletes a shift of the past only with the explicit history step (ADR-0066)', async () => {
+      const created = await postShift(cookies['admin'], { poolId })
+      const shiftId = created.json<ShiftRow>().id
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+          endsAt: new Date(Date.now() - 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, shiftId))
+
+      const refused = await deleteShiftRoute(cookies['admin'], shiftId)
+      const withoutRight = await deleteShiftRoute(cookies['oncall'], shiftId, true)
+      const deleted = await deleteShiftRoute(cookies['admin'], shiftId, true)
+
+      expect(refused.statusCode).toBe(409)
+      expect(refused.json<ErrorResponseBody>().code).toBe('oncall_shift_locked')
+      expect(withoutRight.statusCode).toBe(403)
+      expect(deleted.statusCode).toBe(204)
+
+      const remaining = await db
+        .select({ id: oncallShifts.id })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.id, shiftId))
+
+      expect(remaining).toHaveLength(0)
     })
 
     it('deletes an UNFILLED shift', async () => {
