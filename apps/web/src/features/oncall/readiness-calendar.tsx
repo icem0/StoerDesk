@@ -432,7 +432,7 @@ export function ReadinessCalendar(props: {
                       {week.map((cell) => {
                         const rows = shiftsByDay.get(cell.iso) ?? []
                         const state = aggregateState(rows)
-                        const isToday = cell.iso === todayIso
+                        const isToday = cell.inMonth && cell.iso === todayIso
                         const stateStyle = cell.inMonth
                           ? state === null
                             ? 'border-slate-800 bg-slate-950/40'
