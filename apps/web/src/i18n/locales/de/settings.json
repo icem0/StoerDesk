@@ -305,6 +305,27 @@
       "readOnly": "Nur lesbar: Zum Ändern fehlt die Berechtigung „Einstellungen schreiben“.",
       "save": "Speichern",
       "saved": "Gespeichert.",
+      "transfer": {
+        "export": "Exportieren",
+        "import": "Importieren",
+        "invalidFile": "Die Datei ist keine gültige Eskalations-Exportdatei.",
+        "summary": "Der Import ergänzt die Konfiguration: {{stagesAdded}} neue Stufe(n), {{stagesKept}} Stufe(n) bereits vorhanden, {{rulesAdded}} neue Regel(n), {{rulesSkipped}} Regel(n) bereits vorhanden. Nichts wird ersetzt oder gelöscht.",
+        "blocked": "Der Import ist blockiert, weil Verweise fehlen:",
+        "confirm": "Import übernehmen",
+        "cancel": "Abbrechen",
+        "problems": {
+          "unknown_stage": "Stufe „{{subject}}“ gibt es nicht.",
+          "unknown_webhook": "Webhook {{subject}} gibt es nicht.",
+          "unknown_pool": "Bereitschaftspool {{subject}} gibt es nicht.",
+          "unknown_group": "Gruppe {{subject}} gibt es nicht.",
+          "unknown_user": "Benutzer {{subject}} gibt es nicht.",
+          "unknown_status": "Status „{{subject}}“ gibt es nicht.",
+          "unverifiable": "Verweise vom Typ „{{subject}}“ lassen sich nicht prüfen (fehlende Berechtigung oder Ladefehler).",
+          "too_many_stages": "Es wären mehr als 20 Stufen.",
+          "too_many_rules": "Es wären mehr als 50 Regeln.",
+          "invalid_result": "Die zusammengeführte Konfiguration ist ungültig."
+        }
+      },
       "tabs": {
         "fristen": "Fristen",
         "stages": "Stufen & Regeln"

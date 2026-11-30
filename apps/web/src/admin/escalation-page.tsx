@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -20,6 +20,13 @@ import { ApiError, apiFetch } from '../lib/api'
 import { languagesOf, localizedName } from '../lib/localized-name'
 import { EscalationConditionBuilder } from './escalation-condition-builder'
 import { EscalationActionEditor } from './escalation-action-editor'
+import {
+  buildExport,
+  parseImport,
+  planImport,
+  type TransferPlan,
+  type TransferReferences,
+} from './escalation-transfer'
 
 /**
  * The escalation administration (`specs/07-escalation.md` §7.1–§7.9, ADR-0017,
@@ -157,6 +164,9 @@ export function EscalationPage() {
   const canWrite = usePermission('settings.write')
 
   const [removeCandidate, setRemoveCandidate] = useState<string | null>(null)
+  const [plan, setPlan] = useState<TransferPlan | null>(null)
+  const [importInvalid, setImportInvalid] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [editingStageKey, setEditingStageKey] = useState<string | null>(null)
   const [savedConfig, setSavedConfig] = useState<EscalationConfig | null>(null)
   const config = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
@@ -179,6 +189,27 @@ export function EscalationPage() {
         body: JSON.stringify(body),
       }),
     onSuccess: (saved) => setSavedConfig({ ...config, stages: (saved as EscalationConfig).stages }),
+  })
+
+  const importConfig = useMutation({
+    mutationFn: async (merged: EscalationConfig) => {
+      // The stages first: the rules of the file may name a new stage.
+      await apiFetch<unknown>('/v1/escalation/stages', {
+        method: 'PUT',
+        headers: jsonHeaders,
+        body: JSON.stringify({ stages: merged.stages }),
+      })
+
+      return apiFetch<EscalationConfig>('/v1/escalation/config', {
+        method: 'PUT',
+        headers: jsonHeaders,
+        body: JSON.stringify({ rules: merged.rules }),
+      })
+    },
+    onSuccess: (saved, merged) => {
+      setSavedConfig({ stages: merged.stages, rules: saved.rules })
+      setPlan(null)
+    },
   })
 
   if (me.isPending) {
@@ -245,6 +276,54 @@ export function EscalationPage() {
     name: `${user.givenName} ${user.familyName}`.trim() || user.email,
   }))
 
+  const idSet = (query: { isSuccess: boolean }, ids: string[]) =>
+    query.isSuccess ? new Set(ids) : null
+  const references: TransferReferences = {
+    webhooks: idSet(
+      webhooksQuery,
+      (webhooksQuery.data?.webhooks ?? []).map((webhook) => webhook.id),
+    ),
+    pools: idSet(
+      poolsQuery,
+      poolTargets.map((pool) => pool.id),
+    ),
+    groups: idSet(
+      groupsQuery,
+      groupTargets.map((group) => group.id),
+    ),
+    users: idSet(
+      usersQuery,
+      userTargets.map((user) => user.id),
+    ),
+    statuses: idSet(statusesQuery, statusKeys),
+  }
+
+  function exportConfig() {
+    const url = URL.createObjectURL(new Blob([buildExport(config)], { type: 'application/json' }))
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'escalation-config.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function chooseImportFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+
+    event.target.value = ''
+    importConfig.reset()
+
+    if (file === undefined) {
+      return
+    }
+
+    const imported = parseImport(await file.text())
+
+    setImportInvalid(imported === null)
+    setPlan(imported === null ? null : planImport(config, imported, references))
+  }
+
   const rulesOfStage = (key: string) => config.rules.filter((rule) => rule.stageKey === key)
 
   return (
@@ -259,7 +338,96 @@ export function EscalationPage() {
           label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
           text={t('help:escalation.stagesMore')}
         />
+        <button
+          className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-slate-600"
+          data-testid="escalation-export"
+          onClick={exportConfig}
+          type="button"
+        >
+          {t('admin.escalation.transfer.export')}
+        </button>
+        {canWrite ? (
+          <>
+            <button
+              className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-slate-600"
+              onClick={() => fileInput.current?.click()}
+              type="button"
+            >
+              {t('admin.escalation.transfer.import')}
+            </button>
+            <input
+              ref={fileInput}
+              accept="application/json,.json"
+              className="hidden"
+              data-testid="escalation-import-file"
+              onChange={(event) => void chooseImportFile(event)}
+              type="file"
+            />
+          </>
+        ) : null}
       </div>
+
+      {importInvalid ? (
+        <p role="alert" className="text-sm text-rose-400">
+          {t('admin.escalation.transfer.invalidFile')}
+        </p>
+      ) : null}
+
+      {plan !== null ? (
+        <div
+          className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-3"
+          data-testid="escalation-import-preview"
+        >
+          <p className="text-sm text-slate-200">
+            {t('admin.escalation.transfer.summary', {
+              stagesAdded: plan.stagesAdded.length,
+              stagesKept: plan.stagesKept.length,
+              rulesAdded: plan.rulesAdded,
+              rulesSkipped: plan.rulesSkipped,
+            })}
+          </p>
+          {plan.problems.length > 0 ? (
+            <div role="alert" className="text-sm text-rose-400">
+              <p>{t('admin.escalation.transfer.blocked')}</p>
+              <ul className="list-disc pl-5">
+                {plan.problems.map((problem) => (
+                  <li key={`${problem.code}:${problem.subject}`}>
+                    {t(`admin.escalation.transfer.problems.${problem.code}`, {
+                      subject: problem.subject,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {importConfig.isError ? (
+            <p role="alert" className="text-sm text-rose-400">
+              {errorMessage(t, importConfig.error)}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <button
+              className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+              disabled={
+                plan.problems.length > 0 ||
+                importConfig.isPending ||
+                (plan.stagesAdded.length === 0 && plan.rulesAdded === 0)
+              }
+              onClick={() => importConfig.mutate(plan.config)}
+              type="button"
+            >
+              {t('admin.escalation.transfer.confirm')}
+            </button>
+            <button
+              className="min-h-11 rounded bg-slate-700 px-4 py-2 text-sm text-slate-100 hover:bg-slate-600"
+              onClick={() => setPlan(null)}
+              type="button"
+            >
+              {t('admin.escalation.transfer.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {saveRules.isError ? (
         <p role="alert" className="text-sm text-rose-400">

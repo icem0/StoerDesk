@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **Export and import of the escalation (WP-M46-07).** `/admin/escalation` has the buttons
+  „Exportieren“ and „Importieren“. The import **merges** into the configuration (nothing is
+  replaced or deleted), shows a preview and is blocked while a stage, webhook, pool, group,
+  user or status of the file is missing on the instance.
 - **The customer portal is switched on (WP-M43-01 … WP-M43-04, ADR-0062).**
   Not every installation wants customers: the new page `/admin/customers`
   (entry „Kundenportal“ in the settings menu) decides whether the instance has a
