@@ -358,7 +358,9 @@
       },
       "rule": {
         "key": "Schlüssel",
-        "actions": "Aktionen"
+        "trigger": "Auslöser: Wann feuert die Regel?",
+        "actions": "Aktionen",
+        "actionCondition": "Nur ausführen, wenn …"
       },
       "condition": {
         "modeLabel": "Bedingung",

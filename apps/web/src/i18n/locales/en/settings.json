@@ -358,7 +358,9 @@
       },
       "rule": {
         "key": "Key",
-        "actions": "Actions"
+        "trigger": "Trigger: when does the rule fire?",
+        "actions": "Actions",
+        "actionCondition": "Only run if …"
       },
       "condition": {
         "modeLabel": "Condition",

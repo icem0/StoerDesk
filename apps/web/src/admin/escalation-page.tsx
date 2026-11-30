@@ -853,11 +853,11 @@ function RuleForm({
       <section className="flex flex-col gap-2">
         <header className="flex items-center gap-1">
           <h3 className="text-xs font-medium text-slate-300">
-            {t('admin.escalation.condition.modeLabel')}
+            {t('admin.escalation.rule.trigger')}
           </h3>
           <HelpPopover
             className={`${popoverClass} -my-3`}
-            label={t('help:triggerFor', { name: t('admin.escalation.condition.modeLabel') })}
+            label={t('help:triggerFor', { name: t('admin.escalation.rule.trigger') })}
             text={t('help:escalation.conditionMore')}
           />
         </header>

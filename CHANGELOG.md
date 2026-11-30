@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **The rule condition is named „Auslöser“ (trigger).** `/admin/escalation` labels the
+  first condition of a rule „Auslöser: Wann feuert die Regel?“ and the condition of each
+  action „Nur ausführen, wenn …“; the (i) texts explain that the trigger is checked
+  automatically per stage and ticket and the action condition is a second filter.
 - **Deadlines have their own page.** `/admin/escalation` shows only the stages and
   rules; the deadline hours per priority moved to `/admin/deadlines` (entry
   „Fristen“ in the settings menu).

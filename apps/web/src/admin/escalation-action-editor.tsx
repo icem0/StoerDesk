@@ -659,6 +659,9 @@ export function EscalationActionEditor({
               ) : null}
             </div>
 
+            <h4 className="mt-2 text-xs font-medium text-slate-300">
+              {t('admin.escalation.rule.actionCondition')}
+            </h4>
             <EscalationConditionBuilder
               initial={action.condition as unknown as EscalationCondition}
               canWrite={canWrite}
