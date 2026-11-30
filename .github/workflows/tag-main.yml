@@ -1,0 +1,102 @@
+name: tag main
+
+# A merge on GitHub (a pull request merged in the web, from the phone or by a cloud
+# session) creates a commit on `main` that no Husky hook ever saw: it carries no
+# version tag, so `check.yml` never starts for it and nothing is published. A cloud
+# session cannot push tags at all (its git proxy refuses refs/tags with 403).
+#
+# This workflow closes that gap: for a commit on `main` that GitHub itself committed
+# it creates the annotated version tag and dispatches the `check` run of that tag.
+# The green check then dispatches the publish run as for every other version tag.
+# A tag pushed with GITHUB_TOKEN starts no workflow, therefore the explicit dispatch.
+#
+# A push from a local checkout (`npm run release:push`) is left alone: its committer
+# is the developer, and the developer's own tag push starts the check.
+run-name: tag main · ${{ github.event.head_commit.id }}
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tag-main
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the GitHub merge and start its check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Decide the version
+        id: version
+        run: |
+          set -euo pipefail
+          committer=$(git log -1 --format=%ce HEAD)
+          if [ "$committer" != "noreply@github.com" ]; then
+            echo "HEAD was committed by a developer checkout - its own tag push starts the check."
+            echo "skip=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git tag --points-at HEAD | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "HEAD already carries a version tag."
+            echo "skip=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          wanted=$(tr -d '[:space:]' <VERSION 2>/dev/null || true)
+          highest=$(git tag --list 'v[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if printf '%s' "$wanted" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+            && ! git rev-parse -q --verify "refs/tags/$wanted" >/dev/null; then
+            version=$wanted
+          else
+            # VERSION names a tag that already exists (a merge without a version bump,
+            # for example a dependency update): take the next patch after the highest.
+            base=${highest#v}
+            version="v${base%.*}.$(( ${base##*.} + 1 ))"
+            echo "VERSION '$wanted' is taken - the merge is tagged $version." >&2
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "skip=false" >>"$GITHUB_OUTPUT"
+
+      - name: Create and push the tag
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "$VERSION" HEAD
+          git push origin "refs/tags/$VERSION"
+
+      - name: Start the check run of the tag
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"; then
+              {
+                echo "## Version tag created"
+                echo ""
+                echo "- version: \`${VERSION}\`"
+                echo "- commit: \`$(git rev-parse --short HEAD)\` $(git log -1 --format=%s HEAD)"
+                echo "- the check run \`${VERSION}\` was dispatched; a green check publishes the images"
+              } >>"$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "The dispatch of the check run failed (attempt ${attempt}/3)." >&2
+            [ "$attempt" = 3 ] || sleep 20
+          done
+          exit 1
