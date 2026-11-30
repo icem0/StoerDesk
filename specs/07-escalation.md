@@ -185,6 +185,14 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
+> **Amended by ADR-0066 (2026-11-30).** A `notify` action requires a target:
+> a user, a user group, a readiness pool, `assigned` or `assigner`. A group
+> reaches every member; a pool reaches every member of the group of the pool
+> (every active `oncall` user without a group) — the staffing is the `shift`
+> condition, not the resolution. The broadcast without a target is gone. An
+> action whose condition holds a `timer_expired` leaf is its own clock and is
+> evaluated every minute until it ran once (WP-M46-09, WP-M46-10).
+
 A `history` action writes a normal ticket comment, not an `escalation_note`; the
 ticket history renders it like every other comment. The key of every action is
 internal: the administration sends none and the server assigns one (§7.5).

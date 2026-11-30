@@ -200,6 +200,13 @@ and the devices he registered for the web push. There is no selection per event
 type any more: `notification_preferences` and its routes are removed, and the
 question „which way for which event“ does not exist.
 
+> **Amended by ADR-0066 (2026-11-30).** Every message has a user as its
+> recipient. `ticket.created` sends nothing of its own — the rules of the first
+> escalation stage name the recipients. A user without a confirmed channel is
+> **not** notified over the chain of the installation: he gets the inbox item
+> under `/notifications` and the administration the task „recipient not
+> reachable“ (§11.18). Rule 2 below reads accordingly (WP-M46-09 … WP-M46-11).
+
 The precedence of the rules is fixed:
 
 1. The **escalation rule** of the admin decides **whether** and **to whom** a
@@ -330,6 +337,12 @@ answers, so a broken address never loses a message. A row without a user — the
 broadcast of an action without a target — carries the target of the
 installation (§11.1) and goes to the mail addresses of the users for the
 e-mail (ADR-0046).
+
+> **Amended by ADR-0066 (2026-11-30).** A failed row of a user falls back to the
+> next confirmed channel of the **same user**; when none is left, the task of
+> §11.18 is the last word. There is no broadcast of a row without a user for a
+> ticket any more; the chain of the installation carries only the alarm of the
+> instance (§11.17). Every personal row — Web Push included — has its inbox item.
 
 **Every failed delivery becomes a task of the administration** (§11.18,
 ADR-0052, ADR-0062). A row that ends as `FAILED` writes the event type
