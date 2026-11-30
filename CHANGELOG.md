@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Deadlines have their own page.** `/admin/escalation` shows only the stages and
+  rules; the deadline hours per priority moved to `/admin/deadlines` (entry
+  „Fristen“ in the settings menu).
+
 ### Added
 - **The customer portal is switched on (WP-M43-01 … WP-M43-04, ADR-0062).**
   Not every installation wants customers: the new page `/admin/customers`

@@ -4,12 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
-  DEADLINE_HOURS,
-  TICKET_PRIORITIES,
   escalationFirstStageKey,
   escalationRuleConfigSchema,
-  type DeadlineHours,
-  type DeadlineSettings,
   type EscalationConfig,
   type EscalationRuleConfig,
   type EscalationStageConfig,
@@ -29,9 +25,7 @@ import { EscalationActionEditor } from './escalation-action-editor'
  * The escalation administration (`specs/07-escalation.md` §7.1–§7.9, ADR-0017,
  * WP-M13-14/15/16).
  *
- * The tab "Fristen" carries the deadline hours per priority (the form of the
- * former deadlines page); the tab "Stufen & Regeln" carries the stages with
- * their names, their active flag and their rules: the condition — the waiting
+ * The page carries the stages with their names, their active flag and their rules: the condition — the waiting
  * clock is its timer leaf (ADR-0064) — and the ordered actions of a rule. The
  * administration saves the rules with one request
  * (`PUT /api/v1/escalation/config`) and the stage names with
@@ -47,7 +41,8 @@ import { EscalationActionEditor } from './escalation-action-editor'
  * editor of a stage opens with „Bearbeiten“ and carries the key and one field
  * per language of the stage.
  *
- * The route `/admin/deadlines` redirects here, so old bookmarks keep working.
+ * The deadline hours per priority live on their own page `/admin/deadlines`
+ * (`DeadlinesPage`, linked from the settings menu), not here.
  */
 
 const handledErrorCodes = ['session_invalid', 'forbidden', 'invalid_request'] as const
@@ -87,14 +82,6 @@ function loadErrorMessage(t: TFunction<'settings'>, error: unknown): string {
       : 'load'
 
   return t(`admin.escalation.errors.${code}`)
-}
-
-function useDeadlineSettings() {
-  return useQuery({
-    queryKey: ['deadline-settings'],
-    queryFn: () => apiFetch<DeadlineSettings>('/v1/settings/deadlines'),
-    retry: false,
-  })
 }
 
 function useEscalationConfig() {
@@ -158,7 +145,6 @@ function useUserTargets() {
 
 export function EscalationPage() {
   const { t, i18n } = useTranslation('settings')
-  const settingsQuery = useDeadlineSettings()
   const configQuery = useEscalationConfig()
   const channelsQuery = useChannelNames()
   const webhooksQuery = useWebhookIds()
@@ -170,23 +156,10 @@ export function EscalationPage() {
   const canRead = usePermission('settings.read')
   const canWrite = usePermission('settings.write')
 
-  const [tab, setTab] = useState('fristen')
   const [removeCandidate, setRemoveCandidate] = useState<string | null>(null)
   const [editingStageKey, setEditingStageKey] = useState<string | null>(null)
-  const [savedHours, setSavedHours] = useState<DeadlineHours | null>(null)
   const [savedConfig, setSavedConfig] = useState<EscalationConfig | null>(null)
-  const hours = savedHours ?? settingsQuery.data?.hours ?? DEADLINE_HOURS
   const config = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
-
-  const saveHours = useMutation({
-    mutationFn: (body: DeadlineSettings) =>
-      apiFetch<DeadlineSettings>('/v1/settings/deadlines', {
-        method: 'PUT',
-        headers: jsonHeaders,
-        body: JSON.stringify(body),
-      }),
-    onSuccess: (saved) => setSavedHours(saved.hours as DeadlineHours),
-  })
 
   const saveRules = useMutation({
     mutationFn: (body: { rules: EscalationRuleConfig[] }) =>
@@ -281,79 +254,20 @@ export function EscalationPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="escalation-tabs">
-        <button
-          className={`rounded px-3 py-2 text-sm ${tab === 'fristen' ? 'bg-accent-700 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-          onClick={() => setTab('fristen')}
-          type="button"
-        >
-          {t('admin.escalation.tabs.fristen')}
-        </button>
-        <button
-          className={`rounded px-3 py-2 text-sm ${tab === 'stages' ? 'bg-accent-700 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-          onClick={() => setTab('stages')}
-          type="button"
-        >
-          {t('admin.escalation.tabs.stages')}
-        </button>
-        {tab === 'fristen' ? (
-          <HelpPopover
-            className={popoverClass}
-            label={t('help:triggerFor', { name: t('admin.escalation.tabs.fristen') })}
-            text={t('help:escalation.deadlinesMore')}
-          />
-        ) : (
-          <HelpPopover
-            className={popoverClass}
-            label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
-            text={t('help:escalation.stagesMore')}
-          />
-        )}
+        <HelpPopover
+          className={popoverClass}
+          label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
+          text={t('help:escalation.stagesMore')}
+        />
       </div>
 
-      {saveRules.isError || saveHours.isError ? (
+      {saveRules.isError ? (
         <p role="alert" className="text-sm text-rose-400">
-          {errorMessage(t, saveRules.error ?? saveHours.error)}
+          {errorMessage(t, saveRules.error)}
         </p>
       ) : null}
 
-      {tab === 'fristen' ? (
-        <div className="flex flex-col gap-3">
-          <div className="grid gap-2 sm:grid-cols-4" data-testid="escalation-hours">
-            {TICKET_PRIORITIES.map((priority) => (
-              <label key={priority} className="text-xs text-slate-400">
-                {t(`admin.escalation.hours.${priority}`)}
-                <input
-                  className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                  disabled={!canWrite}
-                  max={8760}
-                  min={1}
-                  required
-                  step={1}
-                  type="number"
-                  value={hours[priority]}
-                  onChange={(event) =>
-                    setSavedHours({ ...hours, [priority]: Number(event.target.value) })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          {!canWrite ? (
-            <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
-          ) : null}
-          {canWrite ? (
-            <button
-              className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-              onClick={() => void saveHours.mutate({ hours })}
-              type="button"
-            >
-              {t('admin.escalation.save')}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {tab === 'stages' ? (
+      {
         <div className="flex flex-col gap-4">
           <ol className="flex flex-col gap-4" data-testid="escalation-stage-list">
             {config.stages.map((stage) => {
@@ -463,9 +377,9 @@ export function EscalationPage() {
                       </label>
                       <HelpPopover
                         className={popoverClass}
-                        label={
-                          t('help:triggerFor', { name: t('admin.escalation.stage.predecessor') })
-                        }
+                        label={t('help:triggerFor', {
+                          name: t('admin.escalation.stage.predecessor'),
+                        })}
                         text={t('help:escalation.chainMore')}
                       />
                       <label className="text-xs text-slate-400">
@@ -573,7 +487,7 @@ export function EscalationPage() {
             <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
           ) : null}
         </div>
-      ) : null}
+      }
     </section>
   )
 }

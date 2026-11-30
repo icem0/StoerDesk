@@ -28,6 +28,7 @@ import { RoleCreatePage } from '../admin/role-create-page'
 import { GroupsPage } from '../admin/groups-page'
 import { GroupCreatePage } from '../admin/group-create-page'
 import { RouteErrorPage } from '../components/route-error-page'
+import { DeadlinesPage } from '../admin/deadlines-page'
 import { EscalationPage } from '../admin/escalation-page'
 import { EscalationStageCreatePage } from '../admin/escalation-stage-create-page'
 import { TicketDefaultsPage } from '../admin/ticket-defaults-page'
@@ -262,7 +263,11 @@ export const routes: RouteObject[] = [
       },
       {
         path: '/admin/deadlines',
-        element: <Navigate to="/admin/escalation" replace />,
+        element: (
+          <RequireSession>
+            <DeadlinesPage />
+          </RequireSession>
+        ),
       },
       {
         path: '/admin/escalation',

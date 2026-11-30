@@ -90,7 +90,6 @@ function renderPage(
 }
 
 function openStagesTab() {
-  fireEvent.click(screen.getByRole('button', { name: 'Stufen & Regeln' }))
 }
 
 describe('the rule editor of the escalation page', () => {

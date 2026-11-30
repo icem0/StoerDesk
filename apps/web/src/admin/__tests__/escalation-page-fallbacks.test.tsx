@@ -98,26 +98,11 @@ function renderPage() {
   )
 }
 
-function valuesOf(inputs: HTMLElement[]) {
-  return inputs.map((input) => (input as HTMLInputElement).value)
-}
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 describe('the fallbacks of the escalation page', () => {
-  it('shows the deadline hours of ADR-0008 while the settings are pending', async () => {
-    void i18n.changeLanguage('de')
-    stubApi({ deadlines: () => new Promise<Response>(() => {}) })
-
-    renderPage()
-
-    const hours = await screen.findByTestId('escalation-hours')
-
-    expect(valuesOf(within(hours).getAllByRole('spinbutton'))).toEqual(['168', '72', '24', '8'])
-  })
-
   it('starts a new timer with the seeded minutes of ADR-0008', async () => {
     void i18n.changeLanguage('de')
     stubApi({ config: { stages: STAGES, rules: [RULE_WITHOUT_TIMER] } })
@@ -125,7 +110,6 @@ describe('the fallbacks of the escalation page', () => {
     renderPage()
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: 'Stufen & Regeln' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Bedingung hinzufügen' }))
     fireEvent.change(screen.getByLabelText('Feld'), { target: { value: 'timer_expired' } })
 

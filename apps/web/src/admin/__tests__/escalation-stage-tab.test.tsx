@@ -95,9 +95,8 @@ function renderPage() {
   return writes
 }
 
-async function openStagesTab(tabName: string) {
+async function openStagesTab() {
   await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
-  fireEvent.click(screen.getByRole('button', { name: tabName }))
   await waitFor(() => expect(screen.getByTestId('escalation-stage-list')).toBeTruthy())
 }
 
@@ -105,7 +104,7 @@ describe('the stage tab of the escalation administration', () => {
   it('renders the served stages and their predecessors', async () => {
     void i18n.changeLanguage('de')
     renderPage()
-    await openStagesTab('Stufen & Regeln')
+    await openStagesTab()
 
     const list = screen.getByTestId('escalation-stage-list')
     const items = within(list).getAllByRole('listitem')
@@ -141,7 +140,7 @@ describe('the stage tab of the escalation administration', () => {
   it('shows the name of the interface language and the key in the editor', async () => {
     void i18n.changeLanguage('de')
     renderPage()
-    await openStagesTab('Stufen & Regeln')
+    await openStagesTab()
 
     const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
 
@@ -161,7 +160,7 @@ describe('the stage tab of the escalation administration', () => {
   it('offers the button of the own page of a new stage and the remove action with the cascade hint', async () => {
     void i18n.changeLanguage('de')
     renderPage()
-    await openStagesTab('Stufen & Regeln')
+    await openStagesTab()
 
     expect(screen.getByRole('link', { name: 'Stufe hinzufügen' })).toBeTruthy()
 

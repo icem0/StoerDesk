@@ -292,6 +292,11 @@
         "unknown": "Abgleich fehlgeschlagen."
       }
     },
+    "deadlines": {
+      "title": "Fristen",
+      "sessionNotice": "Die Fristen benötigen eine gültige Anmeldung.",
+      "forbiddenNotice": "Keine Berechtigung für die Fristen."
+    },
     "escalation": {
       "title": "Eskalation",
       "loading": "Lädt …",

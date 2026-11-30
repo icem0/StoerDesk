@@ -292,6 +292,11 @@
         "unknown": "Sync failed."
       }
     },
+    "deadlines": {
+      "title": "Deadlines",
+      "sessionNotice": "The deadlines need a valid session.",
+      "forbiddenNotice": "No permission for the deadlines."
+    },
     "escalation": {
       "title": "Escalation",
       "loading": "Loading …",
