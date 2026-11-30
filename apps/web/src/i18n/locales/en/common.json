@@ -373,6 +373,28 @@
       "releasedDeleted": "deleted",
       "releasedReassigned": "handed over to another technician"
     },
+    "fact": {
+      "object": "Object",
+      "priority": "Priority",
+      "shortText": "Fault",
+      "workOrder": "Work order",
+      "cause": "Triggered by",
+      "target": "Notified",
+      "period": "Period"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "stage": {
+      "review": "Stage 'Review'",
+      "work_order": "Stage 'Work order'",
+      "assignment": "Stage 'Assignment'",
+      "acceptance": "Stage 'Acceptance'",
+      "acknowledgement": "Stage 'Acknowledgement'"
+    },
     "channels": {
       "ntfy": "ntfy",
       "telegram": "Telegram",

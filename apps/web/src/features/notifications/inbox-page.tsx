@@ -17,12 +17,7 @@ import { AdminLayout } from '../../components/admin-layout'
 
 /** The cause of the hint of the web push; `none` means: no hint. */
 type WebPushHint =
-  | 'none'
-  | 'not_subscribed'
-  | 'unsupported'
-  | 'denied'
-  | 'not_configured'
-  | 'not_registered'
+  'none' | 'not_subscribed' | 'unsupported' | 'denied' | 'not_configured' | 'not_registered'
 
 /**
  * The cause of the hint. The state of the browser comes from the probe of
@@ -113,6 +108,67 @@ function taskText(t: TFunction<'common'>, item: NotificationItem): string {
     default:
       return t('inbox.task.unknown', { ticket })
   }
+}
+
+/** One labelled fact under the headline of a task. */
+type TaskFact = { label: string; value: string }
+
+/** A string param, or nothing for a missing or empty one. */
+function param(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * The **facts** under the headline of a task: what the headline cannot say —
+ * the object with its location, the priority, the short text of the report,
+ * the cause (the stage of the escalation) and the addressee of the rule. Only
+ * the facts the task carries appear, so a task without them stays one line.
+ * Like the headline they come from the params of the task, never from a
+ * translated text of the API (§3.1), and never from a contact value (§11.5).
+ */
+function taskFacts(
+  t: TFunction<'common'>,
+  item: NotificationItem,
+  timeOf: (value: string) => string,
+): TaskFact[] {
+  const params = item.params
+  const facts: TaskFact[] = []
+
+  const add = (label: string, value: string) => {
+    if (value !== '') facts.push({ label: t(`inbox.fact.${label}`), value })
+  }
+
+  if (item.ticketNo !== null && item.ticketNo !== '') {
+    add(
+      'object',
+      [param(params.objectName), param(params.objectLocation), param(params.systemType)]
+        .filter((part) => part !== '')
+        .join(' · '),
+    )
+
+    const priority = param(params.priority)
+
+    add(
+      'priority',
+      priority === '' ? '' : t(`inbox.priority.${priority}`, { defaultValue: priority }),
+    )
+    add('shortText', param(params.shortText))
+    add('workOrder', param(params.workOrderNo))
+
+    const stage = param(params.escalationStage)
+
+    add('cause', stage === '' ? '' : t(`inbox.stage.${stage}`, { defaultValue: stage }))
+    add('target', param(params.targetName))
+  }
+
+  if (item.shiftId !== null && item.shiftId !== '') {
+    const starts = param(params.startsAt)
+    const ends = param(params.endsAt)
+
+    add('period', starts === '' || ends === '' ? '' : `${timeOf(starts)} – ${timeOf(ends)}`)
+  }
+
+  return facts
 }
 
 /**
@@ -348,6 +404,7 @@ export function InboxPage() {
             const link = linkOf(item)
             const pending = acknowledging.has(item.id)
             const text = taskText(t, item)
+            const facts = taskFacts(t, item, timeOf)
 
             return (
               <li
@@ -374,6 +431,17 @@ export function InboxPage() {
                     <span className="text-xs text-sky-300">{t('inbox.unread')}</span>
                   ) : null}
                 </span>
+
+                {facts.length > 0 ? (
+                  <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-sm">
+                    {facts.map((fact) => (
+                      <div className="contents" key={fact.label}>
+                        <dt className="text-slate-500">{fact.label}</dt>
+                        <dd className="min-w-0 break-words text-slate-300">{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
 
                 {item.readAt === null ? (
                   <button

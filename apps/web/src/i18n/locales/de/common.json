@@ -373,6 +373,28 @@
       "releasedDeleted": "gelöscht",
       "releasedReassigned": "an einen anderen Techniker übergeben"
     },
+    "fact": {
+      "object": "Objekt",
+      "priority": "Priorität",
+      "shortText": "Störung",
+      "workOrder": "AA/SA",
+      "cause": "Ausgelöst durch",
+      "target": "Benachrichtigt",
+      "period": "Zeitraum"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "stage": {
+      "review": "Stufe „Prüfung“",
+      "work_order": "Stufe „Arbeitsauftrag“",
+      "assignment": "Stufe „Zuweisung“",
+      "acceptance": "Stufe „Annahme“",
+      "acknowledgement": "Stufe „Rückmeldung“"
+    },
     "channels": {
       "ntfy": "ntfy",
       "telegram": "Telegram",

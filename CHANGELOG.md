@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **The inbox names the facts of a message.** Under the headline `/notifications` shows
+  the object with its location, the priority, the short text of the fault, the AA/SA
+  number, the cause (the stage of the escalation), the addressee of the rule and the
+  period of a shift — only what the message carries, still one entry per message and
+  never the way of the delivery.
 - **The rule condition is named „Auslöser“ (trigger).** `/admin/escalation` labels the
   first condition of a rule „Auslöser: Wann feuert die Regel?“ and the condition of each
   action „Nur ausführen, wenn …“; the (i) texts explain that the trigger is checked

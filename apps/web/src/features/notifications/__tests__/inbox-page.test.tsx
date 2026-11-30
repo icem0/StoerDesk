@@ -104,7 +104,9 @@ function renderPage() {
  * The browser of the user: the probe of WP-M14-142 asks this browser for its
  * own push subscription. The stubs below are the four states of the probe.
  */
-function stubBrowser(state: 'subscribed' | 'not_subscribed' | 'unsupported' | 'denied' | 'unknown') {
+function stubBrowser(
+  state: 'subscribed' | 'not_subscribed' | 'unsupported' | 'denied' | 'unknown',
+) {
   Reflect.deleteProperty(navigator, 'serviceWorker')
   Reflect.deleteProperty(window, 'PushManager')
   Reflect.deleteProperty(window, 'Notification')
@@ -174,6 +176,35 @@ describe('InboxPage', () => {
     expect(screen.queryByText('Zugestellt')).toBeNull()
     expect(screen.queryByText('Wird gesendet')).toBeNull()
     expect(screen.queryByText('Fehlgeschlagen')).toBeNull()
+  })
+
+  it('names object, priority, fault, cause and addressee under the headline', async () => {
+    stub([
+      {
+        ...task,
+        eventType: 'ticket.escalated',
+        params: {
+          ticketNo: 'ST-2026-0001',
+          priority: 'high',
+          objectName: 'Rathaus',
+          objectLocation: 'Marktplatz 1',
+          shortText: 'Brandmelder ausgelöst',
+          escalationStage: 'assignment',
+          targetName: 'Bereitschaft Nord',
+          ntfyTopic: 'secret-topic',
+        },
+      },
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('Meldung ST-2026-0001 ist eskaliert.')).toBeTruthy()
+    expect(screen.getByText('Rathaus · Marktplatz 1')).toBeTruthy()
+    expect(screen.getByText('Hoch')).toBeTruthy()
+    expect(screen.getByText('Brandmelder ausgelöst')).toBeTruthy()
+    expect(screen.getByText('Stufe „Zuweisung“')).toBeTruthy()
+    expect(screen.getByText('Bereitschaft Nord')).toBeTruthy()
+    expect(screen.queryByText('secret-topic')).toBeNull()
   })
 
   it('links the ticket of a task to the ticket', async () => {
