@@ -11,13 +11,17 @@ const poolId = '33333333-3333-4333-8333-333333333333'
 const memberId = '44444444-4444-4444-8444-444444444444'
 const otherMemberId = '55555555-5555-4555-8555-555555555555'
 
+// A shift that has not started yet — relative to now, so the test does not age.
+const futureStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+const futureEnd = new Date(futureStart.getTime() + 8 * 60 * 60 * 1000)
+
 const shift = {
   id: '22222222-2222-4222-8222-222222222222',
   poolId,
   userId: memberId,
   state: 'DECLINED' as const,
-  startsAt: new Date('2026-11-30T08:00:00.000Z'),
-  endsAt: new Date('2026-11-30T16:00:00.000Z'),
+  startsAt: futureStart,
+  endsAt: futureEnd,
   createdAt: new Date('2026-11-01T08:00:00.000Z'),
   updatedAt: new Date('2026-11-01T08:00:00.000Z'),
 }
@@ -86,7 +90,7 @@ function stubRoutes(
 
 function renderActions(
   state: OnCallShift['state'] = 'DECLINED',
-  startsAt: Date = new Date('2026-11-30T08:00:00.000Z'),
+  startsAt: Date = futureStart,
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
