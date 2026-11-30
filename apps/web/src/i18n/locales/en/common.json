@@ -41,6 +41,7 @@
       "standardTexts": "Fault types",
       "detectedErrors": "Detected errors",
       "escalation": "Escalation",
+      "deadlines": "Deadlines",
       "defaults": "Defaults",
       "oncall": "Readiness plan",
       "myShifts": "My readiness",

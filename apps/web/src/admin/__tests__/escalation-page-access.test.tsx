@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
@@ -135,7 +135,6 @@ describe('the access of the escalation administration', () => {
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stufen & Regeln' }))
 
     expect(await screen.findByTestId('escalation-stage-list')).toBeTruthy()
   })

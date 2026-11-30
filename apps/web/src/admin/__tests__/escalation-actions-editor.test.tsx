@@ -144,7 +144,6 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
 }
 
 function openStagesTab() {
-  fireEvent.click(screen.getByRole('button', { name: 'Stufen & Regeln' }))
 }
 
 describe('the action editor of the escalation page', () => {

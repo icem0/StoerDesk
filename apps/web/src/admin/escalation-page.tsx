@@ -1,15 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
-  DEADLINE_HOURS,
-  TICKET_PRIORITIES,
   escalationFirstStageKey,
   escalationRuleConfigSchema,
-  type DeadlineHours,
-  type DeadlineSettings,
   type EscalationConfig,
   type EscalationRuleConfig,
   type EscalationStageConfig,
@@ -24,14 +20,19 @@ import { ApiError, apiFetch } from '../lib/api'
 import { languagesOf, localizedName } from '../lib/localized-name'
 import { EscalationConditionBuilder } from './escalation-condition-builder'
 import { EscalationActionEditor } from './escalation-action-editor'
+import {
+  buildExport,
+  parseImport,
+  planImport,
+  type TransferPlan,
+  type TransferReferences,
+} from './escalation-transfer'
 
 /**
  * The escalation administration (`specs/07-escalation.md` §7.1–§7.9, ADR-0017,
  * WP-M13-14/15/16).
  *
- * The tab "Fristen" carries the deadline hours per priority (the form of the
- * former deadlines page); the tab "Stufen & Regeln" carries the stages with
- * their names, their active flag and their rules: the condition — the waiting
+ * The page carries the stages with their names, their active flag and their rules: the condition — the waiting
  * clock is its timer leaf (ADR-0064) — and the ordered actions of a rule. The
  * administration saves the rules with one request
  * (`PUT /api/v1/escalation/config`) and the stage names with
@@ -47,7 +48,8 @@ import { EscalationActionEditor } from './escalation-action-editor'
  * editor of a stage opens with „Bearbeiten“ and carries the key and one field
  * per language of the stage.
  *
- * The route `/admin/deadlines` redirects here, so old bookmarks keep working.
+ * The deadline hours per priority live on their own page `/admin/deadlines`
+ * (`DeadlinesPage`, linked from the settings menu), not here.
  */
 
 const handledErrorCodes = ['session_invalid', 'forbidden', 'invalid_request'] as const
@@ -87,14 +89,6 @@ function loadErrorMessage(t: TFunction<'settings'>, error: unknown): string {
       : 'load'
 
   return t(`admin.escalation.errors.${code}`)
-}
-
-function useDeadlineSettings() {
-  return useQuery({
-    queryKey: ['deadline-settings'],
-    queryFn: () => apiFetch<DeadlineSettings>('/v1/settings/deadlines'),
-    retry: false,
-  })
 }
 
 function useEscalationConfig() {
@@ -158,7 +152,6 @@ function useUserTargets() {
 
 export function EscalationPage() {
   const { t, i18n } = useTranslation('settings')
-  const settingsQuery = useDeadlineSettings()
   const configQuery = useEscalationConfig()
   const channelsQuery = useChannelNames()
   const webhooksQuery = useWebhookIds()
@@ -170,23 +163,13 @@ export function EscalationPage() {
   const canRead = usePermission('settings.read')
   const canWrite = usePermission('settings.write')
 
-  const [tab, setTab] = useState('fristen')
   const [removeCandidate, setRemoveCandidate] = useState<string | null>(null)
+  const [plan, setPlan] = useState<TransferPlan | null>(null)
+  const [importInvalid, setImportInvalid] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [editingStageKey, setEditingStageKey] = useState<string | null>(null)
-  const [savedHours, setSavedHours] = useState<DeadlineHours | null>(null)
   const [savedConfig, setSavedConfig] = useState<EscalationConfig | null>(null)
-  const hours = savedHours ?? settingsQuery.data?.hours ?? DEADLINE_HOURS
   const config = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
-
-  const saveHours = useMutation({
-    mutationFn: (body: DeadlineSettings) =>
-      apiFetch<DeadlineSettings>('/v1/settings/deadlines', {
-        method: 'PUT',
-        headers: jsonHeaders,
-        body: JSON.stringify(body),
-      }),
-    onSuccess: (saved) => setSavedHours(saved.hours as DeadlineHours),
-  })
 
   const saveRules = useMutation({
     mutationFn: (body: { rules: EscalationRuleConfig[] }) =>
@@ -206,6 +189,27 @@ export function EscalationPage() {
         body: JSON.stringify(body),
       }),
     onSuccess: (saved) => setSavedConfig({ ...config, stages: (saved as EscalationConfig).stages }),
+  })
+
+  const importConfig = useMutation({
+    mutationFn: async (merged: EscalationConfig) => {
+      // The stages first: the rules of the file may name a new stage.
+      await apiFetch<unknown>('/v1/escalation/stages', {
+        method: 'PUT',
+        headers: jsonHeaders,
+        body: JSON.stringify({ stages: merged.stages }),
+      })
+
+      return apiFetch<EscalationConfig>('/v1/escalation/config', {
+        method: 'PUT',
+        headers: jsonHeaders,
+        body: JSON.stringify({ rules: merged.rules }),
+      })
+    },
+    onSuccess: (saved, merged) => {
+      setSavedConfig({ stages: merged.stages, rules: saved.rules })
+      setPlan(null)
+    },
   })
 
   if (me.isPending) {
@@ -272,6 +276,54 @@ export function EscalationPage() {
     name: `${user.givenName} ${user.familyName}`.trim() || user.email,
   }))
 
+  const idSet = (query: { isSuccess: boolean }, ids: string[]) =>
+    query.isSuccess ? new Set(ids) : null
+  const references: TransferReferences = {
+    webhooks: idSet(
+      webhooksQuery,
+      (webhooksQuery.data?.webhooks ?? []).map((webhook) => webhook.id),
+    ),
+    pools: idSet(
+      poolsQuery,
+      poolTargets.map((pool) => pool.id),
+    ),
+    groups: idSet(
+      groupsQuery,
+      groupTargets.map((group) => group.id),
+    ),
+    users: idSet(
+      usersQuery,
+      userTargets.map((user) => user.id),
+    ),
+    statuses: idSet(statusesQuery, statusKeys),
+  }
+
+  function exportConfig() {
+    const url = URL.createObjectURL(new Blob([buildExport(config)], { type: 'application/json' }))
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'escalation-config.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function chooseImportFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+
+    event.target.value = ''
+    importConfig.reset()
+
+    if (file === undefined) {
+      return
+    }
+
+    const imported = parseImport(await file.text())
+
+    setImportInvalid(imported === null)
+    setPlan(imported === null ? null : planImport(config, imported, references))
+  }
+
   const rulesOfStage = (key: string) => config.rules.filter((rule) => rule.stageKey === key)
 
   return (
@@ -281,79 +333,109 @@ export function EscalationPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="escalation-tabs">
+        <HelpPopover
+          className={popoverClass}
+          label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
+          text={t('help:escalation.stagesMore')}
+        />
         <button
-          className={`rounded px-3 py-2 text-sm ${tab === 'fristen' ? 'bg-accent-700 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-          onClick={() => setTab('fristen')}
+          className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-slate-600"
+          data-testid="escalation-export"
+          onClick={exportConfig}
           type="button"
         >
-          {t('admin.escalation.tabs.fristen')}
+          {t('admin.escalation.transfer.export')}
         </button>
-        <button
-          className={`rounded px-3 py-2 text-sm ${tab === 'stages' ? 'bg-accent-700 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
-          onClick={() => setTab('stages')}
-          type="button"
-        >
-          {t('admin.escalation.tabs.stages')}
-        </button>
-        {tab === 'fristen' ? (
-          <HelpPopover
-            className={popoverClass}
-            label={t('help:triggerFor', { name: t('admin.escalation.tabs.fristen') })}
-            text={t('help:escalation.deadlinesMore')}
-          />
-        ) : (
-          <HelpPopover
-            className={popoverClass}
-            label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
-            text={t('help:escalation.stagesMore')}
-          />
-        )}
+        {canWrite ? (
+          <>
+            <button
+              className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-slate-600"
+              onClick={() => fileInput.current?.click()}
+              type="button"
+            >
+              {t('admin.escalation.transfer.import')}
+            </button>
+            <input
+              ref={fileInput}
+              accept="application/json,.json"
+              className="hidden"
+              data-testid="escalation-import-file"
+              onChange={(event) => void chooseImportFile(event)}
+              type="file"
+            />
+          </>
+        ) : null}
       </div>
 
-      {saveRules.isError || saveHours.isError ? (
+      {importInvalid ? (
         <p role="alert" className="text-sm text-rose-400">
-          {errorMessage(t, saveRules.error ?? saveHours.error)}
+          {t('admin.escalation.transfer.invalidFile')}
         </p>
       ) : null}
 
-      {tab === 'fristen' ? (
-        <div className="flex flex-col gap-3">
-          <div className="grid gap-2 sm:grid-cols-4" data-testid="escalation-hours">
-            {TICKET_PRIORITIES.map((priority) => (
-              <label key={priority} className="text-xs text-slate-400">
-                {t(`admin.escalation.hours.${priority}`)}
-                <input
-                  className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                  disabled={!canWrite}
-                  max={8760}
-                  min={1}
-                  required
-                  step={1}
-                  type="number"
-                  value={hours[priority]}
-                  onChange={(event) =>
-                    setSavedHours({ ...hours, [priority]: Number(event.target.value) })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          {!canWrite ? (
-            <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
+      {plan !== null ? (
+        <div
+          className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-3"
+          data-testid="escalation-import-preview"
+        >
+          <p className="text-sm text-slate-200">
+            {t('admin.escalation.transfer.summary', {
+              stagesAdded: plan.stagesAdded.length,
+              stagesKept: plan.stagesKept.length,
+              rulesAdded: plan.rulesAdded,
+              rulesSkipped: plan.rulesSkipped,
+            })}
+          </p>
+          {plan.problems.length > 0 ? (
+            <div role="alert" className="text-sm text-rose-400">
+              <p>{t('admin.escalation.transfer.blocked')}</p>
+              <ul className="list-disc pl-5">
+                {plan.problems.map((problem) => (
+                  <li key={`${problem.code}:${problem.subject}`}>
+                    {t(`admin.escalation.transfer.problems.${problem.code}`, {
+                      subject: problem.subject,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
-          {canWrite ? (
+          {importConfig.isError ? (
+            <p role="alert" className="text-sm text-rose-400">
+              {errorMessage(t, importConfig.error)}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
             <button
-              className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-              onClick={() => void saveHours.mutate({ hours })}
+              className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+              disabled={
+                plan.problems.length > 0 ||
+                importConfig.isPending ||
+                (plan.stagesAdded.length === 0 && plan.rulesAdded === 0)
+              }
+              onClick={() => importConfig.mutate(plan.config)}
               type="button"
             >
-              {t('admin.escalation.save')}
+              {t('admin.escalation.transfer.confirm')}
             </button>
-          ) : null}
+            <button
+              className="min-h-11 rounded bg-slate-700 px-4 py-2 text-sm text-slate-100 hover:bg-slate-600"
+              onClick={() => setPlan(null)}
+              type="button"
+            >
+              {t('admin.escalation.transfer.cancel')}
+            </button>
+          </div>
         </div>
       ) : null}
 
-      {tab === 'stages' ? (
+      {saveRules.isError ? (
+        <p role="alert" className="text-sm text-rose-400">
+          {errorMessage(t, saveRules.error)}
+        </p>
+      ) : null}
+
+      {
         <div className="flex flex-col gap-4">
           <ol className="flex flex-col gap-4" data-testid="escalation-stage-list">
             {config.stages.map((stage) => {
@@ -463,9 +545,9 @@ export function EscalationPage() {
                       </label>
                       <HelpPopover
                         className={popoverClass}
-                        label={
-                          t('help:triggerFor', { name: t('admin.escalation.stage.predecessor') })
-                        }
+                        label={t('help:triggerFor', {
+                          name: t('admin.escalation.stage.predecessor'),
+                        })}
                         text={t('help:escalation.chainMore')}
                       />
                       <label className="text-xs text-slate-400">
@@ -573,7 +655,7 @@ export function EscalationPage() {
             <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
           ) : null}
         </div>
-      ) : null}
+      }
     </section>
   )
 }

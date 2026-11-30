@@ -17,6 +17,7 @@
     "statusesMore": "The states a ticket takes in its course, with their colour and their order. A state is always named as text too, never by its colour alone.",
     "standardTextsMore": "The fault types a reporter chooses in the form, with the text that stands in the report. The text also stands in the report of the ticket.",
     "detectedErrorsMore": "The errors that were detected on reports, for example a missing system type. They are assigned to a ticket and count in the statistics.",
+    "deadlinesMore": "The deadlines of the priorities — how long a ticket may lie around before it escalates.",
     "escalationMore": "The stages of the escalation and their actions: what happens when a ticket lies around too long. Every stage has a waiting time and triggers actions, for example a message to the on-call.",
     "defaultsMore": "The values a new report starts with: priority, deadline, type of the object and the text of the report. They apply to every report, unless a report deviates from them.",
     "oncallMore": "The on-call pools of the office, their duty blocks and the shifts in the plan. A pool is also the target of an assignment.",

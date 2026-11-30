@@ -67,7 +67,7 @@ function fetchMock() {
   })
 }
 
-async function renderPage(language: string, tabName: string) {
+async function renderPage(language: string) {
   void i18n.changeLanguage(language)
   vi.stubGlobal('fetch', fetchMock())
 
@@ -87,7 +87,6 @@ async function renderPage(language: string, tabName: string) {
 
   await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
 
-  fireEvent.click(screen.getByRole('button', { name: tabName }))
 }
 
 function helpText(key: string): string {
@@ -114,7 +113,7 @@ function optionTexts(): string[] {
 
 describe('the escalation administration speaks the language of the interface', () => {
   it('labels the closed vocabularies in German', async () => {
-    await renderPage('de', 'Stufen & Regeln')
+    await renderPage('de')
     await waitFor(() => expect(screen.getByTestId('escalation-stage-list')).toBeTruthy())
 
     expect(screen.queryByRole('note')).toBeNull()
@@ -136,19 +135,8 @@ describe('the escalation administration speaks the language of the interface', (
     }
   })
 
-  it('keeps the deadline help of the Fristen tab behind the ⓘ', async () => {
-    await renderPage('de', 'Fristen')
-    await waitFor(() => expect(screen.getByTestId('escalation-hours')).toBeTruthy())
-
-    expect(screen.queryByText(helpText('deadlines'))).toBeNull()
-
-    expect(panelText(triggerName(i18n.t('admin.escalation.tabs.fristen', { ns: 'settings' })))).toContain(
-      helpText('deadlines'),
-    )
-  })
-
   it('labels the closed vocabularies in English', async () => {
-    await renderPage('en', 'Stages & rules')
+    await renderPage('en')
     await waitFor(() => expect(screen.getByTestId('escalation-stage-list')).toBeTruthy())
 
     expect(screen.queryByRole('note')).toBeNull()
@@ -170,14 +158,4 @@ describe('the escalation administration speaks the language of the interface', (
     }
   })
 
-  it('keeps the deadline help of the Deadlines tab behind the ⓘ', async () => {
-    await renderPage('en', 'Deadlines')
-    await waitFor(() => expect(screen.getByTestId('escalation-hours')).toBeTruthy())
-
-    expect(screen.queryByText(helpText('deadlines'))).toBeNull()
-
-    expect(panelText(triggerName(i18n.t('admin.escalation.tabs.fristen', { ns: 'settings' })))).toContain(
-      helpText('deadlines'),
-    )
-  })
 })

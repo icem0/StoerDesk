@@ -292,6 +292,11 @@
         "unknown": "Sync failed."
       }
     },
+    "deadlines": {
+      "title": "Deadlines",
+      "sessionNotice": "The deadlines need a valid session.",
+      "forbiddenNotice": "No permission for the deadlines."
+    },
     "escalation": {
       "title": "Escalation",
       "loading": "Loading …",
@@ -300,6 +305,27 @@
       "readOnly": "Read only: changing requires the permission \"Write settings\".",
       "save": "Save",
       "saved": "Saved.",
+      "transfer": {
+        "export": "Export",
+        "import": "Import",
+        "invalidFile": "The file is not a valid escalation export.",
+        "summary": "The import adds to the configuration: {{stagesAdded}} new stage(s), {{stagesKept}} stage(s) already present, {{rulesAdded}} new rule(s), {{rulesSkipped}} rule(s) already present. Nothing is replaced or deleted.",
+        "blocked": "The import is blocked because references are missing:",
+        "confirm": "Apply import",
+        "cancel": "Cancel",
+        "problems": {
+          "unknown_stage": "Stage “{{subject}}” does not exist.",
+          "unknown_webhook": "Webhook {{subject}} does not exist.",
+          "unknown_pool": "Readiness pool {{subject}} does not exist.",
+          "unknown_group": "Group {{subject}} does not exist.",
+          "unknown_user": "User {{subject}} does not exist.",
+          "unknown_status": "Status “{{subject}}” does not exist.",
+          "unverifiable": "References of type “{{subject}}” cannot be checked (missing permission or load error).",
+          "too_many_stages": "There would be more than 20 stages.",
+          "too_many_rules": "There would be more than 50 rules.",
+          "invalid_result": "The merged configuration is invalid."
+        }
+      },
       "tabs": {
         "fristen": "Deadlines",
         "stages": "Stages & rules"
