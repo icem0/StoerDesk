@@ -87,6 +87,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its query; `/admin/delivery` and its quittature stay.
 
 ### Fixed
+- **A pool target of an escalation reaches the pool (ADR-0066).** A `notify`
+  action with a readiness pool as its target reached only the technicians with
+  a shift at that moment — a pool without a running shift reached nobody, and
+  the action skipped without a trace. The target now reaches every member of
+  the pool; whether somebody has a shift is the condition `shift` of the rule
+  or of the action. A recipient without a confirmed channel is notified over
+  the channels of the installation, and every recipient finds the escalation
+  under `/notifications`, also when no channel carries it.
 - **The escalation administration reads the configuration of an older
   installation (ADR-0063).** Opening `/admin/escalation` answered only
   „Speichern fehlgeschlagen.“ and showed nothing: the saved stages, rules and

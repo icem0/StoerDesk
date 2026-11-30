@@ -205,7 +205,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('fires the rule of a staffed pool and notifies the technician on duty only', async () => {
+    it('fires the rule of a staffed pool and notifies every member of the pool (ADR-0066)', async () => {
       const ticket = await createTicket()
 
       await evaluateTicketEscalations(db, ticket.id, now)
@@ -216,13 +216,13 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const topics = rows.map((row) => (row.target as Record<string, unknown>).ntfyTopic)
 
       expect(topics).toContain(onDutyTopic)
-      expect(topics).not.toContain(offDutyTopic)
+      expect(topics).toContain(offDutyTopic)
 
       const named = rows.filter(
         (row) => (row.target as Record<string, unknown>).targetName === poolName,
       )
 
-      expect(named).toHaveLength(1)
+      expect(named).toHaveLength(2)
     })
 
     it('keeps the rule silent when the pool has no staffed shift', async () => {
@@ -242,7 +242,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(rows).toHaveLength(0)
     })
 
-    it('asks for the pool without a shift with the operator ne', async () => {
+    it('asks for the pool without a shift with the operator ne and still reaches its members', async () => {
       await db
         .update(escalationRules)
         .set({ condition: { all: [{ field: 'shift', operator: 'ne', value: poolId }] } })
@@ -254,9 +254,13 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(await escalatedRules(ticket.id)).toContain(RULE_KEY)
 
+      // The target is the pool, not its shift: without a staffed shift every
+      // member of the pool is notified (ADR-0066).
       const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
+      const topics = rows.map((row) => (row.target as Record<string, unknown>).ntfyTopic)
 
-      expect(rows).toHaveLength(0)
+      expect(topics).toContain(onDutyTopic)
+      expect(topics).toContain(offDutyTopic)
     })
   },
 )

@@ -11,8 +11,10 @@ import { DEFAULT_WORKFLOW_ESCALATION_RULES } from '@stoerdesk/shared'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { seedEscalation } from '../../db/seed-escalation'
+import { loadEnv } from '../../config/env'
 import { messageOf } from '../../notifications/outbox'
 import { evaluateTicketEscalations } from '../../tickets/escalation'
+import { dispatchEscalationActions } from '../actions'
 
 const testDatabase = await openTestDatabase()
 
@@ -21,7 +23,7 @@ if (testDatabase.status === 'unavailable') {
 }
 
 const { objects, tickets, ticketEvents, outbox, webhookEndpoints, webhookDeliveries } = schema
-const { notificationAccounts, users } = schema
+const { notificationAccounts, notificationItems, users } = schema
 const MINUTE = 60 * 1000
 
 /** The key of the seeded rule of a stage; the numbering is the identity (§7.5). */
@@ -395,6 +397,111 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       )
 
       expect(personal).toHaveLength(0)
+    })
+
+    it('writes the escalation into the inbox of a recipient without a channel', async () => {
+      const [user] = await db
+        .insert(users)
+        .values({
+          email: `inbox-${randomUUID().slice(0, 8)}@example.invalid`,
+          passwordHash: 'not-a-real-hash',
+          givenName: 'Ina',
+          familyName: 'Inbox',
+        })
+        .returning({ id: users.id })
+
+      if (user === undefined) {
+        throw new Error('user insert failed')
+      }
+
+      await db.insert(schema.escalationActions).values({
+        key: 'inbox_notify',
+        ruleKey: seededRuleKey('review'),
+        type: 'notify',
+        config: { target: { kind: 'user', id: user.id } },
+        condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
+        position: 10,
+        active: true,
+      })
+
+      const ticket = await createTicket('critical')
+
+      await evaluateTicketEscalations(db, ticket.id, now)
+
+      const items = await db
+        .select()
+        .from(notificationItems)
+        .where(eq(notificationItems.userId, user.id))
+
+      expect(items).toHaveLength(1)
+      expect(items[0]?.eventType).toBe('ticket.escalated')
+      expect(items[0]?.params).toMatchObject({ targetName: 'Ina Inbox' })
+    })
+
+    it('notifies a recipient without a channel over the chain of the installation (§11.7)', async () => {
+      const [user] = await db
+        .insert(users)
+        .values({
+          email: `chain-${randomUUID().slice(0, 8)}@example.invalid`,
+          passwordHash: 'not-a-real-hash',
+          givenName: 'Kai',
+          familyName: 'Chain',
+        })
+        .returning({ id: users.id })
+
+      if (user === undefined) {
+        throw new Error('user insert failed')
+      }
+
+      const ruleKey = `chain_rule_${randomUUID().slice(0, 6)}`
+
+      await db.insert(schema.escalationRules).values({
+        key: ruleKey,
+        stageKey: null,
+        condition: { all: [] },
+        position: 96,
+        active: false,
+      })
+      await db.insert(schema.escalationActions).values({
+        key: `${ruleKey}_notify`,
+        ruleKey,
+        type: 'notify',
+        config: { target: { kind: 'user', id: user.id } },
+        condition: { all: [] },
+        position: 0,
+        active: true,
+      })
+
+      const ticket = await createTicket('critical')
+      const env = {
+        ...loadEnv(),
+        NTFY_URL: 'https://ntfy.e2e.invalid',
+        NTFY_TOPIC: 'stoerdesk-office',
+      }
+
+      const result = await dispatchEscalationActions(
+        db,
+        { ticketId: ticket.id, ruleKey, stageKey: null, eventId: randomUUID() },
+        { priority: 'critical' } as never,
+        now,
+        env,
+      )
+
+      const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
+      const personal = rows.filter(
+        (row) => (row.target as Record<string, unknown>).targetName === 'Kai Chain',
+      )
+
+      expect(personal.map((row) => row.channel)).toContain('ntfy')
+      expect(personal.every((row) => row.notificationMessageId !== null)).toBe(true)
+      expect(result.notified).toBe(personal.length)
+
+      const items = await db
+        .select()
+        .from(notificationItems)
+        .where(eq(notificationItems.userId, user.id))
+
+      expect(items).toHaveLength(1)
     })
 
     it('notifies the technician of the ticket with the target assigned', async () => {
