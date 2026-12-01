@@ -731,7 +731,13 @@
           "send_failed": "The push service did not accept the delivery."
         },
         "email": {
-          "send_failed": "The mail server did not accept the message."
+          "send_failed": "The mail server did not accept the message.",
+          "m365_incomplete": "Tenant, client or secret of Microsoft 365 is missing.",
+          "m365_auth_failed": "Microsoft refused the sign-in. Check the directory ID, the application ID and the secret (it may have expired).",
+          "m365_forbidden": "The app may not send. Grant “Mail.Send” as an application permission with admin consent (or check the ApplicationAccessPolicy).",
+          "m365_sender_unknown": "The sender mailbox was not found in Microsoft 365.",
+          "m365_throttled": "Microsoft is limiting the sending right now. Try again later.",
+          "m365_send_failed": "Microsoft 365 did not accept the message."
         }
       },
       "failures": {
@@ -859,7 +865,18 @@
       "standardTest": "StörDesk test\n\nThis mail tests the SMTP configuration of the mailbox. The mail channel works when it arrives.",
       "standardRegistration": "Welcome to the customer portal of the installation.\n\nYour account is created. Please set your password over this link:\n{link}\n\nThe link is valid for 24 hours.",
       "standardPasswordReset": "A new password was requested for your account.\n\nPlease set a new password over this link:\n{link}\n\nThe link is valid for 24 hours. If this was not you, you can ignore this mail.",
-      "standardCustomerTicket": "Your report was received.\n\nTicket {ticket_no}: {priority} — {object}\n\nYou can follow the progress in the customer portal."
+      "standardCustomerTicket": "Your report was received.\n\nTicket {ticket_no}: {priority} — {object}\n\nYou can follow the progress in the customer portal.",
+      "transport": "Way to send",
+      "transportHint": "Standard SMTP works with any mail server. Microsoft 365 sends over the Graph interface — Exchange Online ends the password login for SMTP at the end of December 2026.",
+      "transportSmtp": "Standard SMTP (host, user, password)",
+      "transportM365": "Microsoft 365 (app registration)",
+      "m365Connection": "Microsoft 365 connection",
+      "tenantId": "Directory (tenant) ID",
+      "clientId": "Application (client) ID",
+      "clientSecret": "Client secret (write only)",
+      "senderMailbox": "Sender mailbox",
+      "m365Help": "Set-up in the Azure portal (Entra ID):\n1. App registrations → New registration.\n2. Enter the directory ID and the application ID here.\n3. API permissions → Microsoft Graph → Application permissions → “Mail.Send” → grant admin consent.\n4. Certificates & secrets → New client secret; enter its value here.\n5. Enter an existing mailbox as the sender.\nImportant: “Mail.Send” lets the app send as any mailbox. Limit it in Exchange with an ApplicationAccessPolicy to the sender mailbox.",
+      "m365HelpLabel": "Help for the Microsoft 365 set-up"
     },
     "customers": {
       "title": "Customer portal",
@@ -887,7 +904,8 @@
         "host_missing": "The SMTP server is missing.",
         "sender_missing": "The sender address is missing.",
         "sender_invalid": "The sender address is not a valid address.",
-        "password_missing": "The user of the mailbox has no password."
+        "password_missing": "The user of the mailbox has no password.",
+        "m365_missing": "Tenant or client of Microsoft 365 is missing."
       }
     }
   },

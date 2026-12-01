@@ -1,6 +1,6 @@
 # ADR-0069: The mailbox has two ways to send — SMTP or Microsoft 365 over Graph
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-01
 - Stakeholders: office, administration
 - Amends: ADR-0009, ADR-0046

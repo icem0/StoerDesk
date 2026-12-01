@@ -1,7 +1,7 @@
 # WP-M48-02: the mailbox page offers both ways to send (UI)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M48-01
 phase: 48
 milestone: m48
@@ -25,7 +25,7 @@ files-write:
 - apps/web/src/i18n/locales/en/settings.json
 - apps/web/src/i18n/locales/de/help.json
 - apps/web/src/i18n/locales/en/help.json
-- apps/web/src/admin/__tests__/email-page.test.tsx
+- apps/web/src/admin/__tests__/email-transport.test.tsx
 
 interfaces:
 
@@ -61,6 +61,14 @@ npm run wp:check
 
 ## Handoff
 
-- Verified against a real Microsoft 365 tenant: not possible in the development
-  container — report as unverified.
+- Files changed: `email-page.tsx`, `settings.json` (de/en), `__tests__/email-transport.test.tsx`
+  (new; the existing `email-page.test.tsx` is untouched). The help text lives in
+  `settings.json` (`admin.email.m365Help`), so `help.json` stays as it is.
+- Fixed on the way: the password field of the page was never read nor sent, so the
+  SMTP password could not be saved here; it is now write-only state sent as `secret`
+  only when typed.
+- Verified: typecheck, lint (0 errors), i18n:check, web tests of `src/admin`. Not
+  verified against a real Microsoft 365 tenant — unverified.
+- Not mine: `admin-layout.test.tsx` (24) and `app-version.test.ts` (1) fail the same
+  way on the unchanged checkout (no git tags in this container).
 - Follow-up WP: none
