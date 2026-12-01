@@ -12,7 +12,7 @@ import {
 import { z } from 'zod'
 
 /**
- * Export and import of the escalation configuration (`/admin/escalation`).
+ * Export and import of the escalation configuration (`/admin/workflow`).
  *
  * The file carries the stages and the rules of the instance. An import
  * **merges** into the configuration — it never replaces it: a stage whose key

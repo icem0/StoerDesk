@@ -66,7 +66,7 @@ const SETTINGS_SECTIONS = [
       { key: 'statuses', path: '/admin/statuses', icon: 'tag' },
       { key: 'standardTexts', path: '/admin/text-templates', icon: 'file-text' },
       { key: 'detectedErrors', path: '/admin/detected-errors', icon: 'alert-triangle' },
-      { key: 'escalation', path: '/admin/escalation', icon: 'trending-up' },
+      { key: 'escalation', path: '/admin/workflow', icon: 'trending-up' },
       { key: 'deadlines', path: '/admin/deadlines', icon: 'clock' },
       { key: 'defaults', path: '/admin/defaults', icon: 'sliders' },
       { key: 'oncall', path: '/admin/oncall', icon: 'calendar' },

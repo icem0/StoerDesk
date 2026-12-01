@@ -40,7 +40,7 @@
       "statuses": "Status",
       "standardTexts": "Störungsarten",
       "detectedErrors": "Festgestellte Fehler",
-      "escalation": "Eskalation",
+      "escalation": "Workflow",
       "deadlines": "Fristen",
       "defaults": "Standardwerte",
       "oncall": "Bereitschaftsplan",

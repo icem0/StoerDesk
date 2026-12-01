@@ -77,10 +77,10 @@ function renderPage() {
   render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/admin/escalation/stages/new']}>
+        <MemoryRouter initialEntries={['/admin/workflow/stages/new']}>
           <Routes>
-            <Route path="/admin/escalation/stages/new" element={<EscalationStageCreatePage />} />
-            <Route path="/admin/escalation" element={<p>{adminMarker}</p>} />
+            <Route path="/admin/workflow/stages/new" element={<EscalationStageCreatePage />} />
+            <Route path="/admin/workflow" element={<p>{adminMarker}</p>} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>

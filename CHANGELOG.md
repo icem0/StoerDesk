@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+- **The escalation administration is called „Workflow“.** The page moved from
+  `/admin/escalation` to `/admin/workflow` (entry „Workflow“ in the settings menu,
+  page title, help texts in German and English); the new stage lives at
+  `/admin/workflow/stages/new`. The old addresses redirect, so bookmarks keep
+  working. The internal names stay: the API `/api/v1/settings/escalation`, the
+  database tables and the export format `stoerdesk-escalation` are unchanged, so
+  existing exports still import.
 - **Deadlines have their own page.** `/admin/escalation` shows only the stages and
   rules; the deadline hours per priority moved to `/admin/deadlines` (entry
   „Fristen“ in the settings menu).

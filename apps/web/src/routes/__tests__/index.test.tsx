@@ -112,6 +112,30 @@ describe('route table', () => {
     })
   })
 
+  it('leads the former escalation address to the workflow page', async () => {
+    stubRoutes()
+
+    for (const [from, to] of [
+      ['/admin/escalation', '/admin/workflow'],
+      ['/admin/escalation/stages/new', '/admin/workflow/stages/new'],
+    ] as const) {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const router = createMemoryRouter(routes, { initialEntries: [from] })
+      const view = render(
+        <QueryClientProvider client={client}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>,
+      )
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(to)
+      })
+      view.unmount()
+    }
+  })
+
   it('leads the customer of an installation into his portal', async () => {
     vi.stubGlobal(
       'fetch',

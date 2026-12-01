@@ -73,9 +73,9 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/admin/escalation']}>
+        <MemoryRouter initialEntries={['/admin/workflow']}>
           <Routes>
-            <Route path="/admin/escalation" element={<EscalationPage />} />
+            <Route path="/admin/workflow" element={<EscalationPage />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>
@@ -104,7 +104,7 @@ describe('the access of the escalation administration', () => {
 
     renderPage()
 
-    expect(await screen.findByText('Keine Berechtigung für die Eskalation.')).toBeTruthy()
+    expect(await screen.findByText('Keine Berechtigung für den Workflow.')).toBeTruthy()
     expect(screen.queryByText('Speichern fehlgeschlagen.')).toBeNull()
   })
 
