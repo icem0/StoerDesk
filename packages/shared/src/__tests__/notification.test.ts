@@ -57,6 +57,7 @@ describe('the task of a user', () => {
       ],
       groups: [],
       hasMore: false,
+      statuses: { NEW: { de: 'Neu' } },
     })
 
     expect(answer.items[0]?.params).toEqual({ ticketNo: 'ST-0001', priority: 'normal' })

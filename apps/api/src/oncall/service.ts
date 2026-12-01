@@ -483,6 +483,10 @@ export async function updateShift(
           eventType: 'oncall.released',
           userId: shift.userId,
           release: 'reassigned',
+          // Who handed the shift over and where it went (ADR-0068): a
+          // technician by name, or back to the pool when nobody has it.
+          actorUserId,
+          successorUserId: patch.userId,
         },
         loadEnv(),
       )
@@ -607,6 +611,8 @@ export async function deleteShift(
           userId: shift.userId,
           release: 'deleted',
           standalone: true,
+          // Who deleted the shift (ADR-0068).
+          actorUserId,
         },
         loadEnv(),
       )

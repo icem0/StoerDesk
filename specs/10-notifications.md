@@ -846,6 +846,13 @@ groups of the tasks of the user (`groups`) and `hasMore`. Every task carries:
 The escalation writes the reason into the params: `targetKind` (`pool`,
 `user`, `assigned`, `assigner`), `targetId` and `targetName`.
 
+An escalation carries `fromStatus` and, when its rule has a `status_change`,
+`toStatus`; the entry reads „Statuswechsel von … zu …“ with the configured
+status names (`statuses` of the answer), else it names the workflow stage. The
+release of a shift carries `actorName` and `successorName` or
+`releasedToPool`. An entry of a ticket that is gone names the object from its
+params (ADR-0068).
+
 Every entry of a ticket shows the ticket number as a link into the ticket. The
 text of a failed delivery leads to `/admin/delivery?state=FAILED&channel=…`,
 not into the ticket.

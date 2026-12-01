@@ -23,7 +23,11 @@
       "telegram": "Telegram",
       "webpush": "Web Push",
       "whatsapp": "WhatsApp Web"
-    }
+    },
+    "oncall_release_deleted_by": "deleted by {{actor}}",
+    "oncall_release_reassigned_to": "handed over to {{name}}",
+    "oncall_release_to_pool": "released back to the pool",
+    "oncall_release_actor": "{{cause}} (by {{actor}})"
   },
   "oncall": {
     "ical": {

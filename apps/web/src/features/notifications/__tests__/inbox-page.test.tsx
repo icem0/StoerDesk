@@ -217,7 +217,9 @@ describe('InboxPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText('Meldung ST-2026-0001 ist eskaliert.')).toBeTruthy()
+    expect(
+      await screen.findByText('Meldung ST-2026-0001: Workflow-Regel in der Stufe „Eingang“ ausgelöst.'),
+    ).toBeTruthy()
     expect(screen.getByText('Kritisch')).toBeTruthy()
     expect(screen.getByText('Rathaus · Markt 1 12345 Musterstadt')).toBeTruthy()
     expect(screen.getByText('Aufzug steht')).toBeTruthy()
@@ -290,6 +292,107 @@ describe('InboxPage', () => {
 
     expect(await screen.findByRole('option', { name: 'Verwaltung' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mehr laden' })).toBeTruthy()
+  })
+
+  it('names the object of a ticket that is gone from the params of the message', async () => {
+    stub([
+      {
+        ...task,
+        eventType: 'ticket.assignment_answered',
+        params: {
+          ticketNo: 'ST-2026-0001',
+          objectName: 'OKA Serverraum',
+          answer: 'accepted',
+          assigneeName: 'Ola Owner',
+        },
+      },
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('OKA Serverraum')).toBeTruthy()
+  })
+
+  it('names the status change of an escalation and the stage of a rule (ADR-0068)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.includes('/notifications/items?')) {
+          return Response.json({
+            items: [
+              {
+                ...task,
+                eventType: 'ticket.escalated',
+                params: { ticketNo: 'ST-2026-0001', fromStatus: 'NEW', toStatus: 'IN_REVIEW' },
+              },
+              {
+                ...task,
+                id: '22222222-2222-4222-8222-222222222222',
+                eventType: 'ticket.escalated',
+                ticketNo: 'ST-2026-0002',
+                params: { ticketNo: 'ST-2026-0002', escalationStage: 'intake' },
+                stageNames: { de: 'Eingang' },
+              },
+            ],
+            groups: [],
+            hasMore: false,
+            statuses: { NEW: { de: 'Neu' }, IN_REVIEW: { de: 'In Prüfung' } },
+          })
+        }
+
+        return Response.json({})
+      }),
+    )
+
+    renderPage()
+
+    expect(
+      await screen.findByText('Meldung ST-2026-0001: Statuswechsel von „Neu“ zu „In Prüfung“.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Meldung ST-2026-0002: Workflow-Regel in der Stufe „Eingang“ ausgelöst.'),
+    ).toBeTruthy()
+  })
+
+  it('names who handed a shift over and to whom, and who deleted one (ADR-0068)', async () => {
+    stub([
+      {
+        ...readinessTask,
+        eventType: 'oncall.released',
+        params: {
+          poolName: 'SiTec',
+          release: 'reassigned',
+          successorName: 'Ola Owner',
+          actorName: 'Ada Admin',
+        },
+      },
+      {
+        ...readinessTask,
+        id: '55555555-5555-4555-8555-555555555555',
+        eventType: 'oncall.released',
+        params: { poolName: 'SiTec', release: 'reassigned', releasedToPool: true },
+      },
+      {
+        ...readinessTask,
+        id: '77777777-7777-4777-8777-777777777777',
+        eventType: 'oncall.released',
+        params: { poolName: 'SiTec', release: 'deleted', actorName: 'Ada Admin' },
+      },
+    ])
+
+    renderPage()
+
+    expect(
+      await screen.findByText(
+        'Deine Bereitschaft SiTec wurde an Ola Owner übergeben (durch Ada Admin).',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Deine Bereitschaft SiTec wurde wieder für den Pool freigegeben.'),
+    ).toBeTruthy()
+    expect(screen.getByText('Deine Bereitschaft SiTec wurde von Ada Admin gelöscht.')).toBeTruthy()
   })
 
   it('links the ticket of a task to the ticket', async () => {
