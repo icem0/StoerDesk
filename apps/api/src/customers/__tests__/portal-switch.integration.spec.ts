@@ -1,4 +1,6 @@
 import { eq } from 'drizzle-orm'
+import { loadEnv } from '../../config/env'
+import { recordEmailProof } from '../../notifications/config'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -185,6 +187,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         })
         .onConflictDoNothing()
 
+      await recordEmailProof(db, loadEnv({}), true)
       const answer = await app.inject({
         method: 'GET',
         url: '/api/v1/public/auth/registration',

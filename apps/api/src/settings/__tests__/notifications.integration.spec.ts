@@ -1,4 +1,6 @@
 import { eq, like } from 'drizzle-orm'
+import { loadEnv } from '../../config/env'
+import { recordEmailProof } from '../../notifications/config'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -61,10 +63,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     }
 
     async function roleIdFor(key: string): Promise<string> {
-      return onlyRow(
-        await db.select({ id: roles.id }).from(roles).where(eq(roles.key, key)),
-        key,
-      ).id
+      return onlyRow(await db.select({ id: roles.id }).from(roles).where(eq(roles.key, key)), key)
+        .id
     }
 
     async function sessionCookieFor(userId: string): Promise<string> {
@@ -273,9 +273,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stored.find((row) => row.key === 'notifications.required_channels')?.value).toEqual([
         'ntfy',
       ])
-      expect(
-        stored.find((row) => row.key === 'notifications.minimum_channel_count')?.value,
-      ).toBe(2)
+      expect(stored.find((row) => row.key === 'notifications.minimum_channel_count')?.value).toBe(2)
     })
 
     it('refuses an unconfigured channel with 422 invalid_request and keeps the stored rule', async () => {
@@ -363,6 +361,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
 
+      await recordEmailProof(db, loadEnv({}), true)
       const response = await putPolicy(cookies['admin'], {
         requiredChannels: ['email'],
         minimumChannelCount: 1,
@@ -374,7 +373,5 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         minimumChannelCount: 1,
       })
     })
-
   },
 )
-

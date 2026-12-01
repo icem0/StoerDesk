@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { recordEmailProof } from '../config'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -120,7 +121,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .from(outbox)
         .where(eq(outbox.eventType, 'channel.health_warning'))
 
-      const warning = warnings.find((entry) => (entry.target as { channel?: string }).channel === broken)
+      const warning = warnings.find(
+        (entry) => (entry.target as { channel?: string }).channel === broken,
+      )
 
       expect(warning?.channel).toBe('telegram')
       expect((warning?.target as { code?: string }).code).toBe('push_subscription_dead')
@@ -131,7 +134,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     })
 
     it('builds the translated message of the warning', async () => {
-      const message = messageOf({ channel: 'webpush', code: 'push_subscription_dead' }, 'channel.health_warning')
+      const message = messageOf(
+        { channel: 'webpush', code: 'push_subscription_dead' },
+        'channel.health_warning',
+      )
 
       expect(message.title).toBe('Web Push')
       expect(message.body).toContain('Web Push')
@@ -153,6 +159,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
 
+      await recordEmailProof(db, loadEnv({}), true)
       expect(await warningChannelOf(db, loadEnv({}), broken)).toBe('email')
     })
   },

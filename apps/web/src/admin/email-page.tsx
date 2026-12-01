@@ -149,6 +149,8 @@ export function EmailPage() {
   const config = values ?? configOf(channels.data?.channels ?? [])
   const secretSet = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
   const isM365 = config.transport === 'm365'
+  const mailVerified =
+    (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.verified === true
 
   const save = useMutation({
     mutationFn: ({ config, secret }: { config: MailConfig; secret: string }) =>
@@ -192,6 +194,10 @@ export function EmailPage() {
         headers: jsonHeaders,
         body: JSON.stringify({ address }),
       }),
+    // The test send is the proof of the mailbox: the state turns green or red.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+    },
   })
 
   function update(field: Exclude<keyof MailConfig, 'templates' | 'transport'>, value: string): void {
@@ -526,6 +532,13 @@ export function EmailPage() {
 
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.test')}</h2>
+
+            <p
+              className={`text-sm ${mailVerified ? 'text-emerald-400' : 'text-amber-400'}`}
+              role="status"
+            >
+              {mailVerified ? st('admin.email.verified') : st('admin.email.unverified')}
+            </p>
 
             <label className="flex flex-col gap-1 text-sm" htmlFor="email-test-address">
               {st('admin.email.testAddress')}

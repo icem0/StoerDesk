@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **No mail is tried while the mailbox is not green (WP-M48-03).** The e-mail
+  channel was used as soon as host and sender were saved, so a broken SMTP
+  setup produced failed deliveries and retries. The mailbox now counts only
+  after a delivered test send proved exactly the saved connection; a changed
+  host, port, login, sender or password voids the proof and a failed test
+  withdraws it. Until then the outbox, the escalation, the health check, the
+  confirmation code and the customer portal leave the mailbox alone. The page
+  of the mailbox shows green or „not verified“. Web is unaffected.
 - **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of
   the silence carried the prefix of the base a second time: the band asked
   `/api/api/v1/notifications/mute`, the API answered `404`, and the write had

@@ -5,7 +5,12 @@ import { t, type ServerLocale } from '@stoerdesk/shared'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { notificationAccounts, pushSubscriptions, settings } from '../db/schema'
-import { readEffectiveChannel, readWebPushConfiguration, type EffectiveChannel } from './config'
+import {
+  readEffectiveChannel,
+  readEmailChannelConfiguration,
+  readWebPushConfiguration,
+  type EffectiveChannel,
+} from './config'
 import { effectiveNtfyConfig } from './verification'
 import { sendNtfyNotification } from './channels/ntfy'
 import { sendTelegramNotification } from './channels/telegram'
@@ -240,6 +245,11 @@ async function sendCodeOverChannel(
     case 'email': {
       const effective = await readEffectiveChannel(database, env, 'email')
       const from = effective.config.from ?? ''
+
+      // A mailbox without a delivered test send is not green: no mail goes out.
+      if (!(await readEmailChannelConfiguration(database, env)).enabled) {
+        throw new ConfirmationError('channel_not_configured', 'email is not verified')
+      }
       const port = Number(effective.config.port ?? '')
 
       if (from === '') {

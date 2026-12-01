@@ -1,3 +1,4 @@
+import { recordEmailProof } from '../config'
 import { randomUUID } from 'node:crypto'
 
 import { eq } from 'drizzle-orm'
@@ -187,7 +188,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+    const newTicket = async (): Promise<string> => {
       const [ticket] = await db
         .insert(tickets)
         .values({
@@ -199,7 +200,38 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         })
         .returning({ id: tickets.id })
 
-      const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
+      return onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
+    }
+
+    it('a mailbox whose test send failed is not green: no ticket mail is tried', async () => {
+      // The test send of the previous step failed — the proof is withdrawn.
+      const ticketId = await newTicket()
+
+      const queued = await enqueueOutbox(
+        db,
+        { id: ticketId, ticketNo: 'ST-2026-0040', priority: 'normal', objectName: 'Rathaus' },
+        env(),
+      )
+
+      expect(queued).toBe(0)
+
+      const result = await drainOutbox(db, env())
+
+      expect(result.attempts).toBe(0)
+
+      const rows = await db
+        .select({ id: schema.outbox.id })
+        .from(schema.outbox)
+        .where(eq(schema.outbox.ticketId, ticketId))
+
+      expect(rows).toEqual([])
+    })
+
+    it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+      // A delivered test send proved the mailbox; the server fails later.
+      await recordEmailProof(db, env(), true)
+
+      const ticketId = await newTicket()
 
       const queued = await enqueueOutbox(
         db,

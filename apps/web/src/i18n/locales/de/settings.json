@@ -862,6 +862,8 @@
       "standardReset": "Standard zurücksetzen",
       "standardTicket": "Ticket {ticket_no}: {priority}\n\nObject: {object} ({location})\nSystem: {system_type}\nReport: {text}\nAA/SA: {aa_sa}",
       "standardReadiness": "Bereitschaft {pool}\n\n{starts_at} – {ends_at}\nStatus: {state}",
+      "verified": "Das Postfach ist geprüft (grün): E-Mails werden zugestellt.",
+      "unverified": "Das Postfach ist nicht geprüft (rot): Es wird keine E-Mail zugestellt, bis ein Test an eine Adresse erfolgreich war.",
       "standardTest": "StörDesk Test\n\nThis Mail tests the SMTP configuration of the Postfach. When it arrives here, the Channel is working.",
       "standardRegistration": "Welcome to the customer portal of the Installation.\n\nYour account is created. Please set your password over this link:\n{link}\n\nThe link is valid for 24 hours.",
       "standardPasswordReset": "A new password has been requested for your account.\n\nPlease set a new password over this link:\n{link}\n\nThe link is valid for 24 hours. If this was not you, you can ignore this Mail.",
@@ -899,6 +901,7 @@
         "unknown": "Speichern fehlgeschlagen."
       },
       "mailReasons": {
+        "not_verified": "Das Postfach wurde noch nicht durch eine erfolgreiche Test-Mail bestätigt — es wird keine E-Mail versucht.",
         "channel_missing": "Es gibt keine Zeile für den E-Mail-Kanal.",
         "channel_disabled": "Der E-Mail-Kanal ist abgeschaltet.",
         "host_missing": "Der SMTP-Server fehlt.",

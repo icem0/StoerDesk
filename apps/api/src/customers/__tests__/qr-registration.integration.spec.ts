@@ -1,4 +1,6 @@
 import { eq } from 'drizzle-orm'
+import { loadEnv } from '../../config/env'
+import { recordEmailProof } from '../../notifications/config'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -52,6 +54,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
       })
 
+      await recordEmailProof(db, loadEnv({}), true)
       // §19.13 (ADR-0062): the portal of the customer is switched off by
       // default — the tests of the portal switch it on.
       await db.insert(settings).values([

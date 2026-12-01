@@ -23,6 +23,7 @@ const mailbox = (values: Partial<EmailChannelConfiguration> = {}): EmailChannelC
   secret: 'app-password',
   enabled: true,
   usable: true,
+  verified: true,
   ...values,
 })
 
@@ -60,7 +61,9 @@ describe('emailEnvironment (the environment with the saved configuration of the 
   it('falls back to the port of the environment for a port that is no number', () => {
     const effective = emailEnvironment(
       loadEnv({ SMTP_PORT: '465' }),
-      mailbox({ config: { host: 'smtp.office365.com', port: 'no-number', from: 'office@example.invalid' } }),
+      mailbox({
+        config: { host: 'smtp.office365.com', port: 'no-number', from: 'office@example.invalid' },
+      }),
     )
 
     expect(effective.SMTP_PORT).toBe(465)

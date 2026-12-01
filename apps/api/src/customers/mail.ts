@@ -102,6 +102,12 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
     }
   }
 
+  // The mailbox is used only after a delivered test send proved this very
+  // connection (ADR-0069): until then no mail is tried.
+  if (!effective.verified) {
+    reasons.push('not_verified')
+  }
+
   if (from === '') {
     reasons.push('sender_missing')
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) {
@@ -110,7 +116,7 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
 
   return {
     config,
-    available: emailUsable(settings, effective.secret),
+    available: emailUsable(settings, effective.secret) && effective.verified,
     ready: reasons.length === 0,
     reasons,
   }

@@ -862,6 +862,8 @@
       "standardReset": "Reset to standard",
       "standardTicket": "Ticket {ticket_no}: {priority}\n\nObject: {object} ({location})\nSystem: {system_type}\nReport: {text}\nAA/SA: {aa_sa}",
       "standardReadiness": "Readiness {pool}\n\n{starts_at} – {ends_at}\nState: {state}",
+      "verified": "The mailbox is verified (green): e-mails are delivered.",
+      "unverified": "The mailbox is not verified (red): no e-mail is delivered until a test to an address succeeds.",
       "standardTest": "StörDesk test\n\nThis mail tests the SMTP configuration of the mailbox. The mail channel works when it arrives.",
       "standardRegistration": "Welcome to the customer portal of the installation.\n\nYour account is created. Please set your password over this link:\n{link}\n\nThe link is valid for 24 hours.",
       "standardPasswordReset": "A new password was requested for your account.\n\nPlease set a new password over this link:\n{link}\n\nThe link is valid for 24 hours. If this was not you, you can ignore this mail.",
@@ -899,6 +901,7 @@
         "unknown": "Saving failed."
       },
       "mailReasons": {
+        "not_verified": "The mailbox was not yet confirmed by a successful test mail — no e-mail is attempted.",
         "channel_missing": "There is no row for the e-mail channel.",
         "channel_disabled": "The e-mail channel is switched off.",
         "host_missing": "The SMTP server is missing.",

@@ -2,6 +2,7 @@ import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import {
   channelFingerprint,
+  emailFingerprint,
   readChannelConfiguration,
   readEffectiveChannel,
   readEmailChannelConfiguration,
@@ -32,16 +33,31 @@ interface VerificationRow {
   verifiedAt: Date | null
 }
 
-function fakeDatabase(
-  rows: ChannelRow[],
-  verifications: VerificationRow[] = [],
-): Db {
+function fakeDatabase(rows: ChannelRow[], verifications: VerificationRow[] = []): Db {
   return {
     select: (_: unknown) => ({
-      from: (table: unknown) =>
-        table === notificationChannelVerifications ? verifications : rows,
+      from: (table: unknown) => (table === notificationChannelVerifications ? verifications : rows),
     }),
   } as unknown as Db
+}
+
+/**
+ * The database of a mailbox that a delivered test send proved: the proof holds
+ * the fingerprint of the effective connection, exactly as the test route of
+ * the administration stores it.
+ */
+async function provenMailbox(rows: ChannelRow[], env: ReturnType<typeof loadEnv>): Promise<Db> {
+  const email = await readEmailChannelConfiguration(fakeDatabase(rows), env, {
+    requireVerified: false,
+  })
+
+  return fakeDatabase(rows, [
+    {
+      kind: 'email',
+      fingerprint: emailFingerprint(email.config, email.secret),
+      verifiedAt: new Date(),
+    },
+  ])
 }
 
 const row = (kind: string, values: Partial<ChannelRow> = {}): ChannelRow => ({
@@ -142,9 +158,7 @@ describe('readChannelConfiguration (channel configuration in the database, §11.
       loadEnv({ NTFY_URL: 'https://env.mock', NTFY_TOPIC: 'env-topic', NTFY_TOKEN: 'tk_env' }),
     )
 
-    expect(
-      withoutRow.find((configuration) => configuration.kind === 'ntfy')?.token,
-    ).toBe('tk_env')
+    expect(withoutRow.find((configuration) => configuration.kind === 'ntfy')?.token).toBe('tk_env')
     expect(
       withoutRow.find((configuration) => configuration.kind === 'ntfy')?.config,
     ).not.toHaveProperty('token')
@@ -162,9 +176,7 @@ describe('readChannelConfiguration (channel configuration in the database, §11.
       env,
     )
 
-    const matrix = configurations.find(
-      (configuration) => configuration.kind === 'matrix',
-    )
+    const matrix = configurations.find((configuration) => configuration.kind === 'matrix')
 
     expect(matrix).toEqual({
       kind: 'matrix',
@@ -189,9 +201,7 @@ describe('readChannelConfiguration (channel configuration in the database, §11.
 
     expect(enabledOf(configurations)).toEqual([])
 
-    const telegram = configurations.find(
-      (configuration) => configuration.kind === 'telegram',
-    )
+    const telegram = configurations.find((configuration) => configuration.kind === 'telegram')
 
     expect(telegram).toEqual({
       kind: 'telegram',
@@ -228,9 +238,7 @@ describe('readChannelConfiguration (channel configuration in the database, §11.
 
     expect(enabledOf(configurations)).toEqual(['whatsapp'])
 
-    const whatsapp = configurations.find(
-      (configuration) => configuration.kind === 'whatsapp',
-    )
+    const whatsapp = configurations.find((configuration) => configuration.kind === 'whatsapp')
 
     expect(whatsapp).toEqual({
       kind: 'whatsapp',
@@ -356,13 +364,14 @@ describe('readEffectiveChannel (the effective configuration with its secret, §1
 
 describe('readEmailChannelConfiguration (the mailbox of the administration, §11.2, WP-M41-01)', () => {
   it('counts a mailbox of the administration without any SMTP key of the environment', async () => {
+    const rows = [
+      row('email', {
+        config: { host: 'smtp.office365.com', port: '587', from: 'office@example.invalid' },
+        secret: 'app-password',
+      }),
+    ]
     const email = await readEmailChannelConfiguration(
-      fakeDatabase([
-        row('email', {
-          config: { host: 'smtp.office365.com', port: '587', from: 'office@example.invalid' },
-          secret: 'app-password',
-        }),
-      ]),
+      await provenMailbox(rows, loadEnv({})),
       loadEnv({}),
     )
 
@@ -388,10 +397,8 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
   })
 
   it('keeps the environment while the row of the administration carries no value', async () => {
-    const email = await readEmailChannelConfiguration(
-      fakeDatabase([row('email')]),
-      loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' }),
-    )
+    const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
+    const email = await readEmailChannelConfiguration(await provenMailbox([row('email')], env), env)
 
     expect(email.config.host).toBe('smtp.env')
     expect(email.config.from).toBe('from@env')
@@ -454,7 +461,12 @@ describe('the way to send of the mailbox (ADR-0069)', () => {
     const withoutSecret = await readEmailChannelConfiguration(
       fakeDatabase([
         row('email', {
-          config: { transport: 'm365', tenantId: 't-1', clientId: 'c-1', from: 'a@example.invalid' },
+          config: {
+            transport: 'm365',
+            tenantId: 't-1',
+            clientId: 'c-1',
+            from: 'a@example.invalid',
+          },
         }),
       ]),
       loadEnv({ SMTP_PASSWORD: 'smtp-password' }),
@@ -496,5 +508,78 @@ describe('the way to send of the mailbox (ADR-0069)', () => {
     expect(email?.secretSet).toBe(true)
     expect(JSON.stringify(email)).not.toContain('client-secret')
     expect(email?.enabled).toBe(true)
+  })
+})
+
+describe('the e-mail channel is used only after a delivered test send proved the connection', () => {
+  const smtp = {
+    host: 'smtp.example.invalid',
+    port: '587',
+    user: 'office@example.invalid',
+    from: 'office@example.invalid',
+  }
+  const mailRow = () => row('email', { config: smtp, secret: 'pw' })
+  const proof = async (
+    secret: string,
+    config: Record<string, string> = smtp,
+  ): Promise<VerificationRow> => {
+    const email = await readEmailChannelConfiguration(
+      fakeDatabase([row('email', { config, secret })]),
+      loadEnv({}),
+      { requireVerified: false },
+    )
+
+    return {
+      kind: 'email',
+      fingerprint: emailFingerprint(email.config, email.secret),
+      verifiedAt: new Date(),
+    }
+  }
+
+  it('is not enabled and not verified without a proof', async () => {
+    const email = await readEmailChannelConfiguration(fakeDatabase([mailRow()]), loadEnv({}))
+
+    expect(email.usable).toBe(true)
+    expect(email.verified).toBe(false)
+    expect(email.enabled).toBe(false)
+  })
+
+  it('is enabled with a proof of exactly this connection', async () => {
+    const email = await readEmailChannelConfiguration(
+      fakeDatabase([mailRow()], [await proof('pw')]),
+      loadEnv({}),
+    )
+
+    expect(email.verified).toBe(true)
+    expect(email.enabled).toBe(true)
+  })
+
+  it('loses the proof when the password or the host changes', async () => {
+    const wrongSecret = await readEmailChannelConfiguration(
+      fakeDatabase([mailRow()], [await proof('other')]),
+      loadEnv({}),
+    )
+    const wrongHost = await readEmailChannelConfiguration(
+      fakeDatabase([mailRow()], [await proof('pw', { ...smtp, host: 'old.example.invalid' })]),
+      loadEnv({}),
+    )
+
+    expect(wrongSecret.enabled).toBe(false)
+    expect(wrongHost.enabled).toBe(false)
+  })
+
+  it('lets the test send of the administration read the unverified connection', async () => {
+    const email = await readEmailChannelConfiguration(fakeDatabase([mailRow()]), loadEnv({}), {
+      requireVerified: false,
+    })
+
+    expect(email.enabled).toBe(true)
+    expect(email.verified).toBe(false)
+  })
+
+  it('marks the channel list as unverified until the proof exists', async () => {
+    const [email] = await readChannelConfiguration(fakeDatabase([mailRow()]), loadEnv({}))
+
+    expect(email?.verified).toBe(false)
   })
 })

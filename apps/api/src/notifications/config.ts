@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { eq } from 'drizzle-orm'
 
 import type { Database } from '../db/client'
@@ -348,7 +350,66 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
   enabled: boolean
   /** True while the channel can send: a host and a sender are there. */
   usable: boolean
+  /**
+   * True while the **current** connection was proven by a delivered test send:
+   * a changed host, port, login, sender or secret makes the proof void. The
+   * channel is used only while this is true — never before.
+   */
+  verified: boolean
 }
+
+/**
+ * The target an e-mail proof belongs to: every value that decides whether a
+ * mail reaches its recipient — the way to send, the server, the login, the
+ * sender — and a digest of the write-only secret (never the secret itself).
+ * A later change of one of them produces another fingerprint, so the old proof
+ * no longer counts.
+ */
+export function emailFingerprint(config: Record<string, string>, secret: string): string {
+  const keys = ['transport', 'tenantId', 'clientId', 'host', 'port', 'secure', 'user', 'from']
+  const digest = createHash('sha256').update(secret).digest('hex')
+
+  return `email:${keys.map((key) => `${key}=${config[key] ?? ''}`).join('\n')}\nsecret=${digest}`
+}
+
+/** True while the stored proof of the e-mail channel matches the connection. */
+async function emailProven(database: DbSelect, effective: EffectiveChannel): Promise<boolean> {
+  // The table holds one row per kind — few rows, read without a filter.
+  const proofs = await database
+    .select({
+      kind: notificationChannelVerifications.kind,
+      fingerprint: notificationChannelVerifications.fingerprint,
+      verifiedAt: notificationChannelVerifications.verifiedAt,
+    })
+    .from(notificationChannelVerifications)
+  const proof = proofs.find((entry) => entry.kind === 'email')
+
+  return (
+    proof?.verifiedAt != null &&
+    proof.fingerprint === emailFingerprint(effective.config, effective.secret)
+  )
+}
+
+/**
+ * Stores or withdraws the proof of the e-mail connection: a delivered test
+ * send proves the current connection, a failed one withdraws every earlier
+ * proof — a connection that does not deliver is not green.
+ */
+export async function recordEmailProof(database: Db, env: Env, delivered: boolean): Promise<void> {
+  const effective = await readEffectiveChannel(database, env, 'email')
+  const now = new Date()
+  const fingerprint = emailFingerprint(effective.config, effective.secret)
+  const verifiedAt = delivered ? now : null
+
+  await database
+    .insert(notificationChannelVerifications)
+    .values({ kind: 'email', fingerprint, code: '', expiresAt: null, verifiedAt })
+    .onConflictDoUpdate({
+      target: notificationChannelVerifications.kind,
+      set: { fingerprint, code: '', expiresAt: null, verifiedAt, updatedAt: now },
+    })
+}
+
 
 /**
  * Reads the effective configuration of the e-mail channel (ADR-0046, §11.2):
@@ -360,6 +421,7 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
 export async function readEmailChannelConfiguration(
   database: DbSelect,
   env: Env,
+  options: { requireVerified?: boolean } = {},
 ): Promise<EmailChannelConfiguration> {
   const rows = await database
     .select({
@@ -373,11 +435,16 @@ export async function readEmailChannelConfiguration(
   const row = rows.find((entry) => entry.kind === 'email')
   const effective = effectiveEmail(row, env)
   const usable = emailUsable(effective.config, effective.secret)
+  const verified = usable && (await emailProven(database, effective))
+  // Only a proven connection is used. The test send of the administration is
+  // the one caller that reads with `requireVerified: false` — it is the proof.
+  const allowed = verified || options.requireVerified === false
 
   return {
     ...effective,
-    enabled: (row?.enabled ?? true) && usable,
+    enabled: (row?.enabled ?? true) && usable && allowed,
     usable,
+    verified,
   }
 }
 
@@ -519,7 +586,16 @@ export async function readChannelConfiguration(
 
     const verification = verificationsByKind.get(kind)
     const verified =
-      kind !== 'ntfy' ||
+      kind === 'email'
+        ? usable &&
+          (await emailProven(
+            database,
+            effectiveEmail(
+              row === undefined ? undefined : { config: row.config, secret: row.secret },
+              env,
+            ),
+          ))
+        : kind !== 'ntfy' ||
       (verification?.verifiedAt != null &&
         verification.fingerprint === channelFingerprint(kind, config))
 

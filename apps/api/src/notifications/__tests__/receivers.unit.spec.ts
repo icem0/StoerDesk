@@ -1,7 +1,12 @@
 import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import { newNtfyTopic } from '../accounts'
-import { notificationChannels, pushSubscriptions } from '../../db/schema'
+import {
+  notificationChannels,
+  notificationChannelVerifications,
+  pushSubscriptions,
+} from '../../db/schema'
+import { emailFingerprint, readEmailChannelConfiguration } from '../config'
 import { personalRecipients, userChannels } from '../receivers'
 import { describe, expect, it } from 'vitest'
 
@@ -34,6 +39,7 @@ function fakeSelect(
   accounts: AccountRow[],
   devices: string[] = [],
   channels: ChannelRow[] = [],
+  proofs: Array<Record<string, unknown>> = [],
 ): DbSelect {
   const builder = (rows: Array<Record<string, unknown>> | AccountRow[]) => ({
     limit: async (count: number) => rows.slice(0, count),
@@ -47,6 +53,11 @@ function fakeSelect(
         // without a confirmed channel reads the row of the e-mail channel.
         if (table === notificationChannels) {
           return channels
+        }
+
+        // The proof of the mailbox: a delivered test send (ADR-0069).
+        if (table === notificationChannelVerifications) {
+          return proofs
         }
 
         return {
@@ -120,15 +131,32 @@ describe('the channels of a user (ADR-0045)', () => {
   })
 
   it('falls back to the chain of the installation — the mailbox of the administration is a channel (WP-M41-02)', async () => {
+    const mailbox: ChannelRow = {
+      kind: 'email',
+      enabled: true,
+      config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
+      secret: 'app-password',
+    }
+    const effective = await readEmailChannelConfiguration(
+      fakeSelect([], [], [mailbox]),
+      loadEnv({}),
+      {
+        requireVerified: false,
+      },
+    )
     const recipients = await personalRecipients(
-      fakeSelect([], [], [
-        {
-          kind: 'email',
-          enabled: true,
-          config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
-          secret: 'app-password',
-        },
-      ]),
+      fakeSelect(
+        [],
+        [],
+        [mailbox],
+        [
+          {
+            kind: 'email',
+            fingerprint: emailFingerprint(effective.config, effective.secret),
+            verifiedAt: new Date(),
+          },
+        ],
+      ),
       ['user-a'],
       loadEnv({}),
     )

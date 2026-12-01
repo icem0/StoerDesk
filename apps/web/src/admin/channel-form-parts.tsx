@@ -193,7 +193,7 @@ export function ChannelCard(props: {
     ? 'disabled'
     : failed
       ? 'failed'
-      : channel.kind === 'ntfy' && channel.verified !== true
+      : (channel.kind === 'ntfy' || channel.kind === 'email') && channel.verified !== true
         ? 'unverified'
         : 'configured'
   const ntfyTarget =
