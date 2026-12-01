@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type {
@@ -38,6 +39,9 @@ import { ApiError, apiFetch } from '../lib/api'
  */
 
 const jsonHeaders = { 'content-type': 'application/json' }
+
+/** The anchor of the protocol block — the settings menu links to it. */
+const PROTOCOL_ANCHOR = 'protokoll'
 
 /** The channels of the protocol (§11.16) — the kinds of the channels. */
 const PROTOCOL_CHANNELS = [
@@ -153,6 +157,15 @@ export function DeliveryPage() {
   const mayWrite = usePermission('notification.write')
   const mayReadAll = usePermission('notification.read_all')
   const queryClient = useQueryClient()
+  const location = useLocation()
+
+  // The settings menu leads to the protocol with `#protokoll`: the block
+  // appears once `/me` names the right, so the page scrolls to it then.
+  useEffect(() => {
+    if (location.hash === `#${PROTOCOL_ANCHOR}` && mayReadAll) {
+      document.getElementById(PROTOCOL_ANCHOR)?.scrollIntoView?.({ block: 'start' })
+    }
+  }, [location.hash, mayReadAll])
 
   // The filters of the protocol live in the URL, so a filtered view can be
   // shared (§11.16).
@@ -389,7 +402,7 @@ export function DeliveryPage() {
       ) : null}
 
       {mayReadAll ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex scroll-mt-20 flex-col gap-3" id={PROTOCOL_ANCHOR}>
           <div className="flex items-center gap-1">
             <h2 className="text-lg font-semibold">{t('admin.delivery.protocol.title')}</h2>
             <HelpPopover

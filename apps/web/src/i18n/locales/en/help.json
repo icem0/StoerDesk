@@ -23,6 +23,7 @@
     "oncallMore": "The on-call pools of the office, their duty blocks and the shifts in the plan. A pool is also the target of an assignment.",
     "channelsMore": "The notification channels of the installation with their credentials. A channel is set up and tested here; only a confirmed code makes it work.",
     "deliveryMore": "The deliveries that did not go through. The list names the channel, the error and the time. A delivery is quit as soon as the error is fixed.",
+    "protocolMore": "The log of the messages: which message went to whom over which channel and when, and whether it arrived — one entry per delivery attempt, filtered by recipient, channel, event and state. Visible with the right to read the messages of every user.",
     "emailMore": "The e-mail dispatch of the installation: the sender, the texts of the messages and the mailbox in which the reports of the office arrive.",
     "webhooksMore": "Reports events to other systems, for example a ticket to a ticket system. Every webhook carries an address, a secret and the events it reports.",
     "apiKeysMore": "The keys for the API of the installation. A key can read or write and is shown in clear text only once.",
