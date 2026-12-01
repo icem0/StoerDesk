@@ -105,7 +105,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(schema.escalationActions).values([
         {
           key: 'office_ntfy',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'notify',
           config: { channels: ['ntfy'] },
           condition: { all: [] },
@@ -114,7 +114,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
         {
           key: 'office_webhook',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'webhook',
           config: { endpointIds: [endpointId] },
           condition: { all: [] },
@@ -123,7 +123,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
         {
           key: 'office_note',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'history',
           config: { text: 'Das Büro wurde informiert.' },
           condition: { all: [] },
@@ -136,7 +136,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const fired = await evaluateTicketEscalations(db, ticket.id, now)
 
-      expect(fired.map((entry) => entry.rule)).toContain(seededRuleKey('review'))
+      expect(fired.map((entry) => entry.rule)).toContain(seededRuleKey('new'))
 
       const outboxRows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
 
@@ -179,7 +179,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     it('moves the status of a ticket with a status_change action', async () => {
       await db.insert(schema.escalationActions).values({
         key: 'status_to_review',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'status_change',
         config: { toStatus: 'IN_REVIEW' },
         condition: { all: [] },
@@ -191,7 +191,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const fired = await evaluateTicketEscalations(db, ticket.id, now)
 
-      expect(fired.map((entry) => entry.rule)).toContain(seededRuleKey('review'))
+      expect(fired.map((entry) => entry.rule)).toContain(seededRuleKey('new'))
 
       const [moved] = await db
         .select({ status: tickets.status })
@@ -214,8 +214,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       expect(note?.payload).toMatchObject({
-        rule: seededRuleKey('review'),
-        stage: 'review',
+        rule: seededRuleKey('new'),
+        stage: 'new',
         from: 'NEW',
         to: 'IN_REVIEW',
       })
@@ -253,7 +253,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
       await db.insert(schema.escalationActions).values({
         key: 'user_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'user', id: user.id }, priority: 'urgent' },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -302,7 +302,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
       await db.insert(schema.escalationActions).values({
         key: 'telegram_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'user', id: user.id } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -345,7 +345,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
       await db.insert(schema.escalationActions).values({
         key: 'fallback_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'user', id: user.id } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -380,7 +380,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(schema.escalationActions).values({
         key: 'nobody_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'user', id: user.id } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -417,7 +417,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(schema.escalationActions).values({
         key: 'inbox_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'user', id: user.id } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -569,7 +569,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(schema.escalationActions).values({
         key: 'assigned_notify',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'assigned' } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
@@ -602,7 +602,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(schema.escalationActions).values({
         key: 'assigned_notify_empty',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify',
         config: { target: { kind: 'assigned' } },
         condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },

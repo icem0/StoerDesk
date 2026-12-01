@@ -91,6 +91,15 @@ a leaf of it, ADR-0064) and the actions (what happens when it fires).
 | `condition` | the condition group of §7.4; empty means "always"; a `timer_expired` leaf in it is the waiting clock |
 | `actions`   | the ordered actions of §7.5                                                                          |
 
+> **ADR-0070 (supersedes the waiting semantics of a stage below).** A stage is
+> entered through its button in the ticket view: the press runs at once the
+> actions of every rule of the stage whose condition matches the ticket before
+> the press. The condition of a stage rule is its **display condition** — the
+> button stands only where it holds (no rule: always), and the server answers
+> `409 stage_not_available` to a press otherwise. Timers and deadlines are rules
+> without a stage; the minute scan fires those and, at the creation of the
+> ticket, the rules of the first stage.
+
 A rule fires when its timer has expired **and** the rest of its condition
 matches. A rule without a timer is due with the start of its wait (§7.11). The
 rule of a stage that is already reached never fires again: the ticket has left

@@ -31,12 +31,13 @@
   },
   "escalation": {
     "deadlinesMore": "The deadline is the waiting time in hours per priority. If it elapses without the condition matching, the rule does not fire.",
-    "stagesMore": "A stage is a workflow milestone (for example 'Review'). A rule connects a stage with a condition — the waiting time is a part of it — and the actions to perform.",
-    "chainMore": "Every stage names its predecessor: once the ticket reaches the predecessor, it waits for this stage. A rule without a waiting time of its own fires from that moment; without a predecessor from the report. Stages can be added and removed; the rules of a removed stage leave with it.",
-    "timerMore": "The waiting time is a part of the condition: it starts at the chosen start value (for example 'Report received') and lasts as many minutes as are entered for the priority of the ticket; a pause of the ticket stops it. 'Ticket deadline (percent)' measures the share of the ticket deadline instead. Once the waiting time has expired and the rest of the condition matches, the rule fires exactly once: it writes the escalation entry into the ticket history and runs its actions. Once the stage of the rule is reached, it no longer fires. A rule without a waiting time fires as soon as its stage waits and the condition matches.",
+    "stagesMore": "A stage is a step of the workflow (for example “Review”) with a button in the ticket view. A rule of the stage combines a display condition with the actions that a click on the button runs.",
+    "chainMore": "Every stage names its predecessor; the order arranges the stages. The stage without a predecessor is the arrival of the ticket: its rules run once as soon as the ticket is created. Stages can be added and removed; the rules of a removed stage go with it.",
+    "timerMore": "Waiting times and deadlines are rules without a stage: they are checked every minute and fire exactly once when the waiting time has expired and the rest of the condition matches. In the display condition of a stage a waiting time has no effect: “expired” counts as met, “not yet expired” as not met.",
     "conditionMore": "The condition decides whether a rule fires. 'All' requires every leaf to match; 'any' is satisfied as soon as at least one matches.",
-    "actionsMore": "The actions run when the rule fires: a notification via the selected channels, a webhook delivery or a note in the ticket history.",
-    "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic."
+    "actionsMore": "The actions run at once when the stage is set through its button (for the arrival stage: as soon as the ticket is created) – for example a notification, a status change, a webhook delivery or a note in the ticket history. Every action can be chosen several times or left out entirely.",
+    "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic.",
+    "displayConditionMore": "The display condition decides whether the button of this stage appears in the ticket view – for example “Status equals New”, so that “Review” is offered for new tickets only. Without a condition the button always appears. The click on the button is the trigger: it sets the stage and runs the actions below at once. The server checks the display condition again on every click. “All” requires every row to match; “one of” is enough when at least one matches."
   },
   "stats": {
     "medianMore": "The median is the reaction time that half of the cases reached faster and the other half slower — the typical case, insensitive to outliers.",

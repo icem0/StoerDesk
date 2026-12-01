@@ -21,7 +21,15 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped stage chain exit integration: ${testDatabase.reason}\n`)
 }
 
-const { objects, tickets, ticketEvents, escalationFirings, escalationStages } = schema
+const {
+  objects,
+  tickets,
+  ticketEvents,
+  escalationActions,
+  escalationFirings,
+  escalationRules,
+  escalationStages,
+} = schema
 
 type StageBody = {
   key: string
@@ -117,6 +125,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
+    function pressStage(path: string, payload: Record<string, unknown> = {}, no: string = ticketNo) {
+      return app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${no}/${path}`,
+        headers: { cookie: adminCookie },
+        payload,
+      })
+    }
+
     function putRules(payload: unknown) {
       return app.inject({
         method: 'PUT',
@@ -173,10 +190,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ticketNo = row.ticketNo
     }
 
-    function getDetail() {
+    function getDetail(no: string = ticketNo) {
       return app.inject({
         method: 'GET',
-        url: `/api/v1/tickets/${ticketNo}`,
+        url: `/api/v1/tickets/${no}`,
         headers: { cookie: adminCookie },
       })
     }
@@ -271,12 +288,33 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.rules.map((rule) => rule.key)).toEqual(['night_review#1'])
     })
 
-    it('fires the stage rule once after its clock and offers the stages of the chain', async () => {
+    it('runs the rule of the stage once on the press of its button and offers the stages of the chain (ADR-0070)', async () => {
       await createReviewTicket()
 
-      const fired = await evaluateTicketEscalations(db, ticketId, NOW)
+      // The scan never runs the rule of a stage with a button: the press does.
+      const scanned = await evaluateTicketEscalations(db, ticketId, NOW)
 
-      expect(fired.filter((entry) => entry.rule === 'night_review#1')).toHaveLength(1)
+      expect(scanned.filter((entry) => entry.rule === 'night_review#1')).toHaveLength(0)
+
+      await db.insert(escalationActions).values({
+        key: 'night_review_note',
+        ruleKey: 'night_review#1',
+        type: 'history',
+        config: { text: 'Die Nachtprüfung wurde gesetzt.' },
+        condition: { all: [] },
+        position: 0,
+        active: true,
+      })
+
+      const before = (await getDetail()).json<DetailBody>()
+      const byKey = new Map(before.availableStages.map((stage) => [stage.key, stage]))
+
+      expect(byKey.get('night_review')?.events).toEqual(['work_order_set'])
+      expect(byKey.get('work_order')?.events).toEqual(['work_order_set'])
+
+      const pressed = await pressStage('work-order', { text: 'Leuchte tauschen' })
+
+      expect(pressed.statusCode).toBe(200)
 
       const rows = await db
         .select()
@@ -291,34 +329,85 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(rows).toHaveLength(1)
       expect(rows[0]?.stageKey).toBe('night_review')
 
-      const again = await evaluateTicketEscalations(db, ticketId, NOW)
+      const after = (await getDetail()).json<DetailBody>()
 
-      expect(again).toHaveLength(0)
       expect(
-        await db
-          .select()
-          .from(escalationFirings)
-          .where(
-            and(
-              eq(escalationFirings.ticketId, ticketId),
-              eq(escalationFirings.ruleKey, 'night_review#1'),
-            ),
-          ),
+        after.events.filter(
+          (event) => event.type === 'comment' && event.payload.text === 'Die Nachtprüfung wurde gesetzt.',
+        ),
       ).toHaveLength(1)
+    })
 
-      const detail = await getDetail()
+    it('shows the button of a stage only where its display condition holds and refuses the press otherwise (ADR-0070)', async () => {
+      const [ticket] = await db
+        .insert(tickets)
+        .values({
+          objectId,
+          status: 'NEW',
+          priority: 'normal',
+          reportedAt: NOW,
+          receivedAt: NOW,
+          deadlineAt: new Date(NOW.getTime() + 60 * MINUTE),
+        })
+        .returning({ id: tickets.id, ticketNo: tickets.ticketNo })
+      const row = onlyRow(ticket === undefined ? [] : [ticket], 'ticket')
 
-      expect(detail.statusCode).toBe(200)
+      // The condition of the configuration of the report: „Status gleich In
+      // Prüfung“ on the stage „Prüfung“ — it can never hold before the press.
+      await db.delete(escalationRules).where(eq(escalationRules.stageKey, 'review'))
+      await db.insert(escalationRules).values({
+        key: 'review#9',
+        stageKey: 'review',
+        condition: { all: [{ field: 'status', operator: 'eq', value: 'IN_REVIEW' }] },
+        position: 90,
+        active: true,
+      })
 
-      const body = detail.json<DetailBody>()
+      const hidden = (await getDetail(row.ticketNo)).json<DetailBody>()
 
-      const byKey = new Map(body.availableStages.map((stage) => [stage.key, stage]))
+      expect(hidden.availableStages.map((stage) => stage.key)).not.toContain('review')
 
-      expect(byKey.get('night_review')?.events).toEqual(['work_order_set'])
-      expect(byKey.get('work_order')?.events).toEqual(['work_order_set'])
+      const refused = await pressStage('review', {}, row.ticketNo)
+
+      expect(refused.statusCode).toBe(409)
+      expect(refused.json()).toMatchObject({ code: 'stage_not_available' })
+
+      // „Status gleich Neu“ offers the button, the press runs the action.
+      await db
+        .update(escalationRules)
+        .set({ condition: { all: [{ field: 'status', operator: 'eq', value: 'NEW' }] } })
+        .where(eq(escalationRules.stageKey, 'review'))
+
+      const ruleKey = 'review#9'
+
+      await db.insert(escalationActions).values({
+        key: 'review_note',
+        ruleKey,
+        type: 'history',
+        config: { text: 'Die Prüfung hat begonnen.' },
+        condition: { all: [] },
+        position: 0,
+        active: true,
+      })
+
+      const shown = (await getDetail(row.ticketNo)).json<DetailBody>()
+
+      expect(shown.availableStages.map((stage) => stage.key)).toContain('review')
+
+      const pressed = await pressStage('review', {}, row.ticketNo)
+
+      expect(pressed.statusCode).toBe(200)
+      expect(pressed.json()).toMatchObject({ status: 'IN_REVIEW' })
+
+      const after = (await getDetail(row.ticketNo)).json<DetailBody>()
+
       expect(
-        body.events.filter((event) => event.type === 'escalated' && event.payload.stage === 'night_review'),
+        after.events.filter(
+          (event) => event.type === 'comment' && event.payload.text === 'Die Prüfung hat begonnen.',
+        ),
       ).toHaveLength(1)
+      // The ticket is in review now: the button of the stage is gone.
+      expect(after.availableStages.map((stage) => stage.key)).not.toContain('review')
     })
 
     it('refuses a second stage without a predecessor and removes it', async () => {
@@ -405,11 +494,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(detailBody.availableStages.map((stage) => stage.key)).not.toContain('night_review')
       expect(detailBody.availableStages.map((stage) => stage.key)).toContain('work_order')
-      expect(
-        detailBody.events.filter(
-          (event) => event.type === 'escalated' && event.payload.stage === 'night_review',
-        ),
-      ).toHaveLength(1)
     })
   },
 )

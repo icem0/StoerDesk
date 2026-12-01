@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The button of a stage runs the actions of the stage (ADR-0070).** A rule of
+  the stage „Prüfung“ with „Status gleich In Prüfung“ and a notification never
+  fired: a stage rule waited for its stage and fell silent once the stage was
+  reached. The press of a stage button now runs the actions of the matching
+  rules of the stage at once; the condition of a stage rule is its display
+  condition („Anzeigebedingung“) — the button stands only where it holds and the
+  server refuses the press otherwise (`409 stage_not_available`). Timers and
+  deadlines are rules without a stage and stay in the minute scan.
 - **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of
   the silence carried the prefix of the base a second time: the band asked
   `/api/api/v1/notifications/mute`, the API answered `404`, and the write had

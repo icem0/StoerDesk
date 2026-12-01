@@ -812,7 +812,9 @@ export function AddStageForm({
 }
 
 /**
- * The form of one rule: its condition and its ordered actions (WP-M13-15/16).
+ * The form of one rule: its display condition and its ordered actions
+ * (WP-M13-15/16, ADR-0070) — the condition decides whether the button of the
+ * stage stands in the ticket view, the click runs the actions.
  * The waiting clock of a rule is the timer leaf of its condition (ADR-0064,
  * WP-M45-04) — the frame „Zeitliche Abfolge“ with the start event, the
  * percentage and the minutes is gone: not every stage has or needs a waiting
@@ -853,12 +855,12 @@ function RuleForm({
       <section className="flex flex-col gap-2">
         <header className="flex items-center gap-1">
           <h3 className="text-xs font-medium text-slate-300">
-            {t('admin.escalation.condition.modeLabel')}
+            {t('admin.escalation.rule.displayCondition')}
           </h3>
           <HelpPopover
             className={`${popoverClass} -my-3`}
-            label={t('help:triggerFor', { name: t('admin.escalation.condition.modeLabel') })}
-            text={t('help:escalation.conditionMore')}
+            label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
+            text={t('help:escalation.displayConditionMore')}
           />
         </header>
         <EscalationConditionBuilder

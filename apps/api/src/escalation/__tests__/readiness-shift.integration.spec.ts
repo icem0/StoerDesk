@@ -168,7 +168,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(escalationRules).values({
         key: RULE_KEY,
-        stageKey: 'review',
+        stageKey: null,
         condition: {
           all: [
             {

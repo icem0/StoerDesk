@@ -19,6 +19,7 @@ import { offerTicket } from '../oncall/coupling'
 import { answerAssignment, assignTicket, readAssignTargets, targetExists } from './assignment'
 import { transitionTicket } from './workflow'
 import { applyInternalAction } from './internal-actions'
+import { withStageEntry } from '../escalation/stage-entry'
 
 /**
  * Workflow API routes (`PLAN.md` §7, WP-M2-19c).
@@ -85,14 +86,18 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     // `applyInternalAction`, which shares the receipt with the client outbox.
     if (action !== undefined && clientUuid !== undefined) {
       try {
-        const applied = await applyInternalAction({
-          database,
-          ticketNo,
-          clientUuid,
-          action,
-          actorUserId: actor.id,
-          payload: body as Record<string, unknown>,
-        })
+        // The press of a stage enters it (ADR-0070): the display condition is
+        // checked before the write, the actions of the stage run after it.
+        const applied = await withStageEntry(database, row.id, [event], () =>
+          applyInternalAction({
+            database,
+            ticketNo,
+            clientUuid,
+            action,
+            actorUserId: actor.id,
+            payload: body as Record<string, unknown>,
+          }),
+        )
 
         return reply.code(applied.replayed ? 200 : 200).send({ ...applied.ticket, replayed: applied.replayed })
       } catch (error) {
@@ -107,13 +112,15 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     const payload: Record<string, unknown> = Object.assign({}, body) as Record<string, unknown>
 
     try {
-      const { ticket: updated } = await transitionTicket({
-        database,
-        ticketId: row.id,
-        event,
-        actorUserId: actor.id,
-        payload,
-      })
+      const { ticket: updated } = await withStageEntry(database, row.id, [event], () =>
+        transitionTicket({
+          database,
+          ticketId: row.id,
+          event,
+          actorUserId: actor.id,
+          payload,
+        }),
+      )
 
       return reply.code(200).send(updated)
     } catch (error) {
@@ -201,12 +208,14 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
         }
 
         try {
-          const result = await assignTicket(database, {
-            ticketId: row.id,
-            target,
-            acceptance: parsed.data.acceptance,
-            assignedBy: actor.id,
-          })
+          const result = await withStageEntry(database, row.id, ['assigned', 'offered'], () =>
+            assignTicket(database, {
+              ticketId: row.id,
+              target,
+              acceptance: parsed.data.acceptance,
+              assignedBy: actor.id,
+            }),
+          )
 
           return reply.code(200).send(result.ticket)
         } catch (error) {
@@ -382,12 +391,20 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
         }
 
         try {
-          const { ticket, warning } = await offerTicket({
-            database,
-            ticketNo: request.params.ticketNo,
-            actorUserId: actor.id,
-            poolId: parsed.data.poolId,
-          })
+          const [row] = await database
+            .select({ id: tickets.id })
+            .from(tickets)
+            .where(eq(tickets.ticketNo, request.params.ticketNo))
+            .limit(1)
+          const offer = () =>
+            offerTicket({
+              database,
+              ticketNo: request.params.ticketNo,
+              actorUserId: actor.id,
+              poolId: parsed.data.poolId,
+            })
+          const { ticket, warning } =
+            row === undefined ? await offer() : await withStageEntry(database, row.id, ['offered'], offer)
 
           return reply.code(200).send({
             ...ticket,
