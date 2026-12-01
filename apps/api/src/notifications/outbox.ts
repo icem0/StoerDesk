@@ -23,7 +23,7 @@ import type { QrCleanupLogger } from '../jobs/qr-cleanup'
 import { readAccountSecret } from './accounts'
 import { readEmailChannelConfiguration } from './config'
 import { personalRecipients } from './receivers'
-import { writeItems } from './items'
+import { itemKeyOf, writeItems } from './items'
 import { effectiveNtfyConfig } from './verification'
 import { CHANNEL_HEALTH_WARNING_EVENT, enqueueChannelHealthWarnings } from './health'
 import { DELIVERY_FAILURE_EVENT, enqueueDeliveryFailureItems } from './alarm'
@@ -978,15 +978,13 @@ export async function enqueuePersonalDeliveries(
     return 0
   }
 
-  const items = await writeItems(
-    database,
-    deliveries.map((delivery) => ({
-      userId: delivery.userId,
-      eventType: delivery.eventType,
-      target: delivery.target,
-      shiftId: delivery.shiftId ?? null,
-    })),
-  )
+  const itemDeliveries = deliveries.map((delivery) => ({
+    userId: delivery.userId,
+    eventType: delivery.eventType,
+    target: delivery.target,
+    shiftId: delivery.shiftId ?? null,
+  }))
+  const items = await writeItems(database, itemDeliveries)
 
   const messages = await database
     .insert(notificationMessages)
@@ -998,7 +996,15 @@ export async function enqueuePersonalDeliveries(
         state: 'PENDING',
         title: delivery.title,
         body: delivery.body,
-        notificationItemId: items.get(`${delivery.userId}:${delivery.eventType}`) ?? null,
+        notificationItemId:
+          items.get(
+            itemKeyOf({
+              userId: delivery.userId,
+              eventType: delivery.eventType,
+              target: delivery.target,
+              shiftId: delivery.shiftId ?? null,
+            }),
+          ) ?? null,
       })),
     )
     .returning({ id: notificationMessages.id })
@@ -1096,6 +1102,8 @@ export async function enqueueOncallOutbox(
 
   const target: Record<string, unknown> = {
     poolName: pool.poolName,
+    // The pool names the user group of the task in the inbox (ADR-0067).
+    poolId: shift.poolId,
     startsAt: shift.startsAt.toISOString(),
     endsAt: shift.endsAt.toISOString(),
     state: shift.state,

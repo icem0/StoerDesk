@@ -27,6 +27,7 @@ import {
   notificationChannelKindSchema,
   notificationItemFilterSchema,
   notificationItemListResponseSchema,
+  notificationItemReadAllResponseSchema,
   notificationItemReadResponseSchema,
   notificationUnreadCountResponseSchema,
   notificationVerificationResponseSchema,
@@ -86,7 +87,7 @@ import {
   readDeliveries,
   readDeliveryRecipients,
 } from './messages'
-import { countUnreadItems, markItemRead, readItems } from './items'
+import { countUnreadItems, markAllItemsRead, markItemRead, readItems } from './items'
 import {
   storeMatrixAccount,
   MatrixLinkingError,
@@ -1388,6 +1389,8 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
           ...(query.unread === undefined || query.unread === ''
             ? {}
             : { unread: query.unread === 'true' ? true : query.unread === 'false' ? false : query.unread }),
+          ...(query.category === undefined || query.category === '' ? {} : { category: query.category }),
+          ...(query.groupId === undefined || query.groupId === '' ? {} : { groupId: query.groupId }),
         })
 
         if (!parsed.success) {
@@ -1396,15 +1399,17 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
             .send({ code: 'invalid_request', params: { fields: fieldPaths(parsed.error) } })
         }
 
-        return notificationItemListResponseSchema.parse({
-          items: await readItems(database, {
+        return notificationItemListResponseSchema.parse(
+          await readItems(database, {
             userId,
             ...(parsed.data.eventType === undefined ? {} : { eventType: parsed.data.eventType }),
             ...(parsed.data.unread === undefined ? {} : { unread: parsed.data.unread }),
+            ...(parsed.data.category === undefined ? {} : { category: parsed.data.category }),
+            ...(parsed.data.groupId === undefined ? {} : { groupId: parsed.data.groupId }),
             limit,
             offset,
           }),
-        })
+        )
       },
     )
 
@@ -1421,6 +1426,20 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
         const count = await countUnreadItems(database, request.user?.id ?? '')
 
         return notificationUnreadCountResponseSchema.parse({ count })
+      },
+    )
+
+    /**
+     * `POST /api/v1/notifications/items/read-all` (ADR-0067): marks every own
+     * unread task as read — „alles gelesen“ of the inbox.
+     */
+    app.post(
+      '/api/v1/notifications/items/read-all',
+      { preHandler: requireSession },
+      async (request) => {
+        const marked = await markAllItemsRead(database, request.user?.id ?? '')
+
+        return notificationItemReadAllResponseSchema.parse({ count: marked })
       },
     )
 

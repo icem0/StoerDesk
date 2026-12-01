@@ -73,7 +73,7 @@ export async function deliveryFailureItems(
         eq(notificationItems.eventType, DELIVERY_FAILURE_EVENT),
         sql`${notificationItems.params}->>'channel' = ${failure.channel}`,
         sql`${notificationItems.params}->>'code' = ${failure.errorCode}`,
-        gte(notificationItems.createdAt, since),
+        gte(notificationItems.lastAt, since),
       ),
     )
 
