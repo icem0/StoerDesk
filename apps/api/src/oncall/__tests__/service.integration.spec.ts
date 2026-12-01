@@ -406,6 +406,64 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
+    it('keeps the lock of the past without past: true (ADR-0066)', async () => {
+      const confirmed = await createShift(db, { poolId, userId: techId, publish: true })
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, confirmed.id))
+
+      await expect(deleteShift(db, confirmed.id, adminId, {})).rejects.toMatchObject({
+        code: 'oncall_shift_locked',
+        statusCode: 409,
+      })
+    })
+
+    it('refuses the delete of the past without oncall.delete_past (ADR-0066)', async () => {
+      const confirmed = await createShift(db, { poolId, userId: techId, publish: true })
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, confirmed.id))
+
+      await expect(
+        deleteShift(db, confirmed.id, techId, { past: true }),
+      ).rejects.toMatchObject({ code: 'forbidden', statusCode: 403 })
+    })
+
+    it('deletes a confirmed shift of the past with oncall.delete_past (ADR-0066)', async () => {
+      const confirmed = await createShift(db, { poolId, userId: techId, publish: true })
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+          endsAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, confirmed.id))
+
+      await deleteShift(db, confirmed.id, adminId, { past: true })
+
+      const remaining = await db
+        .select({ id: oncallShifts.id })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.id, confirmed.id))
+
+      expect(remaining).toHaveLength(0)
+    })
+
     it('records an event trail for create and update', async () => {
       const shift = await createShift(db, { poolId, userId: techId })
       await updateShift(db, shift.id, { publish: true }, adminId)

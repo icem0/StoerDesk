@@ -19,6 +19,13 @@ import { ApiError, apiFetch } from '../../lib/api'
  * the interface only shows what the role may do. The candidates of the
  * assignment come from the members of the pool (`oncall.read`), so the admin
  * needs no right beyond the readiness itself.
+ *
+ * The delete of the past (ADR-0066): a shift that started and holds its place
+ * in the history is refused by the server (`409 oncall_shift_locked`). A user
+ * with the right `oncall.delete_past` gets two more steps after that refusal —
+ * the warning that the shift lies in the past and a last warning that its
+ * history is lost — and then deletes it with `?past=true`. Without the right
+ * the refusal stays the end of the delete.
  */
 
 type PoolMember = {
@@ -61,8 +68,14 @@ export function ShiftAdminActions(props: {
   const { t } = useTranslation('oncall')
   const queryClient = useQueryClient()
   const mayAdmin = usePermission('oncall.admin')
+  const mayDeletePast = usePermission('oncall.delete_past')
   const [technicianId, setTechnicianId] = useState('')
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /**
+   * The steps of the delete: the confirmation, then — for a locked shift of
+   * the past and a user with `oncall.delete_past` — the warning of the past
+   * and the last warning (ADR-0066).
+   */
+  const [deleteStep, setDeleteStep] = useState<'idle' | 'confirm' | 'past' | 'final'>('idle')
   const [error, setError] = useState<string | null>(null)
   // The clock of the view, read once: the state of the buttons must not move
   // while the admin reads them.
@@ -120,14 +133,32 @@ export function ShiftAdminActions(props: {
   })
 
   const remove = useMutation({
-    mutationFn: () =>
-      apiFetch<void>(`/v1/oncall/shifts/${props.shift.id}`, { method: 'DELETE' }),
+    mutationFn: (past: boolean) =>
+      apiFetch<void>(
+        `/v1/oncall/shifts/${props.shift.id}${past ? '?past=true' : ''}`,
+        { method: 'DELETE' },
+      ),
     onSuccess: () => {
       setError(null)
-      setConfirmingDelete(false)
+      setDeleteStep('idle')
       refresh()
     },
-    onError: (cause) => {
+    onError: (cause, past) => {
+      // The second warning: the shift lies in the past. A user who may delete
+      // the past goes on to the last warning from here (ADR-0066).
+      if (
+        !past &&
+        mayDeletePast &&
+        cause instanceof ApiError &&
+        cause.code === 'oncall_shift_locked'
+      ) {
+        setError(null)
+        setDeleteStep('past')
+
+        return
+      }
+
+      setDeleteStep('idle')
       setError(errorText(cause))
     },
   })
@@ -157,8 +188,12 @@ export function ShiftAdminActions(props: {
   // A confirmed or swapped shift that started stays locked for the delete
   // (ADR-0058): a shift that has not started is released by the delete.
   const started = new Date(props.shift.startsAt).getTime() <= now
+  // A user with `oncall.delete_past` may start the delete anyway; the server
+  // answers the lock and the dialog asks twice more (ADR-0066).
   const locked =
-    started && (props.shift.state === 'CONFIRMED' || props.shift.state === 'SWAP_REQUESTED')
+    !mayDeletePast &&
+    started &&
+    (props.shift.state === 'CONFIRMED' || props.shift.state === 'SWAP_REQUESTED')
   // The reminder needs a technician and a shift that did not start yet.
   const remindable =
     props.shift.userId !== null && new Date(props.shift.startsAt).getTime() > now
@@ -166,6 +201,18 @@ export function ShiftAdminActions(props: {
   // or a swapped shift goes to another technician (WP-M23-10).
   const handover =
     props.shift.state === 'CONFIRMED' || props.shift.state === 'SWAP_REQUESTED'
+  const dangerClass =
+    'rounded bg-rose-700 px-3 py-1 text-white hover:bg-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50'
+  const cancelButton = (
+    <button
+      className="rounded border border-slate-600 px-3 py-1 text-slate-300 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+      disabled={busy}
+      onClick={() => setDeleteStep('idle')}
+      type="button"
+    >
+      {t('admin.shiftDetail.cancel')}
+    </button>
+  )
 
   return (
     <div className="mt-4 rounded border border-slate-700 bg-slate-950/40 p-3">
@@ -228,37 +275,75 @@ export function ShiftAdminActions(props: {
         >
           {t('admin.shiftDetail.remind')}
         </button>
-        {confirmingDelete ? (
+        {deleteStep === 'confirm' ? (
           <span className="flex items-center gap-2">
             <button
-              className="rounded bg-rose-700 px-3 py-1 text-white hover:bg-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              className={dangerClass}
               disabled={busy}
-              onClick={() => remove.mutate()}
+              onClick={() => remove.mutate(false)}
               type="button"
             >
               {t('admin.shiftDetail.deleteConfirm')}
             </button>
-            <button
-              className="rounded border border-slate-600 px-3 py-1 text-slate-300 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
-              disabled={busy}
-              onClick={() => setConfirmingDelete(false)}
-              type="button"
-            >
-              {t('admin.shiftDetail.cancel')}
-            </button>
+            {cancelButton}
           </span>
-        ) : (
+        ) : deleteStep === 'idle' ? (
           <button
             className="rounded border border-rose-800 px-3 py-1 text-rose-300 hover:border-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
             disabled={busy || locked}
             title={locked ? t('admin.shiftDetail.deleteLocked') : undefined}
-            onClick={() => setConfirmingDelete(true)}
+            onClick={() => setDeleteStep('confirm')}
             type="button"
           >
             {t('admin.grid.delete')}
           </button>
-        )}
+        ) : null}
       </div>
+
+      {deleteStep === 'past' || deleteStep === 'final' ? (
+        <div
+          className="mt-3 rounded border border-rose-700 bg-rose-950/40 p-3 text-sm text-rose-200"
+          role="alertdialog"
+          aria-label={
+            deleteStep === 'past'
+              ? t('admin.shiftDetail.deletePast.pastTitle')
+              : t('admin.shiftDetail.deletePast.finalTitle')
+          }
+        >
+          <p className="font-semibold">
+            {deleteStep === 'past'
+              ? t('admin.shiftDetail.deletePast.pastTitle')
+              : t('admin.shiftDetail.deletePast.finalTitle')}
+          </p>
+          <p className="mt-1">
+            {deleteStep === 'past'
+              ? t('admin.shiftDetail.deletePast.pastText')
+              : t('admin.shiftDetail.deletePast.finalText')}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {deleteStep === 'past' ? (
+              <button
+                className={dangerClass}
+                disabled={busy}
+                onClick={() => setDeleteStep('final')}
+                type="button"
+              >
+                {t('admin.shiftDetail.deletePast.continue')}
+              </button>
+            ) : (
+              <button
+                className={dangerClass}
+                disabled={busy}
+                onClick={() => remove.mutate(true)}
+                type="button"
+              >
+                {t('admin.shiftDetail.deletePast.delete')}
+              </button>
+            )}
+            {cancelButton}
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="mt-2 text-xs text-rose-400" role="alert">

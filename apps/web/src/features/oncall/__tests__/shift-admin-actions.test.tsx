@@ -34,7 +34,9 @@ const shift = {
 function stubRoutes(
   permissions: string[],
   calls: { method: string; url: string; body: unknown }[] = [],
-  write?: { status: number; code?: string; params?: Record<string, unknown> },
+  write?:
+    | { status: number; code?: string; params?: Record<string, unknown> }
+    | ((url: string) => { status: number; code?: string; params?: Record<string, unknown> } | undefined),
 ) {
   vi.stubGlobal(
     'fetch',
@@ -76,10 +78,12 @@ function stubRoutes(
         })
       }
 
-      if (write !== undefined) {
+      const answer = typeof write === 'function' ? write(url) : write
+
+      if (answer !== undefined) {
         return Response.json(
-          { code: write.code ?? 'unknown', params: write.params ?? {} },
-          { status: write.status },
+          { code: answer.code ?? 'unknown', params: answer.params ?? {} },
+          { status: answer.status },
         )
       }
 
@@ -275,5 +279,101 @@ describe('ShiftAdminActions', () => {
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'DELETE')).toBe(true)
     })
+  })
+
+  it('ends the delete of the past at the lock without oncall.delete_past (ADR-0066)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    stubRoutes(['oncall.admin'], calls, {
+      status: 409,
+      code: 'oncall_shift_locked',
+      params: { reason: 'started' },
+    })
+    renderActions('PLANNED', new Date('2020-01-01T08:00:00.000Z'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Aktionen der Bereitschaftsleitung')).toBeDefined()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Die veröffentlichte Schicht hat schon begonnen und bleibt im Verlauf.'),
+      ).toBeDefined()
+    })
+
+    expect(screen.queryByRole('button', { name: 'Trotzdem fortfahren' })).toBeNull()
+    expect(calls.some((call) => call.url.includes('past=true'))).toBe(false)
+  })
+
+  it('deletes a shift of the past after the third warning with oncall.delete_past (ADR-0066)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    stubRoutes(['oncall.admin', 'oncall.delete_past'], calls, (url) =>
+      url.includes('/v1/oncall/shifts/') && !url.includes('past=true')
+        ? { status: 409, code: 'oncall_shift_locked', params: { reason: 'state' } }
+        : undefined,
+    )
+    renderActions('CONFIRMED', new Date('2020-01-01T08:00:00.000Z'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Aktionen der Bereitschaftsleitung')).toBeDefined()
+    })
+
+    // the right opens the delete of a confirmed shift that started
+    const button = screen.getByRole('button', { name: 'Löschen' }) as HTMLButtonElement
+
+    expect(button.disabled).toBe(false)
+
+    // first warning: the confirmation
+    fireEvent.click(button)
+    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
+
+    // second warning: the shift lies in the past
+    await waitFor(() => {
+      expect(screen.getByText('Die Schicht liegt in der Vergangenheit')).toBeDefined()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem fortfahren' }))
+
+    // third warning: the last one
+    expect(screen.getByText('Letzte Warnung')).toBeDefined()
+    expect(calls.some((call) => call.url.includes('past=true'))).toBe(false)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Vergangene Schicht endgültig löschen' }),
+    )
+
+    await waitFor(() => {
+      const past = calls.find((call) => call.method === 'DELETE' && call.url.includes('past=true'))
+
+      expect(past).toBeDefined()
+    })
+  })
+
+  it('cancels the delete of the past at the last warning (ADR-0066)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    stubRoutes(['oncall.admin', 'oncall.delete_past'], calls, {
+      status: 409,
+      code: 'oncall_shift_locked',
+      params: { reason: 'confirmed' },
+    })
+    renderActions('DECLINED', new Date('2020-01-01T08:00:00.000Z'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Aktionen der Bereitschaftsleitung')).toBeDefined()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Die Schicht liegt in der Vergangenheit')).toBeDefined()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem fortfahren' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+
+    expect(screen.queryByText('Letzte Warnung')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Löschen' })).toBeDefined()
+    expect(calls.some((call) => call.url.includes('past=true'))).toBe(false)
   })
 })

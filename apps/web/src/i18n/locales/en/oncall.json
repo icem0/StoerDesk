@@ -224,6 +224,14 @@
       "deleteConfirm": "Delete for good",
       "cancel": "Cancel",
       "deleteLocked": "The shift has already started and stays in the history.",
+      "deletePast": {
+        "pastTitle": "The shift lies in the past",
+        "pastText": "The shift has already started and belongs to the history of the readiness. With your permission oncall.delete_past you can delete it anyway.",
+        "continue": "Continue anyway",
+        "finalTitle": "Last warning",
+        "finalText": "The shift and its entire history will be deleted permanently. The technician is not notified. This cannot be undone.",
+        "delete": "Delete past shift permanently"
+      },
       "remind": "Remind",
       "remindLocked": "The shift has already started or has no technician.",
       "lockedState": "The shift is confirmed or in a swap, it has already started and stays in the history.",
