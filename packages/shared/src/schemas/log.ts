@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The audit log of the installation (ADR-0069, `specs/01-rbac.md`).
+ * The audit log of the installation (ADR-0070, `specs/01-rbac.md`).
  *
  * One entry says who (`actorId`), when (`createdAt`) did what (`action`, the
  * HTTP request or the named event) with which result (`status`). A log entry

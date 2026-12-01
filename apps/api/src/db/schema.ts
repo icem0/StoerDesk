@@ -1605,7 +1605,7 @@ export type Session = typeof sessions.$inferSelect
 export type Group = typeof groups.$inferSelect
 export type UserGroup = typeof userGroups.$inferSelect
 /**
- * The audit log of the installation (ADR-0069): who did what, when. Ids are
+ * The audit log of the installation (ADR-0070): who did what, when. Ids are
  * UUID v7, so the id order is the time order and doubles as the page cursor.
  * `actor_id` has no foreign key on purpose: the log outlives a deleted user.
  */

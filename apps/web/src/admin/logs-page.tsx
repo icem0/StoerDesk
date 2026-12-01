@@ -15,7 +15,7 @@ import { usePermission } from '../auth/usePermission'
 import { apiFetch } from '../lib/api'
 
 /**
- * The audit log of the installation (ADR-0069): the filter, the level of the
+ * The audit log of the installation (ADR-0070): the filter, the level of the
  * recording and one card per entry with a button that copies the entry as JSON.
  */
 

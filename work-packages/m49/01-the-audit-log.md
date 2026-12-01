@@ -1,10 +1,10 @@
-# WP-M48-01: the audit log of the installation
+# WP-M49-01: the audit log of the installation
 
 format: ctx-256k
 status: done
 depends-on: WP-M1-08
-phase: 48
-milestone: m48
+phase: 49
+milestone: m49
 context-budget: 60k tokens
 spec: specs/01-rbac.md §3.5
 spec-lines: 30
@@ -39,7 +39,7 @@ interfaces:
 
 ## Task
 
-ADR-0069 from the database to the page:
+ADR-0070 from the database to the page:
 
 1. Table `app_logs` and migration `0071`.
 2. The recorder hook, the four levels, the retention cleanup.

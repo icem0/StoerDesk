@@ -86,7 +86,7 @@ export async function buildServer() {
 
   // The pool belongs to the server, so `app.close()` always releases it. It is
   // created first: the log capture below writes every log line of the process
-  // to the audit log (ADR-0069).
+  // to the audit log (ADR-0070).
   const { client, database } = createDatabase()
   const capture = createLogCapture(database, env.API_LOG_LEVEL, DEFAULT_LOG_LEVEL)
 

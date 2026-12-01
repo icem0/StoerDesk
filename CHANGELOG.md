@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **The audit log of the installation (ADR-0069).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
-- **The log records everything (ADR-0069).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
+- **The audit log of the installation (ADR-0070).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
+- **The log records everything (ADR-0070).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
 
 ### Fixed
+- **A notification names the pool, not the pool and its group (ADR-0068).** An entry that came through a pool no longer repeats the user group of the pool; the group stays the filter of the page.
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
@@ -28,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **The mailbox sends over SMTP or Microsoft 365 (WP-M48-01, WP-M48-02, ADR-0069).**
+  Exchange Online ends the password login for SMTP in December 2026. `/admin/email` now
+  has a „Versandart“: standard SMTP (default) or Microsoft 365 over Graph with an app
+  registration (tenant ID, client ID, client secret, sender mailbox) and a help for the
+  Azure steps. Notifications and the mails of the customer portal use one send function.
+  `MAIL_TRANSPORT` and `M365_*` are the environment fallback.
+
+### Fixed
+- **The SMTP password could not be saved on `/admin/email`.** The field was never sent;
+  it is now write-only and sent only when typed.
+
 - **The notifications are a notification system, not a log (WP-M47-01, WP-M47-02, ADR-0068).**
   One message is **one entry**: several escalation actions or rules, a later stage or a
   repeated channel failure update the same entry („3× gemeldet“), move it to the top and

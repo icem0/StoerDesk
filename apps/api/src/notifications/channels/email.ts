@@ -1,6 +1,8 @@
 import { t, type ServerLocale } from '@stoerdesk/shared'
 import { createTransport } from 'nodemailer'
 
+import { GraphError, sendViaGraph, type GraphConfig } from './m365'
+
 export interface EmailConfig {
   /**
    * The recipients of the mail: the address of the user for a personal message,
@@ -24,6 +26,12 @@ export interface EmailConfig {
     /** The report of the reporter (§19.8, ADR-0056). */
     customerTicket?: string
   }
+  /** The way to send (ADR-0069): `smtp` is the default, `m365` sends over Microsoft Graph. */
+  transport?: 'smtp' | 'm365'
+  /** Microsoft 365 only: the directory (tenant) ID of the tenant. */
+  tenantId?: string
+  /** Microsoft 365 only: the client ID of the app registration; the secret is `password`. */
+  clientId?: string
   /** Host of an existing mail server, e.g. mail.example.org — the channel is off while it is empty */
   host: string
   /** Port of the mail server, e.g. 587 (STARTTLS) or 465 (TLS) */
@@ -194,6 +202,7 @@ export async function sendEmailNotification(
   message: NotificationMessage,
   pwaUrl: string,
   createTransportImpl: typeof createTransport = createTransport,
+  sendViaGraphImpl?: typeof sendViaGraph,
 ): Promise<void> {
   if (config.from === '') {
     throw new EmailError('no_sender', 'No sender address configured')
@@ -205,6 +214,30 @@ export async function sendEmailNotification(
     throw new EmailError('no_recipients', 'No recipient address configured')
   }
 
+  const text = pwaUrl === '' ? message.body : `${message.body}\n\n${actionLabel(config)}: ${pwaUrl}`
+  const html = renderHtmlBody(config, message, pwaUrl)
+
+  if (config.transport === 'm365') {
+    const graph: GraphConfig = {
+      tenantId: config.tenantId ?? '',
+      clientId: config.clientId ?? '',
+      clientSecret: config.password,
+      from: config.from,
+    }
+
+    try {
+      await (sendViaGraphImpl ?? sendViaGraph)(graph, { to: recipients, subject: message.title, html })
+    } catch (error) {
+      if (error instanceof GraphError) {
+        throw new EmailError(error.code, error.message)
+      }
+
+      throw new EmailError('send_failed', error instanceof Error ? error.message : String(error))
+    }
+
+    return
+  }
+
   const transporter = createTransportImpl({
     host: config.host,
     port: config.port,
@@ -212,8 +245,6 @@ export async function sendEmailNotification(
     ...(config.user === '' ? {} : { auth: { user: config.user, pass: config.password } }),
   })
 
-  const text = pwaUrl === '' ? message.body : `${message.body}\n\n${actionLabel(config)}: ${pwaUrl}`
-  const html = renderHtmlBody(config, message, pwaUrl)
   const from =
     config.displayName === undefined || config.displayName === ''
       ? config.from

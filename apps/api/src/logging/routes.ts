@@ -11,7 +11,7 @@ import type { Database } from '../db/client'
 import { insertLog, listLogActors, listLogSources, queryLogs, readLogLevel, writeLogLevel } from './service'
 
 /**
- * Admin routes of the audit log (ADR-0069). Session only, `log.read` and
+ * Admin routes of the audit log (ADR-0070). Session only, `log.read` and
  * `log.write` belong to the `admin` role alone.
  *
  * `GET /api/v1/admin/logs` — filtered page, newest first.

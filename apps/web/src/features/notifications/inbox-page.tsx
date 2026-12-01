@@ -627,7 +627,9 @@ export function InboxPage() {
                     ) : null}
                     {stage !== null ? <span>{t('inbox.stage', { stage })}</span> : null}
                     {reason !== null ? <span>{reason}</span> : null}
-                    {item.group ? <span>{t('inbox.groupChip', { name: item.group.name })}</span> : null}
+                    {/* The pool is built on its user group: the entry names the pool
+                        and not the group a second time (ADR-0068). The group
+                        stays the filter of the page. */}
                   </span>
 
                   {deliveries.length > 0 ? (

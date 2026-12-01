@@ -1,10 +1,10 @@
-# WP-M48-02: the log records everything
+# WP-M49-02: the log records everything
 
 format: ctx-256k
 status: done
-depends-on: WP-M48-01
-phase: 48
-milestone: m48
+depends-on: WP-M49-01
+phase: 49
+milestone: m49
 context-budget: 60k tokens
 spec: specs/01-rbac.md §3.5
 spec-lines: 30

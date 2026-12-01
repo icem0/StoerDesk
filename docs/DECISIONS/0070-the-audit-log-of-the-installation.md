@@ -1,4 +1,4 @@
-# ADR-0069: The audit log of the installation
+# ADR-0070: The audit log of the installation
 
 - Status: accepted
 - Date: 2026-12-01
@@ -39,7 +39,7 @@ with the container.
    error code, free text), the level selector, „load more", and a button at the
    top right of every entry that copies the entry as JSON to the clipboard.
 
-7. **Everything is recorded, not only requests (WP-M48-02).**
+7. **Everything is recorded, not only requests (WP-M49-02).**
    - Every Pino line of the process — the application, the scheduled jobs, the
      request handlers — passes the capture stream (`logging/capture.ts`) and is
      written as `source: app` when its level reaches the recorded level; the

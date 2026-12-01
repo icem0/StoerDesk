@@ -148,7 +148,7 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        // The audit log of the installation (ADR-0069).
+        // The audit log of the installation (ADR-0070).
         path: '/admin/logs',
         element: (
           <RequireSession>

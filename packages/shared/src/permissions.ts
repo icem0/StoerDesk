@@ -95,7 +95,7 @@ export const PERMISSIONS = {
   system: {
     update: 'system.update',
   },
-  /** The audit log of the installation (ADR-0069): admins only. */
+  /** The audit log of the installation (ADR-0070): admins only. */
   log: {
     read: 'log.read',
     write: 'log.write',

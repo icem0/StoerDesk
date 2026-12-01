@@ -1,4 +1,4 @@
--- The audit log of the installation (ADR-0069): who did what, when. Append
+-- The audit log of the installation (ADR-0070): who did what, when. Append
 -- only by convention; the retention job is the only delete. `actor_id` has no
 -- foreign key, so the log outlives a deleted user.
 CREATE TABLE "app_logs" (
