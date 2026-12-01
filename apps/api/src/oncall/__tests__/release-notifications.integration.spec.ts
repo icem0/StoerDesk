@@ -100,10 +100,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
-    function deleteShift(cookie: string, id: string) {
+    function deleteShift(cookie: string, id: string, query = '') {
       return app.inject({
         method: 'DELETE',
-        url: `/api/v1/oncall/shifts/${id}`,
+        url: `/api/v1/oncall/shifts/${id}${query}`,
         headers: { cookie },
       })
     }
@@ -199,6 +199,45 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(row.channel).toBe('telegram')
       expect((row.target as Record<string, unknown>)['release']).toBe('deleted')
       expect((row.target as Record<string, unknown>)['poolName']).toBe('Bereitschaftsplan')
+
+      const shifts = await db
+        .select({ id: oncallShifts.id })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.id, shiftId))
+
+      expect(shifts).toHaveLength(0)
+    })
+
+    it('deletes a confirmed shift of the past with ?past=true and tells nobody (ADR-0066)', async () => {
+      const created = await createShift(cookies['admin'], { userId: techId, publish: true })
+      const shiftId = created.json<ShiftRow>().id
+
+      await db
+        .update(oncallShifts)
+        .set({
+          state: 'CONFIRMED',
+          confirmedAt: new Date(),
+          startsAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+          endsAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        })
+        .where(eq(oncallShifts.id, shiftId))
+
+      const before = (await outboxRowsOf('oncall.released')).length
+
+      // without the flag the lock stays
+      const refused = await deleteShift(cookies['admin'], shiftId)
+
+      expect(refused.statusCode).toBe(409)
+      expect(refused.json<{ code: string }>().code).toBe('oncall_shift_locked')
+
+      const invalid = await deleteShift(cookies['admin'], shiftId, '?past=yes')
+
+      expect(invalid.statusCode).toBe(400)
+
+      const deleted = await deleteShift(cookies['admin'], shiftId, '?past=true')
+
+      expect(deleted.statusCode).toBe(204)
+      expect((await outboxRowsOf('oncall.released')).length).toBe(before)
 
       const shifts = await db
         .select({ id: oncallShifts.id })

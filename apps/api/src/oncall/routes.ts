@@ -382,7 +382,9 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
-    app.delete<{ Params: { id: string } }>(
+    // `?past=true` asks for the delete of a locked shift of the past
+    // (ADR-0066); the service checks the right `oncall.delete_past`.
+    app.delete<{ Params: { id: string }; Querystring: { past?: string } }>(
       '/api/v1/oncall/shifts/:id',
       { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
       async (request, reply) => {
@@ -392,7 +394,21 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
           return reply.code(400).send(invalidRequest(['id']))
         }
 
-        await deleteShift(database, shiftId, request.user?.id ?? '')
+        const past = request.query.past
+
+        if (past !== undefined && past !== 'true' && past !== 'false') {
+          return reply.code(400).send(invalidRequest(['past']))
+        }
+
+        await deleteShift(database, shiftId, request.user?.id ?? '', {
+          past: past === 'true',
+        })
+
+        if (past === 'true') {
+          // The events of the shift go with it (ADR-0058); the log keeps who
+          // removed a shift of the past.
+          request.log.warn({ shiftId, actorUserId: request.user?.id }, 'past on-call shift deleted')
+        }
 
         return reply.code(204).send()
       },

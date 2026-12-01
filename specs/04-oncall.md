@@ -141,6 +141,18 @@ reason in its params: `state` for a confirmed or swapped shift that started,
 for a shift that held the duty, `started` for a published shift that started.
 The events of a deleted shift go with it, as they do for every deleted shift.
 
+**The delete of the past (ADR-0066, WP-M46-13).** A user with the right
+`oncall.delete_past` removes a locked shift that started as well:
+`DELETE /api/v1/oncall/shifts/:id?past=true`. The route keeps the guard
+`oncall.admin`; the service checks `oncall.delete_past` and answers
+`403 forbidden` without it. Without `past=true` the lock answers `409` as
+above, so nobody removes the history by accident. The technician is not
+informed (the duty was held already), the event `shift_deleted` carries
+`past: true` before it goes with the shift, and the API log names who removed
+it. The interface asks three times: the confirmation of the delete, the
+warning that the shift lies in the past, and a last warning that the history
+of the duty is lost for good.
+
 **The release of a shift tells the technician (ADR-0058, WP-M34-02a).** A
 technician who confirmed a shift learns that his duty is gone: the delete of a
 confirmed shift and the handover of a confirmed shift to another technician

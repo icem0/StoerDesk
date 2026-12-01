@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **Shifts of the past can be deleted with a right of its own (WP-M46-13, ADR-0066).**
+  The new permission `oncall.delete_past` (held by `admin`, grantable to any role or
+  colleague) opens the delete of a shift that started and stays in the history. The
+  shift dialog asks three times — „Endgültig löschen", the warning that the shift
+  lies in the past, and a last warning — before it sends
+  `DELETE /api/v1/oncall/shifts/:id?past=true`. Without the key the lock stays.
 - **Export and import of the escalation (WP-M46-07).** `/admin/escalation` has the buttons
   „Exportieren“ and „Importieren“. The import **merges** into the configuration (nothing is
   replaced or deleted), shows a preview and is blocked while a stage, webhook, pool, group,

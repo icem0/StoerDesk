@@ -58,6 +58,14 @@ export const PERMISSIONS = {
     swap: 'oncall.swap',
     admin: 'oncall.admin',
     readNames: 'oncall.read_names',
+    /**
+     * The delete of a shift of the past that holds its place in the history
+     * (ADR-0066): a confirmed, swapped or published shift that started. The
+     * key belongs to no default role except `admin`: the administration
+     * grants it to a role or to a colleague, and the interface asks three
+     * times before the delete.
+     */
+    deletePast: 'oncall.delete_past',
   },
   user: {
     read: 'user.read',
@@ -128,6 +136,7 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.oncall.swap,
   PERMISSIONS.oncall.admin,
   PERMISSIONS.oncall.readNames,
+  PERMISSIONS.oncall.deletePast,
   PERMISSIONS.user.read,
   PERMISSIONS.user.write,
   PERMISSIONS.role.read,
