@@ -8,6 +8,8 @@ import { adminApiKeyRoutes } from './admin/api-keys'
 import { adminGroupsRoutes } from './admin/groups'
 import { adminRolesRoutes } from './admin/roles'
 import { adminUsersRoutes } from './admin/users'
+import { DEFAULT_LOG_LEVEL } from '@stoerdesk/shared'
+import { createLogCapture } from './logging/capture'
 import { auditLogPlugin } from './logging/plugin'
 import { logRoutes } from './logging/routes'
 import { webhookRoutes } from './webhooks/endpoints'
@@ -82,15 +84,19 @@ type EnvelopeError = Error & {
 export async function buildServer() {
   const env = loadEnv()
 
+  // The pool belongs to the server, so `app.close()` always releases it. It is
+  // created first: the log capture below writes every log line of the process
+  // to the audit log (ADR-0069).
+  const { client, database } = createDatabase()
+  const capture = createLogCapture(database, env.API_LOG_LEVEL, DEFAULT_LOG_LEVEL)
+
   const app = Fastify({
     logger: {
-      level: env.API_LOG_LEVEL,
+      level: 'trace',
+      stream: capture.stream,
     },
     trustProxy: env.TRUST_PROXY,
   })
-
-  // The pool belongs to the server, so `app.close()` always releases it.
-  const { client, database } = createDatabase()
 
   // Apply pending database migrations before the server accepts requests, so
   // the schema is always up to date (e.g. ticket_purges from migration 0012,
@@ -143,7 +149,7 @@ export async function buildServer() {
   // The session hook has to run before the routes that read `request.user`.
   await app.register(sessionPlugin, { database, env })
   await app.register(apiKeyPlugin, { database })
-  await app.register(auditLogPlugin, { database })
+  await app.register(auditLogPlugin, { database, capture })
   await app.register(logRoutes, { database })
   await app.register(openApiPlugin)
   await app.register(authRoutes, { database, env })

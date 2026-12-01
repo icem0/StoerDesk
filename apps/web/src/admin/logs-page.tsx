@@ -231,6 +231,13 @@ export function LogsPage() {
     retry: false,
   })
 
+  const sources = useQuery({
+    queryKey: ['log-sources'],
+    queryFn: () => apiFetch<{ sources: string[] }>('/v1/admin/logs/sources'),
+    enabled: mayRead,
+    retry: false,
+  })
+
   const logs = useInfiniteQuery({
     queryKey: ['logs', filters],
     queryFn: ({ pageParam }) =>
@@ -351,11 +358,18 @@ export function LogsPage() {
               />
             </Field>
             <Field label={t('logs.filter.source')}>
-              <input
+              <select
                 className={fieldClass}
                 onChange={(event) => set('source')(event.target.value)}
                 value={filters.source}
-              />
+              >
+                <option value="">{t('logs.filter.any')}</option>
+                {(sources.data?.sources ?? []).map((source) => (
+                  <option key={source} value={source}>
+                    {source}
+                  </option>
+                ))}
+              </select>
             </Field>
             <div className="sm:col-span-2">
               <Field label={t('logs.filter.search')}>

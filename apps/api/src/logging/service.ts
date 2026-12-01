@@ -175,3 +175,10 @@ export async function listLogActors(database: Db): Promise<{ id: string; name: s
     .map((row) => ({ id: row.id, name: `${row.givenName} ${row.familyName}`.trim() }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
+
+/** The sources that appear in the log (`request`, `auth`, `ticket`, `data` …), for the filter. */
+export async function listLogSources(database: Db): Promise<string[]> {
+  const rows = await database.selectDistinct({ source: appLogs.source }).from(appLogs).limit(100)
+
+  return rows.map((row) => row.source).sort()
+}

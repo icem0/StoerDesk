@@ -39,6 +39,21 @@ with the container.
    error code, free text), the level selector, „load more", and a button at the
    top right of every entry that copies the entry as JSON to the clipboard.
 
+7. **Everything is recorded, not only requests (WP-M48-02).**
+   - Every Pino line of the process — the application, the scheduled jobs, the
+     request handlers — passes the capture stream (`logging/capture.ts`) and is
+     written as `source: app` when its level reaches the recorded level; the
+     request lifecycle lines stay on the console only, the recorder writes the
+     richer entry. The console follows the chosen level as well.
+   - Login, failed login (reason code, never the e-mail) and logout are entries
+     of `source: auth`.
+   - Migration `0072` adds triggers: every ticket event (`source: ticket`), every
+     on-call event (`source: oncall`) and every insert, update and delete of the
+     configuration and workflow tables (`source: data`, table, operation and row
+     id — never a column value) write an entry, whatever code path changed the
+     data. The tables that change all day long (`tickets`, `oncall_shifts`,
+     `outbox`, `webhook_deliveries`, `api_keys`) write their updates at `debug`.
+
 ## Consequences
 
 - A write error of the log never fails a request; it is a Pino error line.

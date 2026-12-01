@@ -100,4 +100,19 @@ describe.skipIf(testDatabase.status === 'unavailable')('audit log API (integrati
     const level = (await get(cookies.admin, '/api/v1/admin/logs/settings')).json<{ level: string }>()
     expect(level.level).toBe('error')
   })
+
+  it('records the logins, the data changes and the log lines of the application', async () => {
+    await app.inject({ method: 'PUT', url: '/api/v1/admin/logs/settings', headers: { cookie: cookies.admin }, payload: { level: 'debug' } })
+    await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'nobody@example.org', password: 'wrong-password-1' } })
+    await db.insert(schema.groups).values({ name: 'Log trigger group' })
+
+    const bySource = async (source: string) =>
+      (await get(cookies.admin, `/api/v1/admin/logs?source=${source}&limit=100`)).json<LogBody>().entries
+
+    expect((await bySource('auth')).map((entry) => entry.action)).toContain('auth.login_failed')
+    expect((await bySource('data')).map((entry) => entry.action)).toContain('data.groups.insert')
+    expect((await get(cookies.admin, '/api/v1/admin/logs/sources')).json<{ sources: string[] }>().sources).toEqual(
+      expect.arrayContaining(['request', 'auth', 'data']),
+    )
+  })
 })

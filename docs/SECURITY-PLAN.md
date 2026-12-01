@@ -926,6 +926,8 @@ channels-and-help pass: 2026-11-25, diff `06354714..d2423dbf` (WP-M33-01 — the
 
 audit-log pass: 2026-12-01, diff `642dba2..` (WP-M48-01 — the table `app_logs`, the recorder hook, `/api/v1/admin/logs`) — areas A and B re-checked in full (the route table gains four routes under `/api/v1/admin/logs` behind `log.read` and `log.write`, held by the `admin` role only, no public capability and no bearer scope), C re-checked for the changed files (the filters pass through the zod query schema, `q` is LIKE-escaped, every value is bound by drizzle), D re-checked (the page renders the entries as text, the copy button writes the entry JSON of the viewer into the own clipboard), K re-checked (an entry carries the route pattern, UUID path parameters, the status and the machine code — no body, no header, no query string, no IP and no e-mail; the name of the actor is resolved on read). No new finding.
 
+audit-log-everything pass: 2026-12-01, diff `1598606..` (WP-M48-02 — the capture stream, the `auth` events, migration `0072`) — areas A and B re-checked (new route `GET /api/v1/admin/logs/sources` behind `log.read`; the login writes `auth.login_failed` with the reason code and the account id, never the e-mail), C re-checked (the migration is literal DDL; the triggers write the table, the operation and the row id only), K re-checked (Pino lines reach the table as they are logged — the lines carry codes and ids, no body and no contact value; an error stack is cut to 1500 characters, details above 4000 characters are replaced by a marker). No new finding.
+
 ## Coverage
 
 | Area | Status | checked-at |

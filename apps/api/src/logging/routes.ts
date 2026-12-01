@@ -8,7 +8,7 @@ import {
 
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
-import { insertLog, listLogActors, queryLogs, readLogLevel, writeLogLevel } from './service'
+import { insertLog, listLogActors, listLogSources, queryLogs, readLogLevel, writeLogLevel } from './service'
 
 /**
  * Admin routes of the audit log (ADR-0069). Session only, `log.read` and
@@ -16,6 +16,7 @@ import { insertLog, listLogActors, queryLogs, readLogLevel, writeLogLevel } from
  *
  * `GET /api/v1/admin/logs` — filtered page, newest first.
  * `GET /api/v1/admin/logs/actors` — the users that appear in the log.
+ * `GET /api/v1/admin/logs/sources` — the sources that appear in the log.
  * `GET`/`PUT /api/v1/admin/logs/settings` — the recorded level.
  */
 
@@ -43,6 +44,12 @@ export const logRoutes = fp<{ database: Db }>(
       '/api/v1/admin/logs/actors',
       { preHandler: requirePermission(database, PERMISSIONS.log.read) },
       async () => ({ actors: await listLogActors(database) }),
+    )
+
+    app.get(
+      '/api/v1/admin/logs/sources',
+      { preHandler: requirePermission(database, PERMISSIONS.log.read) },
+      async () => ({ sources: await listLogSources(database) }),
     )
 
     app.get(

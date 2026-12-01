@@ -41,6 +41,9 @@ function stub(permissions: string[], calls: string[] = []) {
         if (init?.method === 'PUT') calls.push(`PUT ${String(init.body)}`)
         return Response.json({ level: 'info' })
       }
+      if (url.includes('/v1/admin/logs/sources')) {
+        return Response.json({ sources: ['request', 'auth'] })
+      }
       if (url.includes('/v1/admin/logs/actors')) {
         return Response.json({ actors: [{ id: entry.actorId, name: 'Ada Admin' }] })
       }

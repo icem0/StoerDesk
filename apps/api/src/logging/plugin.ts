@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { DEFAULT_LOG_LEVEL, type LogLevel } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
+import type { LogCapture } from './capture'
 import {
   deleteExpiredLogs,
   insertLog,
@@ -53,17 +54,18 @@ export function levelOf(method: string, status: number): LogLevel {
   return WRITE_METHODS.has(method) ? 'info' : 'debug'
 }
 
-export const auditLogPlugin = fp<{ database: Db }>(
-  async (app, { database }) => {
+export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
+  async (app, { database, capture }) => {
     let level: LogLevel = DEFAULT_LOG_LEVEL
 
     // Until the administrator chose a level, `API_LOG_LEVEL` keeps the console
-    // level of the process; a chosen level drives the console and the table.
+    // level of the process; a chosen level drives the console and the table
+    // (the capture stream of `capture.ts` applies both).
     const stored = await readStoredLogLevel(database)
 
     if (stored !== undefined) {
       level = stored
-      app.log.level = stored
+      capture.setLevel(stored)
     }
 
     const write = async (entry: AuditEntry) => {
@@ -80,7 +82,7 @@ export const auditLogPlugin = fp<{ database: Db }>(
       level: () => level,
       setLevel: (next: LogLevel) => {
         level = next
-        app.log.level = next
+        capture.setLevel(next)
       },
       event: write,
     } satisfies AuditLogger)
@@ -139,7 +141,10 @@ export const auditLogPlugin = fp<{ database: Db }>(
     prune()
     const timer = setInterval(prune, CLEANUP_INTERVAL_MS)
     timer.unref()
-    app.addHook('onClose', async () => clearInterval(timer))
+    app.addHook('onClose', async () => {
+      clearInterval(timer)
+      capture.close()
+    })
   },
   { name: 'stoerdesk-audit-log' },
 )
