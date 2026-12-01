@@ -117,3 +117,24 @@ An admin with `user.write` can export or erase the personal data of one ticket:
 - API-key actions on tickets are recorded as `actor_kind = 'system'` with the
   key id in the payload, never the token.
 - Privacy erasure is itself an audit event and cannot be edited afterwards.
+
+### The protocol of the instance (ADR-0071, WP-M49-01, WP-M49-02)
+
+- `audit_events` records every writing request of `/api/v1` by a signed-in
+  user or an API key — except tickets, shifts, swaps, the public report form
+  and the own inbox — plus sign-in (`login`, `login_failed`), sign-out,
+  registration and password reset/change. A row holds time, area, action,
+  actor (kind, id, label at the time), IP address, method, route, target,
+  status, outcome (`ok`/`denied`/`failed`) and the changed fields.
+- Before and after: a `PUT`/`PATCH`/`DELETE` reads the target with `GET` (the
+  same address, or the item of the parent list) with the credentials of the
+  request before and after the handler; the row stores the fields that differ.
+  Field names that say secret read `***`; a sign-in stores no field.
+- The table is append-only (trigger): no `UPDATE`; a `DELETE` only for a row
+  older than 365 days. The recorder drops the expired rows hourly.
+- `GET /api/v1/audit` (`audit.read`) answers `audit_events` together with
+  `ticket_events`, `oncall_events`, `ticket_purges`, `escalation_firings`,
+  `bma_sync_runs` and `update_runs`, newest first, filtered by source, area,
+  user, time range and a search, paged by time (`before`).
+- The page „Protokoll (Log)“ (`/admin/protocol`) stands first in the
+  administration section of the settings, visible with `audit.read`.

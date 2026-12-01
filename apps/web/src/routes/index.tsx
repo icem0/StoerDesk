@@ -7,6 +7,7 @@ import { ChannelsPage } from '../admin/channels-page'
 import { ChannelPage } from '../admin/channel-page'
 import { CustomersSettingsPage } from '../admin/customers-settings-page'
 import { EmailPage } from '../admin/email-page'
+import { AuditPage } from '../admin/audit-page'
 import { DeliveryPage } from '../admin/delivery-page'
 import { StatusPage as AdminStatusPage } from '../admin/status-page'
 import { PortalActivatePage } from '../features/customer/portal-activate-page'
@@ -201,6 +202,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <ChannelPage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The protocol of the instance (ADR-0071): who did what and when.
+        path: '/admin/protocol',
+        element: (
+          <RequireSession>
+            <AuditPage />
           </RequireSession>
         ),
       },

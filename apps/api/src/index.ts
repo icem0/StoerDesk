@@ -39,6 +39,8 @@ import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
 import { seedBaseUser } from './db/seed-base'
 import { seedRbac } from './db/seed-rbac'
+import { AUDIT_SNAPSHOT_HEADER, AUDIT_SNAPSHOT_TOKEN, auditPlugin } from './audit/recorder'
+import { auditRoutes } from './audit/routes'
 import { seedStandardTexts } from './db/seed-standard-texts'
 import { seedEscalation } from './db/seed-escalation'
 import { seedTicketStatuses } from './db/seed/statuses'
@@ -109,6 +111,9 @@ export async function buildServer() {
   await app.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW,
+    // The snapshot read of the protocol (ADR-0071) is the server reading
+    // itself: it carries a random token of the process and does not count.
+    allowList: (request) => request.headers[AUDIT_SNAPSHOT_HEADER] === AUDIT_SNAPSHOT_TOKEN,
     // The plugin throws whatever the builder returns, so it has to be an Error —
     // the envelope itself is produced by the error handler below.
     errorResponseBuilder: (_request, context) => {
@@ -141,6 +146,8 @@ export async function buildServer() {
   // The session hook has to run before the routes that read `request.user`.
   await app.register(sessionPlugin, { database, env })
   await app.register(apiKeyPlugin, { database })
+  await app.register(auditPlugin, { database })
+  await app.register(auditRoutes, { database })
   await app.register(openApiPlugin)
   await app.register(authRoutes, { database, env })
   await app.register(adminUsersRoutes, { database })

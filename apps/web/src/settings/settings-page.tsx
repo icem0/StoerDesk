@@ -62,6 +62,7 @@ const SETTINGS_SECTIONS = [
   {
     key: 'administration',
     items: [
+      { key: 'auditLog', path: '/admin/protocol', icon: 'file-text' },
       { key: 'users', path: '/admin/users', icon: 'users' },
       { key: 'roles', path: '/admin/roles', icon: 'shield' },
       { key: 'groups', path: '/admin/groups', icon: 'group' },
@@ -85,7 +86,8 @@ const SETTINGS_SECTIONS = [
 ] as const
 
 /**
- * The entries a user sees only with a right of their own. The protocol of the
+ * The entries a user sees only with a right of their own. „Protokoll (Log)“
+ * needs `audit.read` (ADR-0071). The protocol of the
  * delivery names the recipients, so its block on `/admin/delivery` needs
  * `notification.read_all` (ADR-0052); an entry that leads to a block the user
  * cannot see would lead nowhere. Hiding the entry is cosmetic — the server
@@ -93,6 +95,7 @@ const SETTINGS_SECTIONS = [
  */
 const ITEM_PERMISSIONS: Partial<Record<string, string>> = {
   protocol: 'notification.read_all',
+  auditLog: 'audit.read',
 }
 
 export function SettingsPage() {
