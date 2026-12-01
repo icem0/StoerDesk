@@ -24,6 +24,12 @@
 
 :root {
   color-scheme: dark;
+
+  /* WP-M36-08: one lever for the type scale. Every Tailwind size is rem-based
+   and every touch target is rem-sized, so the whole interface and the 44 px
+   targets of §14.2 grow together with this step. */
+  font-size: 17px;
+
   font-family:
     system-ui,
     -apple-system,

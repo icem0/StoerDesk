@@ -24,6 +24,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+- **The statistics, the sticker sheet and the notification cards name their marks in
+  a panel (WP-M36-07, ADR-0060).** The glossary tooltips of the median, the average
+  and the 90th percentile of the reaction times open behind the ⓘ of their term
+  (`help.stats.medianMore`, `help.stats.averageMore`, `help.stats.p90More` in `de`
+  and `en`); `ChartValues` names the values of every diagram in a legible list
+  below it — the SVG `<title>` of a point stays for the mouse, but on a phone there
+  is no hover and a hover-only tooltip is no content carrier (§14.13); the QR of
+  the ntfy card, of the web push card and of the printed sticker sheet carry an
+  `aria-label` instead of a `title=`; the install steps and the activation hint of
+  the web push card fold into the panel of their ⓘ. The printed sheet keeps its 112
+  notice on every label (§2).
+- **The interface reads itself one step bigger (WP-M36-08, ADR-0060).** The type
+  scale of the app has one lever now: `:root { font-size: 17px }` in
+  `styles.css` — every Tailwind size is rem-based and every touch target is
+  rem-sized, so the whole interface and the 44 px targets of §14.2 grow
+  together. The 11 hard `text-[10px]`/`text-[11px]` classes of the badges, the
+  axis labels, the grid, the milestones and the action bar move to `text-2xs`,
+  and the meta text leaves `text-slate-500` for `text-slate-300` (dark theme):
+  size and contrast move together (§14.2, AA is a requirement). The printed
+  sticker sheet keeps its millimetres and does not follow the root size.
 - **The escalation administration is called „Workflow“.** The page moved from
   `/admin/escalation` to `/admin/workflow` (entry „Workflow“ in the settings menu,
   page title, help texts in German and English); the new stage lives at

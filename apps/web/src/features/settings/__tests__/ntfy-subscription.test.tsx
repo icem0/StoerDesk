@@ -48,7 +48,7 @@ describe('NtfySubscription', () => {
     expect(screen.getByText(SUBSCRIBE_DE)).toBeTruthy()
     expect(screen.getByText(HINT_DE)).toBeTruthy()
     expect(container.querySelectorAll('svg')).toHaveLength(1)
-    expect(container.querySelector('svg title')?.textContent).toBe(QR_LABEL_DE)
+    expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe(QR_LABEL_DE)
   })
 
   it('renders nothing while the topic or the server address is empty', () => {

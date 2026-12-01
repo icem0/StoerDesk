@@ -8,6 +8,8 @@ import type {
   WebPushSubscriptionResponse,
 } from '@stoerdesk/shared'
 import { ApiError, apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 import { keyToBase64Url, pushSupported, useBrowserPush } from '../../lib/web-push'
 
 /**
@@ -335,38 +337,41 @@ export function WebPushSubscription() {
       ) : null}
 
       {config.isSuccess && publicKey !== '' ? (
-        <details className="text-sm text-slate-400">
-          <summary className="cursor-pointer text-sky-300">
-            {t('notifications.webpush.qrHint')}
-          </summary>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-slate-400">{t('notifications.webpush.qrHint')}</p>
           <QRCodeSVG
+            aria-label={t('notifications.webpush.qrLabel')}
             className="mt-2 block rounded bg-white p-2"
             level="M"
             marginSize={QR_MARGIN_MODULES}
+            role="img"
             size={QR_SIZE_PX}
-            title={t('notifications.webpush.qrLabel')}
             value={qrValue}
           />
-        </details>
+        </div>
       ) : null}
 
-      <details className="text-sm text-slate-400 mt-4">
-        <summary className="cursor-pointer text-sky-300">
-          {t('notifications.webpush.install.title')}
-        </summary>
-        <ul className="mt-2 space-y-1 list-disc list-inside text-slate-300">
-          <li>{t('notifications.webpush.install.windows')}</li>
-          <li>{t('notifications.webpush.install.android')}</li>
-          <li>{t('notifications.webpush.install.ios')}</li>
-        </ul>
-      </details>
+      <div className="flex items-center gap-1 mt-4">
+        <p className="font-medium text-sky-300">{t('notifications.webpush.install.title')}</p>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('notifications.webpush.install.title') })}
+          text={[
+            t('notifications.webpush.install.windows'),
+            t('notifications.webpush.install.android'),
+            t('notifications.webpush.install.ios'),
+          ].join(' ')}
+        />
+      </div>
 
-      <details className="text-sm text-slate-400 mt-2">
-        <summary className="cursor-pointer text-sky-300">
-          {t('notifications.webpush.activate.title')}
-        </summary>
-        <p className="mt-1 text-slate-300">{t('notifications.webpush.activate.hint')}</p>
-      </details>
+      <div className="flex items-center gap-1 mt-2">
+        <p className="font-medium text-sky-300">{t('notifications.webpush.activate.title')}</p>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('notifications.webpush.activate.title') })}
+          text={t('notifications.webpush.activate.hint')}
+        />
+      </div>
     </section>
   )
 }

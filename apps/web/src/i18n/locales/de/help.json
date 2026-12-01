@@ -38,6 +38,11 @@
     "actionsMore": "Die Aktionen laufen, wenn die Regel feuert: eine Benachrichtigung über die gewählten Kanäle, eine Webhook-Zustellung oder eine Notiz im Ticket-Verlauf.",
     "notifyMore": "Das Ziel erhält die Nachricht über die Kanäle, die es selbst ausgewählt hat — ohne Auswahl über sein eigenes ntfy-Thema."
   },
+  "stats": {
+    "medianMore": "Der Median ist die Reaktionszeit, die die Hälfte der Fälle schneller und die andere Hälfte langsamer erreicht hat — der typische Fall, unempfindlich gegen Ausreißer.",
+    "averageMore": "Der Durchschnitt ist die Reaktionszeit aller Fälle zusammen; ein einzelner sehr langsamer Fall zieht ihn nach oben.",
+    "p90More": "Das 90. Perzentil ist die Reaktionszeit, die neun von zehn Fällen schneller erreicht haben — die Schwelle, ab der die Störung auffällt."
+  },
   "page": {
     "tickets": "Die Meldungen der Installation. Die Liste öffnet mit den offenen Meldungen; der Knopf „Filter“ öffnet Suche, Status und Priorität sowie erledigte und überfällige Meldungen.",
     "ticketsCreate": "Eine Meldung, die die Office selbst anlegt — zum Beispiel aus einem Anruf.",

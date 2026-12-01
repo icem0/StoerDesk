@@ -141,7 +141,7 @@ export function SettingsPage() {
       ) : null}
 
       <section className="flex flex-col gap-1">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-slate-300">
           {t('app.settingsGroups.account')}
         </h2>
         <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-2 [&>button]:min-h-11 [&>button]:w-full">

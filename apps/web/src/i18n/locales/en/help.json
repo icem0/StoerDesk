@@ -38,6 +38,11 @@
     "actionsMore": "The actions run when the rule fires: a notification via the selected channels, a webhook delivery or a note in the ticket history.",
     "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic."
   },
+  "stats": {
+    "medianMore": "The median is the reaction time that half of the cases reached faster and the other half slower — the typical case, insensitive to outliers.",
+    "averageMore": "The average is the reaction time of all cases together; a single very slow case pulls it up.",
+    "p90More": "The 90th percentile is the reaction time that nine out of ten cases reached faster — the threshold at which the malfunction stands out."
+  },
   "page": {
     "tickets": "The tickets of the installation. The list opens with the open ones; the Filter button opens search, status and priority as well as closed and overdue tickets.",
     "ticketsCreate": "A ticket the office creates itself — for example out of a phone call.",

@@ -1910,10 +1910,10 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M36-02 | the help popover and the info symbol exist once — `help-popover.tsx`, the name `info` in `IconName`, the namespace `help` | done | yes |
 | WP-M36-03 | an entry of the settings menu shows its name alone — no description under the name, the whole explanation opens behind the ⓘ of the row, the name is bigger, the search matches the panel text | done | yes |
 | WP-M36-04 | every guarded page names itself with one info symbol — the shell renders one page-level ⓘ beside the version, a page that explains itself renders none | done | yes |
-| WP-M36-05 | the administration names its keys and its blocks in a panel — the `title=` of the statuses, the detected errors, the text templates, the readiness page, the users, the channel form and the row menu move to the panel | planned | yes |
-| WP-M36-06 | the readiness and the tickets name their marks in a panel — the readiness cell, the shift actions, the deadline of a row and the milestones of the timeline | planned | yes |
-| WP-M36-07 | the statistics, the objects and the notification cards name their marks in a panel — the glossary of the statistics, the values of a diagram outside the hover, the sticker sheet, the web push card and the ntfy card | planned | yes |
-| WP-M36-08 | the interface reads itself one step bigger — the root font size of `styles.css`, the 11 hard `text-[Npx]` classes to rem, the meta text to `text-slate-300` | planned | yes |
+| WP-M36-05 | the administration names its keys and its blocks in a panel — the `title=` of the statuses, the detected errors, the text templates, the readiness page, the users, the channel form and the row menu move to the panel | done | yes |
+| WP-M36-06 | the readiness and the tickets name their marks in a panel — the readiness cell, the shift actions, the deadline of a row and the milestones of the timeline | done | yes |
+| WP-M36-07 | the statistics, the objects and the notification cards name their marks in a panel — the glossary of the statistics, the values of a diagram outside the hover, the sticker sheet, the web push card and the ntfy card | done | yes |
+| WP-M36-08 | the interface reads itself one step bigger — the root font size of `styles.css`, the 11 hard `text-[Npx]` classes to rem, the meta text to `text-slate-300` | done | yes |
 | WP-M36-09 | the notifications page hides its description behind the info symbol — the hint of the own-channels overview opens in the panel of its ⓘ | done | yes |
 | WP-M38-01 | the way of the code and the landing page of the customer — the ADR-0061, §7.10 of the report form and the landing page of the customer in §19.5 | done | yes |
 | WP-M38-02 | the public view of an open ticket of the object — the contract, the API and the page with the comment of the object | done | yes |

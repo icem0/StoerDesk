@@ -1,7 +1,7 @@
 # WP-M36-07: the statistics, the objects and the notification cards name their marks in a panel
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M36-02
 phase: 36
 milestone: m36
@@ -31,6 +31,10 @@ files-write:
 - apps/web/src/features/settings/NtfySubscription.tsx
 - apps/web/src/i18n/locales/de/help.json
 - apps/web/src/i18n/locales/en/help.json
+- apps/web/src/features/settings/__tests__/ntfy-subscription.test.tsx
+- apps/web/src/features/settings/__tests__/web-push-subscription.test.tsx
+- apps/web/src/features/stats/__tests__/stats-page.test.tsx
+- apps/web/src/features/objects/__tests__/sticker-sheet.test.tsx
 
 interfaces:
 
@@ -82,8 +86,16 @@ Expected: all green; the print test still finds the 112 notice on every label.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: the statistics page, the charts, the sticker sheet, the web push card
+  and the ntfy card; the two locales and the four tests of these surfaces
+- Interfaces added: `ChartValues({ labels, series, formatValue })` — the values of a
+  diagram in a legible list below it; the panel bodies `help.stats.medianMore`,
+  `help.stats.averageMore` and `help.stats.p90More` in `de` and `en` (the glossary
+  texts of the statistics); the QR codes of the cards and of the sticker sheet carry
+  an `aria-label` instead of a `title=`; the install steps and the activation hint of
+  the web push card open in the panel of their ⓘ
+- Verified: typecheck, lint (0 errors), the tests of the statistics page, the sticker
+  sheet, the web push card and the ntfy card, `npm run i18n:check` (2289 keys in de
+  and en) and `npm run wp:check` are green
 - Follow-up WP: WP-M36-08 (the interface reads itself one step bigger)
 - Open question: none

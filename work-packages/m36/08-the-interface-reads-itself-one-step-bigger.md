@@ -1,7 +1,7 @@
 # WP-M36-08: the interface reads itself one step bigger
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M36-03, WP-M36-04, WP-M36-05, WP-M36-06, WP-M36-07
 phase: 36
 milestone: m36
@@ -31,6 +31,8 @@ files-write:
 - apps/web/src/features/oncall/readiness-calendar.tsx (the labels of the grid)
 - apps/web/src/features/tickets/ticket-timeline.tsx (the labels of the milestones)
 - apps/web/src/features/tickets/ticket-detail-page.tsx (the labels of the action bar)
+- apps/web/src/settings/settings-menu.tsx (the meta text of the menu)
+- apps/web/src/settings/settings-page.tsx (the meta text of the headings)
 
 interfaces:
 
@@ -85,8 +87,19 @@ is available, it is reported as unverified.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: `styles.css` (the root font size, the meta text), the shell (the
+  version badge), the notification bell (the badge of the unread messages), the
+  charts (the labels of the axis), the readiness calendar (the labels of the grid),
+  the ticket timeline (the labels of the milestones) and the action bar of the ticket
+  detail
+- Interfaces added: `:root { font-size: 17px }` in `styles.css` — the one lever of the
+  type scale; the 11 hard `text-[10px]`/`text-[11px]` classes of the badges, the axis
+  labels, the grid, the milestones and the action bar move to `text-2xs`, so they
+  grow with the scale and stay legible on a phone; the meta text leaves
+  `text-slate-500` and takes `text-slate-300` (dark theme) — size and contrast
+  move together (§14.2, AA is a requirement)
+- Verified: typecheck, lint, `npm run build` and the Playwright e2e suite of the
+  report form on a 375×667 viewport are green; the sticker rules keep their mm
+  values and the print does not follow the root size
 - Follow-up WP: none — phase 36 is closed when WP-M36-02 … WP-M36-08 are done and the phase 36 acceptance test names the mechanism, the two tiers, the page-level ⓘ and the type scale
 - Open question: none

@@ -15,7 +15,7 @@ import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import { apiBaseUrl, apiFetch, type ApiError } from '../../lib/api'
 import { formatHours, isHourValue } from '../../lib/duration'
-import { ChartLegend, BarChart, HorizontalBars, LineChart, type ChartSeries } from './charts'
+import { ChartLegend, ChartValues, BarChart, HorizontalBars, LineChart, type ChartSeries } from './charts'
 
 /**
  * Statistics page at `/stats` (`specs/12-stats.md` §12.1–§12.5, §12.9, WP-M9-15).
@@ -513,20 +513,35 @@ export function StatsPage() {
                 <dl className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
                   <dt className="text-slate-500">{t('reaction.count')}</dt>
                   <dd className="text-right tabular-nums text-slate-200">{phase.data.count}</dd>
-                  <dt className="text-slate-500" title={t('reaction.medianHint')}>
+                  <dt className="text-slate-500">
                     {t('reaction.median')}
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={t('help:triggerFor', { name: t('reaction.median') })}
+                      text={t('help:stats.medianMore')}
+                    />
                   </dt>
                   <dd className="text-right tabular-nums text-slate-200">
                     {duration(phase.data.medianMinutes)}
                   </dd>
-                  <dt className="text-slate-500" title={t('reaction.averageHint')}>
+                  <dt className="text-slate-500">
                     {t('reaction.average')}
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={t('help:triggerFor', { name: t('reaction.average') })}
+                      text={t('help:stats.averageMore')}
+                    />
                   </dt>
                   <dd className="text-right tabular-nums text-slate-200">
                     {duration(phase.data.averageMinutes)}
                   </dd>
-                  <dt className="text-slate-500" title={t('reaction.p90Hint')}>
+                  <dt className="text-slate-500">
                     {t('reaction.p90')}
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={t('help:triggerFor', { name: t('reaction.p90') })}
+                      text={t('help:stats.p90More')}
+                    />
                   </dt>
                   <dd className="text-right tabular-nums text-slate-200">
                     {duration(phase.data.p90Minutes)}
@@ -569,6 +584,11 @@ export function StatsPage() {
               series={reactionSeries}
             />
             <ChartLegend series={reactionSeries} />
+            <ChartValues
+              formatValue={trendValue}
+              labels={trendLabels}
+              series={reactionSeries}
+            />
           </>
         )}
       </div>
@@ -643,6 +663,11 @@ export function StatsPage() {
               series={processingSeries}
             />
             <ChartLegend series={processingSeries} />
+            <ChartValues
+              formatValue={trendValue}
+              labels={trendLabels}
+              series={processingSeries}
+            />
           </>
         )}
       </div>

@@ -61,12 +61,13 @@ function StickerLabel({
     <div className="sticker-label">
       {object.qrToken !== null ? (
         <QRCodeSVG
+          aria-label={object.objectNo}
           className="sticker-label__qr"
-          value={stickerTarget(object.qrToken)}
           level={appearance.qrLevel}
           marginSize={QR_MARGIN_MODULES}
+          role="img"
           size={Math.max(64, Math.round(qrSizeMm * PX_PER_MM))}
-          title={object.objectNo}
+          value={stickerTarget(object.qrToken)}
         />
       ) : (
         <p className="sticker-label__no-token">{t('sticker.noToken')}</p>

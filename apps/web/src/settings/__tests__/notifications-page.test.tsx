@@ -7,11 +7,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '../../i18n'
 import { NotificationsPage } from '../notifications-page'
 
-/** The QR codes of the page: the svg whose title names the code. */
+/**
+ * The QR codes of the page: the svg whose accessible name names the code
+ * (WP-M36-07: the name is an `aria-label`, not a `title=` element).
+ */
 function qrCodes(container: HTMLElement): Element[] {
-  return Array.from(container.querySelectorAll('svg title')).filter(
-    (title) => title.textContent === 'ntfy-Abo QR-Code',
-  )
+  return Array.from(container.querySelectorAll('svg[aria-label="ntfy-Abo QR-Code"]'))
 }
 
 function renderPage() {
@@ -475,7 +476,9 @@ describe('NotificationsPage', () => {
     expect(screen.getByText('mit dem Handy scannen')).toBeTruthy()
     // Exactly one QR code — the info symbols of the page do not count here.
     expect(qrCodes(container)).toHaveLength(1)
-    expect(container.querySelector('svg title')?.textContent).toBe('ntfy-Abo QR-Code')
+    // The QR code names itself with an accessible name, not in a `title=`
+    // element (WP-M36-07, §14.13).
+    expect(qrCodes(container)[0]?.getAttribute('aria-label')).toBe('ntfy-Abo QR-Code')
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/notifications/accounts/ntfy',
       expect.objectContaining({ credentials: 'include' }),
