@@ -775,11 +775,28 @@ more: it is a large band at the top of the shell, it names the channels the
 user does not have set up, it links to the setup and it cannot be dismissed.
 A warning that can be clicked away is no warning.
 
+## 11.2a The mailbox is proven before it sends (ADR-0069)
+
+The e-mail channel is a channel of the instance only when (1) a test mail of
+`/admin/email` reached the mail server with the current host and sender — a
+change of either drops the proof — and (2) at least one user confirmed his mail
+address with the one-time code. The broadcast of the instance goes to confirmed
+addresses only. Without both, no e-mail delivery is queued.
+
 ## 11.18 The task of the user (ADR-0052, ADR-0068)
 
 The **task** is the message of StörDesk to a user: one thing that happened and
 one place where the user acts on it. The task is not the delivery — the
 delivery is the way the task travels and is read in the protocol (§11.16).
+
+### The kind of a task (ADR-0069)
+
+A task is of the kind `ticket`, `oncall` or `system`. The events `oncall.*` are
+`oncall`; the events `notification.*` — the alarm of a failed delivery — are
+`system` although they name the ticket of the failed message; a task with a
+ticket is `ticket`; every other task is `system`. The inbox shows the kind as a
+colored badge and border, and shows the tasks of the system in a block of their
+own without ticket data.
 
 ### The data model
 

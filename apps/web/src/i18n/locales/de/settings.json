@@ -844,6 +844,8 @@
       "templateReadiness": "Bereitschaft",
       "templateTest": "Testnachricht",
       "test": "Testnachricht",
+      "proven": "Postfach geprüft: Es wird per E-Mail an bestätigte Adressen zugestellt.",
+      "unproven": "Postfach noch nicht geprüft: Solange keine Testnachricht angekommen ist und keine Adresse mit dem Code bestätigt wurde, wird nichts per E-Mail zugestellt.",
       "testAddress": "Empfänger der Testnachricht",
       "save": "Postfach speichern",
       "saved": "Das Postfach ist gespeichert.",

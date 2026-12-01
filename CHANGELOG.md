@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The e-mail channel sends only when it is proven.** The mailbox is a channel only after a test mail reached it with the current host and sender, and only to addresses the users confirmed with the one-time code; before that no delivery over e-mail is attempted (no more `send_failed` for an unset mailbox).
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
+- **The inbox names the kind of a task (ADR-0069).** Every task shows „Art: Ticket/Bereitschaft/System“ as a colored badge and border; a failed delivery is a task of the system without ticket data and stands in a block of its own below the tickets. `/admin/email` says whether the mailbox is proven.
 
 ### Changed
 - **The escalation administration is called „Workflow“.** The page moved from

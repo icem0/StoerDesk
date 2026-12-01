@@ -10,6 +10,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { proveMailbox } from '../../notifications/__tests__/helpers/provenMailbox'
 
 const testDatabase = await openTestDatabase()
 
@@ -362,6 +363,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         enabled: true,
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
+      await proveMailbox(db, { host: 'smtp.office365.com', from: 'office@example.invalid' })
 
       const response = await putPolicy(cookies['admin'], {
         requiredChannels: ['email'],

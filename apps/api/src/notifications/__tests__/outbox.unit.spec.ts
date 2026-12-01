@@ -44,7 +44,14 @@ async function enqueueInto(env: Env): Promise<{
      * the e-mail channel, the unit test has none — the environment alone
      * decides which channels exist.
      */
-    select: () => ({ from: () => [] as Array<Record<string, unknown>> }),
+    select: () => ({
+      from: () => {
+        const none = (): Array<Record<string, unknown>> =>
+          Object.assign([] as Array<Record<string, unknown>>, { where: none, limit: none })
+
+        return none()
+      },
+    }),
     insert: (table: unknown) => ({
       values: (values: unknown) => {
         // The personal message of a delivery (WP-M14-120b) is written before

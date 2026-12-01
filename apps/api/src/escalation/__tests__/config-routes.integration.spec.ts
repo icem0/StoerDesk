@@ -15,6 +15,7 @@ import * as schema from '../../db/schema'
 import { seedEscalation } from '../../db/seed-escalation'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { proveMailbox } from '../../notifications/__tests__/helpers/provenMailbox'
 
 const testDatabase = await openTestDatabase()
 
@@ -184,6 +185,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         enabled: true,
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
+      await proveMailbox(db, { host: 'smtp.office365.com', from: 'office@example.invalid' })
 
       const response = await app.inject({
         method: 'GET',

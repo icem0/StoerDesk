@@ -198,6 +198,29 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(oncall.items).toHaveLength(0)
     })
 
+    it('counts the alarm of a failed delivery as a task of the system, not of a ticket (ADR-0069)', async () => {
+      await writeItems(db, [
+        {
+          userId,
+          eventType: 'notification.delivery_failed',
+          target: { ticketNo, channel: 'email', code: 'send_failed' },
+        },
+      ])
+
+      const system = await readItems(db, { userId, category: 'system', limit: 10, offset: 0 })
+      const ticketsOnly = await readItems(db, { userId, category: 'ticket', limit: 10, offset: 0 })
+
+      expect(system.items.map((entry) => entry.eventType)).toEqual(['notification.delivery_failed'])
+      expect(ticketsOnly.items.map((entry) => entry.eventType)).not.toContain(
+        'notification.delivery_failed',
+      )
+
+      // The later tests of the file count the unread tasks of the user.
+      await db
+        .delete(schema.notificationItems)
+        .where(eq(schema.notificationItems.eventType, 'notification.delivery_failed'))
+    })
+
     it('the tasks of a finished ticket are done and no longer count', async () => {
       expect(await countUnreadItems(db, userId)).toBe(2)
 

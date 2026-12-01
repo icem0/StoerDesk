@@ -172,7 +172,15 @@ export function EmailPage() {
         headers: jsonHeaders,
         body: JSON.stringify({ address }),
       }),
+    onSuccess: (result) => {
+      // A delivered test mail is the proof of the mailbox (ADR-0069).
+      if (result.delivered) {
+        void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+      }
+    },
   })
+
+  const proven = channels.data?.channels.find((entry) => entry.kind === 'email')?.verified === true
 
   function update(field: keyof MailConfig, value: string): void {
     setValues({ ...config, [field]: value })
@@ -426,6 +434,13 @@ export function EmailPage() {
 
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.test')}</h2>
+
+            <p
+              className={`text-sm ${proven ? 'text-emerald-400' : 'text-amber-400'}`}
+              data-testid="email-proof"
+            >
+              {proven ? st('admin.email.proven') : st('admin.email.unproven')}
+            </p>
 
             <label className="flex flex-col gap-1 text-sm" htmlFor="email-test-address">
               {st('admin.email.testAddress')}

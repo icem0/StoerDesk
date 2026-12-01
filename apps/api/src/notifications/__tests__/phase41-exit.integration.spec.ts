@@ -12,6 +12,7 @@ import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { createSession } from '../../auth/session'
 import { loadEnv } from '../../config/env'
+import { readEmailChannelConfiguration, recordEmailVerification } from '../config'
 import { drainOutbox, enqueueOutbox } from '../outbox'
 
 const testDatabase = await openTestDatabase()
@@ -55,6 +56,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     const db = drizzle(client, { schema })
 
     let adminCookie = ''
+    let adminId = ''
     let objectId = ''
 
     const env = () =>
@@ -104,6 +106,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       if (roleAdmin !== undefined && admin !== undefined) {
         await db.insert(userRoles).values({ userId: admin.id, roleId: roleAdmin.id })
       }
+
+      adminId = admin?.id ?? ''
 
       const adminSession = await createSession(db, admin?.id ?? '', 1)
 
@@ -187,7 +191,42 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
+    it('a ticket of the instance queues nothing over a mailbox that is not proven (ADR-0069)', async () => {
+      const [ticket] = await db
+        .insert(tickets)
+        .values({
+          objectId,
+          status: 'NEW',
+          priority: 'normal',
+          reportedAt: new Date(),
+          deadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        })
+        .returning({ id: tickets.id })
+
+      const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'unproven ticket').id
+
+      const queued = await enqueueOutbox(
+        db,
+        { id: ticketId, ticketNo: 'ST-2026-0040', priority: 'normal', objectName: 'Rathaus' },
+        env(),
+      )
+
+      expect(queued).toBe(0)
+    })
+
     it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+      // The proof of the mailbox (a delivered test mail) and one confirmed address
+      // (ADR-0069); the unreachable server of the row still refuses the send.
+      const mailbox = await readEmailChannelConfiguration(db, env(), { forTest: true })
+
+      await recordEmailVerification(db, mailbox.config)
+      await db.insert(schema.notificationAccounts).values({
+        userId: adminId,
+        channel: 'email',
+        externalId: 'office@example.invalid',
+        verifiedAt: new Date(),
+      })
+
       const [ticket] = await db
         .insert(tickets)
         .values({

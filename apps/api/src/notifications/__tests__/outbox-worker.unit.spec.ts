@@ -2,7 +2,13 @@ import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import type { Env } from '../../config/env'
 import { drainOutbox, type ClaimedOutboxRow, type OutboxRow } from '../outbox'
-import { notificationChannels, notificationMessages, outbox } from '../../db/schema'
+import {
+  notificationAccounts,
+  notificationChannels,
+  notificationChannelVerifications,
+  notificationMessages,
+  outbox,
+} from '../../db/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 type Db = Database['database']
@@ -135,8 +141,16 @@ function inMemoryDatabase(rows: MutableRow[]) {
         // The saved rows of the channels (§11.2): the drain reads the row of
         // the e-mail channel, the unit test has none — the environment alone
         // decides which channels exist.
-        if (table === notificationChannels) {
+        if (table === notificationChannels || table === notificationChannelVerifications) {
           return [] as Array<Record<string, unknown>>
+        }
+
+        // No confirmed mail address exists in the unit test (ADR-0069).
+        if (table === notificationAccounts) {
+          const none = (): Array<Record<string, unknown>> =>
+            Object.assign([] as Array<Record<string, unknown>>, { where: none, limit: none })
+
+          return none()
         }
 
         return {

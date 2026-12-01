@@ -1,7 +1,12 @@
 import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import { newNtfyTopic } from '../accounts'
-import { notificationChannels, pushSubscriptions } from '../../db/schema'
+import {
+  notificationChannels,
+  notificationChannelVerifications,
+  pushSubscriptions,
+} from '../../db/schema'
+import { channelFingerprint } from '../config'
 import { personalRecipients, userChannels } from '../receivers'
 import { describe, expect, it } from 'vitest'
 
@@ -34,6 +39,8 @@ function fakeSelect(
   accounts: AccountRow[],
   devices: string[] = [],
   channels: ChannelRow[] = [],
+  proofs: Array<{ kind: string; fingerprint: string; verifiedAt: Date | null }> = [],
+  confirmedMailAccounts = 0,
 ): DbSelect {
   const builder = (rows: Array<Record<string, unknown>> | AccountRow[]) => ({
     limit: async (count: number) => rows.slice(0, count),
@@ -41,8 +48,19 @@ function fakeSelect(
   })
 
   return {
-    select: (_columns: unknown) => ({
+    select: (columns: unknown) => ({
       from: (table: unknown) => {
+        if (table === notificationChannelVerifications) {
+          return proofs
+        }
+
+        // The count of the confirmed mail addresses selects `{ id }` (ADR-0069).
+        if (typeof columns === 'object' && columns !== null && 'id' in columns) {
+          return {
+            where: () => builder(Array.from({ length: confirmedMailAccounts }, (_, id) => ({ id }))),
+          }
+        }
+
         // The saved rows of the channels (§11.2): the fallback of a user
         // without a confirmed channel reads the row of the e-mail channel.
         if (table === notificationChannels) {
@@ -119,7 +137,7 @@ describe('the channels of a user (ADR-0045)', () => {
     expect(channels).toEqual([])
   })
 
-  it('falls back to the chain of the installation — the mailbox of the administration is a channel (WP-M41-02)', async () => {
+  it('does not fall back to the mailbox before it is proven and an address is confirmed (ADR-0069)', async () => {
     const recipients = await personalRecipients(
       fakeSelect([], [], [
         {
@@ -129,6 +147,23 @@ describe('the channels of a user (ADR-0045)', () => {
           secret: 'app-password',
         },
       ]),
+      ['user-a'],
+      loadEnv({}),
+    )
+
+    expect(recipients).toEqual([])
+  })
+
+  it('falls back to the chain of the installation — the proven mailbox of the administration is a channel (WP-M41-02)', async () => {
+    const office = { host: 'smtp.office365.com', from: 'office@example.invalid' }
+    const recipients = await personalRecipients(
+      fakeSelect(
+        [],
+        [],
+        [{ kind: 'email', enabled: true, config: office, secret: 'app-password' }],
+        [{ kind: 'email', fingerprint: channelFingerprint('email', office), verifiedAt: new Date() }],
+        1,
+      ),
       ['user-a'],
       loadEnv({}),
     )

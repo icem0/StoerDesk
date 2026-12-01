@@ -844,6 +844,8 @@
       "templateReadiness": "Readiness message",
       "templateTest": "Test message",
       "test": "Test mail",
+      "proven": "Mailbox proven: messages are delivered by e-mail to confirmed addresses.",
+      "unproven": "Mailbox not proven yet: until a test mail arrived and an address was confirmed with the code, nothing is delivered by e-mail.",
       "testAddress": "The recipient of the test mail",
       "save": "Save the mailbox",
       "saved": "The mailbox is saved.",

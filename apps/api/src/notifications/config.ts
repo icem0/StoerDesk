@@ -343,13 +343,15 @@ export async function readEmailChannelConfiguration(
   const effective = effectiveSettings(row, environmentSettings(env).email)
   const usable = effective.config.host !== '' && effective.config.from !== ''
 
-  const [proof] = await database
+  const proofs = await database
     .select({
+      kind: notificationChannelVerifications.kind,
       fingerprint: notificationChannelVerifications.fingerprint,
       verifiedAt: notificationChannelVerifications.verifiedAt,
     })
     .from(notificationChannelVerifications)
-    .where(eq(notificationChannelVerifications.kind, 'email'))
+
+  const proof = proofs.find((entry) => entry.kind === 'email')
 
   const verified =
     proof?.verifiedAt != null &&

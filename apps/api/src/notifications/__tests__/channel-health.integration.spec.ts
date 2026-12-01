@@ -11,6 +11,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { enqueueChannelHealthWarnings, evaluateChannelHealth, warningChannelOf } from '../health'
 import { messageOf } from '../outbox'
+import { proveMailbox } from './helpers/provenMailbox'
 
 const testDatabase = await openTestDatabase()
 
@@ -152,6 +153,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         enabled: true,
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
+      await proveMailbox(db, { host: 'smtp.office365.com', from: 'office@example.invalid' })
 
       expect(await warningChannelOf(db, loadEnv({}), broken)).toBe('email')
     })
