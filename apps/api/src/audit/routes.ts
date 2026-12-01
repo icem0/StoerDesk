@@ -11,7 +11,7 @@ import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 
 /**
- * The read of the protocol (ADR-0070, `specs/14-nfr.md` §15.4):
+ * The read of the protocol (ADR-0071, `specs/14-nfr.md` §15.4):
  * `GET /api/v1/audit` answers one list, newest first, from `audit_events` and
  * the histories the instance already keeps — the events of the tickets, of the
  * readiness, the purges of tickets, the firings of the escalation, the runs of

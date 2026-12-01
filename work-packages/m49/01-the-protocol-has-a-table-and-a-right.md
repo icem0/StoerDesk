@@ -13,7 +13,7 @@ changed-lines: 170
 files-read:
 
 - PLAN.md §3, §6, §17
-- docs/DECISIONS/0070-the-protocol-of-the-instance.md
+- docs/DECISIONS/0071-the-protocol-of-the-instance.md
 - apps/api/src/db/migrations/0024_ticket_purges_append_only.sql
 - apps/api/src/db/seed-rbac.ts
 
@@ -34,7 +34,7 @@ interfaces:
 
 ## Task
 
-The contract and the table of the protocol (ADR-0070).
+The contract and the table of the protocol (ADR-0071).
 
 1. Migration `0071`: `audit_events` with time, area, action, actor (kind, id
    without a foreign key, label), IP, method, route, target, status, outcome,

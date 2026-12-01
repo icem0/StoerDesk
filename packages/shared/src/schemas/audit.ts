@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The protocol of the instance (ADR-0070, `specs/14-nfr.md` §15.4): one list of
+ * The protocol of the instance (ADR-0071, `specs/14-nfr.md` §15.4): one list of
  * who did what and when. The rows come from `audit_events` (the changes of the
  * administration, the sign-ins) and from the append-only histories the instance
  * already keeps (tickets, readiness, purges, escalation firings, BMAcloud sync,

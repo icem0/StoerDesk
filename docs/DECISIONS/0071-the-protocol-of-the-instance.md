@@ -1,4 +1,4 @@
-# ADR-0070: The protocol of the instance — who did what, and when
+# ADR-0071: The protocol of the instance — who did what, and when
 
 - Status: accepted
 - Date: 2026-12-01

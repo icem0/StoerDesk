@@ -13,7 +13,7 @@ changed-lines: 640
 files-read:
 
 - PLAN.md §3, §6, §17, §18
-- docs/DECISIONS/0070-the-protocol-of-the-instance.md
+- docs/DECISIONS/0071-the-protocol-of-the-instance.md
 - specs/14-nfr.md §15.7
 - docs/DECISIONS/0052-the-task-and-the-protocol.md
 - apps/api/src/auth/routes.ts
@@ -37,7 +37,7 @@ interfaces:
 
 The administration: „wann bekomme ich mein Log-System“ — the instance records
 what the administration changes and who signs in, and shows it with the
-histories it already keeps (ADR-0070).
+histories it already keeps (ADR-0071).
 
 1. `recorder.ts`: every writing request of `/api/v1` (except tickets, shifts,
    swaps, the public form and the own inbox) writes one row — actor, IP,

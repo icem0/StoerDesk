@@ -8,7 +8,7 @@ import type { Database } from '../db/client'
 import { auditEvents } from '../db/schema'
 
 /**
- * The recorder of the protocol (ADR-0070, `specs/14-nfr.md` §15.4).
+ * The recorder of the protocol (ADR-0071, `specs/14-nfr.md` §15.4).
  *
  * Every writing request (`POST`, `PUT`, `PATCH`, `DELETE`) of `/api/v1` writes
  * one row into `audit_events` — who, from which address, which route, which
@@ -42,7 +42,7 @@ declare module 'fastify' {
   }
 }
 
-/** The days a row of `audit_events` is kept (ADR-0070); migration 0071 enforces it. */
+/** The days a row of `audit_events` is kept (ADR-0071); migration 0071 enforces it. */
 export const AUDIT_RETENTION_DAYS = 365
 
 /**

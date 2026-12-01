@@ -87,7 +87,7 @@ const SETTINGS_SECTIONS = [
 
 /**
  * The entries a user sees only with a right of their own. „Protokoll (Log)“
- * needs `audit.read` (ADR-0070). The protocol of the
+ * needs `audit.read` (ADR-0071). The protocol of the
  * delivery names the recipients, so its block on `/admin/delivery` needs
  * `notification.read_all` (ADR-0052); an entry that leads to a block the user
  * cannot see would lead nowhere. Hiding the entry is cosmetic — the server

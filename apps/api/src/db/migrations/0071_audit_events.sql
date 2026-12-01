@@ -1,4 +1,4 @@
--- The protocol of the instance (ADR-0070, `specs/14-nfr.md` §15.4): one row per
+-- The protocol of the instance (ADR-0071, `specs/14-nfr.md` §15.4): one row per
 -- change of the administration, per sign-in, sign-out and password reset. The
 -- actor is an id without a foreign key plus the label it had at the time, so a
 -- deleted user leaves the row untouched and no cascade ever updates it.

@@ -817,7 +817,7 @@ export const ticketPurges = pgTable(
 )
 
 /**
- * The protocol of the instance (ADR-0070, `specs/14-nfr.md` §15.4): one row per
+ * The protocol of the instance (ADR-0071, `specs/14-nfr.md` §15.4): one row per
  * change of the administration, per sign-in, sign-out and password reset. The
  * actor is kept as an id **without** a foreign key plus the label it had at the
  * time, so the row survives the delete of the user and needs no cascade.

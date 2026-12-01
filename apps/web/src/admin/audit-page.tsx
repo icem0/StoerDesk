@@ -8,7 +8,7 @@ import { usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
 
 /**
- * The protocol of the instance — „Protokoll (Log)“ (ADR-0070,
+ * The protocol of the instance — „Protokoll (Log)“ (ADR-0071,
  * `specs/14-nfr.md` §15.4): who did what and when, in one list, newest first.
  * The changes of the administration with the values before and after, the
  * sign-ins with their address, the events of the tickets and of the readiness,

@@ -13,7 +13,7 @@ changed-lines: 360
 files-read:
 
 - PLAN.md §3, §3.1, §17
-- docs/DECISIONS/0070-the-protocol-of-the-instance.md
+- docs/DECISIONS/0071-the-protocol-of-the-instance.md
 - apps/web/src/admin/delivery-page.tsx
 - apps/web/src/settings/settings-page.tsx
 - apps/web/src/routes/index.tsx

@@ -935,7 +935,24 @@ what happens after the expiry (WP-M45-04). The contract no longer knows
 `reference`, `minutes` or `percent`; an old body that still sends them is
 stored as the timer of its condition.
 
-**Phase 45 started with WP-M45-00.** The office looked at the rule form of
+
+**WP-M45-05: a rule without a timer announces a state of the ticket
+(ADR-0069).** The office wrote a rule of the stage „Prüfung“ with the
+condition „the ticket has the status Prüfung“ and the action „notify the
+readiness pool“, changed a ticket from „Neu“ to „Prüfung“ — and no
+notification came. The cause was not a lost notification but a rule that could
+never fire: the stage „Prüfung“ is reached by the workflow event
+`review_started`, and that event is written in the same transaction that sets
+the status „Prüfung“ — the gate of the stage and the condition of the rule
+excluded each other. Every rule of a stage whose condition names the status of
+that stage was dead. **ADR-0069** decides: the reached gate belongs to the rule
+that **waits** for the milestone of its stage (the rule with a timer — it says
+„the milestone was missed“); a rule **without** a timer announces a state of
+the ticket and fires as soon as its condition holds, also after the milestone
+was reached (§7.3, §7.11). The seeded rules all carry a timer, so an installed
+installation changes nothing.
+
+
 `/admin/escalation` again: „vor allem aber soll dieser Kasten mit Zeitliche
 Abfolge aus den eskalationsstufen Feldern raus!!! nicht jede Stufe hat oder
 braucht das! also rein in die Bedingung damit … dann wird es wieder ein Stück

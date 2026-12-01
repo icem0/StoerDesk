@@ -206,7 +206,7 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        // The protocol of the instance (ADR-0070): who did what and when.
+        // The protocol of the instance (ADR-0071): who did what and when.
         path: '/admin/protocol',
         element: (
           <RequireSession>

@@ -111,7 +111,7 @@ export async function buildServer() {
   await app.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW,
-    // The snapshot read of the protocol (ADR-0070) is the server reading
+    // The snapshot read of the protocol (ADR-0071) is the server reading
     // itself: it carries a random token of the process and does not count.
     allowList: (request) => request.headers[AUDIT_SNAPSHOT_HEADER] === AUDIT_SNAPSHOT_TOKEN,
     // The plugin throws whatever the builder returns, so it has to be an Error —

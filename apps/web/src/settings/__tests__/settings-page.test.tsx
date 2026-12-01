@@ -149,7 +149,7 @@ describe('SettingsPage', () => {
     stubMe(['notification.read', 'notification.read_all', 'audit.read'])
     const first = renderPage()
 
-    // „Protokoll (Log)“ (ADR-0070) opens the protocol of the instance.
+    // „Protokoll (Log)“ (ADR-0071) opens the protocol of the instance.
     const audit = await screen.findByRole('link', { name: 'Protokoll (Log)' })
     expect(audit.getAttribute('href')).toBe('/admin/protocol')
 

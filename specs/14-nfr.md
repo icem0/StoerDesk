@@ -118,7 +118,7 @@ An admin with `user.write` can export or erase the personal data of one ticket:
   key id in the payload, never the token.
 - Privacy erasure is itself an audit event and cannot be edited afterwards.
 
-### The protocol of the instance (ADR-0070, WP-M49-01, WP-M49-02)
+### The protocol of the instance (ADR-0071, WP-M49-01, WP-M49-02)
 
 - `audit_events` records every writing request of `/api/v1` by a signed-in
   user or an API key — except tickets, shifts, swaps, the public report form

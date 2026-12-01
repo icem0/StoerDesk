@@ -8,7 +8,7 @@ import { i18n } from '../../i18n'
 import { AuditPage } from '../audit-page'
 
 /**
- * „Protokoll (Log)“ (ADR-0070): the list of who did what, the values before and
+ * „Protokoll (Log)“ (ADR-0071): the list of who did what, the values before and
  * after of a change, the filters in the URL and the guard `audit.read`.
  */
 
