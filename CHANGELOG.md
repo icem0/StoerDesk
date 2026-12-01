@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **A notification names the pool, not the pool and its group (ADR-0068).** An entry that came through a pool no longer repeats the user group of the pool; the group stays the filter of the page.
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 

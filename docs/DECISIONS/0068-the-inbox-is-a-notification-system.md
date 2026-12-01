@@ -41,7 +41,8 @@ reads like a log:
    priority, object, location, short text), the configured name of the
    escalation stage, the reason (the target kind of the action: pool, user,
    assignee, assigner — written into the params by the escalation), the user
-   group it came through (the group of the readiness pool) and the latest
+   group it came through (the group of the readiness pool; the entry names only
+   the pool, the group is the filter of the page) and the latest
    delivery state per channel. The compact line of the way returns to the
    inbox — the user asked for it; the full protocol stays on
    `/admin/delivery` (amends ADR-0052 decision 2).
