@@ -11,6 +11,8 @@ import { usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
 import { apiFetch } from '../lib/api'
 import { errorCode } from './api-key-create-page'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * Admin API-key page (`specs/08-objects-api.md` §9.5, WP-M10-04).
@@ -105,8 +107,14 @@ export function ApiKeysPage() {
         {t('admin.back')}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold">{t('apiKeys.title')}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t('apiKeys.hint')}</p>
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold">{t('apiKeys.title')}</h1>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('apiKeys.title') })}
+            text={t('apiKeys.hint')}
+          />
+        </div>
       </div>
 
       {!mayRead ? (

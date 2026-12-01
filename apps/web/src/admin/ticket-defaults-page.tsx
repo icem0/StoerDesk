@@ -116,9 +116,16 @@ export function TicketDefaultsPage() {
       ) : null}
 
       <div className="flex flex-col gap-2 sm:max-w-xs">
-        <label className="text-sm font-medium text-slate-200">
-          {t('admin.defaults.standard')}
-        </label>
+        <div className="flex items-center gap-1">
+          <label className="text-sm font-medium text-slate-200">
+            {t('admin.defaults.standard')}
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('admin.defaults.standard') })}
+            text={t('admin.defaults.standardHint')}
+          />
+        </div>
         <select
           className="rounded bg-slate-900 p-2 text-slate-100"
           value={standard}
@@ -134,7 +141,6 @@ export function TicketDefaultsPage() {
             </option>
           ))}
         </select>
-        <p className="text-xs text-slate-500">{t('admin.defaults.standardHint')}</p>
 
         <div className="flex items-center gap-3">
           <button

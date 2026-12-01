@@ -18,6 +18,8 @@ import {
   toggleKey,
 } from './role-form-parts'
 import { AdminLayout } from '../components/admin-layout'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 function useRoles() {
   return useQuery({
@@ -128,7 +130,14 @@ export function RolesPage() {
       >
         {t('admin.back')}
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold">{t('admin.roles.title')}</h1>
+      <div className="mt-2 flex items-center gap-1">
+        <h1 className="text-2xl font-semibold">{t('admin.roles.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('admin.roles.title') })}
+          text={t('admin.roles.systemHint')}
+        />
+      </div>
       {canWrite ? (
         <Link
           className="mt-4 inline-block rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
@@ -137,7 +146,6 @@ export function RolesPage() {
           {t('admin.roles.createTitle')}
         </Link>
       ) : null}
-      <p className="mt-2 text-sm text-slate-400">{t('admin.roles.systemHint')}</p>
       {roles.isError ? (
         <p role="alert" className="mt-2 text-sm text-red-400">
           {errorMessage(t, roles.error)}

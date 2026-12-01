@@ -111,7 +111,8 @@ describe('TextTemplatesPage', () => {
 
     // The rows are sorted by key: `a_rare`, `m_unused`, `z_frequent`.
     // The key stands in the panel of the ⓘ of the row, not in a tooltip.
-    const triggers = await screen.findAllByRole('button', { name: /Erklärung zu/ })
+    // The first ⓘ belongs to the heading of the page; the rows follow it.
+    const triggers = (await screen.findAllByRole('button', { name: /Erklärung zu/ })).slice(1)
 
     const keysOfRows: string[] = []
 

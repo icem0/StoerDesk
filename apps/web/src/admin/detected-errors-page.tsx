@@ -184,8 +184,14 @@ export function DetectedErrorsPage() {
       >
         {t('admin.back')}
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold">{t('detectedErrors.title')}</h1>
-      <p className="mt-2 text-sm text-slate-400">{t('detectedErrors.hint')}</p>
+      <div className="flex items-center gap-1 mt-2">
+        <h1 className="text-2xl font-semibold">{t('detectedErrors.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('detectedErrors.title') })}
+          text={t('detectedErrors.hint')}
+        />
+      </div>
 
       {items.isError ? (
         <p role="alert" className="mt-2 text-sm text-red-400">
