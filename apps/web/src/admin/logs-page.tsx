@@ -70,13 +70,44 @@ function toQuery(filters: Filters, before?: string): string {
   return params.toString()
 }
 
+/**
+ * Writes the text to the clipboard. `navigator.clipboard` exists only in a
+ * secure context (HTTPS or localhost); an installation served over plain HTTP
+ * falls back to the selection of a hidden field.
+ */
+async function copyText(text: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText !== undefined) {
+    try {
+      await navigator.clipboard.writeText(text)
+
+      return
+    } catch {
+      // Denied or unavailable: try the selection below.
+    }
+  }
+
+  const field = document.createElement('textarea')
+  field.value = text
+  field.setAttribute('readonly', '')
+  field.style.position = 'fixed'
+  field.style.opacity = '0'
+  document.body.appendChild(field)
+  field.select()
+
+  try {
+    if (!document.execCommand('copy')) throw new Error('copy refused')
+  } finally {
+    document.body.removeChild(field)
+  }
+}
+
 function CopyButton(props: { entry: LogEntry }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(props.entry, null, 2))
+      await copyText(JSON.stringify(props.entry, null, 2))
       setState('copied')
     } catch {
       setState('failed')
@@ -88,7 +119,7 @@ function CopyButton(props: { entry: LogEntry }) {
   return (
     <button
       aria-label={t('logs.copyLabel')}
-      className="min-h-11 rounded border border-slate-600 px-3 text-xs hover:bg-slate-800"
+      className="min-h-11 rounded border border-slate-500 bg-slate-800 px-3 text-xs font-medium text-slate-100 hover:bg-slate-700"
       onClick={() => void copy()}
       type="button"
     >

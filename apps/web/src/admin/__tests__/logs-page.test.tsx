@@ -99,6 +99,19 @@ describe('LogsPage', () => {
     })
   })
 
+  it('copies over the selection when the clipboard API is missing (plain HTTP)', async () => {
+    vi.stubGlobal('navigator', {})
+    const exec = vi.fn(() => true)
+    Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+    stub(['log.read'])
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Eintrag in die Zwischenablage kopieren' }))
+
+    await waitFor(() => expect(exec).toHaveBeenCalledWith('copy'))
+    expect(await screen.findByText('Kopiert')).toBeTruthy()
+  })
+
   it('sends the filter to the server', async () => {
     const calls: string[] = []
     stub(['log.read'], calls)
