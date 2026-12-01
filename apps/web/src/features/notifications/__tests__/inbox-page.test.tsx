@@ -365,9 +365,16 @@ describe('InboxPage', () => {
 
     renderPage()
 
-    expect(
-      await screen.findByText('Eine Zustellung ist fehlgeschlagen (ntfy, Fehlercode send_failed).'),
-    ).toBeTruthy()
+    const text = await screen.findByRole('link', {
+      name: 'Eine Zustellung ist fehlgeschlagen (ntfy, Fehlercode send_failed).',
+    })
+
+    // The text leads to the failed attempts of the channel, the ticket number
+    // to the ticket of the failed message (ADR-0068).
+    expect(text.getAttribute('href')).toBe('/admin/delivery?state=FAILED&channel=ntfy')
+    expect(screen.getByRole('link', { name: 'ST-2026-0003' }).getAttribute('href')).toBe(
+      '/tickets/ST-2026-0003',
+    )
   })
 
   it('acknowledges an unread task with its own button', async () => {
