@@ -29,7 +29,7 @@ import {
 } from '../db/schema'
 import { writeItems } from '../notifications/items'
 import { personalRecipients } from '../notifications/receivers'
-import { enqueuePersonalDeliveries } from '../notifications/outbox'
+import { enqueuePersonalDeliveries, installationEnv } from '../notifications/outbox'
 import { resolvePoolMemberIds } from '../oncall/members'
 import { assignTicketByEscalation, distributeTicket } from './distribution'
 
@@ -255,6 +255,12 @@ export async function dispatchEscalationActions(
 
   const ticket = ticketRows[0]
 
+  // The channels of the installation as the drain sends over them (§11.7):
+  // the ntfy and the web push of the administration count like the keys of
+  // the environment.
+  const base = environmentOf(env)
+  const installation = base === undefined ? undefined : await installationEnv(database, base)
+
   for (const row of rows) {
     const condition = row.condition as EscalationCondition
 
@@ -346,7 +352,7 @@ export async function dispatchEscalationActions(
         // A recipient without a confirmed channel of his own is notified over
         // the chain of the installation — the fallback of §11.7, the same rule
         // as the readiness and the assignment.
-        const recipients = await personalRecipients(database, userIds, environmentOf(env))
+        const recipients = await personalRecipients(database, userIds, installation)
         const title = ticket.ticketNo
         const body = [
           target.priority,

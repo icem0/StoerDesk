@@ -103,6 +103,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its query; `/admin/delivery` and its quittature stay.
 
 ### Fixed
+- **The ntfy and the web push of the administration count everywhere.** The
+  registry of the channels read the VAPID keys from the environment only, so an
+  installation whose keys live in `/admin/channels` had no web push in the
+  drain — every web-push row ended `FAILED` (`channel_unconfigured`). The keys
+  of the administration now win, like at the moment of sending. The fallback of
+  an escalation for a recipient without a confirmed channel names the channels
+  the drain really sends over: the confirmed ntfy of the administration and its
+  web push, no longer the environment alone (which left only the mailbox).
 - **A pool target of an escalation reaches the pool (ADR-0067).** A `notify`
   action with a readiness pool as its target reached only the technicians with
   a shift at that moment — a pool without a running shift reached nobody, and
