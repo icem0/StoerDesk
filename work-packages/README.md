@@ -1945,7 +1945,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-13 | the admin deletes the past with a right of its own — `oncall.delete_past`, `DELETE …?past=true`, three warnings in the shift dialog, no release message, ADR-0066 | done | yes |
 | WP-M47-01 | the inbox is a notification system — `subject_key`/`occurrences`/`last_at` with migration `0070` merging duplicates, upsert per subject, enriched list (ticket, stage, reason, group, deliveries), terminal tickets done, `read-all`, category/group filters and `hasMore` in the API, ADR-0068 | done | yes |
 | WP-M47-02 | the inbox page is a notification system — entry with priority, object, short text, status, stage, reason, group and way, opening reads, „Alle als gelesen“, sections by day, filters by kind and group, „Mehr laden“ | done | yes |
-| WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | planned | yes |
+| WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | done | yes |
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | planned | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office

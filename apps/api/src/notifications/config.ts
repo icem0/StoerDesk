@@ -36,6 +36,27 @@ const kindRules: Record<ChannelKind, KindRule> = {
 }
 
 /**
+ * The settings a channel needs to be configured. The e-mail channel depends on
+ * its way to send (ADR-0069): SMTP needs host and sender, Microsoft 365 needs
+ * tenant, client and sender (and the secret, see `emailUsable`).
+ */
+function requiredConfigOf(kind: ChannelKind, config: Record<string, string>): readonly string[] {
+  if (kind === 'email' && config.transport === 'm365') {
+    return ['tenantId', 'clientId', 'from']
+  }
+
+  return kindRules[kind].requiredConfig
+}
+
+/** True while the e-mail settings are complete enough to send (ADR-0069 §5). */
+export function emailUsable(config: Record<string, string>, secret: string): boolean {
+  return (
+    requiredConfigOf('email', config).every((key) => (config[key] ?? '') !== '') &&
+    (config.transport !== 'm365' || secret !== '')
+  )
+}
+
+/**
  * The effective configuration of one channel kind. `secretSet` says whether a
  * secret is present — the secret itself is never part of the answer
  * (ADR-0005 rule, §11.2/§11.13).
@@ -104,13 +125,16 @@ function environmentSettings(env: Env): Record<ChannelKind, EnvironmentSettings>
     },
     email: {
       config: {
+        transport: env.MAIL_TRANSPORT,
+        tenantId: env.M365_TENANT_ID,
+        clientId: env.M365_CLIENT_ID,
         host: env.SMTP_HOST,
         port: String(env.SMTP_PORT),
         secure: env.SMTP_SECURE ? 'true' : 'false',
         user: env.SMTP_USER,
         from: env.SMTP_FROM,
       },
-      secret: env.SMTP_PASSWORD,
+      secret: env.MAIL_TRANSPORT === 'm365' ? env.M365_CLIENT_SECRET : env.SMTP_PASSWORD,
     },
     telegram: {
       config: { chatId: env.TELEGRAM_CHAT_ID },
@@ -242,7 +266,10 @@ export async function readEffectiveChannel(
     .where(eq(notificationChannels.kind, kind))
     .limit(1)
 
-  const effective = effectiveSettings(row, environmentSettings(env)[kind])
+  const effective =
+    kind === 'email'
+      ? effectiveEmail(row, env)
+      : effectiveSettings(row, environmentSettings(env)[kind])
 
   // The VAPID trio is one value: the row of the administration wins over the
   // environment as a whole (WP-M14-158) — the same rule as in
@@ -289,6 +316,24 @@ function effectiveSettings(
 }
 
 /**
+ * The effective e-mail settings (ADR-0069): the way to send is the row's, else
+ * the environment's; with the row on `m365` and no secret in the row the secret
+ * of the environment's Microsoft 365 key counts, never the SMTP password.
+ */
+function effectiveEmail(
+  row: { config: unknown; secret: string } | undefined,
+  env: Env,
+): EffectiveChannel {
+  const effective = effectiveSettings(row, environmentSettings(env).email)
+
+  if (effective.config.transport === 'm365' && (row === undefined || row.secret === '')) {
+    effective.secret = env.M365_CLIENT_SECRET
+  }
+
+  return effective
+}
+
+/**
  * The effective configuration of the e-mail channel with its state (ADR-0046,
  * §11.2): the row of the administration wins over the environment — the SMTP
  * connection, the sender and the templates live in the row — and the state
@@ -326,8 +371,8 @@ export async function readEmailChannelConfiguration(
     .from(notificationChannels)
 
   const row = rows.find((entry) => entry.kind === 'email')
-  const effective = effectiveSettings(row, environmentSettings(env).email)
-  const usable = effective.config.host !== '' && effective.config.from !== ''
+  const effective = effectiveEmail(row, env)
+  const usable = emailUsable(effective.config, effective.secret)
 
   return {
     ...effective,
@@ -444,6 +489,10 @@ export async function readChannelConfiguration(
   const config = { ...emptyRequired, ...fallback.config, ...(row?.config ?? {}) }
   let secret = row === undefined || row.secret === '' ? fallback.secret : row.secret
 
+  if (kind === 'email' && config.transport === 'm365' && (row === undefined || row.secret === '')) {
+    secret = env.M365_CLIENT_SECRET
+  }
+
   // The VAPID trio is one value: the row of the administration wins over the
   // environment as a whole, so the public key of the administration never
   // travels beside the private key of the environment (WP-M14-158).
@@ -459,8 +508,10 @@ export async function readChannelConfiguration(
   }
 
   const usable =
-    rule.requiredConfig.every((key) => config[key] !== '') &&
-    (!rule.secretRequired || secret !== '')
+    kind === 'email'
+      ? emailUsable(config, secret)
+      : rule.requiredConfig.every((key) => config[key] !== '') &&
+        (!rule.secretRequired || secret !== '')
 
     if (row === undefined && !usable) {
       continue

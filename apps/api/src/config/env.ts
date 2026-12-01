@@ -65,6 +65,11 @@ const envSchema = z
     SMTP_USER: z.string().default(''),
     SMTP_PASSWORD: z.string().default(''),
     SMTP_FROM: z.string().default(''),
+    /** The way the mailbox sends: `smtp` (default) or `m365` over Microsoft Graph (ADR-0069). */
+    MAIL_TRANSPORT: z.enum(['smtp', 'm365']).default('smtp'),
+    M365_TENANT_ID: z.string().default(''),
+    M365_CLIENT_ID: z.string().default(''),
+    M365_CLIENT_SECRET: z.string().default(''),
 
     // --- Push channel ntfy ---
     NTFY_URL: z.string().default(''),

@@ -285,6 +285,26 @@ the values are escaped and `{url}` becomes a link. A kind of message without a
 template uses the built-in default of the product. The templates live in the
 `config` of the row of the channel (`templates`), not in a table of their own.
 
+### 11.5b The two ways to send (ADR-0069)
+
+The row of the e-mail channel names its way to send in `config.transport`:
+
+| Way | Settings | Needs to be usable |
+| --- | --- | --- |
+| `smtp` (default) | `host`, `port`, `secure`, `user`, `from`, secret = password | `host`, `from` |
+| `m365` | `tenantId`, `clientId`, `from` (the sender mailbox), secret = client secret | `tenantId`, `clientId`, `from`, secret |
+
+`m365` sends over Microsoft Graph (`POST /users/{from}/sendMail`) with a token of
+the client-credentials flow (scope `https://graph.microsoft.com/.default`); the
+app registration needs the application permission `Mail.Send` with admin
+consent. The mail is not copied into the Sent Items. Environment fallback:
+`MAIL_TRANSPORT`, `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`; the
+SMTP password is never used as a client secret. Errors carry the machine codes
+`m365_incomplete`, `m365_auth_failed`, `m365_forbidden`, `m365_sender_unknown`,
+`m365_throttled` and `m365_send_failed`; the secret is never part of a message.
+The notification adapter and the mails of the customer portal read the settings
+through the same function (`readEmailChannelConfiguration`).
+
 ## 11.6 WhatsApp Web over an external bridge
 
 ADR-0020 decides the transport: StörDesk speaks a small HTTP contract to a

@@ -1,7 +1,7 @@
 # WP-M48-01: the mailbox sends over SMTP or Microsoft 365 (API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: none
 phase: 48
 milestone: m48
@@ -76,6 +76,12 @@ npm run wp:check
 
 ## Handoff
 
-- Open question: whether a Graph request needs the `saveToSentItems=false` flag
-  (default chosen: false, so the sender mailbox is not filled).
+- Files changed: `channels/m365.ts` (new), `channels/email.ts`, `channels/index.ts`,
+  `config.ts`, `customers/mail.ts`, `config/env.ts`, `.env.example`, specs §11.5b, tests.
+  `index.ts` was added to `files-write` (registry check and `emailEnvironment` read the keys).
+- Interfaces added: `sendViaGraph`, `GraphError`, `emailUsable`, `EmailConfig.transport`.
+- Verified: typecheck, lint (0 errors), i18n:check, API unit and integration tests of
+  notifications/customers/settings against a local PostgreSQL 16. Not verified against a
+  real Microsoft 365 tenant.
+- Decided: `saveToSentItems` is `false`, so the sender mailbox is not filled.
 - Follow-up WP: WP-M48-02
