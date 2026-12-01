@@ -423,3 +423,78 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
     expect(email.enabled).toBe(false)
   })
 })
+
+describe('the way to send of the mailbox (ADR-0069)', () => {
+  it('stays on smtp without any setting', async () => {
+    const email = await readEmailChannelConfiguration(fakeDatabase([]), loadEnv({}))
+
+    expect(email.config.transport).toBe('smtp')
+    expect(email.usable).toBe(false)
+  })
+
+  it('needs tenant, client, sender and secret on m365 — not a host', async () => {
+    const complete = await readEmailChannelConfiguration(
+      fakeDatabase([
+        row('email', {
+          config: {
+            transport: 'm365',
+            tenantId: 't-1',
+            clientId: 'c-1',
+            from: 'office@example.invalid',
+          },
+          secret: 'client-secret',
+        }),
+      ]),
+      loadEnv({}),
+    )
+
+    expect(complete.usable).toBe(true)
+    expect(complete.secret).toBe('client-secret')
+
+    const withoutSecret = await readEmailChannelConfiguration(
+      fakeDatabase([
+        row('email', {
+          config: { transport: 'm365', tenantId: 't-1', clientId: 'c-1', from: 'a@example.invalid' },
+        }),
+      ]),
+      loadEnv({ SMTP_PASSWORD: 'smtp-password' }),
+    )
+
+    // the SMTP password is never taken for the client secret
+    expect(withoutSecret.usable).toBe(false)
+    expect(withoutSecret.secret).toBe('')
+  })
+
+  it('takes the Microsoft 365 keys of the environment as the fallback', async () => {
+    const email = await readEmailChannelConfiguration(
+      fakeDatabase([]),
+      loadEnv({
+        MAIL_TRANSPORT: 'm365',
+        M365_TENANT_ID: 't-env',
+        M365_CLIENT_ID: 'c-env',
+        M365_CLIENT_SECRET: 's-env',
+        SMTP_FROM: 'from@env.invalid',
+      }),
+    )
+
+    expect(email.config.tenantId).toBe('t-env')
+    expect(email.secret).toBe('s-env')
+    expect(email.usable).toBe(true)
+  })
+
+  it('never answers the client secret in the public configuration', async () => {
+    const [email] = await readChannelConfiguration(
+      fakeDatabase([
+        row('email', {
+          config: { transport: 'm365', tenantId: 't', clientId: 'c', from: 'a@example.invalid' },
+          secret: 'client-secret',
+        }),
+      ]),
+      loadEnv({}),
+    )
+
+    expect(email?.secretSet).toBe(true)
+    expect(JSON.stringify(email)).not.toContain('client-secret')
+    expect(email?.enabled).toBe(true)
+  })
+})

@@ -731,7 +731,13 @@
           "send_failed": "Der Push-Dienst hat die Zustellung nicht angenommen."
         },
         "email": {
-          "send_failed": "Der Mailserver hat die Nachricht nicht angenommen."
+          "send_failed": "Der Mailserver hat die Nachricht nicht angenommen.",
+          "m365_incomplete": "Mandant, Client oder Geheimnis von Microsoft 365 fehlt.",
+          "m365_auth_failed": "Microsoft hat die Anmeldung abgelehnt. Prüfe Verzeichnis-ID, Anwendungs-ID und das Geheimnis (es kann abgelaufen sein).",
+          "m365_forbidden": "Die App darf nicht senden. Gib „Mail.Send“ als Anwendungsberechtigung frei und erteile die Administratorzustimmung (oder prüfe die ApplicationAccessPolicy).",
+          "m365_sender_unknown": "Das Absender-Postfach wurde in Microsoft 365 nicht gefunden.",
+          "m365_throttled": "Microsoft begrenzt gerade den Versand. Versuche es später noch einmal.",
+          "m365_send_failed": "Microsoft 365 hat die Nachricht nicht angenommen."
         }
       },
       "failures": {
@@ -859,7 +865,18 @@
       "standardTest": "StörDesk Test\n\nThis Mail tests the SMTP configuration of the Postfach. When it arrives here, the Channel is working.",
       "standardRegistration": "Welcome to the customer portal of the Installation.\n\nYour account is created. Please set your password over this link:\n{link}\n\nThe link is valid for 24 hours.",
       "standardPasswordReset": "A new password has been requested for your account.\n\nPlease set a new password over this link:\n{link}\n\nThe link is valid for 24 hours. If this was not you, you can ignore this Mail.",
-      "standardCustomerTicket": "Your report has been received.\n\nTicket {ticket_no}: {priority} — {object}\n\nYou can follow the progress in the customer portal."
+      "standardCustomerTicket": "Your report has been received.\n\nTicket {ticket_no}: {priority} — {object}\n\nYou can follow the progress in the customer portal.",
+      "transport": "Versandart",
+      "transportHint": "Standard-SMTP funktioniert mit jedem Mailserver. Microsoft 365 sendet über die Graph-Schnittstelle — Exchange Online beendet Ende Dezember 2026 die Anmeldung mit Passwort für SMTP.",
+      "transportSmtp": "Standard-SMTP (Host, Benutzer, Passwort)",
+      "transportM365": "Microsoft 365 (App-Registrierung)",
+      "m365Connection": "Microsoft-365-Verbindung",
+      "tenantId": "Verzeichnis-ID (Tenant)",
+      "clientId": "Anwendungs-ID (Client)",
+      "clientSecret": "Geheimer Clientschlüssel (nur schreiben)",
+      "senderMailbox": "Absender-Postfach",
+      "m365Help": "Einrichtung im Azure-Portal (Entra ID):\n1. App-Registrierungen → Neue Registrierung.\n2. Verzeichnis-ID und Anwendungs-ID hier eintragen.\n3. API-Berechtigungen → Microsoft Graph → Anwendungsberechtigungen → „Mail.Send“ → Administratorzustimmung erteilen.\n4. Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel; den Wert hier eintragen.\n5. Als Absender ein vorhandenes Postfach eintragen.\nWichtig: „Mail.Send“ erlaubt der App, im Namen jedes Postfachs zu senden. Beschränke sie in Exchange mit einer ApplicationAccessPolicy auf das Absender-Postfach.",
+      "m365HelpLabel": "Hilfe zur Microsoft-365-Einrichtung"
     },
     "customers": {
       "title": "Kundenportal",
@@ -887,7 +904,8 @@
         "host_missing": "Der SMTP-Server fehlt.",
         "sender_missing": "Die Absenderadresse fehlt.",
         "sender_invalid": "Die Absenderadresse ist keine gültige Adresse.",
-        "password_missing": "Zum Benutzernamen des Postfachs fehlt das Passwort."
+        "password_missing": "Zum Benutzernamen des Postfachs fehlt das Passwort.",
+        "m365_missing": "Mandant oder Client von Microsoft 365 fehlt."
       }
     }
   },
