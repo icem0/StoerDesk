@@ -50,6 +50,7 @@
       "email": "Mailbox des Betriebs",
       "webhooks": "Webhooks",
       "apiKeys": "API-Schlüssel",
+      "logs": "Protokoll",
       "bmaSync": "BMAcloud-Abgleich",
       "customers": "Kundenportal"
     },

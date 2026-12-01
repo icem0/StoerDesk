@@ -26,6 +26,7 @@
     "emailMore": "The e-mail dispatch of the installation: the sender, the texts of the messages and the mailbox in which the reports of the office arrive.",
     "webhooksMore": "Reports events to other systems, for example a ticket to a ticket system. Every webhook carries an address, a secret and the events it reports.",
     "apiKeysMore": "The keys for the API of the installation. A key can read or write and is shown in clear text only once.",
+    "logsMore": "The entries show who triggered what and when. The level decides how detailed the log is.",
     "bmaSyncMore": "The synchronization of the objects with BMAcloud: new assets are taken over, changes are reported and conflicts are logged.",
     "customersMore": "Here you switch the customer portal on: the customers report their faults, see their open reports and may register themselves — the registration needs a cleanly set up mailbox."
   },
@@ -56,6 +57,7 @@
     "adminRoles": "The roles and their permissions — a role bundles rights like “read ticket”.",
     "adminGroups": "The groups of the users — target of an assignment and circle of recipients of an escalation.",
     "adminApiKeys": "The keys for the API; a key reads or writes and is shown in clear text only once.",
+    "adminLogs": "The log of the installation: who triggered what and when, with filters and the log level.",
     "adminEmail": "The e-mail dispatch of the installation: sender, texts of the messages and the mailbox of the office.",
     "adminChannels": "The notification channels with their credentials; only a confirmed code makes a channel work.",
     "adminDelivery": "The deliveries that did not go through, with channel, error and time.",

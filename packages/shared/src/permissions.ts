@@ -95,6 +95,11 @@ export const PERMISSIONS = {
   system: {
     update: 'system.update',
   },
+  /** The audit log of the installation (ADR-0069): admins only. */
+  log: {
+    read: 'log.read',
+    write: 'log.write',
+  },
 } as const
 
 type PermissionGroups = typeof PERMISSIONS
@@ -151,6 +156,8 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.notification.write,
   PERMISSIONS.notification.readAll,
   PERMISSIONS.system.update,
+  PERMISSIONS.log.read,
+  PERMISSIONS.log.write,
 ]
 
 export const SYSTEM_ROLE_KEYS = [

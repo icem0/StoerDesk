@@ -8,6 +8,8 @@ import { adminApiKeyRoutes } from './admin/api-keys'
 import { adminGroupsRoutes } from './admin/groups'
 import { adminRolesRoutes } from './admin/roles'
 import { adminUsersRoutes } from './admin/users'
+import { auditLogPlugin } from './logging/plugin'
+import { logRoutes } from './logging/routes'
 import { webhookRoutes } from './webhooks/endpoints'
 import { apiKeyPlugin, apiKeyProbeRoutes } from './auth/apiKeyPlugin'
 import { authRoutes } from './auth/routes'
@@ -141,6 +143,8 @@ export async function buildServer() {
   // The session hook has to run before the routes that read `request.user`.
   await app.register(sessionPlugin, { database, env })
   await app.register(apiKeyPlugin, { database })
+  await app.register(auditLogPlugin, { database })
+  await app.register(logRoutes, { database })
   await app.register(openApiPlugin)
   await app.register(authRoutes, { database, env })
   await app.register(adminUsersRoutes, { database })

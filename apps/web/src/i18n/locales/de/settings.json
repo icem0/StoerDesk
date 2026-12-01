@@ -891,6 +891,60 @@
       }
     }
   },
+  "logs": {
+    "title": "Protokoll",
+    "hint": "Wer wann was ausgelöst hat: jede Anfrage an die Installation mit Benutzer, Zeit, Aktion und Ergebnis.",
+    "back": "Zurück",
+    "forbidden": "Ihnen fehlt die Berechtigung log.read.",
+    "level": {
+      "heading": "Protokollstufe",
+      "hint": "Einträge unterhalb der Stufe werden nicht mehr geschrieben.",
+      "error": "Fehler (error)",
+      "warn": "Warnung (warn)",
+      "info": "Info (info)",
+      "debug": "Debug (debug)",
+      "saved": "Die Stufe wurde gespeichert.",
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung log.write."
+    },
+    "filter": {
+      "heading": "Filter",
+      "level": "Ab Stufe",
+      "onlyLevel": "Genau Stufe",
+      "any": "Alle",
+      "from": "Von",
+      "to": "Bis",
+      "actor": "Benutzer",
+      "method": "Methode",
+      "statusClass": "Ergebnis",
+      "status2": "2xx Erfolg",
+      "status3": "3xx Weiterleitung",
+      "status4": "4xx Ablehnung",
+      "status5": "5xx Fehler",
+      "source": "Quelle",
+      "code": "Fehlercode",
+      "search": "Aktion oder Pfad enthält",
+      "reset": "Filter zurücksetzen"
+    },
+    "entry": {
+      "actor": "Benutzer",
+      "anonymous": "Anonym",
+      "apiKey": "API-Schlüssel",
+      "status": "Status",
+      "duration": "Dauer",
+      "code": "Code",
+      "request": "Anfrage",
+      "details": "Einzelheiten",
+      "duration_value": "{{ms}} ms"
+    },
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren nicht möglich",
+    "copyLabel": "Eintrag in die Zwischenablage kopieren",
+    "loading": "Das Protokoll wird geladen …",
+    "empty": "Keine Einträge für diese Filter.",
+    "more": "Mehr laden",
+    "error": "Das Protokoll konnte nicht geladen werden."
+  },
   "apiKeys": {
     "title": "API-Schlüssel",
     "hint": "Schlüssel für die Schnittstelle nach außen. Der Schlüssel wird nur einmal angezeigt.",

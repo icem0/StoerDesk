@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { App } from '../App'
 import { ApiKeysPage } from '../admin/api-keys-page'
 import { ApiKeyCreatePage } from '../admin/api-key-create-page'
+import { LogsPage } from '../admin/logs-page'
 import { ChannelsPage } from '../admin/channels-page'
 import { ChannelPage } from '../admin/channel-page'
 import { CustomersSettingsPage } from '../admin/customers-settings-page'
@@ -143,6 +144,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <GroupCreatePage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The audit log of the installation (ADR-0069).
+        path: '/admin/logs',
+        element: (
+          <RequireSession>
+            <LogsPage />
           </RequireSession>
         ),
       },

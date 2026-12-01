@@ -50,6 +50,7 @@
       "email": "Office mailbox",
       "webhooks": "Webhooks",
       "apiKeys": "API keys",
+      "logs": "Log",
       "bmaSync": "BMAcloud sync",
       "customers": "Customer portal"
     },
