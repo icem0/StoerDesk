@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **Planned: the mailbox sends over SMTP or Microsoft 365 (WP-M48-01, WP-M48-02, ADR-0069).**
+  Exchange Online ends password login for SMTP in December 2026; Microsoft 365 will send
+  over Graph with an app registration, standard SMTP stays the default.
 - **The notifications are a notification system, not a log (WP-M47-01, WP-M47-02, ADR-0068).**
   One message is **one entry**: several escalation actions or rules, a later stage or a
   repeated channel failure update the same entry („3× gemeldet“), move it to the top and
