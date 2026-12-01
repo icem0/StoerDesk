@@ -1,5 +1,6 @@
 import fp from 'fastify-plugin'
 import {
+  clientLogRequestSchema,
   logListResponseSchema,
   logQuerySchema,
   logSettingsSchema,
@@ -7,8 +8,9 @@ import {
 } from '@stoerdesk/shared'
 
 import { requirePermission } from '../auth/requirePermission'
+import { requireUser } from '../auth/sessionPlugin'
 import type { Database } from '../db/client'
-import { insertLog, listLogActors, listLogSources, queryLogs, readLogLevel, writeLogLevel } from './service'
+import { insertLog, isRecorded, listLogActors, listLogSources, queryLogs, readLogLevel, writeLogLevel } from './service'
 
 /**
  * Admin routes of the audit log (ADR-0070). Session only, `log.read` and
@@ -37,6 +39,36 @@ export const logRoutes = fp<{ database: Db }>(
         }
 
         return logListResponseSchema.parse(await queryLogs(database, parsed.data))
+      },
+    )
+
+    // The browser reports its own events (ADR-0070). Any signed-in user may write
+    // an entry about themselves; nobody may write an entry for another user.
+    app.post(
+      '/api/v1/client-logs',
+      { preHandler: [requireUser], config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
+      async (request, reply) => {
+        const parsed = clientLogRequestSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          return reply.code(400).send({ code: 'invalid_request', params: { fields: ['body'] } })
+        }
+
+        const { level, action, message, path } = parsed.data
+
+        if (isRecorded(level, app.auditLog.level())) {
+          await insertLog(database, {
+            level,
+            source: 'client',
+            action: `client.${action}`,
+            path: path ?? null,
+            actorId: request.user?.id ?? null,
+            requestId: request.id,
+            details: message === undefined ? {} : { message },
+          })
+        }
+
+        return reply.code(204).send()
       },
     )
 

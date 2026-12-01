@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
+
+import { reportClientEvent } from '../lib/client-log'
 
 /**
  * The error boundary of the router (`specs/13-ui.md`, WP-M3-13).
@@ -16,6 +19,14 @@ export function RouteErrorPage() {
 
   // A 404 of the router is a missing address, everything else is a failure.
   const missing = isRouteErrorResponse(error) && error.status === 404 ? 'notFound' : 'failed'
+
+  useEffect(() => {
+    reportClientEvent(
+      missing === 'notFound' ? 'warn' : 'error',
+      missing === 'notFound' ? 'route_not_found' : 'route_failed',
+      error instanceof Error ? error.message : undefined,
+    )
+  }, [error, missing])
 
   return (
     // The error element replaces the shell of the application, so the page

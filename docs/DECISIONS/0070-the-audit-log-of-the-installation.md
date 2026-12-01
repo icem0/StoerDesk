@@ -54,6 +54,18 @@ with the container.
      data. The tables that change all day long (`tickets`, `oncall_shifts`,
      `outbox`, `webhook_deliveries`, `api_keys`) write their updates at `debug`.
 
+8. **Nothing escapes (WP-M49-03).**
+   - Migration `0073` puts the row-change trigger on **every** table of the
+     schema; an update names the changed columns, never their values. A test
+     fails when a table has no log trigger, so a later migration cannot add a
+     table that the log does not see.
+   - The browser reports its own events to `POST /api/v1/client-logs`
+     (`source: client`): script errors, rejected promises, failed or unknown
+     routes and every navigation (`debug`). Signed-in users only, 30 reports
+     per minute per browser, a machine code plus a short message and the path.
+   - The process writes `system.started`, `system.stopping` and — before it
+     exits — `system.uncaught_exception` and `system.unhandled_rejection`.
+
 ## Consequences
 
 - A write error of the log never fails a request; it is a Pino error line.

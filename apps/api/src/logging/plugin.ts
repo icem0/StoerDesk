@@ -105,6 +105,9 @@ export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
 
       if (method === 'OPTIONS' || method === 'HEAD') return
 
+      // The entry of the browser is the record itself, not a request to record.
+      if (request.routeOptions.url === '/api/v1/client-logs') return
+
       const status = reply.statusCode
       const route = request.routeOptions.url ?? '(unmatched)'
       const params: Record<string, string> = {}
@@ -129,6 +132,15 @@ export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
           ...(request.apiKey !== undefined ? { viaApiKey: true } : {}),
           ...(request.user === undefined && request.apiKey === undefined ? { anonymous: true } : {}),
         },
+      })
+    })
+
+    app.addHook('onReady', async () => {
+      await write({
+        level: 'info',
+        source: 'system',
+        action: 'system.started',
+        details: { node: process.version, environment: process.env.NODE_ENV ?? null },
       })
     })
 

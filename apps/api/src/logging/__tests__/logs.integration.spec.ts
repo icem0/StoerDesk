@@ -115,4 +115,46 @@ describe.skipIf(testDatabase.status === 'unavailable')('audit log API (integrati
       expect.arrayContaining(['request', 'auth', 'data']),
     )
   })
+
+  it('has a log trigger on every table of the schema', async () => {
+    const missing = await client<{ name: string }[]>`
+      select c.relname as name from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'app_logs'
+        and not exists (
+          select 1 from pg_trigger g
+          where g.tgrelid = c.oid
+            and g.tgfoid in ('app_log_row_change'::regproc, 'app_log_ticket_event'::regproc, 'app_log_oncall_event'::regproc)
+        )`
+
+    expect(missing.map((row) => row.name)).toEqual([])
+  })
+
+  it('names the changed columns of an update, never their values', async () => {
+    await db.update(schema.groups).set({ name: 'Renamed log trigger group' }).where(eq(schema.groups.name, 'Log trigger group'))
+
+    const rows = (await get(cookies.admin, '/api/v1/admin/logs?q=data.groups.update')).json<{
+      entries: { details: { changedColumns?: string[] } }[]
+    }>()
+    const columns = rows.entries[0]?.details.changedColumns ?? []
+
+    expect(columns).toContain('name')
+    expect(JSON.stringify(rows)).not.toContain('Renamed log trigger group')
+  })
+
+  it('takes an event of the browser from a signed-in user only', async () => {
+    const body = { level: 'error', action: 'script_error', message: 'boom', path: '/tickets' }
+
+    expect((await app.inject({ method: 'POST', url: '/api/v1/client-logs', payload: body })).statusCode).toBe(401)
+    expect(
+      (await app.inject({ method: 'POST', url: '/api/v1/client-logs', headers: { cookie: cookies.office }, payload: body })).statusCode,
+    ).toBe(204)
+    expect(
+      (await app.inject({ method: 'POST', url: '/api/v1/client-logs', headers: { cookie: cookies.office }, payload: { level: 'error', action: 'Bad Action' } })).statusCode,
+    ).toBe(400)
+
+    const entries = (await get(cookies.admin, '/api/v1/admin/logs?source=client')).json<LogBody>().entries
+    expect(entries.map((entry) => entry.action)).toContain('client.script_error')
+    expect(entries[0]?.actorName).toContain('office')
+  })
 })

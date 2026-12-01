@@ -928,6 +928,8 @@ audit-log pass: 2026-12-01, diff `642dba2..` (WP-M49-01 — the table `app_logs`
 
 audit-log-everything pass: 2026-12-01, diff `1598606..` (WP-M49-02 — the capture stream, the `auth` events, migration `0072`) — areas A and B re-checked (new route `GET /api/v1/admin/logs/sources` behind `log.read`; the login writes `auth.login_failed` with the reason code and the account id, never the e-mail), C re-checked (the migration is literal DDL; the triggers write the table, the operation and the row id only), K re-checked (Pino lines reach the table as they are logged — the lines carry codes and ids, no body and no contact value; an error stack is cut to 1500 characters, details above 4000 characters are replaced by a marker). No new finding.
 
+log-every-table pass: 2026-12-01, diff `8947392c..` (WP-M49-03 — migration `0073`, `POST /api/v1/client-logs`, the client reporter) — areas A and B re-checked (the new route sits behind the session guard, writes only for the user of the session and is rate limited to 120 per minute; no bearer scope), C re-checked (the body passes a zod schema with a code pattern and length caps, every value is bound by drizzle; the migration is literal DDL), D re-checked (the reporter sends a code, a message cut to 500 characters and the path — no body, no token), K re-checked (the triggers write table, operation, row id and column names, never a value). No new finding.
+
 ## Coverage
 
 | Area | Status | checked-at |

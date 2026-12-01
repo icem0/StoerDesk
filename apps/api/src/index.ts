@@ -282,5 +282,26 @@ if (invokedDirectly) {
     }
   })
 
+  // A crash is the most important entry of the log: write it, then exit.
+  const crash = (kind: string) => async (error: unknown) => {
+    app.log.fatal({ err: error }, kind)
+    await app.auditLog.event({
+      level: 'error',
+      source: 'system',
+      action: `system.${kind}`,
+      details: { message: error instanceof Error ? error.message : String(error) },
+    }).catch(() => undefined)
+    process.exit(1)
+  }
+
+  process.on('uncaughtException', (error) => void crash('uncaught_exception')(error))
+  process.on('unhandledRejection', (error) => void crash('unhandled_rejection')(error))
+  process.on('SIGTERM', () => {
+    void app.auditLog
+      .event({ level: 'info', source: 'system', action: 'system.stopping' })
+      .catch(() => undefined)
+      .finally(() => void app.close().then(() => process.exit(0)))
+  })
+
   await app.listen({ host: env.API_HOST, port: env.API_PORT })
 }

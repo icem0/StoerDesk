@@ -96,3 +96,17 @@ export const DEFAULT_LOG_LEVEL: LogLevel = 'info'
 
 /** How long entries are kept before the cleanup removes them. */
 export const LOG_RETENTION_DAYS = 90
+
+/**
+ * One event of the browser (ADR-0070): a script error, a rejected promise, a
+ * failed route or a navigation. The action is a machine code, the message is
+ * cut short, and no field carries a body or a contact value.
+ */
+export const clientLogRequestSchema = z.object({
+  level: logLevelSchema,
+  action: z.string().regex(/^[a-z][a-z0-9_.:-]{1,80}$/),
+  message: z.string().max(500).optional(),
+  path: z.string().max(300).optional(),
+})
+
+export type ClientLogRequest = z.infer<typeof clientLogRequestSchema>

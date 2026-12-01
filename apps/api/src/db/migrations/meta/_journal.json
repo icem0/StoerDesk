@@ -512,6 +512,13 @@
       "when": 1796868400001,
       "tag": "0072_app_log_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796954800001,
+      "tag": "0073_app_log_every_table",
+      "breakpoints": true
     }
   ]
 }
