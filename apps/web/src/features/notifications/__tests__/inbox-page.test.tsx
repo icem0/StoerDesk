@@ -472,12 +472,11 @@ describe('InboxPage', () => {
       name: 'Eine Zustellung ist fehlgeschlagen (ntfy, Fehlercode send_failed).',
     })
 
-    // The text leads to the failed attempts of the channel, the ticket number
-    // to the ticket of the failed message (ADR-0068).
+    // The text leads to the failed attempts of the channel; the task is a task
+    // of the system and carries no ticket of its own.
     expect(text.getAttribute('href')).toBe('/admin/delivery?state=FAILED&channel=ntfy')
-    expect(screen.getByRole('link', { name: 'ST-2026-0003' }).getAttribute('href')).toBe(
-      '/tickets/ST-2026-0003',
-    )
+    expect(screen.queryByRole('link', { name: 'ST-2026-0003' })).toBeNull()
+    expect(screen.getByText('Art: System')).toBeTruthy()
   })
 
   it('acknowledges an unread task with its own button', async () => {

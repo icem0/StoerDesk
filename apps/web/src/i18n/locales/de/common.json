@@ -447,6 +447,9 @@
       "older": "Älter"
     },
     "category": {
+      "badge": "Art: {{name}}",
+      "systemHeading": "Systemmeldungen",
+      "name": { "ticket": "Ticket", "oncall": "Bereitschaft", "system": "System" },
       "label": "Art",
       "all": "Alle",
       "ticket": "Tickets",

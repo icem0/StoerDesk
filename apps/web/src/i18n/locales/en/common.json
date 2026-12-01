@@ -447,6 +447,9 @@
       "older": "Older"
     },
     "category": {
+      "badge": "Kind: {{name}}",
+      "systemHeading": "System messages",
+      "name": { "ticket": "Ticket", "oncall": "On-call", "system": "System" },
       "label": "Kind",
       "all": "All",
       "ticket": "Tickets",

@@ -1,4 +1,17 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, notLike, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  notLike,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 
 import type { NotificationItem, NotificationItemCategory } from '@stoerdesk/shared'
 
@@ -183,7 +196,12 @@ export async function writeItems(
         readAt: null,
       },
     })
-    .returning({ id: notificationItems.id, userId: notificationItems.userId, eventType: notificationItems.eventType, subjectKey: notificationItems.subjectKey })
+    .returning({
+      id: notificationItems.id,
+      userId: notificationItems.userId,
+      eventType: notificationItems.eventType,
+      subjectKey: notificationItems.subjectKey,
+    })
 
   for (const row of rows) {
     written.set(`${row.userId}|${row.eventType}|${row.subjectKey}`, row.id)
@@ -197,7 +215,9 @@ export async function writeItems(
  * escalation names it as the target of its action. The pool names the user
  * group of the task.
  */
-const poolIdOfItem = sql<string | null>`coalesce(${notificationItems.params}->>'poolId', case when ${notificationItems.params}->>'targetKind' = 'pool' then ${notificationItems.params}->>'targetId' end)`
+const poolIdOfItem = sql<
+  string | null
+>`coalesce(${notificationItems.params}->>'poolId', case when ${notificationItems.params}->>'targetKind' = 'pool' then ${notificationItems.params}->>'targetId' end)`
 
 /** The ticket of a task is finished: its configured status is terminal. */
 const itemIsDone = sql<boolean>`coalesce(${ticketStatuses.isTerminal}, false)`
@@ -221,7 +241,12 @@ function scopeConditions(scope: Omit<ItemScope, 'limit' | 'offset'>): SQL[] {
   }
 
   if (scope.category === 'ticket') {
-    conditions.push(isNotNull(notificationItems.ticketNo))
+    // The alarm of a failed delivery names the ticket of the failed message,
+    // but it is a task of the system, never a task of a ticket.
+    conditions.push(
+      isNotNull(notificationItems.ticketNo),
+      notLike(notificationItems.eventType, 'notification.%'),
+    )
   }
 
   if (scope.category === 'oncall') {
@@ -230,8 +255,8 @@ function scopeConditions(scope: Omit<ItemScope, 'limit' | 'offset'>): SQL[] {
 
   if (scope.category === 'system') {
     conditions.push(
-      isNull(notificationItems.ticketNo),
       notLike(notificationItems.eventType, 'oncall.%'),
+      sql`(${notificationItems.ticketNo} is null or ${notificationItems.eventType} like 'notification.%')`,
     )
   }
 

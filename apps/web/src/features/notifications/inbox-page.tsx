@@ -19,12 +19,7 @@ import { AdminLayout } from '../../components/admin-layout'
 
 /** The cause of the hint of the web push; `none` means: no hint. */
 type WebPushHint =
-  | 'none'
-  | 'not_subscribed'
-  | 'unsupported'
-  | 'denied'
-  | 'not_configured'
-  | 'not_registered'
+  'none' | 'not_subscribed' | 'unsupported' | 'denied' | 'not_configured' | 'not_registered'
 
 /**
  * The cause of the hint. The state of the browser comes from the probe of
@@ -169,6 +164,21 @@ const PRIORITY_COLORS: Record<string, string> = {
 const DELIVERY_MARK: Record<string, string> = { SENT: '✓', FAILED: '✗', PENDING: '…' }
 
 /** The section of a task by the day of its latest message. */
+/** The kind of a task, as the filter of the server decides it (ADR-0068). */
+function categoryOf(item: NotificationItem): NotificationItemCategory {
+  if (item.eventType.startsWith('oncall.')) return 'oncall'
+  if (item.eventType.startsWith('notification.')) return 'system'
+
+  return item.ticketNo !== null && item.ticketNo !== '' ? 'ticket' : 'system'
+}
+
+/** The color of the kind: the border of the task and its badge. */
+const CATEGORY_STYLES: Record<NotificationItemCategory, { border: string; badge: string }> = {
+  ticket: { border: 'border-l-sky-500', badge: 'bg-sky-900/60 text-sky-200' },
+  oncall: { border: 'border-l-violet-500', badge: 'bg-violet-900/60 text-violet-200' },
+  system: { border: 'border-l-amber-500', badge: 'bg-amber-900/60 text-amber-200' },
+}
+
 type Section = 'today' | 'yesterday' | 'older'
 
 function sectionOf(value: string, now: Date): Section {
@@ -398,18 +408,29 @@ export function InboxPage() {
   const hasMore = items.data?.hasMore === true
   const statuses = items.data?.statuses ?? {}
   const now = new Date()
-  const sections: { key: Section; tasks: NotificationItem[] }[] = []
+  const sectionsOf = (list: NotificationItem[]): { key: Section; tasks: NotificationItem[] }[] => {
+    const result: { key: Section; tasks: NotificationItem[] }[] = []
 
-  for (const item of tasks) {
-    const key = sectionOf(item.lastAt, now)
-    const last = sections[sections.length - 1]
+    for (const item of list) {
+      const key = sectionOf(item.lastAt, now)
+      const last = result[result.length - 1]
 
-    if (last?.key === key) {
-      last.tasks.push(item)
-    } else {
-      sections.push({ key, tasks: [item] })
+      if (last?.key === key) {
+        last.tasks.push(item)
+      } else {
+        result.push({ key, tasks: [item] })
+      }
     }
+
+    return result
   }
+
+  // The addressee is first of all a receiver of disturbance tickets: the tasks of
+  // the system (failed deliveries) stand apart in a block of their own.
+  const blocks = [
+    { key: 'main', sections: sectionsOf(tasks.filter((item) => categoryOf(item) !== 'system')) },
+    { key: 'system', sections: sectionsOf(tasks.filter((item) => categoryOf(item) === 'system')) },
+  ].filter((block) => block.sections.length > 0)
 
   const selectClass =
     'rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
@@ -520,153 +541,185 @@ export function InboxPage() {
         <p className="mt-4 text-slate-400">{t('inbox.empty')}</p>
       ) : null}
 
-      {sections.map((section) => (
-        <section className="mt-4" key={section.key}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            {t(`inbox.sections.${section.key}`)}
-          </h2>
-          <ul className="mt-2 flex flex-col gap-2">
-            {section.tasks.map((item) => {
-              const link = linkOf(item)
-              const pending = acknowledging.has(item.id)
-              const text = taskText(t, item, i18n.language, statuses)
-              const ticket = item.ticket
-              const done = ticket?.terminal === true
-              const open = item.readAt === null && !done
-              const reason = reasonOf(t, item)
-              const stage = localName(item.stageNames, i18n.language)
-              const statusName =
-                ticket === null ? null : (localName(ticket.statusNames, i18n.language) ?? ticket.status)
-              const occurrences = item.occurrences
-              const deliveries = item.deliveries
-              const lastAt = item.lastAt
-              // The object of the ticket as it stands now — or, when the ticket
-              // is gone, the object the message named when it was sent.
-              const objectLine = [
-                ticket?.objectName ?? stringParam(item.params.objectName),
-                ticket?.objectLocation ?? stringParam(item.params.objectLocation),
-              ]
-                .filter((part) => part !== null && part !== '')
-                .join(' · ')
+      {blocks.map((block) => (
+        <div
+          className={block.key === 'system' ? 'mt-8 border-t-2 border-amber-600/50 pt-2' : ''}
+          key={block.key}
+        >
+          {block.key === 'system' ? (
+            <h2 className="text-sm font-semibold text-amber-300">
+              {t('inbox.category.systemHeading')}
+            </h2>
+          ) : null}
+          {block.sections.map((section) => (
+            <section className="mt-4" key={section.key}>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                {t(`inbox.sections.${section.key}`)}
+              </h2>
+              <ul className="mt-2 flex flex-col gap-2">
+                {section.tasks.map((item) => {
+                  const link = linkOf(item)
+                  const category = categoryOf(item)
+                  const isSystem = category === 'system'
+                  const pending = acknowledging.has(item.id)
+                  const text = taskText(t, item, i18n.language, statuses)
+                  const ticket = isSystem ? null : item.ticket
+                  const done = ticket?.terminal === true
+                  const open = item.readAt === null && !done
+                  const reason = reasonOf(t, item)
+                  const stage = localName(item.stageNames, i18n.language)
+                  const statusName =
+                    ticket === null
+                      ? null
+                      : (localName(ticket.statusNames, i18n.language) ?? ticket.status)
+                  const occurrences = item.occurrences
+                  const deliveries = item.deliveries
+                  const lastAt = item.lastAt
+                  // The object of the ticket as it stands now — or, when the ticket
+                  // is gone, the object the message named when it was sent.
+                  const objectLine = [
+                    ticket?.objectName ?? stringParam(item.params.objectName),
+                    ticket?.objectLocation ?? stringParam(item.params.objectLocation),
+                  ]
+                    .filter((part) => part !== null && part !== '')
+                    .join(' · ')
 
-              return (
-                <li
-                  className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
-                    open
-                      ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
-                      : 'border-slate-800 bg-slate-900/30'
-                  } ${done ? 'opacity-70' : ''}`}
-                  key={item.id}
-                >
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    {ticket !== null ? (
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? PRIORITY_COLORS.low}`}
-                      >
-                        {t(`priority.${ticket.priority}`, { ns: 'ticket', defaultValue: ticket.priority })}
-                      </span>
-                    ) : null}
-                    {link === null ? (
-                      <span className="font-medium text-slate-100">{text}</span>
-                    ) : (
-                      <Link
-                        className="font-medium text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                        onClick={() => {
-                          // Opening the task is reading it.
-                          if (item.readAt === null) markRead.mutate(item.id)
-                        }}
-                        to={link}
-                      >
-                        {text}
-                      </Link>
-                    )}
-                    <span className="text-xs text-slate-400">{timeOf(lastAt)}</span>
-                    {occurrences > 1 ? (
-                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                        {t('inbox.occurrences', { count: occurrences })} ·{' '}
-                        {t('inbox.firstAt', { time: timeOf(item.createdAt) })}
-                      </span>
-                    ) : null}
-                    {done ? (
-                      <span className="text-xs text-emerald-300">{t('inbox.done')}</span>
-                    ) : open ? (
-                      <span className="text-xs text-sky-300">{t('inbox.unread')}</span>
-                    ) : null}
-                  </span>
-
-                  {ticket !== null || item.ticketNo !== null ? (
-                    <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-slate-300">
-                      {item.ticketNo !== null && item.ticketNo !== '' ? (
-                        <Link
-                          className="font-mono text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                          to={`/tickets/${encodeURIComponent(item.ticketNo)}`}
-                        >
-                          {item.ticketNo}
-                        </Link>
-                      ) : null}
-                      {objectLine !== '' ? <span>{objectLine}</span> : null}
-                    </span>
-                  ) : null}
-
-                  {ticket?.shortText ? (
-                    <span className="line-clamp-2 text-sm text-slate-400">{ticket.shortText}</span>
-                  ) : null}
-
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    {statusName !== null ? (
-                      <span
-                        className="rounded-full border px-2 py-0.5 text-slate-200"
-                        style={
-                          ticket?.statusColor?.startsWith('#') === true
-                            ? { borderColor: ticket.statusColor }
-                            : undefined
-                        }
-                      >
-                        {statusName}
-                      </span>
-                    ) : null}
-                    {stage !== null ? <span>{t('inbox.stage', { stage })}</span> : null}
-                    {reason !== null ? <span>{reason}</span> : null}
-                    {item.group ? <span>{t('inbox.groupChip', { name: item.group.name })}</span> : null}
-                  </span>
-
-                  {deliveries.length > 0 ? (
-                    <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span>{t('inbox.deliveryLabel')}:</span>
-                      {deliveries.map((delivery) => (
-                        <span
-                          className={
-                            delivery.state === 'FAILED'
-                              ? 'text-rose-400'
-                              : delivery.state === 'SENT'
-                                ? 'text-emerald-400'
-                                : 'text-slate-400'
-                          }
-                          key={delivery.channel}
-                          title={t(`inbox.deliveryState.${delivery.state}`)}
-                        >
-                          {t(`inbox.channel.${delivery.channel}`, { defaultValue: delivery.channel })}{' '}
-                          {DELIVERY_MARK[delivery.state] ?? ''}
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
-
-                  {open ? (
-                    <button
-                      className="mt-1 inline-flex min-h-11 items-center self-start rounded-lg border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
-                      disabled={pending}
-                      onClick={() => markRead.mutate(item.id)}
-                      type="button"
+                  return (
+                    <li
+                      className={`flex flex-col gap-1 rounded-xl border border-l-4 ${CATEGORY_STYLES[category].border} p-3 text-left transition-colors ${
+                        open
+                          ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
+                          : 'border-slate-800 bg-slate-900/30'
+                      } ${done ? 'opacity-70' : ''}`}
+                      key={item.id}
                     >
-                      {t('inbox.acknowledge')}
-                    </button>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+                      <span className="flex flex-wrap items-baseline gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_STYLES[category].badge}`}
+                        >
+                          {t('inbox.category.badge', {
+                            name: t(`inbox.category.name.${category}`),
+                          })}
+                        </span>
+                        {ticket !== null ? (
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? PRIORITY_COLORS.low}`}
+                          >
+                            {t(`priority.${ticket.priority}`, {
+                              ns: 'ticket',
+                              defaultValue: ticket.priority,
+                            })}
+                          </span>
+                        ) : null}
+                        {link === null ? (
+                          <span className="font-medium text-slate-100">{text}</span>
+                        ) : (
+                          <Link
+                            className="font-medium text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                            onClick={() => {
+                              // Opening the task is reading it.
+                              if (item.readAt === null) markRead.mutate(item.id)
+                            }}
+                            to={link}
+                          >
+                            {text}
+                          </Link>
+                        )}
+                        <span className="text-xs text-slate-400">{timeOf(lastAt)}</span>
+                        {occurrences > 1 ? (
+                          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                            {t('inbox.occurrences', { count: occurrences })} ·{' '}
+                            {t('inbox.firstAt', { time: timeOf(item.createdAt) })}
+                          </span>
+                        ) : null}
+                        {done ? (
+                          <span className="text-xs text-emerald-300">{t('inbox.done')}</span>
+                        ) : open ? (
+                          <span className="text-xs text-sky-300">{t('inbox.unread')}</span>
+                        ) : null}
+                      </span>
+
+                      {!isSystem && (ticket !== null || item.ticketNo !== null) ? (
+                        <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-slate-300">
+                          {item.ticketNo !== null && item.ticketNo !== '' ? (
+                            <Link
+                              className="font-mono text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                              to={`/tickets/${encodeURIComponent(item.ticketNo)}`}
+                            >
+                              {item.ticketNo}
+                            </Link>
+                          ) : null}
+                          {objectLine !== '' ? <span>{objectLine}</span> : null}
+                        </span>
+                      ) : null}
+
+                      {ticket?.shortText ? (
+                        <span className="line-clamp-2 text-sm text-slate-400">
+                          {ticket.shortText}
+                        </span>
+                      ) : null}
+
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        {statusName !== null ? (
+                          <span
+                            className="rounded-full border px-2 py-0.5 text-slate-200"
+                            style={
+                              ticket?.statusColor?.startsWith('#') === true
+                                ? { borderColor: ticket.statusColor }
+                                : undefined
+                            }
+                          >
+                            {statusName}
+                          </span>
+                        ) : null}
+                        {stage !== null ? <span>{t('inbox.stage', { stage })}</span> : null}
+                        {reason !== null ? <span>{reason}</span> : null}
+                        {item.group ? (
+                          <span>{t('inbox.groupChip', { name: item.group.name })}</span>
+                        ) : null}
+                      </span>
+
+                      {!isSystem && deliveries.length > 0 ? (
+                        <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span>{t('inbox.deliveryLabel')}:</span>
+                          {deliveries.map((delivery) => (
+                            <span
+                              className={
+                                delivery.state === 'FAILED'
+                                  ? 'text-rose-400'
+                                  : delivery.state === 'SENT'
+                                    ? 'text-emerald-400'
+                                    : 'text-slate-400'
+                              }
+                              key={delivery.channel}
+                              title={t(`inbox.deliveryState.${delivery.state}`)}
+                            >
+                              {t(`inbox.channel.${delivery.channel}`, {
+                                defaultValue: delivery.channel,
+                              })}{' '}
+                              {DELIVERY_MARK[delivery.state] ?? ''}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+
+                      {open ? (
+                        <button
+                          className="mt-1 inline-flex min-h-11 items-center self-start rounded-lg border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
+                          disabled={pending}
+                          onClick={() => markRead.mutate(item.id)}
+                          type="button"
+                        >
+                          {t('inbox.acknowledge')}
+                        </button>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       ))}
 
       {hasMore ? (
