@@ -1,8 +1,9 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 
 import type { Database } from '../db/client'
 import type { Env } from '../config/env'
 import {
+  notificationAccounts,
   notificationChannels,
   notificationChannelVerifications,
   NOTIFICATION_CHANNEL_KINDS,
@@ -303,6 +304,18 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
   enabled: boolean
   /** True while the channel can send: a host and a sender are there. */
   usable: boolean
+  /** True after a test mail reached the mailbox with the current host and sender. */
+  verified: boolean
+  /** True while at least one user confirmed his mail address with the code. */
+  hasConfirmedRecipient: boolean
+}
+
+export interface EmailReadOptions {
+  /**
+   * The test mail of the administration reads the mailbox without the proof it
+   * is about to produce (default `false`).
+   */
+  forTest?: boolean
 }
 
 /**
@@ -315,6 +328,7 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
 export async function readEmailChannelConfiguration(
   database: DbSelect,
   env: Env,
+  options: EmailReadOptions = {},
 ): Promise<EmailChannelConfiguration> {
   const rows = await database
     .select({
@@ -329,11 +343,56 @@ export async function readEmailChannelConfiguration(
   const effective = effectiveSettings(row, environmentSettings(env).email)
   const usable = effective.config.host !== '' && effective.config.from !== ''
 
+  const [proof] = await database
+    .select({
+      fingerprint: notificationChannelVerifications.fingerprint,
+      verifiedAt: notificationChannelVerifications.verifiedAt,
+    })
+    .from(notificationChannelVerifications)
+    .where(eq(notificationChannelVerifications.kind, 'email'))
+
+  const verified =
+    proof?.verifiedAt != null &&
+    proof.fingerprint === channelFingerprint('email', effective.config)
+
+  const confirmed = await database
+    .select({ id: notificationAccounts.id })
+    .from(notificationAccounts)
+    .where(
+      and(eq(notificationAccounts.channel, 'email'), isNotNull(notificationAccounts.verifiedAt)),
+    )
+    .limit(1)
+
+  const hasConfirmedRecipient = confirmed.length > 0
+
+  // The mailbox is a channel only after it proved itself with a test mail and
+  // while a user confirmed his address: an unproven mailbox and an unconfirmed
+  // address never receive a message (ADR-0046).
   return {
     ...effective,
-    enabled: (row?.enabled ?? true) && usable,
+    enabled:
+      (row?.enabled ?? true) && usable && (options.forTest === true || (verified && hasConfirmedRecipient)),
     usable,
+    verified,
+    hasConfirmedRecipient,
   }
+}
+
+/** Records the proof of the mailbox: a test mail reached it with this host and sender. */
+export async function recordEmailVerification(
+  database: Db,
+  config: Record<string, string>,
+): Promise<void> {
+  const fingerprint = channelFingerprint('email', config)
+  const now = new Date()
+
+  await database
+    .insert(notificationChannelVerifications)
+    .values({ kind: 'email', fingerprint, code: '', expiresAt: null, verifiedAt: now })
+    .onConflictDoUpdate({
+      target: notificationChannelVerifications.kind,
+      set: { fingerprint, code: '', expiresAt: null, verifiedAt: now, updatedAt: now },
+    })
 }
 
 /** Narrows a stored kind to one of the seven kinds of §11.1. */
@@ -468,7 +527,7 @@ export async function readChannelConfiguration(
 
     const verification = verificationsByKind.get(kind)
     const verified =
-      kind !== 'ntfy' ||
+      (kind !== 'ntfy' && kind !== 'email') ||
       (verification?.verifiedAt != null &&
         verification.fingerprint === channelFingerprint(kind, config))
 

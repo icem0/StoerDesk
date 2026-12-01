@@ -23,6 +23,8 @@ const mailbox = (values: Partial<EmailChannelConfiguration> = {}): EmailChannelC
   secret: 'app-password',
   enabled: true,
   usable: true,
+  verified: true,
+  hasConfirmedRecipient: true,
   ...values,
 })
 

@@ -59,7 +59,11 @@ import {
 } from '../db/schema'
 import { configuredChannels, emailEnvironment, type NotificationChannel } from './channels'
 import { resolveChannelStatus } from '../dashboard/service'
-import { readChannelConfiguration, readEmailChannelConfiguration } from './config'
+import {
+  readChannelConfiguration,
+  readEmailChannelConfiguration,
+  recordEmailVerification,
+} from './config'
 import {
   ChannelVerificationError,
   confirmNtfyVerification,
@@ -524,7 +528,7 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
             : undefined
         const mailbox =
           channels === undefined && kind.data === 'email'
-            ? await readEmailChannelConfiguration(database, env)
+            ? await readEmailChannelConfiguration(database, env, { forTest: true })
             : undefined
         const savedEnv = emailEnvironment(
           effective === undefined
@@ -568,6 +572,10 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
           request.user?.locale,
           body.data.address,
         )
+
+        if (result.delivered && mailbox !== undefined) {
+          await recordEmailVerification(database, mailbox.config)
+        }
 
         return channelTestResponseSchema.parse(result)
       },
