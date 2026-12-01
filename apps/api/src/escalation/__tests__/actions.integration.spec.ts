@@ -12,6 +12,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { seedEscalation } from '../../db/seed-escalation'
 import { loadEnv } from '../../config/env'
+import { channelFingerprint } from '../../notifications/config'
 import { messageOf } from '../../notifications/outbox'
 import { evaluateTicketEscalations } from '../../tickets/escalation'
 import { dispatchEscalationActions } from '../actions'
@@ -438,7 +439,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(items[0]?.params).toMatchObject({ targetName: 'Ina Inbox' })
     })
 
-    it('notifies a recipient without a channel over the chain of the installation (§11.7)', async () => {
+    it('notifies a recipient without a channel over the channels the administration set up (§11.7)', async () => {
       const [user] = await db
         .insert(users)
         .values({
@@ -472,36 +473,70 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         active: true,
       })
 
-      const ticket = await createTicket('critical')
-      const env = {
-        ...loadEnv(),
-        NTFY_URL: 'https://ntfy.e2e.invalid',
-        NTFY_TOPIC: 'stoerdesk-office',
+      // The ntfy and the web push live in the administration only — the
+      // environment of the test carries neither (ADR-0022, WP-M14-158).
+      const ntfyConfig = { url: 'https://ntfy.e2e.invalid', topic: 'stoerdesk-office' }
+
+      await db.insert(schema.notificationChannels).values([
+        { name: 'ntfy', kind: 'ntfy', enabled: true, config: ntfyConfig },
+        {
+          name: 'webpush',
+          kind: 'webpush',
+          enabled: true,
+          config: { publicKey: 'BPublicKeyOfTheAdministration', subject: 'mailto:office@example.invalid' },
+          secret: 'private-key-of-the-administration',
+        },
+      ])
+      await db.insert(schema.notificationChannelVerifications).values({
+        kind: 'ntfy',
+        fingerprint: channelFingerprint('ntfy', ntfyConfig),
+        verifiedAt: new Date(),
+      })
+
+      try {
+        const ticket = await createTicket('critical')
+        const env = {
+          ...loadEnv(),
+          NTFY_URL: '',
+          NTFY_TOPIC: '',
+          VAPID_PUBLIC_KEY: '',
+          VAPID_PRIVATE_KEY: '',
+          VAPID_SUBJECT: '',
+        }
+
+        const result = await dispatchEscalationActions(
+          db,
+          { ticketId: ticket.id, ruleKey, stageKey: null, eventId: randomUUID() },
+          { priority: 'critical' } as never,
+          now,
+          env,
+        )
+
+        const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
+        const personal = rows.filter(
+          (row) => (row.target as Record<string, unknown>).targetName === 'Kai Chain',
+        )
+        const channels = personal.map((row) => row.channel)
+
+        expect(channels).toContain('ntfy')
+        expect(channels).toContain('webpush')
+        expect(personal.every((row) => row.notificationMessageId !== null)).toBe(true)
+        expect(result.notified).toBe(personal.length)
+
+        const items = await db
+          .select()
+          .from(notificationItems)
+          .where(eq(notificationItems.userId, user.id))
+
+        expect(items).toHaveLength(1)
+      } finally {
+        await db
+          .delete(schema.notificationChannels)
+          .where(inArray(schema.notificationChannels.kind, ['ntfy', 'webpush']))
+        await db
+          .delete(schema.notificationChannelVerifications)
+          .where(eq(schema.notificationChannelVerifications.kind, 'ntfy'))
       }
-
-      const result = await dispatchEscalationActions(
-        db,
-        { ticketId: ticket.id, ruleKey, stageKey: null, eventId: randomUUID() },
-        { priority: 'critical' } as never,
-        now,
-        env,
-      )
-
-      const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
-      const personal = rows.filter(
-        (row) => (row.target as Record<string, unknown>).targetName === 'Kai Chain',
-      )
-
-      expect(personal.map((row) => row.channel)).toContain('ntfy')
-      expect(personal.every((row) => row.notificationMessageId !== null)).toBe(true)
-      expect(result.notified).toBe(personal.length)
-
-      const items = await db
-        .select()
-        .from(notificationItems)
-        .where(eq(notificationItems.userId, user.id))
-
-      expect(items).toHaveLength(1)
     })
 
     it('notifies the technician of the ticket with the target assigned', async () => {

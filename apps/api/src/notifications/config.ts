@@ -180,18 +180,20 @@ export interface WebPushConfiguration extends WebPushTrio {
 }
 
 export async function readWebPushConfiguration(
-  database: Db,
+  database: DbSelect,
   env: Env,
 ): Promise<WebPushConfiguration> {
-  const [row] = await database
+  // All rows, the web push picked here — the same read as the mailbox, so
+  // the registry of the drain reads both with one query shape (§11.1).
+  const rows = await database
     .select({
+      kind: notificationChannels.kind,
       enabled: notificationChannels.enabled,
       config: notificationChannels.config,
       secret: notificationChannels.secret,
     })
     .from(notificationChannels)
-    .where(eq(notificationChannels.kind, 'webpush'))
-    .limit(1)
+  const row = rows.find((entry) => entry.kind === 'webpush')
 
   const trio = webPushTrio(
     row === undefined ? undefined : { config: publicSettings(row.config), secret: row.secret },

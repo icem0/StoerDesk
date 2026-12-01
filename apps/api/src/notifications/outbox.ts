@@ -21,7 +21,7 @@ import {
 } from './channels/index'
 import type { QrCleanupLogger } from '../jobs/qr-cleanup'
 import { readAccountSecret } from './accounts'
-import { readEmailChannelConfiguration } from './config'
+import { readEmailChannelConfiguration, readWebPushConfiguration } from './config'
 import { personalRecipients } from './receivers'
 import { writeItems } from './items'
 import { effectiveNtfyConfig } from './verification'
@@ -109,6 +109,45 @@ function effectiveEnv(env: Env, ntfy: NtfyConfig | null | undefined): Env {
 }
 
 /**
+ * The VAPID keys the registry of the channels reads (`specs/10-notifications.md`
+ * §11.1, WP-M14-158): the keys of the administration win over the environment
+ * as a whole, and a web push the administration switched off is no channel.
+ * The adapter reads the same keys at the moment it sends; the registry only
+ * has to know that the channel exists. Without this an installation whose
+ * keys live in the administration had no web push in the registry, and every
+ * web-push row ended `FAILED` (`channel_unconfigured`).
+ */
+async function withWebPushKeys(database: DbLike, env: Env): Promise<Env> {
+  const webPush = await readWebPushConfiguration(database, env)
+
+  if (!webPush.enabled || !webPush.usable) {
+    return { ...env, VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '' }
+  }
+
+  return {
+    ...env,
+    VAPID_PUBLIC_KEY: webPush.publicKey,
+    VAPID_PRIVATE_KEY: webPush.privateKey,
+    VAPID_SUBJECT: webPush.subject,
+  }
+}
+
+/**
+ * The environment of the installation as the drain of the outbox sees it
+ * (§11.1, §11.7): the confirmed ntfy target of the administration (ADR-0022)
+ * and the VAPID keys of the administration (WP-M14-158) over the keys of the
+ * environment. A caller that names the channels of the installation — the
+ * fallback of a personal delivery — reads them through this, so it never
+ * queues a row for a channel the drain does not know, and never misses one the
+ * drain sends over.
+ */
+export async function installationEnv(database: Db, env: Env): Promise<Env> {
+  const ntfy = await effectiveNtfyConfig(database, env, { requireVerified: true })
+
+  return withWebPushKeys(database, effectiveEnv(env, ntfy))
+}
+
+/**
  * Builds one `PENDING` row per configured channel. `state`, `attempts`,
  * `created_at` and `updated_at` come from the column defaults of migration 0019
  * — the enqueue never sets them, so draining (WP-M7-04b) reads them consistently.
@@ -126,8 +165,9 @@ async function outboxRows(
 ): Promise<OutboxRow[]> {
   const params = messageParams(ticket)
   const email = await readEmailChannelConfiguration(database, env)
+  const effective = await withWebPushKeys(database, effectiveEnv(env, ntfy))
 
-  return configuredChannels(emailEnvironment(effectiveEnv(env, ntfy), email)).map((channel) => ({
+  return configuredChannels(emailEnvironment(effective, email)).map((channel) => ({
     ticketId: ticket.id,
     channel: channel.name,
     target: params,
@@ -682,7 +722,10 @@ export async function drainOutbox(
   // even while the environment of the installation carries no SMTP key
   // (ADR-0046, WP-M41-01).
   const email = await readEmailChannelConfiguration(database, env)
-  const effective = emailEnvironment(effectiveEnv(env, ntfy), email)
+  const effective = emailEnvironment(
+    await withWebPushKeys(database, effectiveEnv(env, ntfy)),
+    email,
+  )
   const channelsByName = new Map<string, NotificationChannel>(
     configuredChannels(effective).map((channel) => [channel.name, channel]),
   )
