@@ -198,6 +198,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(row.shiftId).toBeNull()
       expect(row.channel).toBe('telegram')
       expect((row.target as Record<string, unknown>)['release']).toBe('deleted')
+      // Who deleted it (ADR-0068): the display name, the e-mail as fallback.
+      expect((row.target as Record<string, unknown>)['actorName']).toBe('admin-release@example.org')
       expect((row.target as Record<string, unknown>)['poolName']).toBe('Bereitschaftsplan')
 
       const shifts = await db
@@ -273,6 +275,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(row.shiftId).toBe(shiftId)
       expect((row.target as Record<string, unknown>)['release']).toBe('reassigned')
+      // Where it went and who handed it over (ADR-0068).
+      expect((row.target as Record<string, unknown>)['successorName']).toBe(
+        'other-release@example.org',
+      )
+      expect((row.target as Record<string, unknown>)['actorName']).toBe('admin-release@example.org')
     })
 
     it('tells nobody when the shift had no technician', async () => {

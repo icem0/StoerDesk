@@ -269,6 +269,7 @@ export interface ItemPage {
   items: NotificationItem[]
   groups: { id: string; name: string }[]
   hasMore: boolean
+  statuses: Record<string, Record<string, string>>
 }
 
 /**
@@ -401,7 +402,13 @@ export async function readItems(database: DbSelect, scope: ItemScope): Promise<I
     ),
   }))
 
-  return { items, groups: groupRows, hasMore }
+  // The names of the statuses — the words of a status change (ADR-0068).
+  const statusRows = await database
+    .select({ key: ticketStatuses.key, names: ticketStatuses.names })
+    .from(ticketStatuses)
+  const statuses = Object.fromEntries(statusRows.map((row) => [row.key, namesOf(row.names)]))
+
+  return { items, groups: groupRows, hasMore, statuses }
 }
 
 /**

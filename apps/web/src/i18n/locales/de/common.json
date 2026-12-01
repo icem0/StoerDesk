@@ -371,7 +371,14 @@
       "deliveryFailed": "Eine Zustellung ist fehlgeschlagen ({{channel}}, Fehlercode {{code}}).",
       "oncallReleased": "Deine Bereitschaft {{pool}} wurde {{cause}}.",
       "releasedDeleted": "gelöscht",
-      "releasedReassigned": "an einen anderen Techniker übergeben"
+      "releasedReassigned": "an einen anderen Techniker übergeben",
+      "statusChange": "Meldung {{ticket}}: Statuswechsel von „{{from}}“ zu „{{to}}“.",
+      "statusChangeTo": "Meldung {{ticket}}: Statuswechsel zu „{{to}}“.",
+      "workflowRule": "Meldung {{ticket}}: Workflow-Regel in der Stufe „{{stage}}“ ausgelöst.",
+      "releasedDeletedBy": "von {{actor}} gelöscht",
+      "releasedTo": "an {{name}} übergeben",
+      "releasedToPool": "wieder für den Pool freigegeben",
+      "releasedBy": "{{cause}} (durch {{actor}})"
     },
     "channels": {
       "ntfy": "ntfy",

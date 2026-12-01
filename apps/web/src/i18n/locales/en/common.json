@@ -371,7 +371,14 @@
       "deliveryFailed": "A delivery failed ({{channel}}, error code {{code}}).",
       "oncallReleased": "Your duty {{pool}} was {{cause}}.",
       "releasedDeleted": "deleted",
-      "releasedReassigned": "handed over to another technician"
+      "releasedReassigned": "handed over to another technician",
+      "statusChange": "Ticket {{ticket}}: status change from “{{from}}” to “{{to}}”.",
+      "statusChangeTo": "Ticket {{ticket}}: status change to “{{to}}”.",
+      "workflowRule": "Ticket {{ticket}}: workflow rule fired in the stage “{{stage}}”.",
+      "releasedDeletedBy": "deleted by {{actor}}",
+      "releasedTo": "handed over to {{name}}",
+      "releasedToPool": "released back to the pool",
+      "releasedBy": "{{cause}} (by {{actor}})"
     },
     "channels": {
       "ntfy": "ntfy",

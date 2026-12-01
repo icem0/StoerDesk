@@ -314,12 +314,21 @@ export async function dispatchEscalationActions(
           : undefined
       const ntfyPriority =
         priorityLevel === undefined ? undefined : NTFY_PRIORITY_NUMBERS[priorityLevel]
+      // The status change of the rule (ADR-0068): a rule that moves the
+      // ticket names where to, so the message says „von … zu …“ and not
+      // only „eskaliert“. A rule without a `status_change` names none.
+      const statusChange = rows.find(
+        (candidate) => candidate.active && candidate.type === 'status_change',
+      )
+      const toStatus = statusChange === undefined ? undefined : configOf(statusChange).toStatus
       const target = {
         ticketNo: ticket.ticketNo,
         priority: ticket.priority,
         objectName: ticket.objectName,
         escalationRule: firing.ruleKey,
         escalationStage: firing.stageKey,
+        fromStatus: ticket.status,
+        ...(typeof toStatus === 'string' && toStatus !== '' ? { toStatus } : {}),
         ...(ntfyPriority === undefined ? {} : { ntfyPriority }),
       }
       const notifyTarget = escalationNotifyTargetSchema.safeParse(config.target)

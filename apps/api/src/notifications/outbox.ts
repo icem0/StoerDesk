@@ -349,6 +349,34 @@ const deliveryFailureMessageOf = (target: Record<string, unknown>): MessagePrior
 }
 
 /**
+ * The words of the release of a shift (ADR-0068): deleted by whom, or handed
+ * over to whom — a technician by name or back to the pool — and by whom. A row
+ * of an older version without the names keeps the general words.
+ */
+function releaseCauseOf(
+  translate: (key: string, params?: Record<string, string>) => string,
+  target: Record<string, unknown>,
+): string {
+  const actor = param(target.actorName)
+
+  if (param(target.release) !== 'reassigned') {
+    return actor === ''
+      ? translate('oncall_release_deleted')
+      : translate('oncall_release_deleted_by', { actor })
+  }
+
+  const successor = param(target.successorName)
+  const cause =
+    successor !== ''
+      ? translate('oncall_release_reassigned_to', { name: successor })
+      : target.releasedToPool === true
+        ? translate('oncall_release_to_pool')
+        : translate('oncall_release_reassigned')
+
+  return actor === '' ? cause : translate('oncall_release_actor', { cause, actor })
+}
+
+/**
  * The message of the release of a shift (`specs/04-oncall.md` §4a.3,
  * ADR-0058): the technician who had the shift learns that his duty is gone —
  * the shift was deleted or handed over to another technician. It is translated
@@ -357,10 +385,7 @@ const deliveryFailureMessageOf = (target: Record<string, unknown>): MessagePrior
  */
 const releaseMessageOf = (target: Record<string, unknown>): MessagePriority => {
   const pool = param(target.poolName)
-  const cause =
-    param(target.release) === 'reassigned'
-      ? t('de', 'notification.oncall_release_reassigned')
-      : t('de', 'notification.oncall_release_deleted')
+  const cause = releaseCauseOf((key, params) => t('de', `notification.${key}`, params), target)
   const period = `${berlinTime(target.startsAt)} – ${berlinTime(target.endsAt)}`
 
   return {
@@ -494,6 +519,28 @@ const readinessMessageOf = (target: Record<string, unknown>): MessagePriority =>
  * — the same rule the inbox of the administrator answers. An instance row
  * without a personal message has no addressee.
  */
+/**
+ * The display name of a user (§11.16): given and family name, the e-mail only
+ * as the fallback; an unknown user has none.
+ */
+export async function userDisplayName(
+  database: Pick<DbLike, 'select'>,
+  userId: string,
+): Promise<string | null> {
+  const [user] = await database
+    .select({ givenName: users.givenName, familyName: users.familyName, email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+
+  if (user === undefined) {
+    return null
+  }
+
+  const name = `${user.givenName ?? ''} ${user.familyName ?? ''}`.trim()
+
+  return name === '' ? user.email : name
+}
+
 async function recipientNameOf(
   database: DbLike,
   messageId: string | null,
@@ -1116,7 +1163,16 @@ export async function enqueueOutbox(
  */
 export async function enqueueOncallOutbox(
   database: DbLike,
-  { shift, eventType, userId, reminderNumber, release, standalone }: {
+  {
+    shift,
+    eventType,
+    userId,
+    reminderNumber,
+    release,
+    standalone,
+    actorUserId,
+    successorUserId,
+  }: {
     shift: OutboxShift
     eventType: NotificationEventType
     userId: string
@@ -1130,6 +1186,11 @@ export async function enqueueOncallOutbox(
      * **deleted** shift writes a row that points at no shift, so the row
      * survives the delete (`ADR-0058`). */
     standalone?: boolean
+    /** The user who acted — the message names him (ADR-0068). */
+    actorUserId?: string
+    /** Where a handed-over shift went: the new technician, or `null` when it
+     * went back to the pool (ADR-0068). */
+    successorUserId?: string | null
   },
   env: Env,
 ): Promise<number> {
@@ -1161,6 +1222,25 @@ export async function enqueueOncallOutbox(
     // The cause of the release of the shift (`ADR-0058`): `deleted` or
     // `reassigned`. The message names it in words.
     ...(release === undefined ? {} : { release }),
+  }
+
+  // Who acted and where the shift went (ADR-0068): display names of the
+  // installation, never a contact value.
+  if (actorUserId !== undefined) {
+    const actorName = await userDisplayName(database, actorUserId)
+
+    if (actorName !== null) target.actorName = actorName
+  }
+
+  if (successorUserId !== undefined) {
+    const successorName =
+      successorUserId === null ? null : await userDisplayName(database, successorUserId)
+
+    if (successorName === null) {
+      target.releasedToPool = true
+    } else {
+      target.successorName = successorName
+    }
   }
 
   // The channels of the technician (§11.4, ADR-0045): his confirmed

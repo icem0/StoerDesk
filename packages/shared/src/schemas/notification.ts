@@ -641,6 +641,11 @@ export const notificationItemListResponseSchema = z.object({
   groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
   /** Whether more tasks follow the page — the „load more“ of the inbox. */
   hasMore: z.boolean(),
+  /**
+   * The configured names of the ticket statuses per locale (ADR-0068) — the
+   * words of a status change („von … zu …“) of an escalation.
+   */
+  statuses: z.record(z.string(), z.record(z.string(), z.string())),
 })
 
 /**

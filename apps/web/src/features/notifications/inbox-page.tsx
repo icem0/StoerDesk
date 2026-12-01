@@ -66,7 +66,12 @@ function webPushHint(
  * The text says what happened; the details of the task (ticket, reason, way)
  * stand in the lines below it (ADR-0068).
  */
-function taskText(t: TFunction<'common'>, item: NotificationItem): string {
+function taskText(
+  t: TFunction<'common'>,
+  item: NotificationItem,
+  language: string,
+  statuses: Record<string, Record<string, string>>,
+): string {
   const params = item.params
   const ticket = item.ticketNo ?? ''
   const object = typeof params.objectName === 'string' ? params.objectName : ''
@@ -82,8 +87,27 @@ function taskText(t: TFunction<'common'>, item: NotificationItem): string {
 
       return t('inbox.task.answered', { ticket, who, answer })
     }
-    case 'ticket.escalated':
-      return t('inbox.task.escalated', { ticket, object })
+    case 'ticket.escalated': {
+      // The escalation says where to (ADR-0068): the status change of the rule
+      // „von … zu …“, else the workflow stage whose rule fired.
+      const to = typeof params.toStatus === 'string' ? params.toStatus : ''
+      const from = typeof params.fromStatus === 'string' ? params.fromStatus : ''
+      const nameOf = (key: string): string => localName(statuses[key] ?? null, language) ?? key
+
+      if (to !== '' && from !== '' && from !== to) {
+        return t('inbox.task.statusChange', { ticket, from: nameOf(from), to: nameOf(to) })
+      }
+
+      if (to !== '') {
+        return t('inbox.task.statusChangeTo', { ticket, to: nameOf(to) })
+      }
+
+      const stage = localName(item.stageNames, language)
+
+      return stage === null
+        ? t('inbox.task.escalated', { ticket, object })
+        : t('inbox.task.workflowRule', { ticket, stage })
+    }
     case 'ticket.resolved':
       return t('inbox.task.resolved', { ticket, object })
     case 'oncall.assigned':
@@ -95,10 +119,27 @@ function taskText(t: TFunction<'common'>, item: NotificationItem): string {
     case 'oncall.released': {
       // The release of a shift (`ADR-0058`): the duty of the technician is
       // gone — the shift was deleted or handed over to another technician.
-      const cause =
-        params.release === 'reassigned'
-          ? t('inbox.task.releasedReassigned')
-          : t('inbox.task.releasedDeleted')
+      // Since ADR-0068 the message names who acted and where the shift went —
+      // a technician by name or back to the pool.
+      const actor = typeof params.actorName === 'string' ? params.actorName : ''
+      const successor = typeof params.successorName === 'string' ? params.successorName : ''
+      let cause: string
+
+      if (params.release !== 'reassigned') {
+        cause =
+          actor === ''
+            ? t('inbox.task.releasedDeleted')
+            : t('inbox.task.releasedDeletedBy', { actor })
+      } else {
+        const where =
+          successor !== ''
+            ? t('inbox.task.releasedTo', { name: successor })
+            : params.releasedToPool === true
+              ? t('inbox.task.releasedToPool')
+              : t('inbox.task.releasedReassigned')
+
+        cause = actor === '' ? where : t('inbox.task.releasedBy', { cause: where, actor })
+      }
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
@@ -141,6 +182,11 @@ function sectionOf(value: string, now: Date): Section {
   yesterday.setDate(start.getDate() - 1)
 
   return day >= yesterday ? 'yesterday' : 'older'
+}
+
+/** A string param of a task, or nothing. */
+function stringParam(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
 }
 
 /** A name of a configured map per locale: the language, else German, else any. */
@@ -350,6 +396,7 @@ export function InboxPage() {
   const tasks = items.data?.items ?? []
   const groups = items.data?.groups ?? []
   const hasMore = items.data?.hasMore === true
+  const statuses = items.data?.statuses ?? {}
   const now = new Date()
   const sections: { key: Section; tasks: NotificationItem[] }[] = []
 
@@ -482,7 +529,7 @@ export function InboxPage() {
             {section.tasks.map((item) => {
               const link = linkOf(item)
               const pending = acknowledging.has(item.id)
-              const text = taskText(t, item)
+              const text = taskText(t, item, i18n.language, statuses)
               const ticket = item.ticket
               const done = ticket?.terminal === true
               const open = item.readAt === null && !done
@@ -493,6 +540,14 @@ export function InboxPage() {
               const occurrences = item.occurrences
               const deliveries = item.deliveries
               const lastAt = item.lastAt
+              // The object of the ticket as it stands now — or, when the ticket
+              // is gone, the object the message named when it was sent.
+              const objectLine = [
+                ticket?.objectName ?? stringParam(item.params.objectName),
+                ticket?.objectLocation ?? stringParam(item.params.objectLocation),
+              ]
+                .filter((part) => part !== null && part !== '')
+                .join(' · ')
 
               return (
                 <li
@@ -549,13 +604,7 @@ export function InboxPage() {
                           {item.ticketNo}
                         </Link>
                       ) : null}
-                      {ticket !== null ? (
-                        <span>
-                          {[ticket.objectName, ticket.objectLocation]
-                            .filter((part) => part !== null && part !== '')
-                            .join(' · ')}
-                        </span>
-                      ) : null}
+                      {objectLine !== '' ? <span>{objectLine}</span> : null}
                     </span>
                   ) : null}
 

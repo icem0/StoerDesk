@@ -60,7 +60,15 @@ reads like a log:
    problem of the channel: its text leads to `/admin/delivery`, filtered to
    the failed attempts of the channel; the ticket number of the failed
    message leads to the ticket.
-6. **The throttle of the alarm reads the latest message.** One alarm entry per
+6. **An entry says what happened, where to and who did it.** An entry of a
+   ticket names its object — from the ticket as it stands now, or from the
+   params of the message when the ticket is gone. An escalation names the
+   status change of its rule („von … zu …“, `fromStatus`/`toStatus` in the
+   params, names from the configured statuses), else the workflow stage whose
+   rule fired. The release of a shift names who acted (`actorName`) and where
+   the shift went: the new technician (`successorName`) or back to the pool
+   (`releasedToPool`). Names are display names, never contact values.
+7. **The throttle of the alarm reads the latest message.** One alarm entry per
    channel and machine code; a failure after the hour of the throttle updates
    the same entry instead of writing a new one (amends ADR-0062).
 
