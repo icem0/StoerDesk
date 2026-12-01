@@ -20,6 +20,8 @@ import {
   type UpdateStickerTemplateRequest,
 } from '@stoerdesk/shared'
 import { AdminLayout } from '../components/admin-layout'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * The administration of the sticker template of the installation (ADR-0050,
@@ -196,8 +198,14 @@ export function StickerTemplatePage() {
         {t('stickerTemplate.back')}
       </Link>
 
-      <h1 className="mt-2 text-2xl font-semibold">{t('stickerTemplate.title')}</h1>
-      <p className="mt-1 text-sm text-slate-400">{t('stickerTemplate.hint')}</p>
+      <div className="flex items-center gap-1 mt-2">
+        <h1 className="text-2xl font-semibold">{t('stickerTemplate.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('stickerTemplate.title') })}
+          text={t('stickerTemplate.hint')}
+        />
+      </div>
 
       {query.isError ? (
         <p role="alert" className="mt-2 text-sm text-red-400">
@@ -228,23 +236,29 @@ export function StickerTemplatePage() {
         <fieldset className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
           <legend className="px-2 text-sm font-medium">{t('stickerTemplate.section.sheet')}</legend>
 
-          <label className="flex flex-col gap-1 text-sm">
-            {t('stickerTemplate.field.preset')}
-            <select
-              className="rounded bg-slate-950 p-2 text-slate-100"
-              value={template.templateKey}
-              disabled={!mayWrite}
-              onChange={(event) => choosePreset(event.target.value)}
-            >
-              {STICKER_TEMPLATE_PRESETS.map((preset) => (
-                <option key={preset.key} value={preset.key}>
-                  {t(`stickerTemplate.preset.${preset.key}`)}
-                </option>
-              ))}
-              <option value="custom">{t('stickerTemplate.preset.custom')}</option>
-            </select>
-          </label>
-          <p className="text-xs text-slate-400">{t('stickerTemplate.hintPreset')}</p>
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('stickerTemplate.field.preset')}
+              <select
+                className="rounded bg-slate-950 p-2 text-slate-100"
+                value={template.templateKey}
+                disabled={!mayWrite}
+                onChange={(event) => choosePreset(event.target.value)}
+              >
+                {STICKER_TEMPLATE_PRESETS.map((preset) => (
+                  <option key={preset.key} value={preset.key}>
+                    {t(`stickerTemplate.preset.${preset.key}`)}
+                  </option>
+                ))}
+                <option value="custom">{t('stickerTemplate.preset.custom')}</option>
+              </select>
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('stickerTemplate.field.preset') })}
+              text={t('stickerTemplate.hintPreset')}
+            />
+          </div>
 
           <label className="flex flex-col gap-1 text-sm">
             {t('stickerTemplate.field.page')}
@@ -296,24 +310,30 @@ export function StickerTemplatePage() {
         <fieldset className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
           <legend className="px-2 text-sm font-medium">{t('stickerTemplate.section.look')}</legend>
 
-          <label className="flex flex-col gap-1 text-sm">
-            {t('stickerTemplate.field.qrLevel')}
-            <select
-              className="rounded bg-slate-950 p-2 text-slate-100"
-              value={template.appearance.qrLevel}
-              disabled={!mayWrite}
-              onChange={(event) =>
-                updateAppearance({ qrLevel: event.target.value as StickerAppearance['qrLevel'] })
-              }
-            >
-              {(['L', 'M', 'Q', 'H'] as const).map((level) => (
-                <option key={level} value={level}>
-                  {t(`stickerTemplate.qrLevel.${level}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="text-xs text-slate-400">{t('stickerTemplate.hintQrLevel')}</p>
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('stickerTemplate.field.qrLevel')}
+              <select
+                className="rounded bg-slate-950 p-2 text-slate-100"
+                value={template.appearance.qrLevel}
+                disabled={!mayWrite}
+                onChange={(event) =>
+                  updateAppearance({ qrLevel: event.target.value as StickerAppearance['qrLevel'] })
+                }
+              >
+                {(['L', 'M', 'Q', 'H'] as const).map((level) => (
+                  <option key={level} value={level}>
+                    {t(`stickerTemplate.qrLevel.${level}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('stickerTemplate.field.qrLevel') })}
+              text={t('stickerTemplate.hintQrLevel')}
+            />
+          </div>
 
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -327,21 +347,27 @@ export function StickerTemplatePage() {
             {t('stickerTemplate.field.qrSizeAutomatic')}
           </label>
 
-          <label className="flex flex-col gap-1 text-sm">
-            {t('stickerTemplate.field.qrSizeMm')}
-            <input
-              className="rounded bg-slate-950 p-2 text-slate-100"
-              type="number"
-              step={0.5}
-              min={8}
-              value={template.appearance.qrSizeMm ?? ''}
-              disabled={!mayWrite || template.appearance.qrSizeMm === null}
-              onChange={(event) =>
-                updateAppearance({ qrSizeMm: Number(event.target.value) })
-              }
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('stickerTemplate.field.qrSizeMm')}
+              <input
+                className="rounded bg-slate-950 p-2 text-slate-100"
+                type="number"
+                step={0.5}
+                min={8}
+                value={template.appearance.qrSizeMm ?? ''}
+                disabled={!mayWrite || template.appearance.qrSizeMm === null}
+                onChange={(event) =>
+                  updateAppearance({ qrSizeMm: Number(event.target.value) })
+                }
+              />
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('stickerTemplate.field.qrSizeMm') })}
+              text={t('stickerTemplate.hintQrSize')}
             />
-          </label>
-          <p className="text-xs text-slate-400">{t('stickerTemplate.hintQrSize')}</p>
+          </div>
 
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -361,17 +387,22 @@ export function StickerTemplatePage() {
             />
             {t('stickerTemplate.field.showObjectNo')}
           </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={template.appearance.showCallText}
-              disabled={!mayWrite}
-              onChange={(event) => updateAppearance({ showCallText: event.target.checked })}
+          <div className="flex items-center gap-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={template.appearance.showCallText}
+                disabled={!mayWrite}
+                onChange={(event) => updateAppearance({ showCallText: event.target.checked })}
+              />
+              {t('stickerTemplate.field.showCallText')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('stickerTemplate.field.showCallText') })}
+              text={t('stickerTemplate.hintEmergencyNotice')}
             />
-            {t('stickerTemplate.field.showCallText')}
-          </label>
-
-          <p className="text-xs text-slate-400">{t('stickerTemplate.hintEmergencyNotice')}</p>
+          </div>
         </fieldset>
 
         {mutation.isError ? (

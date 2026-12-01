@@ -152,7 +152,7 @@ export function HelpPopover({ text, label, className }: HelpPopoverProps) {
         ? createPortal(
             <div
               aria-labelledby={triggerId}
-              className="fixed z-50 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm leading-relaxed text-slate-200 shadow-xl"
+              className="fixed z-50 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm leading-relaxed whitespace-pre-line text-slate-200 shadow-xl"
               id={panelId}
               ref={panel}
               role="note"

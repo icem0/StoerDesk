@@ -240,7 +240,14 @@ export function EmailPage() {
             </div>
 
             <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
-              <legend className="mb-1">{st('admin.email.transport')}</legend>
+              <legend className="mb-1 flex items-center gap-1">
+                {st('admin.email.transport')}
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.transport') })}
+                  text={st('admin.email.transportHint')}
+                />
+              </legend>
               <label className="flex items-center gap-2" htmlFor="email-transport-smtp">
                 <input
                   checked={!isM365}
@@ -261,46 +268,66 @@ export function EmailPage() {
                 />
                 {st('admin.email.transportM365')}
               </label>
-              <p className="text-xs text-slate-400">{st('admin.email.transportHint')}</p>
             </fieldset>
 
             {isM365 ? (
               <>
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-tenant-id">
-                {st('admin.email.tenantId')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-tenant-id"
-                  onChange={(event) => update('tenantId', event.target.value)}
-                  value={config.tenantId}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-tenant-id">
+                  {st('admin.email.tenantId')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-tenant-id"
+                    onChange={(event) => update('tenantId', event.target.value)}
+                    value={config.tenantId}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.tenantId') })}
+                  text={st('admin.email.tenantIdHelp')}
                 />
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-id">
-                {st('admin.email.clientId')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-client-id"
-                  onChange={(event) => update('clientId', event.target.value)}
-                  value={config.clientId}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-id">
+                  {st('admin.email.clientId')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-client-id"
+                    onChange={(event) => update('clientId', event.target.value)}
+                    value={config.clientId}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.clientId') })}
+                  text={st('admin.email.clientIdHelp')}
                 />
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-secret">
-                {st('admin.email.clientSecret')}
-                <input
-                  autoComplete="new-password"
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-client-secret"
-                  onChange={(event) => setSecret(event.target.value)}
-                  placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
-                  type="password"
-                  value={secret}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-secret">
+                  {st('admin.email.clientSecret')}
+                  <input
+                    autoComplete="new-password"
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-client-secret"
+                    onChange={(event) => setSecret(event.target.value)}
+                    placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
+                    type="password"
+                    value={secret}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.clientSecret') })}
+                  text={st('admin.email.clientSecretHelp')}
                 />
-              </label>
+              </div>
               </>
             ) : (
               <>
@@ -370,27 +397,43 @@ export function EmailPage() {
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.sender')}</h2>
 
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-from">
-              {isM365 ? st('admin.email.senderMailbox') : st('admin.channels.fields.from')}
-              <input
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-from"
-                onChange={(event) => update('from', event.target.value)}
-                value={config.from}
-              />
-            </label>
+            <div className="flex items-end gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-from">
+                {isM365 ? st('admin.email.senderMailbox') : st('admin.channels.fields.from')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-from"
+                  onChange={(event) => update('from', event.target.value)}
+                  value={config.from}
+                />
+              </label>
+              {isM365 ? (
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.senderMailbox') })}
+                  text={st('admin.email.senderMailboxHelp')}
+                />
+              ) : null}
+            </div>
 
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-display-name">
-              {st('admin.email.displayName')}
-              <input
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-display-name"
-                onChange={(event) => update('displayName', event.target.value)}
-                value={config.displayName}
+            <div className="flex items-end gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-display-name">
+                {st('admin.email.displayName')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-display-name"
+                  onChange={(event) => update('displayName', event.target.value)}
+                  value={config.displayName}
+                />
+              </label>
+              <HelpPopover
+                className={helpTriggerClass}
+                label={st('help:triggerFor', { name: st('admin.email.displayName') })}
+                text={st('admin.email.displayNameHelp')}
               />
-            </label>
+            </div>
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">

@@ -137,8 +137,14 @@ export function StatusPage() {
       >
         {t('admin.back')}
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold">{t('admin.status.title')}</h1>
-      <p className="mt-2 text-sm text-slate-400">{t('admin.status.hint')}</p>
+      <div className="flex items-center gap-1 mt-2">
+        <h1 className="text-2xl font-semibold">{t('admin.status.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('admin.status.title') })}
+          text={t('admin.status.hint')}
+        />
+      </div>
       {!canWrite ? (
         <p className="mt-2 text-sm text-amber-300">{t('admin.status.readOnly')}</p>
       ) : null}

@@ -4,6 +4,8 @@ import type { TFunction } from 'i18next'
 import type { RoleListResponse } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../lib/api'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 export type UserLocale = 'de' | 'en'
 export type UserTheme = 'auto' | 'light' | 'dark'
@@ -64,14 +66,20 @@ export function RoleCheckboxes({
 
   return (
     <fieldset className="flex flex-wrap gap-3">
-      <legend className="mb-1 text-sm text-slate-400">{t('admin.users.fields.rolesLabel')}</legend>
+      <legend className="mb-1 flex items-center gap-1 text-sm text-slate-400">
+        {t('admin.users.fields.rolesLabel')}
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('admin.users.fields.rolesLabel') })}
+          text={t('admin.users.fields.customerHint')}
+        />
+      </legend>
       {roleKeys.map((key) => (
         <label key={key} className="flex items-center gap-1 text-sm">
           <input type="checkbox" checked={selected.includes(key)} onChange={() => onToggle(key)} />
           {t(`admin.roles.keys.${key}`, { defaultValue: key })}
         </label>
       ))}
-      <p className="mt-2 text-xs text-slate-500">{t('admin.users.fields.customerHint')}</p>
     </fieldset>
   )
 }

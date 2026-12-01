@@ -516,7 +516,7 @@ function PoolScheduleSection({ pools, canAdmin }: { pools: PoolRow[]; canAdmin: 
         <HelpPopover
           className={helpTriggerClass}
           label={t('help:triggerFor', { name: t('admin.schedule.title') })}
-          text={t('admin.schedule.hint')}
+          text={`${t('admin.schedule.hint')} ${t('admin.schedule.normalised')}`}
         />
       </div>
 
@@ -711,7 +711,6 @@ function PoolScheduleForm({ pool, canAdmin }: { pool: PoolRow; canAdmin: boolean
         {blocks.length > 0 ? t('admin.schedule.windowPlan') : t('admin.schedule.noWindows')}
       </p>
 
-      <p className="mt-1 text-sm text-slate-400">{t('admin.schedule.normalised')}</p>
 
       {save.isError ? (
         <p role="alert" className="mt-2 text-sm text-red-400">
@@ -913,32 +912,36 @@ function SettingsSection({
             disabled={!canWrite}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('admin.settings.defaultPool')}
-          <select
-            className="rounded bg-slate-950 p-2 text-slate-100"
-            value={values.defaultPoolId ?? ''}
-            onChange={(event) =>
-              setValues({
-                ...values,
-                defaultPoolId: event.target.value === '' ? null : event.target.value,
-              })
-            }
-            disabled={!canWrite}
-          >
-            <option value="">{t('admin.settings.noDefaultPool')}</option>
-            {pools
-              .filter((pool) => pool.active)
-              .map((pool) => (
-                <option key={pool.id} value={pool.id}>
-                  {pool.name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <p className="text-xs text-slate-500 sm:col-span-2">
-          {t('admin.settings.defaultPoolHint')}
-        </p>
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('admin.settings.defaultPool')}
+            <select
+              className="rounded bg-slate-950 p-2 text-slate-100"
+              value={values.defaultPoolId ?? ''}
+              onChange={(event) =>
+                setValues({
+                  ...values,
+                  defaultPoolId: event.target.value === '' ? null : event.target.value,
+                })
+              }
+              disabled={!canWrite}
+            >
+              <option value="">{t('admin.settings.noDefaultPool')}</option>
+              {pools
+                .filter((pool) => pool.active)
+                .map((pool) => (
+                  <option key={pool.id} value={pool.id}>
+                    {pool.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('admin.settings.defaultPool') })}
+            text={t('admin.settings.defaultPoolHint')}
+          />
+        </div>
         <label className="flex items-center gap-2 self-end text-sm">
           <input
             type="checkbox"

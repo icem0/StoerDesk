@@ -47,6 +47,7 @@
       "myShifts": "Meine Bereitschaft",
       "channels": "Kanäle",
       "delivery": "Zustellungsprobleme",
+      "protocol": "Zustellprotokoll",
       "email": "Mailbox des Betriebs",
       "webhooks": "Webhooks",
       "apiKeys": "API-Schlüssel",

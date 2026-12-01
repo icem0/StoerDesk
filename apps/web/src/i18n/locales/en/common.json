@@ -47,6 +47,7 @@
       "myShifts": "My readiness",
       "channels": "Channels",
       "delivery": "Delivery problems",
+      "protocol": "Delivery log",
       "email": "Office mailbox",
       "webhooks": "Webhooks",
       "apiKeys": "API keys",

@@ -268,24 +268,29 @@ export function ChannelsPage() {
                 {t('admin.channels.alarm.tone')}
               </label>
 
-              <label className="flex flex-col gap-1 text-sm sm:max-w-xs">
-                {t('admin.channels.alarm.repeat')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWriteSettings}
-                  min={15}
-                  max={600}
-                  onChange={(event) =>
-                    saveAlarm.mutate({
-                      toneEnabled: alarmQuery.data?.toneEnabled ?? true,
-                      repeatSeconds: Number(event.target.value) || 60,
-                    })}
-                  type="number"
-                  value={alarmQuery.data?.repeatSeconds ?? 60}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm sm:max-w-xs">
+                  {t('admin.channels.alarm.repeat')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWriteSettings}
+                    min={15}
+                    max={600}
+                    onChange={(event) =>
+                      saveAlarm.mutate({
+                        toneEnabled: alarmQuery.data?.toneEnabled ?? true,
+                        repeatSeconds: Number(event.target.value) || 60,
+                      })}
+                    type="number"
+                    value={alarmQuery.data?.repeatSeconds ?? 60}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={t('help:triggerFor', { name: t('admin.channels.alarm.repeat') })}
+                  text={t('admin.channels.alarm.repeatHint')}
                 />
-              </label>
-
-              <p className="text-sm text-slate-400">{t('admin.channels.alarm.repeatHint')}</p>
+              </div>
 
               {saveAlarm.isError ? (
                 <p className="text-sm text-rose-400" role="alert">

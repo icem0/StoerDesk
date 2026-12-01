@@ -111,33 +111,45 @@ export function CustomersSettingsPage() {
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              checked={settings?.portalEnabled === true}
-              disabled={!mayWrite}
-              type="checkbox"
-              onChange={(event) => {
-                setSaved(false)
-                mutation.mutate({ portalEnabled: event.target.checked })
-              }}
+          <div className="flex items-center gap-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                checked={settings?.portalEnabled === true}
+                disabled={!mayWrite}
+                type="checkbox"
+                onChange={(event) => {
+                  setSaved(false)
+                  mutation.mutate({ portalEnabled: event.target.checked })
+                }}
+              />
+              {t('admin.customers.portalEnabled')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('admin.customers.portalEnabled') })}
+              text={t('admin.customers.portalEnabledHint')}
             />
-            {t('admin.customers.portalEnabled')}
-          </label>
-          <p className="text-xs text-slate-400">{t('admin.customers.portalEnabledHint')}</p>
+          </div>
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              checked={settings?.registrationEnabled === true}
-              disabled={!mayWrite || !mailReady}
-              type="checkbox"
-              onChange={(event) => {
-                setSaved(false)
-                mutation.mutate({ registrationEnabled: event.target.checked })
-              }}
+          <div className="flex items-center gap-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                checked={settings?.registrationEnabled === true}
+                disabled={!mayWrite || !mailReady}
+                type="checkbox"
+                onChange={(event) => {
+                  setSaved(false)
+                  mutation.mutate({ registrationEnabled: event.target.checked })
+                }}
+              />
+              {t('admin.customers.registrationEnabled')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('admin.customers.registrationEnabled') })}
+              text={t('admin.customers.registrationEnabledHint')}
             />
-            {t('admin.customers.registrationEnabled')}
-          </label>
-          <p className="text-xs text-slate-400">{t('admin.customers.registrationEnabledHint')}</p>
+          </div>
 
           <div className="rounded-lg border border-slate-700 p-3">
             <p className="text-sm">

@@ -877,7 +877,12 @@
       "clientSecret": "Client secret (write only)",
       "senderMailbox": "Sender mailbox",
       "m365Help": "Set-up in the Azure portal (Entra ID):\n1. App registrations → New registration.\n2. Enter the directory ID and the application ID here.\n3. API permissions → Microsoft Graph → Application permissions → “Mail.Send” → grant admin consent.\n4. Certificates & secrets → New client secret; enter its value here.\n5. Enter an existing mailbox as the sender.\nImportant: “Mail.Send” lets the app send as any mailbox. Limit it in Exchange with an ApplicationAccessPolicy to the sender mailbox.",
-      "m365HelpLabel": "Help for the Microsoft 365 set-up"
+      "m365HelpLabel": "Help for the Microsoft 365 set-up",
+      "tenantIdHelp": "The ID of your Microsoft 365 directory.\nWhere: entra.microsoft.com → Identity → Overview → “Tenant ID”. Or in the Azure portal → Microsoft Entra ID → Overview.\nExample: 3f2b8c1e-7a4d-4e9b-9c21-5d6e8f0a1b2c\nInstead of the GUID the default domain works too, e.g. contoso.onmicrosoft.com.",
+      "clientIdHelp": "The ID of the app registration StörDesk sends mail through — not your user account.\nWhere: entra.microsoft.com → Applications → App registrations → your app (or “New registration”, name e.g. “StörDesk Mail”, account type “Accounts in this organizational directory only”) → Overview → “Application (client) ID”.\nExample: 8a1c4e2f-0b3d-4f6a-9e7c-2d5b1a0f3c9e",
+      "clientSecretHelp": "The password of the app registration.\nWhere: in your app registration → Certificates & secrets → Client secrets → “New client secret” → choose an expiry → Add. Copy the “Value” column right away (not the “Secret ID”) — Microsoft shows it only once.\nExample: Xy8Q~aBcD1eFgH2iJkL3mNoP4qRsT5uVwXyZ6_\nThe secret expires: create a new one in time and enter it here. StörDesk never shows the stored value again.",
+      "senderMailboxHelp": "The address the mails come from. It must be an existing mailbox in your Microsoft 365 (user or shared mailbox), not a distribution list.\nExample: alerts@contoso.com\nFor this to work the app needs, under API permissions → Microsoft Graph → Application permissions, the permission “Mail.Send” with admin consent granted (green tick).",
+      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk"
     },
     "customers": {
       "title": "Customer portal",
