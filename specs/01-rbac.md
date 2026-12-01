@@ -83,6 +83,7 @@ permission.
 | `oncall.swap`          |     |     | x   |     | x   |
 | `oncall.plan`          |     |     |     |     | x   |
 | `oncall.admin`         |     |     |     |     | x   |
+| `oncall.offer`         |     |     |     |     | x   |
 | `oncall.read_names`    |     |     |     |     | x   |
 | `oncall.delete_past`   |     |     |     |     | x   |
 | `user.read`            |     | x   |     | x   | x   |
@@ -158,7 +159,7 @@ ticket.photo.write, ticket.comment.internal, ticket.customer.read
 object.read, object.write, object.delete, object.regenerate_qr, object.import,
 object.customer.read, object.assign
 oncall.read, oncall.plan, oncall.confirm, oncall.swap, oncall.admin,
-oncall.read_names, oncall.delete_past
+oncall.offer, oncall.read_names, oncall.delete_past
 user.read, user.write
 role.read, role.write
 settings.read, settings.write

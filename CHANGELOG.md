@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **A shift is offered to its pool (ADR-0070, WP-M49-01, WP-M49-02 planned).** New
+  key `oncall.offer` and state `OFFERED`: whoever holds the key offers a shift to
+  the pool, a pool member claims it. Specification and work packages only; no code yet.
+
 ### Fixed
 - **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of
   the silence carried the prefix of the base a second time: the band asked

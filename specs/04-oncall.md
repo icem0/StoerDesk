@@ -90,6 +90,7 @@ States:
 | `CONFIRMED` | technician confirmed | yes |
 | `DECLINED` | technician declined, admin must reassign | no |
 | `SWAP_REQUESTED` | confirmed shift with an open swap | yes, original technician |
+| `OFFERED` | offered to the pool, no technician, a member may claim it (ADR-0070) | no |
 
 Transitions (admin actions carry `oncall.admin`, technician actions
 `oncall.confirm` / `oncall.swap`):
@@ -103,6 +104,9 @@ PLANNED / CONFIRMED --technician decline (reason)--> DECLINED
 CONFIRMED --technician swap request--> SWAP_REQUESTED
 SWAP_REQUESTED --swap accepted/approved--> CONFIRMED (new technician)
 SWAP_REQUESTED --swap rejected/withdrawn--> CONFIRMED (original technician)
+UNFILLED / DRAFT / PLANNED / DECLINED --offer (oncall.offer)--> OFFERED (user_id cleared)
+OFFERED --withdraw--> UNFILLED
+OFFERED --member claims--> DRAFT (approval required) | CONFIRMED (ADR-0070)
 ```
 
 An admin may reassign any shift before it starts and only an admin may reassign
@@ -455,6 +459,9 @@ calendar app.
 | `POST /api/v1/oncall/shifts/:id/remind` | `oncall.admin` | remind the technician of one shift by hand |
 | `POST /api/v1/oncall/shifts/:id/confirm` | `oncall.confirm` | technician confirms |
 | `POST /api/v1/oncall/shifts/:id/decline` | `oncall.confirm` | technician declines with reason |
+| `POST /api/v1/oncall/shifts/:id/offer` | `oncall.offer` | offer a shift to its pool (ADR-0070) |
+| `DELETE /api/v1/oncall/shifts/:id/offer` | `oncall.offer` | withdraw the offer |
+| `POST /api/v1/oncall/shifts/:id/claim` | `oncall.confirm` | a pool member takes an offered shift |
 | `POST /api/v1/oncall/shifts/:id/swap` | `oncall.swap` | request a swap |
 | `POST /api/v1/oncall/swaps/:id/accept` | `oncall.swap` | atomic first acceptance |
 | `POST /api/v1/oncall/swaps/:id/(approve\|reject)` | `oncall.admin` | approval decision |
