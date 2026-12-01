@@ -56,6 +56,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **The mailbox sends over SMTP or Microsoft 365 (WP-M48-01, WP-M48-02, ADR-0069).**
+  Exchange Online ends the password login for SMTP in December 2026. `/admin/email` now
+  has a „Versandart“: standard SMTP (default) or Microsoft 365 over Graph with an app
+  registration (tenant ID, client ID, client secret, sender mailbox) and a help for the
+  Azure steps. Notifications and the mails of the customer portal use one send function.
+  `MAIL_TRANSPORT` and `M365_*` are the environment fallback.
+
+### Fixed
+- **The SMTP password could not be saved on `/admin/email`.** The field was never sent;
+  it is now write-only and sent only when typed.
+
 - **The notifications are a notification system, not a log (WP-M47-01, WP-M47-02, ADR-0068).**
   One message is **one entry**: several escalation actions or rules, a later stage or a
   repeated channel failure update the same entry („3× gemeldet“), move it to the top and

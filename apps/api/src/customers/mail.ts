@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 
+import { emailUsable, readEmailChannelConfiguration } from '../notifications/config'
 import { sendEmailNotification, type EmailConfig } from '../notifications/channels/email'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
@@ -35,47 +36,33 @@ export interface Mailbox {
   reasons: string[]
 }
 
-function stringSettings(value: unknown): Record<string, string> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return {}
-  }
-
-  const settings: Record<string, string> = {}
-
-  for (const [key, entry] of Object.entries(value)) {
-    if (typeof entry === 'string') {
-      settings[key] = entry
-    }
-  }
-
-  return settings
-}
-
 /** Reads the mailbox of the instance and answers whether it can send. */
 export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
-  const rows = await database
-    .select({
-      config: notificationChannels.config,
-      secret: notificationChannels.secret,
-      enabled: notificationChannels.enabled,
-    })
+  // One reader of the mailbox settings for the notification adapter and the portal
+  // (ADR-0069 §4): the row wins over the environment.
+  const effective = await readEmailChannelConfiguration(database, env)
+  const settings = effective.config
+
+  const [row] = await database
+    .select({ enabled: notificationChannels.enabled })
     .from(notificationChannels)
     .where(eq(notificationChannels.kind, 'email'))
     .limit(1)
 
-  const [row] = rows
-  const settings = row === undefined ? {} : stringSettings(row.config)
-
-  const host = settings.host ?? env.SMTP_HOST
-  const from = settings.from ?? env.SMTP_FROM
+  const transport = settings.transport === 'm365' ? 'm365' : 'smtp'
+  const host = settings.host ?? ''
+  const from = settings.from ?? ''
 
   const config: EmailConfig = {
     to: [],
+    transport,
+    tenantId: settings.tenantId ?? '',
+    clientId: settings.clientId ?? '',
     host,
     port: Number(settings.port ?? env.SMTP_PORT),
-    secure: (settings.secure ?? String(env.SMTP_SECURE)) === 'true',
-    user: settings.user ?? env.SMTP_USER,
-    password: row === undefined || row.secret === '' ? env.SMTP_PASSWORD : row.secret,
+    secure: (settings.secure ?? 'false') === 'true',
+    user: settings.user ?? '',
+    password: effective.secret,
     from,
     displayName: settings.displayName ?? '',
     templates: {
@@ -97,8 +84,22 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
     reasons.push('channel_disabled')
   }
 
-  if (host === '') {
-    reasons.push('host_missing')
+  if (transport === 'm365') {
+    if ((settings.tenantId ?? '') === '' || (settings.clientId ?? '') === '') {
+      reasons.push('m365_missing')
+    }
+
+    if (effective.secret === '') {
+      reasons.push('password_missing')
+    }
+  } else {
+    if (host === '') {
+      reasons.push('host_missing')
+    }
+
+    if (config.user !== '' && effective.secret === '') {
+      reasons.push('password_missing')
+    }
   }
 
   if (from === '') {
@@ -107,15 +108,9 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
     reasons.push('sender_invalid')
   }
 
-  const password = row === undefined || row.secret === '' ? env.SMTP_PASSWORD : row.secret
-
-  if (config.user !== '' && password === '') {
-    reasons.push('password_missing')
-  }
-
   return {
     config,
-    available: host !== '' && from !== '',
+    available: emailUsable(settings, effective.secret),
     ready: reasons.length === 0,
     reasons,
   }
