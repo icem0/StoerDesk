@@ -9,6 +9,8 @@ import { useMe } from '../auth/usePermission'
 import { apiFetch } from '../lib/api'
 import { isAlarmToneEnabled, playAlarmTone, setAlarmToneEnabled } from '../lib/alarm-tone'
 import { SettingsMenu } from './settings-menu'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * Settings overview (WP-M12-07): every settings and administration surface in
@@ -142,8 +144,14 @@ export function SettingsPage() {
 
       {alarmQuery.isSuccess && alarmQuery.data.toneEnabled && !toneUnlocked ? (
         <section className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
-          <h2 className="text-sm font-semibold">{t('alarm.settings.heading')}</h2>
-          <p className="text-sm text-slate-400">{t('alarm.settings.hint')}</p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-sm font-semibold">{t('alarm.settings.heading')}</h2>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('alarm.settings.heading') })}
+              text={t('alarm.settings.hint')}
+            />
+          </div>
           <button
             className="min-h-11 w-fit rounded bg-sky-700 px-4 text-sm font-medium text-white"
             onClick={() => {

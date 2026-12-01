@@ -10,6 +10,8 @@ import { ApiError, apiFetch } from '../lib/api'
 import type { BrandingResponse, HistorySortDirection, UpdateBrandingRequest } from '@stoerdesk/shared'
 import { DEFAULT_ACCENT_COLOR, DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
 import { AdminLayout } from '../components/admin-layout'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * Administration page for the public branding (WP-M2-30). An administrator
@@ -138,8 +140,14 @@ export function BrandingPage() {
         {t('branding.back')}
       </Link>
 
-      <h1 className="mt-2 text-2xl font-semibold">{t('branding.title')}</h1>
-      <p className="mt-1 text-sm text-slate-400">{t('branding.hint')}</p>
+      <div className="flex items-center gap-1 mt-2">
+        <h1 className="text-2xl font-semibold">{t('branding.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('branding.title') })}
+          text={t('branding.hint')}
+        />
+      </div>
 
       {branding.isError ? (
         <p role="alert" className="mt-2 text-sm text-red-400">
@@ -199,53 +207,65 @@ export function BrandingPage() {
             disabled={!mayWrite}
           />
         </label>
-        <p className="text-xs text-slate-400">{t('branding.hintTitleEnabled')}</p>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.field.titleEnabled')}
-          <input
-            name="titleEnabled"
-            className="rounded bg-slate-950 p-2 text-slate-100"
-            checked={titleEnabled ?? branding.data?.titleEnabled === true}
-            disabled={!mayWrite}
-            onChange={(event) => setTitleEnabled(event.target.checked)}
-            type="checkbox"
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('branding.field.titleEnabled')}
+            <input
+              name="titleEnabled"
+              className="rounded bg-slate-950 p-2 text-slate-100"
+              checked={titleEnabled ?? branding.data?.titleEnabled === true}
+              disabled={!mayWrite}
+              onChange={(event) => setTitleEnabled(event.target.checked)}
+              type="checkbox"
+            />
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('branding.field.titleEnabled') })}
+            text={t('branding.hintTitleEnabled')}
           />
-        </label>
+        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.field.logo')}
-          <input
-            accept="image/jpeg,image/png"
-            disabled={!mayWrite || mutation.isPending}
-            onChange={(event) => {
-              setLogoError(null)
-              const file = event.target.files?.[0] ?? null
-              if (file === null) {
-                setLogoDataUrl(null)
-                return
-              }
-              if (
-                !file.type.includes('jpeg') &&
-                !file.type.includes('png')
-              ) {
-                setLogoError(t('branding.errors.logoInvalid'))
-                setLogoDataUrl(null)
-                return
-              }
-              if (file.size > MAX_LOGO_BYTES) {
-                setLogoError(t('branding.errors.logoInvalid'))
-                setLogoDataUrl(null)
-                return
-              }
-              void readAsDataUrl(file).then((dataUrl) => {
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('branding.field.logo')}
+            <input
+              accept="image/jpeg,image/png"
+              disabled={!mayWrite || mutation.isPending}
+              onChange={(event) => {
                 setLogoError(null)
-                setLogoDataUrl(dataUrl)
-              })
-            }}
-            type="file"
+                const file = event.target.files?.[0] ?? null
+                if (file === null) {
+                  setLogoDataUrl(null)
+                  return
+                }
+                if (
+                  !file.type.includes('jpeg') &&
+                  !file.type.includes('png')
+                ) {
+                  setLogoError(t('branding.errors.logoInvalid'))
+                  setLogoDataUrl(null)
+                  return
+                }
+                if (file.size > MAX_LOGO_BYTES) {
+                  setLogoError(t('branding.errors.logoInvalid'))
+                  setLogoDataUrl(null)
+                  return
+                }
+                void readAsDataUrl(file).then((dataUrl) => {
+                  setLogoError(null)
+                  setLogoDataUrl(dataUrl)
+                })
+              }}
+              type="file"
+            />
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('branding.field.logo') })}
+            text={t('branding.hintLogo')}
           />
-        </label>
-        <p className="text-xs text-slate-400">{t('branding.hintLogo')}</p>
+        </div>
 
         {/* The colour of the internal comment (ADR-0034): the background of the
             field and of the entry in the history of the ticket view. */}
@@ -261,19 +281,24 @@ export function BrandingPage() {
         </label>
         {/* The colour picker (WP-M16-06): the browser picks the tone visually and
             writes it into the same state as the hex field above. */}
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.picker.internalCommentColor')}
-          <input
-            name="internalCommentColorPicker"
-            type="color"
-            className="inline-block h-11 w-11 rounded border border-slate-700"
-            defaultValue={branding.data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR}
-            disabled={!mayWrite}
-            onChange={(event) => setColor(event.target.value)}
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('branding.picker.internalCommentColor')}
+            <input
+              name="internalCommentColorPicker"
+              type="color"
+              className="inline-block h-11 w-11 rounded border border-slate-700"
+              defaultValue={branding.data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR}
+              disabled={!mayWrite}
+              onChange={(event) => setColor(event.target.value)}
+            />
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('branding.picker.internalCommentColor') })}
+            text={`${t('branding.hintInternalCommentColor')} ${t('branding.hintPicker')}`}
           />
-        </label>
-        <p className="text-xs text-slate-400">{t('branding.hintInternalCommentColor')}</p>
-        <p className="text-xs text-slate-400">{t('branding.hintPicker')}</p>
+        </div>
         <div
           className="h-8 w-32 rounded border border-slate-700"
           style={{ backgroundColor: currentColor }}
@@ -298,19 +323,24 @@ export function BrandingPage() {
         </label>
         {/* The accent colour picker (WP-M16-06): the browser picks the tone
             visually and writes it into the same state as the hex field above. */}
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.picker.accentColor')}
-          <input
-            name="accentColorPicker"
-            type="color"
-            className="inline-block h-11 w-11 rounded border border-slate-700"
-            defaultValue={branding.data?.accentColor ?? DEFAULT_ACCENT_COLOR}
-            disabled={!mayWrite}
-            onChange={(event) => setAccent(event.target.value)}
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('branding.picker.accentColor')}
+            <input
+              name="accentColorPicker"
+              type="color"
+              className="inline-block h-11 w-11 rounded border border-slate-700"
+              defaultValue={branding.data?.accentColor ?? DEFAULT_ACCENT_COLOR}
+              disabled={!mayWrite}
+              onChange={(event) => setAccent(event.target.value)}
+            />
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('branding.picker.accentColor') })}
+            text={`${t('branding.hintAccentColor')} ${t('branding.hintPicker')}`}
           />
-        </label>
-        <p className="text-xs text-slate-400">{t('branding.hintAccentColor')}</p>
-        <p className="text-xs text-slate-400">{t('branding.hintPicker')}</p>
+        </div>
         <div
           className="h-8 w-32 rounded border border-slate-700"
           style={{ backgroundColor: currentAccent }}
@@ -323,17 +353,23 @@ export function BrandingPage() {
         {/* The direction of the history of a ticket under „Darstellung“: the
             checkbox switches between the newest event of the history on top
             (descending) and the oldest one on top (ascending). */}
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            name="historySortDirection"
-            checked={currentHistorySortDirection === 'desc'}
-            disabled={!mayWrite || mutation.isPending}
-            onChange={(event) => setHistorySortDirection(event.target.checked ? 'desc' : 'asc')}
-            type="checkbox"
+        <div className="flex items-center gap-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              name="historySortDirection"
+              checked={currentHistorySortDirection === 'desc'}
+              disabled={!mayWrite || mutation.isPending}
+              onChange={(event) => setHistorySortDirection(event.target.checked ? 'desc' : 'asc')}
+              type="checkbox"
+            />
+            {t('branding.field.historySortDirection')}
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('branding.field.historySortDirection') })}
+            text={t('branding.hintHistorySortDirection')}
           />
-          {t('branding.field.historySortDirection')}
-        </label>
-        <p className="text-xs text-slate-400">{t('branding.hintHistorySortDirection')}</p>
+        </div>
 
         {currentLogo && !logoDataUrl && (
           <div className="flex items-center gap-2">

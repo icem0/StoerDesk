@@ -107,7 +107,7 @@ describe('StickerTemplatePage', () => {
     expect(labelWidth.value).toBe('63.5')
 
     const level = (await screen.findByLabelText(
-      /Fehlerkorrektur|Error correction/i,
+      /Fehlerkorrektur|Error correction/i, { selector: 'input, select' }
     )) as HTMLSelectElement
     expect(level.value).toBe('M')
   })
@@ -164,8 +164,10 @@ describe('StickerTemplatePage', () => {
 
     renderPage()
 
-    await expect(
-      screen.findByText(/Die 112-Hinweiszeile steht auf jedem Aufkleber|112 notice stands on every sticker/i),
-    ).resolves.toBeTruthy()
+    // The notice stands in the panel of the ⓘ beside the call line, not inline.
+    fireEvent.click(await screen.findByRole('button', { name: /Erklärung zu Zeile „Störung melden“ drucken/ }))
+    expect(screen.getByRole('note').textContent).toMatch(
+      /Die 112-Hinweiszeile steht auf jedem Aufkleber|112 notice stands on every sticker/i,
+    )
   })
 })

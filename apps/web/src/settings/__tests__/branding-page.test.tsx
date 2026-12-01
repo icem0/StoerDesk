@@ -83,7 +83,7 @@ describe('BrandingPage', () => {
 
     const checkbox = (await screen.findByLabelText(
       /Titel bei Ticket erfassen|Ticket title/i
-    )) as HTMLInputElement
+    , { selector: 'input, select' })) as HTMLInputElement
     expect(checkbox.checked).toBe(false)
 
     fireEvent.change(input, { target: { value: 'Neue GmbH' } })
@@ -113,7 +113,7 @@ describe('BrandingPage', () => {
 
     const checkbox = (await screen.findByLabelText(
       /Titel bei Ticket erfassen|Ticket title/i
-    )) as HTMLInputElement
+    , { selector: 'input, select' })) as HTMLInputElement
     expect(checkbox.checked).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: /Speichern|Save/i }))
@@ -142,7 +142,7 @@ describe('BrandingPage', () => {
 
     const checkbox = (await screen.findByLabelText(
       /Titel bei Ticket erfassen|Ticket title/i
-    )) as HTMLInputElement
+    , { selector: 'input, select' })) as HTMLInputElement
     expect(checkbox.checked).toBe(false)
 
     fireEvent.click(checkbox)
@@ -392,7 +392,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const picker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i,
+      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     expect(picker.value).toBe('#1d4ed8')
 
@@ -427,7 +427,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const picker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i,
+      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     expect(picker.value).toBe('#7f1d1d')
 
@@ -462,10 +462,10 @@ describe('BrandingPage', () => {
     renderPage()
 
     const commentPicker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i,
+      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     const accentPicker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i,
+      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
 
     fireEvent.change(commentPicker, { target: { value: '#450a0a' } })
@@ -501,10 +501,10 @@ describe('BrandingPage', () => {
     renderPage()
 
     const commentPicker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i,
+      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     const accentPicker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i,
+      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
 
     expect(commentPicker.disabled).toBe(true)
@@ -520,11 +520,13 @@ describe('BrandingPage', () => {
 
     renderPage()
 
-    const label = await screen.findByLabelText(/Verlauf: Neuestes zuerst|History: Newest first/i)
+    const label = await screen.findByLabelText(/Verlauf: Neuestes zuerst|History: Newest first/i, { selector: 'input, select' })
     expect((label as HTMLInputElement).checked).toBe(true)
 
-    expect(
-      screen.getByText(/Schalter gilt für die Ereignisse|switch applies to the events/i),
-    ).toBeTruthy()
+    // The hint of the switch stands in the panel of its ⓘ, not inline.
+    fireEvent.click(screen.getByRole('button', { name: /Erklärung zu Verlauf: Neuestes zuerst/ }))
+    expect(screen.getByRole('note').textContent).toMatch(
+      /Schalter gilt für die Ereignisse|switch applies to the events/i,
+    )
   })
 })
