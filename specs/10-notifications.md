@@ -846,6 +846,10 @@ groups of the tasks of the user (`groups`) and `hasMore`. Every task carries:
 The escalation writes the reason into the params: `targetKind` (`pool`,
 `user`, `assigned`, `assigner`), `targetId` and `targetName`.
 
+Every entry of a ticket shows the ticket number as a link into the ticket. The
+text of a failed delivery leads to `/admin/delivery?state=FAILED&channel=…`,
+not into the ticket.
+
 The page `/notifications` groups the tasks by today, yesterday and older,
 filters by kind and user group, marks a task as read when it is opened, offers
 „mark all as read“ (`POST /api/v1/notifications/items/read-all`) and „load

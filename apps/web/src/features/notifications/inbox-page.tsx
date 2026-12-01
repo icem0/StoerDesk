@@ -323,6 +323,19 @@ export function InboxPage() {
 
   /** The link of the task: into the ticket or into the readiness. */
   const linkOf = (item: NotificationItem): string | null => {
+    // A failed delivery is a problem of the channel: its text leads to the
+    // page of the delivery, filtered to the failed attempts of the channel;
+    // the ticket of the failed message has a link of its own (ADR-0068).
+    if (item.eventType === 'notification.delivery_failed') {
+      const filter = new URLSearchParams({ state: 'FAILED' })
+
+      if (typeof item.params.channel === 'string' && item.params.channel !== '') {
+        filter.set('channel', item.params.channel)
+      }
+
+      return `/admin/delivery?${filter.toString()}`
+    }
+
     if (item.ticketNo !== null && item.ticketNo !== '') {
       return `/tickets/${encodeURIComponent(item.ticketNo)}`
     }
@@ -526,11 +539,23 @@ export function InboxPage() {
                     ) : null}
                   </span>
 
-                  {ticket !== null ? (
-                    <span className="text-sm text-slate-300">
-                      {[ticket.objectName, ticket.objectLocation]
-                        .filter((part) => part !== null && part !== '')
-                        .join(' · ')}
+                  {ticket !== null || item.ticketNo !== null ? (
+                    <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-slate-300">
+                      {item.ticketNo !== null && item.ticketNo !== '' ? (
+                        <Link
+                          className="font-mono text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          to={`/tickets/${encodeURIComponent(item.ticketNo)}`}
+                        >
+                          {item.ticketNo}
+                        </Link>
+                      ) : null}
+                      {ticket !== null ? (
+                        <span>
+                          {[ticket.objectName, ticket.objectLocation]
+                            .filter((part) => part !== null && part !== '')
+                            .join(' · ')}
+                        </span>
+                      ) : null}
                     </span>
                   ) : null}
 

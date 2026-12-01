@@ -55,7 +55,12 @@ reads like a log:
    are grouped by today, yesterday and older; the filters are the kind
    (ticket, readiness, system) and the user group; „load more“ replaces the
    page size.
-5. **The throttle of the alarm reads the latest message.** One alarm entry per
+5. **An entry names its ticket.** Every entry of a ticket shows the ticket
+   number as a link into the ticket. The alarm of a failed delivery is a
+   problem of the channel: its text leads to `/admin/delivery`, filtered to
+   the failed attempts of the channel; the ticket number of the failed
+   message leads to the ticket.
+6. **The throttle of the alarm reads the latest message.** One alarm entry per
    channel and machine code; a failure after the hour of the throttle updates
    the same entry instead of writing a new one (amends ADR-0062).
 
