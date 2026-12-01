@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import { emailUsable, readEmailChannelConfiguration } from '../notifications/config'
+import { emailUsable, readEmailChannelConfiguration, storeRefreshToken } from '../notifications/config'
 import { sendEmailNotification, type EmailConfig } from '../notifications/channels/email'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
@@ -58,6 +58,8 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
     transport,
     tenantId: settings.tenantId ?? '',
     clientId: settings.clientId ?? '',
+    m365Auth: settings.m365Auth === 'delegated' ? 'delegated' : 'application',
+    onRefreshToken: (token) => storeRefreshToken(database, token),
     host,
     port: Number(settings.port ?? env.SMTP_PORT),
     secure: (settings.secure ?? 'false') === 'true',

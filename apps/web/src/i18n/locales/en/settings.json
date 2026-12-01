@@ -735,6 +735,10 @@
           "m365_incomplete": "Tenant, client or secret of Microsoft 365 is missing.",
           "m365_auth_failed": "Microsoft refused the sign-in. Check the directory ID, the application ID and the secret (it may have expired).",
           "m365_forbidden": "The app may not send. Grant “Mail.Send” as an application permission with admin consent (or check the ApplicationAccessPolicy).",
+          "m365_signin_expired": "The sign-in at Microsoft expired. Sign in again.",
+          "m365_signin_failed": "The sign-in at Microsoft failed.",
+          "m365_signin_missing": "Nobody has signed in at Microsoft yet.",
+          "m365_public_client_required": "The app registration does not allow public client flows. Switch on “Allow public client flows” under Authentication.",
           "m365_sender_unknown": "The sender mailbox was not found in Microsoft 365.",
           "m365_throttled": "Microsoft is limiting the sending right now. Try again later.",
           "m365_send_failed": "Microsoft 365 did not accept the message."
@@ -878,6 +882,16 @@
       "clientSecret": "Client secret (write only)",
       "senderMailbox": "Sender mailbox",
       "m365Help": "Set-up in the Azure portal (Entra ID):\n1. App registrations → New registration.\n2. Enter the directory ID and the application ID here.\n3. API permissions → Microsoft Graph → Application permissions → “Mail.Send” → grant admin consent.\n4. Certificates & secrets → New client secret; enter its value here.\n5. Enter an existing mailbox as the sender.\nImportant: “Mail.Send” lets the app send as any mailbox. Limit it in Exchange with an ApplicationAccessPolicy to the sender mailbox.",
+      "auth": "Permission of the app",
+      "authApplication": "Application permission (an administrator grants Mail.Send)",
+      "authDelegated": "Delegated (a user signs in once)",
+      "authHint": "Delegated needs no administrator: you sign in once with your account and the mails go out in the name of that account. Save tenant and client first, then sign in. The app registration must allow “public client flows” and carry “Mail.Send” as a delegated permission.",
+      "signinButton": "Sign in with Microsoft",
+      "signinCode": "Open {{uri}} and enter this code: {{code}}",
+      "signinWaiting": "Waiting for the sign-in …",
+      "signinDone": "Signed in as {{account}}. Send a test mail now so the mailbox turns green.",
+      "account": "Signed-in account",
+      "accountNone": "Not signed in yet",
       "m365HelpLabel": "Help for the Microsoft 365 set-up"
     },
     "customers": {
@@ -897,6 +911,10 @@
         "session_invalid": "The session has expired.",
         "forbidden": "No permission.",
         "invalid_request": "Please check the input.",
+        "m365_signin_expired": "The sign-in at Microsoft expired. Sign in again.",
+        "m365_signin_failed": "The sign-in at Microsoft failed.",
+        "m365_signin_missing": "Nobody has signed in at Microsoft yet.",
+        "m365_public_client_required": "The app registration does not allow public client flows. Switch on “Allow public client flows” under Authentication.",
         "mail_not_ready": "The mailbox is not cleanly set up — set it up first.",
         "unknown": "Saving failed."
       },

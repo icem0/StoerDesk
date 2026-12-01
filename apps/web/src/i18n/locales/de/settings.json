@@ -735,6 +735,10 @@
           "m365_incomplete": "Mandant, Client oder Geheimnis von Microsoft 365 fehlt.",
           "m365_auth_failed": "Microsoft hat die Anmeldung abgelehnt. Prüfe Verzeichnis-ID, Anwendungs-ID und das Geheimnis (es kann abgelaufen sein).",
           "m365_forbidden": "Die App darf nicht senden. Gib „Mail.Send“ als Anwendungsberechtigung frei und erteile die Administratorzustimmung (oder prüfe die ApplicationAccessPolicy).",
+          "m365_signin_expired": "Die Anmeldung bei Microsoft ist abgelaufen. Melde dich erneut an.",
+          "m365_signin_failed": "Die Anmeldung bei Microsoft ist fehlgeschlagen.",
+          "m365_signin_missing": "Es wurde noch keine Anmeldung bei Microsoft durchgeführt.",
+          "m365_public_client_required": "Die App-Registrierung erlaubt keine öffentlichen Clientflows. Schalte unter Authentifizierung „Öffentliche Clientflows zulassen“ ein.",
           "m365_sender_unknown": "Das Absender-Postfach wurde in Microsoft 365 nicht gefunden.",
           "m365_throttled": "Microsoft begrenzt gerade den Versand. Versuche es später noch einmal.",
           "m365_send_failed": "Microsoft 365 hat die Nachricht nicht angenommen."
@@ -878,6 +882,16 @@
       "clientSecret": "Geheimer Clientschlüssel (nur schreiben)",
       "senderMailbox": "Absender-Postfach",
       "m365Help": "Einrichtung im Azure-Portal (Entra ID):\n1. App-Registrierungen → Neue Registrierung.\n2. Verzeichnis-ID und Anwendungs-ID hier eintragen.\n3. API-Berechtigungen → Microsoft Graph → Anwendungsberechtigungen → „Mail.Send“ → Administratorzustimmung erteilen.\n4. Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel; den Wert hier eintragen.\n5. Als Absender ein vorhandenes Postfach eintragen.\nWichtig: „Mail.Send“ erlaubt der App, im Namen jedes Postfachs zu senden. Beschränke sie in Exchange mit einer ApplicationAccessPolicy auf das Absender-Postfach.",
+      "auth": "Berechtigung der App",
+      "authApplication": "Anwendungsberechtigung (Administrator erteilt Mail.Send)",
+      "authDelegated": "Delegiert (ein Benutzer meldet sich einmal an)",
+      "authHint": "Delegiert braucht keinen Administrator: Du meldest dich einmal mit deinem Konto an, die Mails gehen im Namen dieses Kontos raus. Speichere Mandant und Client zuerst, dann melde dich an. In der App-Registrierung muss „Öffentliche Clientflows zulassen“ eingeschaltet und „Mail.Send“ als delegierte Berechtigung vorhanden sein.",
+      "signinButton": "Mit Microsoft anmelden",
+      "signinCode": "Öffne {{uri}} und gib diesen Code ein: {{code}}",
+      "signinWaiting": "Warte auf die Anmeldung …",
+      "signinDone": "Angemeldet als {{account}}. Sende jetzt eine Test-Mail, damit das Postfach grün wird.",
+      "account": "Angemeldetes Konto",
+      "accountNone": "Noch nicht angemeldet",
       "m365HelpLabel": "Hilfe zur Microsoft-365-Einrichtung"
     },
     "customers": {
@@ -897,6 +911,10 @@
         "session_invalid": "Die Sitzung ist abgelaufen.",
         "forbidden": "Keine Berechtigung.",
         "invalid_request": "Bitte prüfen Sie die Eingaben.",
+        "m365_signin_expired": "Die Anmeldung bei Microsoft ist abgelaufen. Melde dich erneut an.",
+        "m365_signin_failed": "Die Anmeldung bei Microsoft ist fehlgeschlagen.",
+        "m365_signin_missing": "Es wurde noch keine Anmeldung bei Microsoft durchgeführt.",
+        "m365_public_client_required": "Die App-Registrierung erlaubt keine öffentlichen Clientflows. Schalte unter Authentifizierung „Öffentliche Clientflows zulassen“ ein.",
         "mail_not_ready": "Das Postfach ist nicht sauber eingerichtet — richten Sie es zuerst ein.",
         "unknown": "Speichern fehlgeschlagen."
       },

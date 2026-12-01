@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sendEmailNotification } from '../email'
-import { clearGraphTokenCache, GraphError, sendViaGraph } from '../m365'
+import {
+  clearGraphTokenCache,
+  GraphError,
+  pollDeviceLogin,
+  sendViaGraph,
+  startDeviceLogin,
+} from '../m365'
 
 const config = {
   tenantId: 'tenant-1',
@@ -136,5 +142,82 @@ describe('sendEmailNotification over m365', () => {
     await expect(
       sendEmailNotification(emailConfig, { title: 't', body: 'b' }, '', undefined, graph),
     ).rejects.toMatchObject({ name: 'EmailError', code: 'm365_forbidden' })
+  })
+})
+
+describe('the delegated way (ADR-0070)', () => {
+  const delegated = {
+    tenantId: 'tenant-1',
+    clientId: 'client-1',
+    clientSecret: 'refresh-token-value',
+    from: 'person@example.org',
+    auth: 'delegated' as const,
+  }
+
+  it('refreshes the token of the user, sends over /me and stores the rotated token', async () => {
+    const rotated: string[] = []
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'tok', expires_in: 3600, refresh_token: 'new-refresh' }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }))
+
+    await sendViaGraph(
+      { ...delegated, onRefreshToken: async (token) => void rotated.push(token) },
+      mail,
+      fetchMock as unknown as typeof fetch,
+    )
+
+    const [, tokenInit] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(String(tokenInit.body)).toContain('grant_type=refresh_token')
+    expect(String(tokenInit.body)).toContain('refresh_token=refresh-token-value')
+    expect(String(tokenInit.body)).not.toContain('client_secret')
+
+    const [sendUrl] = fetchMock.mock.calls[1] as [string, RequestInit]
+    expect(sendUrl).toBe('https://graph.microsoft.com/v1.0/me/sendMail')
+    expect(rotated).toEqual(['new-refresh'])
+  })
+
+  it('names an expired sign-in', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ error: 'invalid_grant' }, 400))
+
+    await expect(sendViaGraph(delegated, mail, fetchMock as unknown as typeof fetch)).rejects.toMatchObject({
+      code: 'm365_signin_expired',
+    })
+  })
+
+  it('starts the device login and reads the account of the finished one', async () => {
+    const start = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({ device_code: 'dc', user_code: 'ABCD', verification_uri: 'https://microsoft.com/devicelogin' }),
+      )
+
+    await expect(startDeviceLogin('t', 'c', start as unknown as typeof fetch)).resolves.toMatchObject({
+      userCode: 'ABCD',
+      interval: 5,
+    })
+
+    const idToken = `x.${Buffer.from(JSON.stringify({ preferred_username: 'me@example.org' })).toString('base64url')}.y`
+    const poll = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: 'authorization_pending' }, 400))
+      .mockResolvedValueOnce(json({ refresh_token: 'rt', id_token: idToken }))
+
+    await expect(pollDeviceLogin('t', 'c', 'dc', poll as unknown as typeof fetch)).resolves.toEqual({
+      status: 'pending',
+    })
+    await expect(pollDeviceLogin('t', 'c', 'dc', poll as unknown as typeof fetch)).resolves.toEqual({
+      status: 'signed_in',
+      refreshToken: 'rt',
+      account: 'me@example.org',
+    })
+  })
+
+  it('names an app registration without public client flows', async () => {
+    const poll = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: 'invalid_client', error_description: 'AADSTS7000218 ...' }, 401))
+
+    await expect(pollDeviceLogin('t', 'c', 'dc', poll as unknown as typeof fetch)).rejects.toBeInstanceOf(GraphError)
   })
 })

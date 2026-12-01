@@ -58,6 +58,8 @@ import {
   pushSubscriptions,
 } from '../db/schema'
 import { configuredChannels, emailEnvironment, type NotificationChannel } from './channels'
+import { GraphError } from './channels/m365'
+import { completeM365Signin, startM365Signin } from './m365-signin'
 import { resolveChannelStatus } from '../dashboard/service'
 import {
   readChannelConfiguration,
@@ -152,6 +154,8 @@ export type NotificationChannelRoutesOptions = {
   whatsappFetch?: typeof fetch
   /** Test seam: the transport of the ntfy verification code; defaults to `fetch`. */
   ntfyFetch?: typeof fetch
+  /** Test seam: the transport of the Microsoft sign-in; defaults to `fetch`. */
+  m365Fetch?: typeof fetch
 }
 
 /** The body of a `PATCH`: only a non-empty secret replaces the stored one. */
@@ -454,7 +458,7 @@ async function whatsappBridgeConfig(database: Db, env: Env): Promise<BridgeConfi
 export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
   async (
     app,
-    { database, env, channels, telegramFetch, matrixFetch, whatsappFetch, ntfyFetch },
+    { database, env, channels, telegramFetch, matrixFetch, whatsappFetch, ntfyFetch, m365Fetch },
   ) => {
     const registry = channels ?? configuredChannels(env)
 
@@ -580,6 +584,43 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
         }
 
         return channelTestResponseSchema.parse(result)
+      },
+    )
+
+    /**
+     * The one-time sign-in of the delegated Microsoft 365 way (ADR-0070): the
+     * administration starts it, types the shown code at Microsoft and the
+     * browser asks for the end every few seconds.
+     */
+    app.post(
+      '/api/v1/admin/channels/email/m365/signin',
+      { preHandler: requirePermission(database, PERMISSIONS.notification.write) },
+      async (_request, reply) => {
+        try {
+          return await startM365Signin(database, env, m365Fetch)
+        } catch (error) {
+          if (error instanceof GraphError) {
+            return reply.code(422).send({ code: error.code, params: {} })
+          }
+
+          throw error
+        }
+      },
+    )
+
+    app.post(
+      '/api/v1/admin/channels/email/m365/signin/complete',
+      { preHandler: requirePermission(database, PERMISSIONS.notification.write) },
+      async (_request, reply) => {
+        try {
+          return await completeM365Signin(database, env, m365Fetch)
+        } catch (error) {
+          if (error instanceof GraphError) {
+            return reply.code(422).send({ code: error.code, params: {} })
+          }
+
+          throw error
+        }
       },
     )
 

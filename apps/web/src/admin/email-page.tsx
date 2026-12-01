@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -34,6 +34,10 @@ const jsonHeaders = { 'content-type': 'application/json' }
 interface MailConfig {
   /** The way to send (ADR-0069): standard SMTP or Microsoft 365 over Graph. */
   transport: 'smtp' | 'm365'
+  /** Microsoft 365 only (ADR-0070): the app sends with its own permission or as a signed-in user. */
+  m365Auth: 'application' | 'delegated'
+  /** The account that signed in (delegated); it is also the sender. */
+  account: string
   tenantId: string
   clientId: string
   host: string
@@ -55,6 +59,8 @@ interface MailConfig {
 /** The empty configuration of the mailbox. */
 const emptyConfig: MailConfig = {
   transport: 'smtp',
+  m365Auth: 'application',
+  account: '',
   tenantId: '',
   clientId: '',
   host: '',
@@ -83,6 +89,8 @@ function configOf(channels: ChannelConfigurationListResponse['channels']): MailC
 
   return {
     transport: channel.config.transport === 'm365' ? 'm365' : 'smtp',
+    m365Auth: channel.config.m365Auth === 'delegated' ? 'delegated' : 'application',
+    account: channel.config.account ?? '',
     tenantId: channel.config.tenantId ?? '',
     clientId: channel.config.clientId ?? '',
     host: channel.config.host ?? '',
@@ -149,6 +157,7 @@ export function EmailPage() {
   const config = values ?? configOf(channels.data?.channels ?? [])
   const secretSet = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
   const isM365 = config.transport === 'm365'
+  const isDelegated = isM365 && config.m365Auth === 'delegated'
   const mailVerified =
     (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.verified === true
 
@@ -163,6 +172,8 @@ export function EmailPage() {
           ...(secret === '' ? {} : { secret }),
           config: {
             transport: config.transport,
+            m365Auth: config.m365Auth,
+            account: config.account,
             tenantId: config.tenantId,
             clientId: config.clientId,
             host: config.host,
@@ -200,7 +211,61 @@ export function EmailPage() {
     },
   })
 
-  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport'>, value: string): void {
+  /** The code of a running sign-in (ADR-0070) and the end of it. */
+  const [signin, setSignin] = useState<{
+    userCode: string
+    verificationUri: string
+    interval: number
+  } | null>(null)
+  const [signinAccount, setSigninAccount] = useState('')
+  const [signinError, setSigninError] = useState('')
+
+  const startSignin = useMutation({
+    mutationFn: () =>
+      apiFetch<{ userCode: string; verificationUri: string; interval: number }>(
+        '/v1/admin/channels/email/m365/signin',
+        { method: 'POST', headers: jsonHeaders, body: '{}' },
+      ),
+    onSuccess: (answer) => {
+      setSigninAccount('')
+      setSignin(answer)
+    },
+  })
+
+  const signinActive = signin !== null
+  const signinInterval = signin?.interval ?? 5
+
+  useEffect(() => {
+    if (!signinActive) {
+      return undefined
+    }
+
+    const timer = window.setInterval(() => {
+      apiFetch<{ status: 'pending' | 'signed_in'; account?: string }>(
+        '/v1/admin/channels/email/m365/signin/complete',
+        { method: 'POST', headers: jsonHeaders, body: '{}' },
+      )
+        .then((answer) => {
+          if (answer.status === 'signed_in') {
+            setSignin(null)
+            setSigninAccount(answer.account ?? '')
+            setValues(null)
+            void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+          }
+        })
+        .catch((error: unknown) => {
+          setSignin(null)
+          startSignin.reset()
+          setSigninError(testErrorText(error, st))
+        })
+    }, Math.max(signinInterval, 2) * 1000)
+
+    return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signinActive, signinInterval, queryClient])
+
+
+  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport' | 'm365Auth'>, value: string): void {
     setValues({ ...config, [field]: value })
   }
 
@@ -271,6 +336,35 @@ export function EmailPage() {
             </fieldset>
 
             {isM365 ? (
+              <fieldset className="flex flex-col gap-2 text-sm">
+                <legend className="mb-1">{st('admin.email.auth')}</legend>
+                <label className="flex items-center gap-2" htmlFor="email-auth-application">
+                  <input
+                    checked={!isDelegated}
+                    disabled={!mayWrite}
+                    id="email-auth-application"
+                    name="email-auth"
+                    onChange={() => setValues({ ...config, m365Auth: 'application' })}
+                    type="radio"
+                  />
+                  {st('admin.email.authApplication')}
+                </label>
+                <label className="flex items-center gap-2" htmlFor="email-auth-delegated">
+                  <input
+                    checked={isDelegated}
+                    disabled={!mayWrite}
+                    id="email-auth-delegated"
+                    name="email-auth"
+                    onChange={() => setValues({ ...config, m365Auth: 'delegated' })}
+                    type="radio"
+                  />
+                  {st('admin.email.authDelegated')}
+                </label>
+                <p className="text-xs text-slate-400">{st('admin.email.authHint')}</p>
+              </fieldset>
+            ) : null}
+
+            {isM365 ? (
               <>
               <label className="flex flex-col gap-1 text-sm" htmlFor="email-tenant-id">
                 {st('admin.email.tenantId')}
@@ -294,6 +388,55 @@ export function EmailPage() {
                 />
               </label>
 
+              {isDelegated ? (
+                <div className="flex flex-col gap-2 text-sm">
+                  <p>
+                    {st('admin.email.account')}:{' '}
+                    {config.account === '' ? st('admin.email.accountNone') : config.account}
+                  </p>
+                  <button
+                    className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+                    disabled={
+                      !mayWrite ||
+                      startSignin.isPending ||
+                      signinActive ||
+                      config.tenantId === '' ||
+                      config.clientId === ''
+                    }
+                    onClick={() => {
+                      setSigninError('')
+                      startSignin.mutate()
+                    }}
+                    type="button"
+                  >
+                    {st('admin.email.signinButton')}
+                  </button>
+                  {signin !== null ? (
+                    <p role="status">
+                      {st('admin.email.signinCode', {
+                        uri: signin.verificationUri,
+                        code: signin.userCode,
+                      })}{' '}
+                      {st('admin.email.signinWaiting')}
+                    </p>
+                  ) : null}
+                  {signinAccount !== '' ? (
+                    <p className="text-emerald-400" role="status">
+                      {st('admin.email.signinDone', { account: signinAccount })}
+                    </p>
+                  ) : null}
+                  {startSignin.isError ? (
+                    <p className="text-rose-400" role="alert">
+                      {testErrorText(startSignin.error, st)}
+                    </p>
+                  ) : null}
+                  {signinError !== '' ? (
+                    <p className="text-rose-400" role="alert">
+                      {signinError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
               <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-secret">
                 {st('admin.email.clientSecret')}
                 <input
@@ -307,6 +450,7 @@ export function EmailPage() {
                   value={secret}
                 />
               </label>
+              )}
               </>
             ) : (
               <>
@@ -381,6 +525,7 @@ export function EmailPage() {
               <input
                 className="rounded bg-slate-950 p-2"
                 disabled={!mayWrite}
+                readOnly={isDelegated}
                 id="email-from"
                 onChange={(event) => update('from', event.target.value)}
                 value={config.from}

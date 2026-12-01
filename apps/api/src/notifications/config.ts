@@ -44,6 +44,8 @@ const kindRules: Record<ChannelKind, KindRule> = {
  */
 function requiredConfigOf(kind: ChannelKind, config: Record<string, string>): readonly string[] {
   if (kind === 'email' && config.transport === 'm365') {
+    // The delegated way needs no secret of the app, but the sign-in (secret) and
+    // the account that became the sender (ADR-0070).
     return ['tenantId', 'clientId', 'from']
   }
 
@@ -366,8 +368,22 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
  * no longer counts.
  */
 export function emailFingerprint(config: Record<string, string>, secret: string): string {
-  const keys = ['transport', 'tenantId', 'clientId', 'host', 'port', 'secure', 'user', 'from']
-  const digest = createHash('sha256').update(secret).digest('hex')
+  const keys = [
+    'transport',
+    'tenantId',
+    'clientId',
+    'host',
+    'port',
+    'secure',
+    'user',
+    'from',
+    'm365Auth',
+    'account',
+  ]
+  // The secret of the delegated way is a refresh token that Microsoft rotates at
+  // every refresh: the account of the sign-in stands for it (ADR-0070).
+  const delegated = config.m365Auth === 'delegated'
+  const digest = delegated ? 'delegated' : createHash('sha256').update(secret).digest('hex')
 
   return `email:${keys.map((key) => `${key}=${config[key] ?? ''}`).join('\n')}\nsecret=${digest}`
 }
@@ -388,6 +404,17 @@ async function emailProven(database: DbSelect, effective: EffectiveChannel): Pro
     proof?.verifiedAt != null &&
     proof.fingerprint === emailFingerprint(effective.config, effective.secret)
   )
+}
+
+/**
+ * Stores the refresh token that Microsoft rotated at a refresh of the delegated
+ * way (ADR-0070): it is the write-only secret of the row, the proof stays valid.
+ */
+export async function storeRefreshToken(database: DbSelect & Pick<Db, 'update'>, token: string): Promise<void> {
+  await database
+    .update(notificationChannels)
+    .set({ secret: token, updatedAt: new Date() })
+    .where(eq(notificationChannels.kind, 'email'))
 }
 
 /**

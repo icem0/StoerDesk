@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **The Microsoft 365 mailbox can send as a signed-in user (WP-M48-04, ADR-0070).** The
+  mailbox page offers „Anwendungsberechtigung“ or „Delegiert“. The delegated way
+  needs no administrator: a user signs in once with a code at Microsoft, the
+  refresh token is kept and renewed, and the account becomes the sender. The
+  mailbox stays red until a test send proved it.
+
 ### Fixed
 - **No mail is tried while the mailbox is not green (WP-M48-03).** The e-mail
   channel was used as soon as host and sender were saved, so a broken SMTP
