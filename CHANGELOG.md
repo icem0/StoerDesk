@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
+
 ### Changed
 - **The escalation administration is called „Workflow“.** The page moved from
   `/admin/escalation` to `/admin/workflow` (entry „Workflow“ in the settings menu,
