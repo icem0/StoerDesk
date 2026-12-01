@@ -38,6 +38,7 @@ export const pageHelpEntries: PageHelpEntry[] = [
   { path: '/admin/email', key: 'page.adminEmail' },
   { path: '/admin/channels', key: 'page.adminChannels' },
   { path: '/admin/delivery', key: 'page.adminDelivery' },
+  { path: '/admin/protocol', key: 'page.adminProtocol' },
   { path: '/admin/statuses', key: 'page.adminStatuses' },
   { path: '/admin/webhooks', key: 'page.adminWebhooks' },
   { path: '/admin/bma-sync', key: 'page.adminBmaSync' },

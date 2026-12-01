@@ -131,7 +131,7 @@ describe('SettingsPage', () => {
     expect(screen.queryByText(/Zustellung gestört/)).toBeNull()
   })
 
-  it('names the delivery log only for a user who may read every message', async () => {
+  it('names the protocol and the delivery log only for a user with their right', async () => {
     const stubMe = (permissions: string[]) =>
       vi.stubGlobal(
         'fetch',
@@ -146,8 +146,12 @@ describe('SettingsPage', () => {
         }),
       )
 
-    stubMe(['notification.read', 'notification.read_all'])
+    stubMe(['notification.read', 'notification.read_all', 'audit.read'])
     const first = renderPage()
+
+    // „Protokoll (Log)“ (ADR-0070) opens the protocol of the instance.
+    const audit = await screen.findByRole('link', { name: 'Protokoll (Log)' })
+    expect(audit.getAttribute('href')).toBe('/admin/protocol')
 
     const link = await screen.findByRole('link', { name: 'Zustellprotokoll' })
     expect(link.getAttribute('href')).toBe('/admin/delivery#protokoll')
@@ -162,6 +166,7 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByText('Angemeldet als admin@example.com')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Zustellprotokoll' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Protokoll (Log)' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Zustellungsprobleme' })).toBeTruthy()
   })
 
