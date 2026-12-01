@@ -591,14 +591,14 @@ export const notificationItemSchema = z.object({
   shiftId: z.uuid().nullable(),
   /** The time of the first message of the task. */
   createdAt: z.iso.datetime(),
-  /** The time of the latest message of the task — the order of the inbox (ADR-0067). */
+  /** The time of the latest message of the task — the order of the inbox (ADR-0068). */
   lastAt: z.iso.datetime(),
   /** How often the message reached the user — one task, not one row per message. */
   occurrences: z.number().int().min(1),
   /** The read receipt of the user; null while the task is unread. */
   readAt: z.iso.datetime().nullable(),
   /**
-   * The ticket of the task as it stands **now** (ADR-0067): the status with its
+   * The ticket of the task as it stands **now** (ADR-0068): the status with its
    * configured names and color, the priority, the object and the short text.
    * `terminal` is the flag of the configured status — a task of a finished
    * ticket is done and no longer counts as unread. Null for a task without a
@@ -626,7 +626,7 @@ export const notificationItemSchema = z.object({
   ),
 })
 
-/** The kind of a task — the filter of the inbox (ADR-0067). */
+/** The kind of a task — the filter of the inbox (ADR-0068). */
 export const NOTIFICATION_ITEM_CATEGORIES = ['ticket', 'oncall', 'system'] as const
 
 export type NotificationItemCategory = (typeof NOTIFICATION_ITEM_CATEGORIES)[number]
@@ -665,7 +665,7 @@ export const notificationItemReadResponseSchema = z.object({
   readAt: z.iso.datetime().nullable(),
 })
 
-/** The answer of „mark everything read“: the number of the marked tasks (ADR-0067). */
+/** The answer of „mark everything read“: the number of the marked tasks (ADR-0068). */
 export const notificationItemReadAllResponseSchema = z.object({
   count: z.number().int().min(0),
 })

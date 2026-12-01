@@ -13,6 +13,7 @@ import {
   type EscalationTarget,
 } from '@stoerdesk/shared'
 
+import { loadEnv, type Env } from '../config/env'
 import type { Database } from '../db/client'
 import {
   escalationActions,
@@ -26,9 +27,10 @@ import {
   webhookDeliveries,
   webhookEndpoints,
 } from '../db/schema'
+import { writeItems } from '../notifications/items'
 import { personalRecipients } from '../notifications/receivers'
 import { enqueuePersonalDeliveries } from '../notifications/outbox'
-import { resolveOnDutyUserIds } from '../oncall/coupling'
+import { resolvePoolMemberIds } from '../oncall/members'
 import { assignTicketByEscalation, distributeTicket } from './distribution'
 
 /**
@@ -42,8 +44,8 @@ import { assignTicketByEscalation, distributeTicket } from './distribution'
  * (§7.5, ADR-0027). The `offer` and the `assign` action
  * distribute the ticket (§7.14, ADR-0026): they hand it to the
  * technicians of their target. A `notify` action with a readiness pool as its
- * target reaches the technicians who have a shift in that pool at this moment
- * (ADR-0030); the target `assigned` reaches the technicians of the ticket
+ * target reaches every member of that pool — a shift is a condition, not a
+ * filter of the target (ADR-0067); the target `assigned` reaches the technicians of the ticket
  * (ADR-0033). The way of such a notification is the one the recipient chose
  * for `ticket.escalated` (ADR-0037); without a target the action keeps the
  * broadcast over the channels of the installation. Every action carries its own condition: an
@@ -185,6 +187,24 @@ function assignTargetOf(config: Record<string, unknown>): EscalationTarget | nul
 }
 
 /**
+ * The environment of the installation for the fallback of a personal delivery
+ * (§11.7): the scan of the escalation runs without one, so the action reads it
+ * itself. An environment that does not load leaves the fallback out — the
+ * task of the inbox is written anyway.
+ */
+function environmentOf(env: Env | undefined): Env | undefined {
+  if (env !== undefined) {
+    return env
+  }
+
+  try {
+    return loadEnv()
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Runs the actions of a fired rule. The actions are written in the same
  * transaction as the firing, so a rule either runs its actions or nothing.
  */
@@ -192,7 +212,8 @@ export async function dispatchEscalationActions(
   database: Db,
   firing: EscalationFiring,
   facts: EscalationFacts,
-  at: Date = new Date(),
+  _at: Date = new Date(),
+  env?: Env,
 ): Promise<EscalationActionResult> {
   const result: EscalationActionResult = {
     notified: 0,
@@ -304,48 +325,51 @@ export async function dispatchEscalationActions(
         const targetName = await targetNameOf(database, notifyTarget.data)
         const rowTarget = {
           ...target,
-          // The inbox names why the recipient got the message (ADR-0067).
+          // The inbox names why the recipient got the message (ADR-0068).
           targetKind: notifyTarget.data.kind,
           ...('id' in notifyTarget.data ? { targetId: notifyTarget.data.id } : {}),
           ...(targetName === null ? {} : { targetName }),
         }
 
-        // A readiness pool as the target reaches the technicians who have a
-        // shift in that pool at this moment (ADR-0030) — the members of the
-        // pool without a shift receive nothing. The target `assigned` reaches
-        // the technicians of the ticket (ADR-0033).
+        // A readiness pool as the target reaches every member of the pool
+        // (ADR-0067): the members of its user group, without a group every
+        // holder of the `oncall` role. Whether somebody has a shift is a
+        // condition of the rule or of the action (field `shift`, ADR-0030),
+        // never a filter of the target. The target `assigned` reaches the
+        // technicians of the ticket (ADR-0033).
         const userIds =
           notifyTarget.data.kind === 'user'
             ? [notifyTarget.data.id]
             : notifyTarget.data.kind === 'pool'
-              ? await resolveOnDutyUserIds(database, notifyTarget.data.id, at)
+              ? await resolvePoolMemberIds(database, notifyTarget.data.id)
               : await resolveAssignmentTarget(database, firing.ticketId, notifyTarget.data.kind)
-        const recipients = await personalRecipients(database, userIds)
-
-        if (recipients.length === 0) {
-          continue
-        }
+        // A recipient without a confirmed channel of his own is notified over
+        // the chain of the installation — the fallback of §11.7, the same rule
+        // as the readiness and the assignment.
+        const recipients = await personalRecipients(database, userIds, environmentOf(env))
+        const title = ticket.ticketNo
+        const body = [
+          target.priority,
+          target.objectName,
+          target.escalationRule,
+          target.escalationStage,
+        ]
+          .filter((value) => value !== '' && value !== undefined)
+          .join(' · ')
 
         // The personal deliveries of the escalation (WP-M14-120b): each
-        // notified user gets a message row next to the outbox row, so the
-        // inbox shows the escalation and whether it arrived. The way is the
-        // one the recipient chose for `ticket.escalated` (ADR-0037); only ntfy
-        // knows the personal address of the recipient.
+        // notified user gets a message row next to the outbox row, so the inbox
+        // shows the escalation and whether it arrived. The way is the one the
+        // recipient chose for `ticket.escalated` (ADR-0037); only ntfy knows the
+        // personal address of the recipient.
         await enqueuePersonalDeliveries(
           database,
           recipients.map((recipient) => ({
             userId: recipient.userId,
             channel: recipient.channel,
             eventType: 'ticket.escalated',
-            title: ticket.ticketNo,
-            body: [
-              target.priority,
-              target.objectName,
-              target.escalationRule,
-              target.escalationStage,
-            ]
-              .filter((value) => value !== '' && value !== undefined)
-              .join(' · '),
+            title,
+            body,
             ticketId: firing.ticketId,
             target: {
               ...rowTarget,
@@ -357,7 +381,23 @@ export async function dispatchEscalationActions(
           })),
         )
 
-        result.notified += recipients.length
+        // The inbox of a recipient shows the escalation in any case (§11.18):
+        // a user without a channel of his own on an installation without a
+        // channel still finds the task under /notifications — a notification
+        // never vanishes because no way carries it.
+        const reached = new Set(recipients.map((recipient) => recipient.userId))
+        const unreached = [...new Set(userIds)].filter((userId) => !reached.has(userId))
+
+        await writeItems(
+          database,
+          unreached.map((userId) => ({
+            userId,
+            eventType: 'ticket.escalated',
+            target: rowTarget,
+          })),
+        )
+
+        result.notified += recipients.length + unreached.length
         continue
       }
 

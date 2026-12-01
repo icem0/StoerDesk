@@ -1,4 +1,4 @@
-# ADR-0067: The inbox is a notification system — one entry per message
+# ADR-0068: The inbox is a notification system — one entry per message
 
 - Status: accepted
 - Date: 2026-12-01

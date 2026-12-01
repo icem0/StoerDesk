@@ -16,7 +16,7 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped notification subject integration: ${testDatabase.reason}\n`)
 }
 
-describe('the subject of a task (ADR-0067)', () => {
+describe('the subject of a task (ADR-0068)', () => {
   it('names the ticket, the shift, the broken channel or nothing', () => {
     expect(subjectKeyOf({ userId: 'u', eventType: 'ticket.escalated', target: { ticketNo: 'S-1' } })).toBe(
       'ticket:S-1',

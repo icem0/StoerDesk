@@ -1,5 +1,5 @@
 -- One notification per user, event and subject (`specs/10-notifications.md`
--- §11.18, ADR-0067): a repeated message updates its task instead of writing a
+-- §11.18, ADR-0068): a repeated message updates its task instead of writing a
 -- second row. The subject is the ticket, the shift or — for the alarm of a
 -- failed delivery — the channel and its machine code.
 ALTER TABLE "notification_items" ADD COLUMN "subject_key" text, ADD COLUMN "occurrences" integer DEFAULT 1 NOT NULL, ADD COLUMN "last_at" timestamp with time zone DEFAULT now() NOT NULL;

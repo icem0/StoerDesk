@@ -31,7 +31,7 @@ files-write:
 - apps/api/src/notifications/__tests__/items-subject.integration.spec.ts
 - packages/shared/src/__tests__/notification.test.ts
 - packages/shared/src/schemas/notification.ts
-- docs/DECISIONS/0067-the-inbox-is-a-notification-system.md
+- docs/DECISIONS/0068-the-inbox-is-a-notification-system.md
 
 interfaces:
 

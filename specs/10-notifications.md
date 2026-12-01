@@ -775,7 +775,7 @@ more: it is a large band at the top of the shell, it names the channels the
 user does not have set up, it links to the setup and it cannot be dismissed.
 A warning that can be clicked away is no warning.
 
-## 11.18 The task of the user (ADR-0052, ADR-0067)
+## 11.18 The task of the user (ADR-0052, ADR-0068)
 
 The **task** is the message of StörDesk to a user: one thing that happened and
 one place where the user acts on it. The task is not the delivery — the
@@ -784,7 +784,7 @@ delivery is the way the task travels and is read in the protocol (§11.16).
 ### The data model
 
 The table `notification_items` holds **one row per user, event and subject**
-(ADR-0067):
+(ADR-0068):
 
 | Column | Meaning |
 | --- | --- |
@@ -811,7 +811,7 @@ task and not three. The rows of the protocol are written as before — one per
 channel — and the task is written in the same transaction, so a task exists
 exactly when the message was queued.
 
-**A repeated message updates its task** (ADR-0067): a second escalation
+**A repeated message updates its task** (ADR-0068): a second escalation
 action of the same firing, a second rule, a later stage or a new failure of the
 same channel finds the task of the same user, event and subject. The task takes
 the params of the newest message, moves to the top (`last_at`), counts the
@@ -824,11 +824,11 @@ the user (`PLAN.md` §3.1). A task of a ticket carries the deep link into the
 ticket, a task of the readiness the deep link into the calendar (§11.5).
 
 The task knows two states: **unread** and **read**. A task whose ticket has
-a status with `is_terminal` is **done** (ADR-0067): it no longer counts and
+a status with `is_terminal` is **done** (ADR-0068): it no longer counts and
 leaves the filter „open only“ — which status is final is the configuration of
 the statuses, never a list in the code.
 
-### The inbox (ADR-0067)
+### The inbox (ADR-0068)
 
 `GET /api/v1/notifications/items` answers the tasks of the session user, the
 newest message first, with `limit`/`offset`, the filters `unread`,
@@ -870,7 +870,7 @@ protocol.
 
 The alarm is throttled: **one task per channel and machine code per hour**, so
 a channel that is broken for a day does not flood the inbox of the
-administration; a failure after the hour updates the same task (ADR-0067). The alarm writes no outbox row and never alarms itself.
+administration; a failure after the hour updates the same task (ADR-0068). The alarm writes no outbox row and never alarms itself.
 
 The row of the task belongs to no ticket and to no shift: it carries the event
 type `notification.delivery_failed`, no ticket, no shift, and the params of the

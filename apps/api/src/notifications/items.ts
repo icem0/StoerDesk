@@ -88,7 +88,7 @@ export interface ItemDelivery {
 }
 
 /**
- * The subject of a task (ADR-0067): the ticket, the shift or — for the alarm of
+ * The subject of a task (ADR-0068): the ticket, the shift or — for the alarm of
  * a failed delivery — the channel and its machine code. A task without one of
  * them has the subject `none`: one entry per user and event.
  */
@@ -127,7 +127,7 @@ export function itemKeyOf(delivery: ItemDelivery): string {
 /**
  * Writes **one** task per user, event and subject — no matter how many
  * channels, actions or rules carry the message (`specs/10-notifications.md`
- * §11.18, ADR-0052 decision 1, ADR-0067). A technician with three confirmed
+ * §11.18, ADR-0052 decision 1, ADR-0068). A technician with three confirmed
  * channels, reached by three actions of an escalation, sees one task and not
  * three.
  *
@@ -193,7 +193,7 @@ export async function writeItems(
 }
 
 /**
- * The pool of a task (ADR-0067): the readiness names it in its params, an
+ * The pool of a task (ADR-0068): the readiness names it in its params, an
  * escalation names it as the target of its action. The pool names the user
  * group of the task.
  */
@@ -211,7 +211,7 @@ function scopeConditions(scope: Omit<ItemScope, 'limit' | 'offset'>): SQL[] {
   }
 
   // „Unread“ means: still something to do. A task of a finished ticket is
-  // done, read or not (ADR-0067).
+  // done, read or not (ADR-0068).
   if (scope.unread === true) {
     conditions.push(isNull(notificationItems.readAt), sql`not ${itemIsDone}`)
   }
@@ -272,7 +272,7 @@ export interface ItemPage {
 }
 
 /**
- * The tasks of a user (`specs/10-notifications.md` §11.18, ADR-0067): the
+ * The tasks of a user (`specs/10-notifications.md` §11.18, ADR-0068): the
  * newest message first, with the filters of the scope. The inbox of a user is
  * personal — the scope always names the owner.
  *
@@ -407,7 +407,7 @@ export async function readItems(database: DbSelect, scope: ItemScope): Promise<I
 /**
  * The number of the unhandled tasks of a user (`specs/10-notifications.md`
  * §11.18): the badge of the bell and the band of the alarm count the tasks,
- * not the attempts — and not the tasks of a finished ticket (ADR-0067).
+ * not the attempts — and not the tasks of a finished ticket (ADR-0068).
  */
 export async function countUnreadItems(database: DbSelect, userId: string): Promise<number> {
   const [row] = await database
@@ -427,7 +427,7 @@ export async function countUnreadItems(database: DbSelect, userId: string): Prom
 }
 
 /**
- * Marks every unread task of a user as read (ADR-0067) — „alles gelesen“ of
+ * Marks every unread task of a user as read (ADR-0068) — „alles gelesen“ of
  * the inbox. Returns the number of the marked tasks.
  */
 export async function markAllItemsRead(database: DbWrite, userId: string): Promise<number> {

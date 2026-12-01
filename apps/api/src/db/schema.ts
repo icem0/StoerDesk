@@ -1031,7 +1031,7 @@ export const notificationItems = pgTable(
     /** The read receipt of the user — the task knows „unread“ and „read“ only. */
     readAt: timestamp('read_at', timestampOptions),
     /**
-     * The subject of the task (ADR-0067): `ticket:<no>`, `shift:<id>`,
+     * The subject of the task (ADR-0068): `ticket:<no>`, `shift:<id>`,
      * `channel:<channel>:<code>` or `none`. One user, one event, one subject
      * is **one** task — a repeated message updates it instead of writing a
      * second row.

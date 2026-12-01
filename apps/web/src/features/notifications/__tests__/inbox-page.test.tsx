@@ -184,7 +184,7 @@ describe('InboxPage', () => {
     expect(screen.getByText('Meldung ST-2026-0002 ist eskaliert.')).toBeTruthy()
   })
 
-  it('shows the ticket, the reason, the group and the way of a task (ADR-0067)', async () => {
+  it('shows the ticket, the reason, the group and the way of a task (ADR-0068)', async () => {
     stub([
       {
         ...task,

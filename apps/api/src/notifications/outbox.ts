@@ -1102,7 +1102,7 @@ export async function enqueueOncallOutbox(
 
   const target: Record<string, unknown> = {
     poolName: pool.poolName,
-    // The pool names the user group of the task in the inbox (ADR-0067).
+    // The pool names the user group of the task in the inbox (ADR-0068).
     poolId: shift.poolId,
     startsAt: shift.startsAt.toISOString(),
     endsAt: shift.endsAt.toISOString(),

@@ -13,7 +13,7 @@ changed-lines: 620
 files-read:
 
 - PLAN.md §3, §3.1, §17, §18
-- docs/DECISIONS/0067-the-inbox-is-a-notification-system.md
+- docs/DECISIONS/0068-the-inbox-is-a-notification-system.md
 - apps/web/src/features/tickets/ticket-list-page.tsx (the priority badge)
 
 files-write:
@@ -30,7 +30,7 @@ interfaces:
 
 ## Task
 
-The page `/notifications` of ADR-0067 on the API of WP-M47-01:
+The page `/notifications` of ADR-0068 on the API of WP-M47-01:
 
 1. An entry shows the priority badge, the readable text with the link, the
    time of the latest message, „3× gemeldet · zuerst …“, „Neu“ or „Erledigt“,
@@ -45,7 +45,7 @@ The page `/notifications` of ADR-0067 on the API of WP-M47-01:
 ## Non-goals
 
 - The bell and the alarm band keep their count route (the count follows
-  ADR-0067 on the server).
+  ADR-0068 on the server).
 
 ## Acceptance
 

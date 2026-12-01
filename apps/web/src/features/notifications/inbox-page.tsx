@@ -64,7 +64,7 @@ function webPushHint(
  * the ticket, a task of the readiness the pool and the time.
  *
  * The text says what happened; the details of the task (ticket, reason, way)
- * stand in the lines below it (ADR-0067).
+ * stand in the lines below it (ADR-0068).
  */
 function taskText(t: TFunction<'common'>, item: NotificationItem): string {
   const params = item.params
@@ -167,7 +167,7 @@ const PAGE_SIZE = 50
 
 /**
  * The inbox of the user (`specs/10-notifications.md` §11.18, ADR-0052,
- * ADR-0067): a **notification system**, not a log. One entry per message — a
+ * ADR-0068): a **notification system**, not a log. One entry per message — a
  * message that reaches the user over three channels, three actions or again
  * later is one entry that counts its messages and moves to the top.
  *

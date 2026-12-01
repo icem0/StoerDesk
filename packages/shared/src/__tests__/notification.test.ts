@@ -65,7 +65,7 @@ describe('the task of a user', () => {
     expect(answer.items[0]?.occurrences).toBe(2)
   })
 
-  it('filters by kind and user group (ADR-0067)', () => {
+  it('filters by kind and user group (ADR-0068)', () => {
     expect(notificationItemFilterSchema.parse({ category: 'oncall' })).toEqual({ category: 'oncall' })
     expect(notificationItemFilterSchema.safeParse({ category: 'log' }).success).toBe(false)
   })

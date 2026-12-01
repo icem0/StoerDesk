@@ -1430,7 +1430,7 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
     )
 
     /**
-     * `POST /api/v1/notifications/items/read-all` (ADR-0067): marks every own
+     * `POST /api/v1/notifications/items/read-all` (ADR-0068): marks every own
      * unread task as read — „alles gelesen“ of the inbox.
      */
     app.post(
