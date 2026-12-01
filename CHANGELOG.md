@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **The notifications are a notification system, not a log (WP-M47-01, WP-M47-02, ADR-0068).**
+  One message is **one entry**: several escalation actions or rules, a later stage or a
+  repeated channel failure update the same entry („3× gemeldet“), move it to the top and
+  make it unread again; existing duplicates are merged by migration `0070`. Every entry
+  shows the priority, the object with its location, the short text, the current status,
+  the escalation stage, why you got it (pool, directly, as assignee), the user group and
+  the delivery per channel („Push ✓ · E-Mail ✗“). Entries of a finished ticket count as
+  done. Opening an entry marks it read, „Alle als gelesen markieren“ clears the inbox,
+  the list is grouped by today/yesterday/older, filtered by kind and user group, and
+  „Mehr laden“ replaces the page size.
 - **Shifts of the past can be deleted with a right of its own (WP-M46-13, ADR-0066).**
   The new permission `oncall.delete_past` (held by `admin`, grantable to any role or
   colleague) opens the delete of a shift that started and stays in the history. The

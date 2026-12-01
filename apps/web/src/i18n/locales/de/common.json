@@ -176,9 +176,9 @@
     "notConfigured": "ntfy ist auf diesem Server nicht eingerichtet. Ein Administrator muss den Kanal in der Administration konfigurieren.",
     "selectionHint": "Aktiviere ntfy oben bei den Ereignissen, die an dieses Abo gehen sollen."
   },
-    "notifications": {
-      "title": "Deine Kanäle",
-      "administration": {
+  "notifications": {
+    "title": "Deine Kanäle",
+    "administration": {
       "hint": "Die Konfiguration der Kanäle selbst, die schreibgeschützten Geheimnisse und die Testnachricht leben in der Kanal-Administration.",
       "link": "Kanal-Administration (Administration → Kanäle)"
     },
@@ -428,6 +428,42 @@
       "denied": "Die Push-Benachrichtigungen sind in diesem Browser gesperrt.",
       "notConfigured": "Web Push ist auf diesem Server nicht konfiguriert (die VAPID-Schlüssel fehlen).",
       "notRegistered": "Der Server kennt dieses Gerät nicht — hier erreichen Sie keine Push-Benachrichtigungen."
+    },
+    "markAllRead": "Alle als gelesen markieren",
+    "loadMore": "Mehr laden",
+    "done": "Erledigt",
+    "occurrences": "{{count}}× gemeldet",
+    "firstAt": "zuerst {{time}}",
+    "sections": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "older": "Älter"
+    },
+    "category": {
+      "label": "Art",
+      "all": "Alle",
+      "ticket": "Tickets",
+      "oncall": "Bereitschaft",
+      "system": "System"
+    },
+    "groupFilter": {
+      "label": "Benutzergruppe",
+      "all": "Alle Gruppen"
+    },
+    "openOnly": "Nur offene",
+    "stage": "Stufe {{stage}}",
+    "reason": {
+      "pool": "über Pool {{name}}",
+      "user": "direkt an dich",
+      "assigned": "als Zugewiesener",
+      "assigner": "als Zuweisender"
+    },
+    "groupChip": "Gruppe {{name}}",
+    "deliveryLabel": "Zustellung",
+    "deliveryState": {
+      "PENDING": "wird gesendet",
+      "SENT": "zugestellt",
+      "FAILED": "fehlgeschlagen"
     }
   },
   "rowMenu": {

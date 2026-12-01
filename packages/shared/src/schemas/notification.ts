@@ -589,10 +589,47 @@ export const notificationItemSchema = z.object({
   ticketNo: z.string().nullable(),
   /** The shift of the task — null for a task of a ticket. */
   shiftId: z.uuid().nullable(),
+  /** The time of the first message of the task. */
   createdAt: z.iso.datetime(),
+  /** The time of the latest message of the task — the order of the inbox (ADR-0068). */
+  lastAt: z.iso.datetime(),
+  /** How often the message reached the user — one task, not one row per message. */
+  occurrences: z.number().int().min(1),
   /** The read receipt of the user; null while the task is unread. */
   readAt: z.iso.datetime().nullable(),
+  /**
+   * The ticket of the task as it stands **now** (ADR-0068): the status with its
+   * configured names and color, the priority, the object and the short text.
+   * `terminal` is the flag of the configured status — a task of a finished
+   * ticket is done and no longer counts as unread. Null for a task without a
+   * ticket.
+   */
+  ticket: z
+    .object({
+      status: z.string(),
+      statusNames: z.record(z.string(), z.string()),
+      statusColor: z.string().nullable(),
+      terminal: z.boolean(),
+      priority: z.string(),
+      objectName: z.string(),
+      objectLocation: z.string().nullable(),
+      shortText: z.string().nullable(),
+    })
+    .nullable(),
+  /** The configured names of the escalation stage of the task, per locale. */
+  stageNames: z.record(z.string(), z.string()).nullable(),
+  /** The user group the task came through — the group of the readiness pool. */
+  group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  /** The latest delivery state per channel — the compact line of the way. */
+  deliveries: z.array(
+    z.object({ channel: z.string(), state: z.enum(['PENDING', 'SENT', 'FAILED']) }),
+  ),
 })
+
+/** The kind of a task — the filter of the inbox (ADR-0068). */
+export const NOTIFICATION_ITEM_CATEGORIES = ['ticket', 'oncall', 'system'] as const
+
+export type NotificationItemCategory = (typeof NOTIFICATION_ITEM_CATEGORIES)[number]
 
 /**
  * The answer of the list of the tasks (`specs/10-notifications.md` §11.18): the
@@ -600,6 +637,10 @@ export const notificationItemSchema = z.object({
  */
 export const notificationItemListResponseSchema = z.object({
   items: z.array(notificationItemSchema),
+  /** The user groups of the tasks of the user — the choices of the group filter. */
+  groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  /** Whether more tasks follow the page — the „load more“ of the inbox. */
+  hasMore: z.boolean(),
 })
 
 /**
@@ -611,6 +652,8 @@ export const notificationItemListResponseSchema = z.object({
 export const notificationItemFilterSchema = z.object({
   eventType: z.string().trim().min(1).max(64).optional(),
   unread: z.boolean().optional(),
+  category: z.enum(NOTIFICATION_ITEM_CATEGORIES).optional(),
+  groupId: z.uuid().optional(),
 })
 
 /**
@@ -622,6 +665,12 @@ export const notificationItemReadResponseSchema = z.object({
   readAt: z.iso.datetime().nullable(),
 })
 
+/** The answer of „mark everything read“: the number of the marked tasks (ADR-0068). */
+export const notificationItemReadAllResponseSchema = z.object({
+  count: z.number().int().min(0),
+})
+
+export type NotificationItemReadAllResponse = z.infer<typeof notificationItemReadAllResponseSchema>
 export type NotificationItem = z.infer<typeof notificationItemSchema>
 export type NotificationItemListResponse = z.infer<typeof notificationItemListResponseSchema>
 export type NotificationItemFilter = z.infer<typeof notificationItemFilterSchema>

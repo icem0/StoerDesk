@@ -6,7 +6,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import type {
   NotificationItem,
+  NotificationItemCategory,
   NotificationItemListResponse,
+  NotificationItemReadAllResponse,
   WebPushConfigResponse,
   WebPushSubscriptionCheckResponse,
 } from '@stoerdesk/shared'
@@ -61,9 +63,8 @@ function webPushHint(
  * the task — the API stores no translated text (§3.1). A task of a ticket names
  * the ticket, a task of the readiness the pool and the time.
  *
- * The text says what happened — nothing about the way the message travelled:
- * the channel and the delivery state belong to the protocol of the
- * administration (§11.16).
+ * The text says what happened; the details of the task (ticket, reason, way)
+ * stand in the lines below it (ADR-0068).
  */
 function taskText(t: TFunction<'common'>, item: NotificationItem): string {
   const params = item.params
@@ -115,20 +116,72 @@ function taskText(t: TFunction<'common'>, item: NotificationItem): string {
   }
 }
 
+/** The colors of the priority badge — the same as the ticket list. */
+const PRIORITY_COLORS: Record<string, string> = {
+  low: 'bg-slate-900/30 text-slate-300',
+  normal: 'bg-blue-900/30 text-blue-300',
+  high: 'bg-amber-900/30 text-amber-300',
+  critical: 'bg-rose-900/30 text-rose-300',
+}
+
+/** The mark of a delivery state in the compact line of the way. */
+const DELIVERY_MARK: Record<string, string> = { SENT: '✓', FAILED: '✗', PENDING: '…' }
+
+/** The section of a task by the day of its latest message. */
+type Section = 'today' | 'yesterday' | 'older'
+
+function sectionOf(value: string, now: Date): Section {
+  const day = new Date(value)
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+  if (day >= start) return 'today'
+
+  const yesterday = new Date(start)
+
+  yesterday.setDate(start.getDate() - 1)
+
+  return day >= yesterday ? 'yesterday' : 'older'
+}
+
+/** A name of a configured map per locale: the language, else German, else any. */
+function localName(names: Record<string, string> | null, language: string): string | null {
+  if (names === null) return null
+
+  return names[language] ?? names.de ?? Object.values(names)[0] ?? null
+}
+
+/** The reason why the user got the task — the target of the escalation action. */
+function reasonOf(t: TFunction<'common'>, item: NotificationItem): string | null {
+  const kind = item.params.targetKind
+  const name = typeof item.params.targetName === 'string' ? item.params.targetName : ''
+
+  if (kind === 'pool') return t('inbox.reason.pool', { name })
+  if (kind === 'user') return t('inbox.reason.user')
+  if (kind === 'assigned') return t('inbox.reason.assigned')
+  if (kind === 'assigner') return t('inbox.reason.assigner')
+
+  return null
+}
+
+const PAGE_SIZE = 50
+
 /**
- * The inbox of the user (`specs/10-notifications.md` §11.18, ADR-0052): the
- * **tasks** of StörDesk to him — one entry per task, with the readable text of
- * the event, the link into the ticket or into the readiness and the time of
- * the task.
+ * The inbox of the user (`specs/10-notifications.md` §11.18, ADR-0052,
+ * ADR-0068): a **notification system**, not a log. One entry per message — a
+ * message that reaches the user over three channels, three actions or again
+ * later is one entry that counts its messages and moves to the top.
  *
- * The page names no channel and no delivery state: the way a message travelled
- * belongs to the protocol of the administration (§11.16), and the page of the
- * delivery carries it. A user with three confirmed channels sees **one** entry
- * and not three — the task is one thing to do, not three deliveries.
+ * An entry says what the user needs to act: the ticket as it stands now
+ * (priority, status, object, location, short text), the escalation stage, why
+ * the user got it (the target of the action), the user group it came through
+ * and a compact line of the way (channel ✓/✗). A task of a finished ticket is
+ * shown as done and no longer counts.
  *
- * The page never shows a contact of a reporter and never a photo (§11.5): the
- * title of a task is the ticket number or the name of the pool, the text names
- * the event.
+ * Opening an entry marks it as read; „mark all as read“ clears the inbox. The
+ * entries are grouped by today, yesterday and older and filtered by kind and
+ * by user group; „load more“ pages further back.
+ *
+ * The page never shows a contact of a reporter and never a photo (§11.5).
  *
  * While this browser receives no push message the page names the cause and
  * the setup page of the settings menu (WP-M14-128, WP-M14-143) — it only links
@@ -142,12 +195,18 @@ export function InboxPage() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const [limit, setLimit] = useState(50)
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const [acknowledging, setAcknowledging] = useState<ReadonlySet<string>>(new Set())
 
-  // The filter of the own inbox: only the unhandled tasks. The URL is the
-  // source of the filter, so a filtered view can be shared.
+  // The filters of the own inbox live in the URL, so a filtered view can be
+  // shared: only the open tasks, the kind and the user group.
   const unread = searchParams.get('unread') === 'true'
+  const categoryParam = searchParams.get('category') ?? ''
+  const category: NotificationItemCategory | '' =
+    categoryParam === 'ticket' || categoryParam === 'oncall' || categoryParam === 'system'
+      ? categoryParam
+      : ''
+  const groupId = searchParams.get('group') ?? ''
 
   function updateFilter(key: string, value: string, active: boolean) {
     const next = new URLSearchParams(searchParams)
@@ -158,22 +217,31 @@ export function InboxPage() {
       next.set(key, value)
     }
 
+    setLimit(PAGE_SIZE)
     setSearchParams(next)
   }
 
   const query = new URLSearchParams({ limit: String(limit) })
 
   if (unread) query.set('unread', 'true')
+  if (category !== '') query.set('category', category)
+  if (groupId !== '') query.set('groupId', groupId)
 
   const items = useQuery({
-    queryKey: ['notification-items', limit, unread],
+    queryKey: ['notification-items', limit, unread, category, groupId],
     queryFn: () =>
       apiFetch<NotificationItemListResponse>(`/v1/notifications/items?${query.toString()}`),
     // An alarm must appear without a reload: the inbox asks again every half
     // minute, like the bell of the shell.
     refetchInterval: 30_000,
     retry: false,
+    placeholderData: (previous) => previous,
   })
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['notification-items'] })
+    void queryClient.invalidateQueries({ queryKey: ['notification-unread-count'] })
+  }
 
   const markRead = useMutation({
     mutationFn: (id: string) =>
@@ -185,10 +253,7 @@ export function InboxPage() {
     onMutate: (id: string) => {
       setAcknowledging((previous) => new Set(previous).add(id))
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['notification-items'] })
-      void queryClient.invalidateQueries({ queryKey: ['notification-unread-count'] })
-    },
+    onSuccess: invalidate,
     onSettled: (_data, _error, id: string) => {
       setAcknowledging((previous) => {
         const next = new Set(previous)
@@ -197,6 +262,14 @@ export function InboxPage() {
         return next
       })
     },
+  })
+
+  const markAllRead = useMutation({
+    mutationFn: () =>
+      apiFetch<NotificationItemReadAllResponse>('/v1/notifications/items/read-all', {
+        method: 'POST',
+      }),
+    onSuccess: invalidate,
   })
 
   // The office asked: an inbox whose browser receives no push message names the
@@ -262,6 +335,24 @@ export function InboxPage() {
   }
 
   const tasks = items.data?.items ?? []
+  const groups = items.data?.groups ?? []
+  const hasMore = items.data?.hasMore === true
+  const now = new Date()
+  const sections: { key: Section; tasks: NotificationItem[] }[] = []
+
+  for (const item of tasks) {
+    const key = sectionOf(item.lastAt, now)
+    const last = sections[sections.length - 1]
+
+    if (last?.key === key) {
+      last.tasks.push(item)
+    } else {
+      sections.push({ key, tasks: [item] })
+    }
+  }
+
+  const selectClass =
+    'rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
 
   return (
     <AdminLayout className="mx-auto w-full max-w-3xl">
@@ -269,12 +360,22 @@ export function InboxPage() {
         <div>
           <h1 className="text-2xl font-semibold">{t('inbox.title')}</h1>
         </div>
-        <Link
-          className="inline-flex min-h-11 items-center rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
-          to="/"
-        >
-          {t('back')}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="inline-flex min-h-11 items-center rounded border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
+            disabled={markAllRead.isPending}
+            onClick={() => markAllRead.mutate()}
+            type="button"
+          >
+            {t('inbox.markAllRead')}
+          </button>
+          <Link
+            className="inline-flex min-h-11 items-center rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
+            to="/"
+          >
+            {t('back')}
+          </Link>
+        </div>
       </div>
 
       {hint !== 'none' ? (
@@ -305,26 +406,43 @@ export function InboxPage() {
             onChange={(event) => updateFilter('unread', 'true', event.target.checked)}
             type="checkbox"
           />
-          {t('inbox.filter.unreadOnly')}
+          {t('inbox.openOnly')}
         </label>
 
-        <span className="flex items-center gap-2">
-          <span className="text-sm text-slate-400">{t('inbox.limitLabel')}</span>
+        <label className="flex items-center gap-2">
+          <span className="text-sm text-slate-400">{t('inbox.category.label')}</span>
           <select
-            value={limit}
-            onChange={(event) => setLimit(Number(event.target.value))}
-            className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className={selectClass}
+            onChange={(event) => updateFilter('category', event.target.value, true)}
+            value={category}
           >
-            {[10, 50, 100].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
+            <option value="">{t('inbox.category.all')}</option>
+            <option value="ticket">{t('inbox.category.ticket')}</option>
+            <option value="oncall">{t('inbox.category.oncall')}</option>
+            <option value="system">{t('inbox.category.system')}</option>
           </select>
-        </span>
+        </label>
+
+        {groups.length > 0 || groupId !== '' ? (
+          <label className="flex items-center gap-2">
+            <span className="text-sm text-slate-400">{t('inbox.groupFilter.label')}</span>
+            <select
+              className={selectClass}
+              onChange={(event) => updateFilter('group', event.target.value, true)}
+              value={groupId}
+            >
+              <option value="">{t('inbox.groupFilter.all')}</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
-      {markRead.isError ? (
+      {markRead.isError || markAllRead.isError ? (
         <p className="mt-4 text-sm text-rose-400" role="alert">
           {t('inbox.acknowledgeError')}
         </p>
@@ -342,53 +460,149 @@ export function InboxPage() {
         <p className="mt-4 text-slate-400">{t('inbox.empty')}</p>
       ) : null}
 
-      {items.isSuccess && tasks.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2">
-          {tasks.map((item) => {
-            const link = linkOf(item)
-            const pending = acknowledging.has(item.id)
-            const text = taskText(t, item)
+      {sections.map((section) => (
+        <section className="mt-4" key={section.key}>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {t(`inbox.sections.${section.key}`)}
+          </h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {section.tasks.map((item) => {
+              const link = linkOf(item)
+              const pending = acknowledging.has(item.id)
+              const text = taskText(t, item)
+              const ticket = item.ticket
+              const done = ticket?.terminal === true
+              const open = item.readAt === null && !done
+              const reason = reasonOf(t, item)
+              const stage = localName(item.stageNames, i18n.language)
+              const statusName =
+                ticket === null ? null : (localName(ticket.statusNames, i18n.language) ?? ticket.status)
+              const occurrences = item.occurrences
+              const deliveries = item.deliveries
+              const lastAt = item.lastAt
 
-            return (
-              <li
-                className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
-                  item.readAt === null
-                    ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
-                    : 'border-slate-800 bg-slate-900/30'
-                }`}
-                key={item.id}
-              >
-                <span className="flex flex-wrap items-baseline gap-2">
-                  {link === null ? (
-                    <span className="font-medium text-slate-100">{text}</span>
-                  ) : (
-                    <Link
-                      className="font-medium text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                      to={link}
-                    >
-                      {text}
-                    </Link>
-                  )}
-                  <span className="text-xs text-slate-400">{timeOf(item.createdAt)}</span>
-                  {item.readAt === null ? (
-                    <span className="text-xs text-sky-300">{t('inbox.unread')}</span>
+              return (
+                <li
+                  className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
+                    open
+                      ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
+                      : 'border-slate-800 bg-slate-900/30'
+                  } ${done ? 'opacity-70' : ''}`}
+                  key={item.id}
+                >
+                  <span className="flex flex-wrap items-baseline gap-2">
+                    {ticket !== null ? (
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? PRIORITY_COLORS.low}`}
+                      >
+                        {t(`priority.${ticket.priority}`, { ns: 'ticket', defaultValue: ticket.priority })}
+                      </span>
+                    ) : null}
+                    {link === null ? (
+                      <span className="font-medium text-slate-100">{text}</span>
+                    ) : (
+                      <Link
+                        className="font-medium text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                        onClick={() => {
+                          // Opening the task is reading it.
+                          if (item.readAt === null) markRead.mutate(item.id)
+                        }}
+                        to={link}
+                      >
+                        {text}
+                      </Link>
+                    )}
+                    <span className="text-xs text-slate-400">{timeOf(lastAt)}</span>
+                    {occurrences > 1 ? (
+                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                        {t('inbox.occurrences', { count: occurrences })} ·{' '}
+                        {t('inbox.firstAt', { time: timeOf(item.createdAt) })}
+                      </span>
+                    ) : null}
+                    {done ? (
+                      <span className="text-xs text-emerald-300">{t('inbox.done')}</span>
+                    ) : open ? (
+                      <span className="text-xs text-sky-300">{t('inbox.unread')}</span>
+                    ) : null}
+                  </span>
+
+                  {ticket !== null ? (
+                    <span className="text-sm text-slate-300">
+                      {[ticket.objectName, ticket.objectLocation]
+                        .filter((part) => part !== null && part !== '')
+                        .join(' · ')}
+                    </span>
                   ) : null}
-                </span>
 
-                {item.readAt === null ? (
-                  <button
-                    className="mt-1 inline-flex min-h-11 items-center self-start rounded-lg border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
-                    disabled={pending}
-                    onClick={() => markRead.mutate(item.id)}
-                    type="button"
-                  >
-                    {t('inbox.acknowledge')}
-                  </button>
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+                  {ticket?.shortText ? (
+                    <span className="line-clamp-2 text-sm text-slate-400">{ticket.shortText}</span>
+                  ) : null}
+
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                    {statusName !== null ? (
+                      <span
+                        className="rounded-full border px-2 py-0.5 text-slate-200"
+                        style={
+                          ticket?.statusColor?.startsWith('#') === true
+                            ? { borderColor: ticket.statusColor }
+                            : undefined
+                        }
+                      >
+                        {statusName}
+                      </span>
+                    ) : null}
+                    {stage !== null ? <span>{t('inbox.stage', { stage })}</span> : null}
+                    {reason !== null ? <span>{reason}</span> : null}
+                    {item.group ? <span>{t('inbox.groupChip', { name: item.group.name })}</span> : null}
+                  </span>
+
+                  {deliveries.length > 0 ? (
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span>{t('inbox.deliveryLabel')}:</span>
+                      {deliveries.map((delivery) => (
+                        <span
+                          className={
+                            delivery.state === 'FAILED'
+                              ? 'text-rose-400'
+                              : delivery.state === 'SENT'
+                                ? 'text-emerald-400'
+                                : 'text-slate-400'
+                          }
+                          key={delivery.channel}
+                          title={t(`inbox.deliveryState.${delivery.state}`)}
+                        >
+                          {t(`inbox.channel.${delivery.channel}`, { defaultValue: delivery.channel })}{' '}
+                          {DELIVERY_MARK[delivery.state] ?? ''}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+
+                  {open ? (
+                    <button
+                      className="mt-1 inline-flex min-h-11 items-center self-start rounded-lg border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
+                      disabled={pending}
+                      onClick={() => markRead.mutate(item.id)}
+                      type="button"
+                    >
+                      {t('inbox.acknowledge')}
+                    </button>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+
+      {hasMore ? (
+        <button
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-600 px-3 text-sm text-slate-200 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          onClick={() => setLimit((previous) => previous + PAGE_SIZE)}
+          type="button"
+        >
+          {t('inbox.loadMore')}
+        </button>
       ) : null}
     </AdminLayout>
   )

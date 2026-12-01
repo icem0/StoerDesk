@@ -1030,10 +1030,27 @@ export const notificationItems = pgTable(
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     /** The read receipt of the user — the task knows „unread“ and „read“ only. */
     readAt: timestamp('read_at', timestampOptions),
+    /**
+     * The subject of the task (ADR-0068): `ticket:<no>`, `shift:<id>`,
+     * `channel:<channel>:<code>` or `none`. One user, one event, one subject
+     * is **one** task — a repeated message updates it instead of writing a
+     * second row.
+     */
+    subjectKey: text('subject_key').notNull(),
+    /** How often the message reached the user — `1` for a single message. */
+    occurrences: integer('occurrences').notNull().default(1),
+    /** The time of the latest message of the task — the order of the inbox. */
+    lastAt: timestamp('last_at', timestampOptions).notNull().defaultNow(),
   },
   (table) => [
     index('notification_items_user_id_read_at_idx').on(table.userId, table.readAt),
     index('notification_items_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('notification_items_user_id_last_at_idx').on(table.userId, table.lastAt),
+    uniqueIndex('notification_items_user_event_subject_key').on(
+      table.userId,
+      table.eventType,
+      table.subjectKey,
+    ),
   ],
 )
 

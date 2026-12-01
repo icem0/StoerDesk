@@ -16,6 +16,12 @@ const task = {
   ticketNo: 'ST-2026-0001',
   shiftId: null,
   createdAt: '2026-11-17T09:30:00.000Z',
+  lastAt: '2026-11-17T09:30:00.000Z',
+  occurrences: 1,
+  ticket: null,
+  stageNames: null,
+  group: null,
+  deliveries: [],
   readAt: null,
 }
 
@@ -26,6 +32,12 @@ const readinessTask = {
   ticketNo: null,
   shiftId: '44444444-4444-4444-8444-444444444444',
   createdAt: '2026-11-17T10:30:00.000Z',
+  lastAt: '2026-11-17T10:30:00.000Z',
+  occurrences: 1,
+  ticket: null,
+  stageNames: null,
+  group: null,
+  deliveries: [],
   readAt: null,
 }
 
@@ -38,7 +50,12 @@ const readinessTask = {
 function stub(
   items: unknown[] = [task],
   webPushConfig = { publicKey: '', subscribed: false, subscriptions: 0 },
-  options: { permissions?: string[]; registered?: boolean } = {},
+  options: {
+    permissions?: string[]
+    registered?: boolean
+    groups?: { id: string; name: string }[]
+    hasMore?: boolean
+  } = {},
 ) {
   const readReceipts: string[] = []
 
@@ -62,6 +79,12 @@ function stub(
         })
       }
 
+      if (url.includes('/read-all') && init?.method === 'POST') {
+        readReceipts.push(url)
+
+        return Response.json({ count: 1 })
+      }
+
       if (url.includes('/read') && init?.method === 'PATCH') {
         readReceipts.push(url)
 
@@ -79,7 +102,7 @@ function stub(
         return Response.json(webPushConfig)
       }
 
-      return Response.json({ items })
+      return Response.json({ items, groups: options.groups ?? [], hasMore: options.hasMore ?? false })
     }),
   )
 
@@ -161,19 +184,112 @@ describe('InboxPage', () => {
     expect(screen.getByText('Meldung ST-2026-0002 ist eskaliert.')).toBeTruthy()
   })
 
-  it('names the way of the message nowhere', async () => {
-    stub([task])
+  it('shows the ticket, the reason, the group and the way of a task (ADR-0068)', async () => {
+    stub([
+      {
+        ...task,
+        eventType: 'ticket.escalated',
+        params: {
+          ticketNo: 'ST-2026-0001',
+          targetKind: 'pool',
+          targetName: 'Pool Verwaltung',
+          escalationStage: 'NEW',
+        },
+        occurrences: 3,
+        ticket: {
+          status: 'IN_REVIEW',
+          statusNames: { de: 'In Prüfung', en: 'In review' },
+          statusColor: '#0ea5e9',
+          terminal: false,
+          priority: 'critical',
+          objectName: 'Rathaus',
+          objectLocation: 'Markt 1 12345 Musterstadt',
+          shortText: 'Aufzug steht',
+        },
+        stageNames: { de: 'Eingang', en: 'Intake' },
+        group: { id: '66666666-6666-4666-8666-666666666666', name: 'Verwaltung' },
+        deliveries: [
+          { channel: 'webpush', state: 'SENT' },
+          { channel: 'email', state: 'FAILED' },
+        ],
+      },
+    ])
 
     renderPage()
 
-    expect(await screen.findByText('Meldung ST-2026-0001 ist dir zugewiesen.')).toBeTruthy()
+    expect(await screen.findByText('Meldung ST-2026-0001 ist eskaliert.')).toBeTruthy()
+    expect(screen.getByText('Kritisch')).toBeTruthy()
+    expect(screen.getByText('Rathaus · Markt 1 12345 Musterstadt')).toBeTruthy()
+    expect(screen.getByText('Aufzug steht')).toBeTruthy()
+    expect(screen.getByText('In Prüfung')).toBeTruthy()
+    expect(screen.getByText('Stufe Eingang')).toBeTruthy()
+    expect(screen.getByText('über Pool Pool Verwaltung')).toBeTruthy()
+    expect(screen.getByText('Gruppe Verwaltung')).toBeTruthy()
+    expect(screen.getByText(/3× gemeldet/)).toBeTruthy()
+    expect(screen.getByText('Push ✓')).toBeTruthy()
+    expect(screen.getByText('E-Mail ✗')).toBeTruthy()
+  })
 
-    // The channel and the delivery state belong to the protocol of the
-    // administration (§11.16) — the inbox of a user names neither of them.
-    expect(screen.queryByText('ntfy')).toBeNull()
-    expect(screen.queryByText('Zugestellt')).toBeNull()
-    expect(screen.queryByText('Wird gesendet')).toBeNull()
-    expect(screen.queryByText('Fehlgeschlagen')).toBeNull()
+  it('shows the task of a finished ticket as done, without a quittature', async () => {
+    stub([
+      {
+        ...task,
+        ticket: {
+          status: 'CLOSED',
+          statusNames: { de: 'Abgeschlossen' },
+          statusColor: null,
+          terminal: true,
+          priority: 'normal',
+          objectName: 'Rathaus',
+          objectLocation: null,
+          shortText: null,
+        },
+      },
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('Erledigt')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Quittieren' })).toBeNull()
+  })
+
+  it('marks a task as read when it is opened', async () => {
+    const readReceipts = stub()
+
+    renderPage()
+
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Meldung ST-2026-0001 ist dir zugewiesen.' }),
+    )
+
+    await vi.waitFor(() => {
+      expect(readReceipts).toHaveLength(1)
+    })
+    expect(readReceipts[0]).toContain(task.id)
+  })
+
+  it('marks every task as read at once', async () => {
+    const readReceipts = stub()
+
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Alle als gelesen markieren' }))
+
+    await vi.waitFor(() => {
+      expect(readReceipts.some((url) => url.includes('/read-all'))).toBe(true)
+    })
+  })
+
+  it('offers the user groups of the tasks and „load more“', async () => {
+    stub([task], undefined, {
+      groups: [{ id: '66666666-6666-4666-8666-666666666666', name: 'Verwaltung' }],
+      hasMore: true,
+    })
+
+    renderPage()
+
+    expect(await screen.findByRole('option', { name: 'Verwaltung' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mehr laden' })).toBeTruthy()
   })
 
   it('links the ticket of a task to the ticket', async () => {
@@ -209,6 +325,12 @@ describe('InboxPage', () => {
         ticketNo: null,
         shiftId: '44444444-4444-4444-8444-444444444444',
         createdAt: '2026-11-17T11:30:00.000Z',
+        lastAt: '2026-11-17T11:30:00.000Z',
+        occurrences: 1,
+        ticket: null,
+        stageNames: null,
+        group: null,
+        deliveries: [],
         readAt: null,
       },
     ])
@@ -231,6 +353,12 @@ describe('InboxPage', () => {
         ticketNo: 'ST-2026-0003',
         shiftId: null,
         createdAt: '2026-11-17T11:30:00.000Z',
+        lastAt: '2026-11-17T11:30:00.000Z',
+        occurrences: 1,
+        ticket: null,
+        stageNames: null,
+        group: null,
+        deliveries: [],
         readAt: null,
       },
     ])

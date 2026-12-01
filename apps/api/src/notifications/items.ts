@@ -1,12 +1,21 @@
-import { and, count, desc, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, notLike, sql, type SQL } from 'drizzle-orm'
 
-import type { NotificationItem } from '@stoerdesk/shared'
+import type { NotificationItem, NotificationItemCategory } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
-import { notificationItems } from '../db/schema'
+import {
+  escalationStages,
+  groups,
+  notificationItems,
+  notificationMessages,
+  objects,
+  oncallPools,
+  tickets,
+  ticketStatuses,
+} from '../db/schema'
 
 type Db = Database['database']
-type DbSelect = Pick<Db, 'select'>
+type DbSelect = Pick<Db, 'select' | 'selectDistinct'>
 /** The write side of the service — the outbox writes the tasks in its transaction. */
 type DbWrite = Pick<Db, 'insert' | 'update'>
 
@@ -31,6 +40,10 @@ export type ItemScope = {
   eventType?: string
   /** Only the tasks without a read receipt. */
   unread?: boolean
+  /** The kind of the tasks: of a ticket, of the readiness or of the system. */
+  category?: NotificationItemCategory
+  /** Only the tasks that came through a pool of this user group. */
+  groupId?: string
   limit: number
   offset: number
 }
@@ -75,12 +88,57 @@ export interface ItemDelivery {
 }
 
 /**
- * Writes **one** task per user and event — no matter how many channels carry
- * the message (`specs/10-notifications.md` §11.18, ADR-0052 decision 1). A
- * technician with three confirmed channels sees one task and not three.
+ * The subject of a task (ADR-0068): the ticket, the shift or — for the alarm of
+ * a failed delivery — the channel and its machine code. A task without one of
+ * them has the subject `none`: one entry per user and event.
+ */
+export function subjectKeyOf(delivery: ItemDelivery): string {
+  // The alarm of a failed delivery names the ticket of the failed message
+  // too, but its subject is the broken channel: one entry per channel and
+  // machine code, whatever ticket travelled over it.
+  const channel = delivery.target.channel
+  const code = delivery.target.code
+
+  if (typeof channel === 'string' && typeof code === 'string') {
+    return `channel:${channel}:${code}`
+  }
+
+  const ticketNo = ticketNoOf(delivery.target)
+
+  if (ticketNo !== null) {
+    return `ticket:${ticketNo}`
+  }
+
+  if (delivery.shiftId !== undefined && delivery.shiftId !== null && delivery.shiftId !== '') {
+    return `shift:${delivery.shiftId}`
+  }
+
+  return 'none'
+}
+
+/**
+ * The key of a task in the answer of `writeItems`: the user, the event and the
+ * subject. A caller looks up the task of a delivery with the same key.
+ */
+export function itemKeyOf(delivery: ItemDelivery): string {
+  return `${delivery.userId}|${delivery.eventType}|${subjectKeyOf(delivery)}`
+}
+
+/**
+ * Writes **one** task per user, event and subject — no matter how many
+ * channels, actions or rules carry the message (`specs/10-notifications.md`
+ * §11.18, ADR-0052 decision 1, ADR-0068). A technician with three confirmed
+ * channels, reached by three actions of an escalation, sees one task and not
+ * three.
  *
- * Returns the id of the task per user and event, so the caller can point every
- * delivery attempt at its task.
+ * A task that already exists is **updated**, not written twice: it takes the
+ * params of the newest message, moves to the top of the inbox (`last_at`),
+ * counts the message and is unread again. Several writes in the same
+ * transaction count as one message — the actions of one firing are one
+ * message, not three.
+ *
+ * Returns the id of the task per key of `itemKeyOf`, so the caller can point
+ * every delivery attempt at its task.
  */
 export async function writeItems(
   database: Pick<Db, 'insert'>,
@@ -92,16 +150,13 @@ export async function writeItems(
     return written
   }
 
-  // One task per user and event: the deliveries of one event over several
-  // channels of the same user become one task.
+  // One task per user, event and subject: the deliveries of one event over
+  // several channels of the same user become one task. One insert must not
+  // touch the same row twice, so the group comes first.
   const grouped = new Map<string, ItemDelivery>()
 
   for (const delivery of deliveries) {
-    const key = `${delivery.userId}:${delivery.eventType}`
-
-    if (!grouped.has(key)) {
-      grouped.set(key, delivery)
-    }
+    grouped.set(itemKeyOf(delivery), delivery)
   }
 
   const rows = await database
@@ -113,39 +168,121 @@ export async function writeItems(
         params: taskParams(delivery.target),
         ticketNo: ticketNoOf(delivery.target),
         shiftId: delivery.shiftId ?? null,
+        subjectKey: subjectKeyOf(delivery),
       })),
     )
-    .returning({ id: notificationItems.id, userId: notificationItems.userId, eventType: notificationItems.eventType })
+    .onConflictDoUpdate({
+      target: [notificationItems.userId, notificationItems.eventType, notificationItems.subjectKey],
+      set: {
+        params: sql`excluded.params`,
+        shiftId: sql`coalesce(excluded.shift_id, ${notificationItems.shiftId})`,
+        // `now()` is the start of the transaction: a second write of the same
+        // firing finds `last_at = now()` and does not count again.
+        occurrences: sql`case when ${notificationItems.lastAt} = now() then ${notificationItems.occurrences} else ${notificationItems.occurrences} + 1 end`,
+        lastAt: sql`now()`,
+        readAt: null,
+      },
+    })
+    .returning({ id: notificationItems.id, userId: notificationItems.userId, eventType: notificationItems.eventType, subjectKey: notificationItems.subjectKey })
 
   for (const row of rows) {
-    written.set(`${row.userId}:${row.eventType}`, row.id)
+    written.set(`${row.userId}|${row.eventType}|${row.subjectKey}`, row.id)
   }
 
   return written
 }
 
 /**
- * The tasks of a user (`specs/10-notifications.md` §11.18): the newest first,
- * with the filters of the scope. The inbox of a user is personal — the scope
- * always names the owner.
+ * The pool of a task (ADR-0068): the readiness names it in its params, an
+ * escalation names it as the target of its action. The pool names the user
+ * group of the task.
  */
-export async function readItems(
-  database: DbSelect,
-  scope: ItemScope,
-): Promise<NotificationItem[]> {
-  const conditions = [eq(notificationItems.userId, scope.userId)]
+const poolIdOfItem = sql<string | null>`coalesce(${notificationItems.params}->>'poolId', case when ${notificationItems.params}->>'targetKind' = 'pool' then ${notificationItems.params}->>'targetId' end)`
+
+/** The ticket of a task is finished: its configured status is terminal. */
+const itemIsDone = sql<boolean>`coalesce(${ticketStatuses.isTerminal}, false)`
+
+/** The conditions of the scope — shared by the list and its facets. */
+function scopeConditions(scope: Omit<ItemScope, 'limit' | 'offset'>): SQL[] {
+  const conditions: SQL[] = [eq(notificationItems.userId, scope.userId)]
 
   if (scope.eventType !== undefined) {
     conditions.push(eq(notificationItems.eventType, scope.eventType))
   }
 
+  // „Unread“ means: still something to do. A task of a finished ticket is
+  // done, read or not (ADR-0068).
   if (scope.unread === true) {
-    conditions.push(isNull(notificationItems.readAt))
+    conditions.push(isNull(notificationItems.readAt), sql`not ${itemIsDone}`)
   }
 
   if (scope.unread === false) {
     conditions.push(isNotNull(notificationItems.readAt))
   }
+
+  if (scope.category === 'ticket') {
+    conditions.push(isNotNull(notificationItems.ticketNo))
+  }
+
+  if (scope.category === 'oncall') {
+    conditions.push(like(notificationItems.eventType, 'oncall.%'))
+  }
+
+  if (scope.category === 'system') {
+    conditions.push(
+      isNull(notificationItems.ticketNo),
+      notLike(notificationItems.eventType, 'oncall.%'),
+    )
+  }
+
+  if (scope.groupId !== undefined) {
+    conditions.push(eq(oncallPools.groupId, scope.groupId))
+  }
+
+  return conditions
+}
+
+/** The location of an object in one line — street, number, postcode, city. */
+function locationOf(parts: readonly (string | null)[]): string | null {
+  const present = parts
+    .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+    .map((part) => part.trim())
+
+  return present.length === 0 ? null : present.join(' ')
+}
+
+/** A jsonb map of names per locale as the answer carries it. */
+function namesOf(value: unknown): Record<string, string> {
+  if (value === null || typeof value !== 'object') {
+    return {}
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  )
+}
+
+/** The answer of the list: one page of the tasks and the groups of the filter. */
+export interface ItemPage {
+  items: NotificationItem[]
+  groups: { id: string; name: string }[]
+  hasMore: boolean
+}
+
+/**
+ * The tasks of a user (`specs/10-notifications.md` §11.18, ADR-0068): the
+ * newest message first, with the filters of the scope. The inbox of a user is
+ * personal — the scope always names the owner.
+ *
+ * A task carries what the user needs to act without opening it: the ticket as
+ * it stands now (status, priority, object, short text), the configured name of
+ * the escalation stage, the user group it came through and the latest state of
+ * the delivery per channel.
+ */
+export async function readItems(database: DbSelect, scope: ItemScope): Promise<ItemPage> {
+  const conditions = scopeConditions(scope)
 
   const rows = await database
     .select({
@@ -155,37 +292,152 @@ export async function readItems(
       ticketNo: notificationItems.ticketNo,
       shiftId: notificationItems.shiftId,
       createdAt: notificationItems.createdAt,
+      lastAt: notificationItems.lastAt,
+      occurrences: notificationItems.occurrences,
       readAt: notificationItems.readAt,
+      ticketStatus: tickets.status,
+      ticketPriority: tickets.priority,
+      ticketShortText: tickets.description,
+      objectName: objects.name,
+      street: objects.street,
+      houseNumber: objects.houseNumber,
+      postalCode: objects.postalCode,
+      city: objects.city,
+      statusNames: ticketStatuses.names,
+      statusColor: ticketStatuses.color,
+      done: itemIsDone,
+      stageNames: escalationStages.names,
+      groupId: groups.id,
+      groupName: groups.name,
     })
     .from(notificationItems)
+    .leftJoin(tickets, eq(tickets.ticketNo, notificationItems.ticketNo))
+    .leftJoin(objects, eq(objects.id, tickets.objectId))
+    .leftJoin(ticketStatuses, eq(ticketStatuses.key, tickets.status))
+    .leftJoin(
+      escalationStages,
+      sql`${escalationStages.key} = ${notificationItems.params}->>'escalationStage'`,
+    )
+    .leftJoin(oncallPools, sql`${oncallPools.id}::text = ${poolIdOfItem}`)
+    .leftJoin(groups, eq(groups.id, oncallPools.groupId))
     .where(and(...conditions))
-    .orderBy(desc(notificationItems.createdAt))
-    .limit(scope.limit)
+    .orderBy(desc(notificationItems.lastAt), desc(notificationItems.id))
+    .limit(scope.limit + 1)
     .offset(scope.offset)
 
-  return rows.map((row) => ({
+  const hasMore = rows.length > scope.limit
+  const page = rows.slice(0, scope.limit)
+
+  // The latest state per channel of every task of the page — the newest
+  // attempt of a channel wins.
+  const deliveries = new Map<string, Map<string, string>>()
+
+  if (page.length > 0) {
+    const attempts = await database
+      .select({
+        itemId: notificationMessages.notificationItemId,
+        channel: notificationMessages.channel,
+        state: notificationMessages.state,
+      })
+      .from(notificationMessages)
+      .where(
+        inArray(
+          notificationMessages.notificationItemId,
+          page.map((row) => row.id),
+        ),
+      )
+      .orderBy(asc(notificationMessages.createdAt))
+
+    for (const attempt of attempts) {
+      if (attempt.itemId === null) continue
+
+      const channels = deliveries.get(attempt.itemId) ?? new Map<string, string>()
+
+      channels.set(attempt.channel, attempt.state)
+      deliveries.set(attempt.itemId, channels)
+    }
+  }
+
+  // The groups of the filter: every group the tasks of the user came through,
+  // independent of the current filter.
+  const groupRows = await database
+    .selectDistinct({ id: groups.id, name: groups.name })
+    .from(notificationItems)
+    .innerJoin(oncallPools, sql`${oncallPools.id}::text = ${poolIdOfItem}`)
+    .innerJoin(groups, eq(groups.id, oncallPools.groupId))
+    .where(eq(notificationItems.userId, scope.userId))
+    .orderBy(asc(groups.name))
+
+  const items = page.map((row) => ({
     id: row.id,
     eventType: row.eventType,
     params: (row.params ?? {}) as Record<string, unknown>,
     ticketNo: row.ticketNo,
     shiftId: row.shiftId,
     createdAt: row.createdAt.toISOString(),
+    lastAt: row.lastAt.toISOString(),
+    occurrences: row.occurrences,
     readAt: row.readAt?.toISOString() ?? null,
+    ticket:
+      row.ticketStatus === null
+        ? null
+        : {
+            status: row.ticketStatus,
+            statusNames: namesOf(row.statusNames),
+            statusColor: row.statusColor,
+            terminal: row.done === true,
+            priority: row.ticketPriority ?? 'normal',
+            objectName: row.objectName ?? '',
+            objectLocation: locationOf([row.street, row.houseNumber, row.postalCode, row.city]),
+            shortText: row.ticketShortText,
+          },
+    stageNames: row.stageNames === null ? null : namesOf(row.stageNames),
+    group: row.groupId === null ? null : { id: row.groupId, name: row.groupName ?? '' },
+    deliveries: [...(deliveries.get(row.id) ?? new Map<string, string>()).entries()].map(
+      ([channel, state]) => ({
+        channel,
+        state: state as 'PENDING' | 'SENT' | 'FAILED',
+      }),
+    ),
   }))
+
+  return { items, groups: groupRows, hasMore }
 }
 
 /**
  * The number of the unhandled tasks of a user (`specs/10-notifications.md`
  * §11.18): the badge of the bell and the band of the alarm count the tasks,
- * not the attempts.
+ * not the attempts — and not the tasks of a finished ticket (ADR-0068).
  */
 export async function countUnreadItems(database: DbSelect, userId: string): Promise<number> {
   const [row] = await database
     .select({ count: count() })
     .from(notificationItems)
-    .where(and(eq(notificationItems.userId, userId), isNull(notificationItems.readAt)))
+    .leftJoin(tickets, eq(tickets.ticketNo, notificationItems.ticketNo))
+    .leftJoin(ticketStatuses, eq(ticketStatuses.key, tickets.status))
+    .where(
+      and(
+        eq(notificationItems.userId, userId),
+        isNull(notificationItems.readAt),
+        sql`not ${itemIsDone}`,
+      ),
+    )
 
   return Number(row?.count ?? 0)
+}
+
+/**
+ * Marks every unread task of a user as read (ADR-0068) — „alles gelesen“ of
+ * the inbox. Returns the number of the marked tasks.
+ */
+export async function markAllItemsRead(database: DbWrite, userId: string): Promise<number> {
+  const rows = await database
+    .update(notificationItems)
+    .set({ readAt: new Date() })
+    .where(and(eq(notificationItems.userId, userId), isNull(notificationItems.readAt)))
+    .returning({ id: notificationItems.id })
+
+  return rows.length
 }
 
 /**

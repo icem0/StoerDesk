@@ -323,7 +323,13 @@ export async function dispatchEscalationActions(
         // notification event of the drain can name the pool or the user the
         // rule was configured for (§11.8, WP-M14-152b).
         const targetName = await targetNameOf(database, notifyTarget.data)
-        const rowTarget = targetName === null ? target : { ...target, targetName }
+        const rowTarget = {
+          ...target,
+          // The inbox names why the recipient got the message (ADR-0068).
+          targetKind: notifyTarget.data.kind,
+          ...('id' in notifyTarget.data ? { targetId: notifyTarget.data.id } : {}),
+          ...(targetName === null ? {} : { targetName }),
+        }
 
         // A readiness pool as the target reaches every member of the pool
         // (ADR-0067): the members of its user group, without a group every
