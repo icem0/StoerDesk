@@ -95,6 +95,10 @@ export const PERMISSIONS = {
   system: {
     update: 'system.update',
   },
+  /** The protocol of the instance (ADR-0070): who did what, and when. */
+  audit: {
+    read: 'audit.read',
+  },
 } as const
 
 type PermissionGroups = typeof PERMISSIONS
@@ -151,6 +155,7 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.notification.write,
   PERMISSIONS.notification.readAll,
   PERMISSIONS.system.update,
+  PERMISSIONS.audit.read,
 ]
 
 export const SYSTEM_ROLE_KEYS = [
