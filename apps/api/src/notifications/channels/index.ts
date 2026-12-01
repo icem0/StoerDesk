@@ -5,6 +5,7 @@ import { databaseConnectionUrl } from '../../config/env'
 import { createDatabase } from '../../db/client'
 import { notificationAccounts, notificationChannels, pushSubscriptions } from '../../db/schema'
 import {
+  emailUsable,
   readEmailChannelConfiguration,
   readWebPushConfiguration,
   type EmailChannelConfiguration,
@@ -225,6 +226,9 @@ const emailChannel = async (
     await sendEmailNotification(
       {
         to,
+        transport: email.config.transport === 'm365' ? 'm365' : 'smtp',
+        tenantId: email.config.tenantId ?? '',
+        clientId: email.config.clientId ?? '',
         host: email.config.host ?? '',
         port: emailPort(email.config.port, env),
         secure: (email.config.secure ?? 'false') === 'true',
@@ -283,11 +287,18 @@ export function emailEnvironment(env: Env, email?: EmailChannelConfiguration): E
       SMTP_USER: '',
       SMTP_PASSWORD: '',
       SMTP_FROM: '',
+      M365_TENANT_ID: '',
+      M365_CLIENT_ID: '',
+      M365_CLIENT_SECRET: '',
     }
   }
 
   return {
     ...env,
+    MAIL_TRANSPORT: email.config.transport === 'm365' ? 'm365' : 'smtp',
+    M365_TENANT_ID: email.config.tenantId ?? '',
+    M365_CLIENT_ID: email.config.clientId ?? '',
+    M365_CLIENT_SECRET: email.config.transport === 'm365' ? email.secret : '',
     SMTP_HOST: email.config.host ?? '',
     SMTP_PORT: emailPort(email.config.port, env),
     SMTP_SECURE: (email.config.secure ?? 'false') === 'true',
@@ -472,7 +483,16 @@ export function configuredChannels(env: Env): NotificationChannel[] {
     })
   }
 
-  if (env.SMTP_HOST !== '' && env.SMTP_FROM !== '') {
+  if (emailUsable(
+    {
+      transport: env.MAIL_TRANSPORT,
+      tenantId: env.M365_TENANT_ID,
+      clientId: env.M365_CLIENT_ID,
+      host: env.SMTP_HOST,
+      from: env.SMTP_FROM,
+    },
+    env.MAIL_TRANSPORT === 'm365' ? env.M365_CLIENT_SECRET : '',
+  )) {
     channels.push({
       name: 'email',
       send: (message, options) => emailChannel(env, message, options),

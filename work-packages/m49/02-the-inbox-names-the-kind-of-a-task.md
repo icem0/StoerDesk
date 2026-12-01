@@ -1,12 +1,12 @@
-# WP-M48-02: The inbox names the kind of a task
+# WP-M49-02: The inbox names the kind of a task
 
 format: ctx-256k
 status: done
-depends-on: WP-M47-02
-phase: 48
-milestone: m48
+depends-on: WP-M48-02
+phase: 49
+milestone: m49
 context-budget: 40k tokens
-spec: specs/10-notifications.md §11.18, ADR-0069
+spec: specs/10-notifications.md §11.18, ADR-0070
 spec-lines: 120
 changed-lines: 420
 

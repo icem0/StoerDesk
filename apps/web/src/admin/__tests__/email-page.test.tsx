@@ -189,7 +189,7 @@ describe('EmailPage', () => {
     expect(screen.queryByText(/send_failed/)).toBeNull()
   })
 
-  it('says that the mailbox is not proven until a test mail arrived (ADR-0069)', async () => {
+  it('says that the mailbox is not proven until a test mail arrived (ADR-0070)', async () => {
     stubRoutes(['notification.read', 'notification.write'])
     renderPage()
 

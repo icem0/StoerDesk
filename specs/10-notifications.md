@@ -285,6 +285,26 @@ the values are escaped and `{url}` becomes a link. A kind of message without a
 template uses the built-in default of the product. The templates live in the
 `config` of the row of the channel (`templates`), not in a table of their own.
 
+### 11.5b The two ways to send (ADR-0069)
+
+The row of the e-mail channel names its way to send in `config.transport`:
+
+| Way | Settings | Needs to be usable |
+| --- | --- | --- |
+| `smtp` (default) | `host`, `port`, `secure`, `user`, `from`, secret = password | `host`, `from` |
+| `m365` | `tenantId`, `clientId`, `from` (the sender mailbox), secret = client secret | `tenantId`, `clientId`, `from`, secret |
+
+`m365` sends over Microsoft Graph (`POST /users/{from}/sendMail`) with a token of
+the client-credentials flow (scope `https://graph.microsoft.com/.default`); the
+app registration needs the application permission `Mail.Send` with admin
+consent. The mail is not copied into the Sent Items. Environment fallback:
+`MAIL_TRANSPORT`, `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`; the
+SMTP password is never used as a client secret. Errors carry the machine codes
+`m365_incomplete`, `m365_auth_failed`, `m365_forbidden`, `m365_sender_unknown`,
+`m365_throttled` and `m365_send_failed`; the secret is never part of a message.
+The notification adapter and the mails of the customer portal read the settings
+through the same function (`readEmailChannelConfiguration`).
+
 ## 11.6 WhatsApp Web over an external bridge
 
 ADR-0020 decides the transport: StörDesk speaks a small HTTP contract to a
@@ -775,7 +795,7 @@ more: it is a large band at the top of the shell, it names the channels the
 user does not have set up, it links to the setup and it cannot be dismissed.
 A warning that can be clicked away is no warning.
 
-## 11.2a The mailbox is proven before it sends (ADR-0069)
+## 11.2a The mailbox is proven before it sends (ADR-0070)
 
 The e-mail channel is a channel of the instance only when (1) a test mail of
 `/admin/email` reached the mail server with the current host and sender — a
@@ -789,7 +809,7 @@ The **task** is the message of StörDesk to a user: one thing that happened and
 one place where the user acts on it. The task is not the delivery — the
 delivery is the way the task travels and is read in the protocol (§11.16).
 
-### The kind of a task (ADR-0069)
+### The kind of a task (ADR-0070)
 
 A task is of the kind `ticket`, `oncall` or `system`. The events `oncall.*` are
 `oncall`; the events `notification.*` — the alarm of a failed delivery — are

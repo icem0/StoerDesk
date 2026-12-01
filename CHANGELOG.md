@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **A notification names the pool, not the pool and its group (ADR-0068).** An entry that came through a pool no longer repeats the user group of the pool; the group stays the filter of the page.
 - **The e-mail channel sends only when it is proven.** The mailbox is a channel only after a test mail reached it with the current host and sender, and only to addresses the users confirmed with the one-time code; before that no delivery over e-mail is attempted (no more `send_failed` for an unset mailbox).
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
-- **The inbox names the kind of a task (ADR-0069).** Every task shows „Art: Ticket/Bereitschaft/System“ as a colored badge and border; a failed delivery is a task of the system without ticket data and stands in a block of its own below the tickets. `/admin/email` says whether the mailbox is proven.
+- **The inbox names the kind of a task (ADR-0070).** Every task shows „Art: Ticket/Bereitschaft/System“ as a colored badge and border; a failed delivery is a task of the system without ticket data and stands in a block of its own below the tickets. `/admin/email` says whether the mailbox is proven.
 
 ### Changed
 - **The escalation administration is called „Workflow“.** The page moved from
@@ -26,6 +27,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+- **The mailbox sends over SMTP or Microsoft 365 (WP-M48-01, WP-M48-02, ADR-0069).**
+  Exchange Online ends the password login for SMTP in December 2026. `/admin/email` now
+  has a „Versandart“: standard SMTP (default) or Microsoft 365 over Graph with an app
+  registration (tenant ID, client ID, client secret, sender mailbox) and a help for the
+  Azure steps. Notifications and the mails of the customer portal use one send function.
+  `MAIL_TRANSPORT` and `M365_*` are the environment fallback.
+
+### Fixed
+- **The SMTP password could not be saved on `/admin/email`.** The field was never sent;
+  it is now write-only and sent only when typed.
+
 - **The notifications are a notification system, not a log (WP-M47-01, WP-M47-02, ADR-0068).**
   One message is **one entry**: several escalation actions or rules, a later stage or a
   repeated channel failure update the same entry („3× gemeldet“), move it to the top and

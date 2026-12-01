@@ -145,7 +145,7 @@ function inMemoryDatabase(rows: MutableRow[]) {
           return [] as Array<Record<string, unknown>>
         }
 
-        // No confirmed mail address exists in the unit test (ADR-0069).
+        // No confirmed mail address exists in the unit test (ADR-0070).
         if (table === notificationAccounts) {
           const none = (): Array<Record<string, unknown>> =>
             Object.assign([] as Array<Record<string, unknown>>, { where: none, limit: none })

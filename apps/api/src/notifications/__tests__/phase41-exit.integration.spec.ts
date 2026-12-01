@@ -191,7 +191,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('a ticket of the instance queues nothing over a mailbox that is not proven (ADR-0069)', async () => {
+    it('a ticket of the instance queues nothing over a mailbox that is not proven (ADR-0070)', async () => {
       const [ticket] = await db
         .insert(tickets)
         .values({
@@ -216,7 +216,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     it('a ticket of the instance goes out over the mailbox of the administration', async () => {
       // The proof of the mailbox (a delivered test mail) and one confirmed address
-      // (ADR-0069); the unreachable server of the row still refuses the send.
+      // (ADR-0070); the unreachable server of the row still refuses the send.
       const mailbox = await readEmailChannelConfiguration(db, env(), { forTest: true })
 
       await recordEmailVerification(db, mailbox.config)

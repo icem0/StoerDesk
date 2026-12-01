@@ -468,7 +468,6 @@
       "assigned": "as assignee",
       "assigner": "as assigner"
     },
-    "groupChip": "Group {{name}}",
     "deliveryLabel": "Delivery",
     "deliveryState": {
       "PENDING": "sending",

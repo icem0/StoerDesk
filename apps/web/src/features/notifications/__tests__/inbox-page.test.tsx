@@ -226,7 +226,8 @@ describe('InboxPage', () => {
     expect(screen.getByText('In Prüfung')).toBeTruthy()
     expect(screen.getByText('Stufe Eingang')).toBeTruthy()
     expect(screen.getByText('über Pool Pool Verwaltung')).toBeTruthy()
-    expect(screen.getByText('Gruppe Verwaltung')).toBeTruthy()
+    // The pool names the group already — no second line for it (ADR-0068).
+    expect(screen.queryByText('Gruppe Verwaltung')).toBeNull()
     expect(screen.getByText(/3× gemeldet/)).toBeTruthy()
     expect(screen.getByText('Push ✓')).toBeTruthy()
     expect(screen.getByText('E-Mail ✗')).toBeTruthy()

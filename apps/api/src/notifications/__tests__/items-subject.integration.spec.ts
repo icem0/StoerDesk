@@ -198,7 +198,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(oncall.items).toHaveLength(0)
     })
 
-    it('counts the alarm of a failed delivery as a task of the system, not of a ticket (ADR-0069)', async () => {
+    it('counts the alarm of a failed delivery as a task of the system, not of a ticket (ADR-0070)', async () => {
       await writeItems(db, [
         {
           userId,

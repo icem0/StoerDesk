@@ -32,6 +32,10 @@ import { makeReasonOf } from './channel-form-parts'
 const jsonHeaders = { 'content-type': 'application/json' }
 
 interface MailConfig {
+  /** The way to send (ADR-0069): standard SMTP or Microsoft 365 over Graph. */
+  transport: 'smtp' | 'm365'
+  tenantId: string
+  clientId: string
   host: string
   port: string
   secure: string
@@ -50,6 +54,9 @@ interface MailConfig {
 
 /** The empty configuration of the mailbox. */
 const emptyConfig: MailConfig = {
+  transport: 'smtp',
+  tenantId: '',
+  clientId: '',
   host: '',
   port: '587',
   secure: 'false',
@@ -75,6 +82,9 @@ function configOf(channels: ChannelConfigurationListResponse['channels']): MailC
   }
 
   return {
+    transport: channel.config.transport === 'm365' ? 'm365' : 'smtp',
+    tenantId: channel.config.tenantId ?? '',
+    clientId: channel.config.clientId ?? '',
     host: channel.config.host ?? '',
     port: channel.config.port ?? '587',
     secure: channel.config.secure ?? 'false',
@@ -133,17 +143,26 @@ export function EmailPage() {
 
   const [values, setValues] = useState<MailConfig | null>(null)
   const [testAddress, setTestAddress] = useState('')
+  /** The write-only secret: the SMTP password or the client secret of Microsoft 365. */
+  const [secret, setSecret] = useState('')
 
   const config = values ?? configOf(channels.data?.channels ?? [])
+  const secretSet = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
+  const isM365 = config.transport === 'm365'
 
   const save = useMutation({
-    mutationFn: (config: MailConfig) =>
+    mutationFn: ({ config, secret }: { config: MailConfig; secret: string }) =>
       apiFetch<{ kind: string }>('/v1/admin/channels/email', {
         method: 'PATCH',
         headers: jsonHeaders,
         body: JSON.stringify({
           enabled: true,
+          // An empty secret leaves the stored one untouched (write-only, §11.2).
+          ...(secret === '' ? {} : { secret }),
           config: {
+            transport: config.transport,
+            tenantId: config.tenantId,
+            clientId: config.clientId,
             host: config.host,
             port: config.port,
             secure: config.secure,
@@ -161,6 +180,7 @@ export function EmailPage() {
       }),
     onSuccess: () => {
       setValues(null)
+      setSecret('')
       void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
     },
   })
@@ -173,7 +193,7 @@ export function EmailPage() {
         body: JSON.stringify({ address }),
       }),
     onSuccess: (result) => {
-      // A delivered test mail is the proof of the mailbox (ADR-0069).
+      // A delivered test mail is the proof of the mailbox (ADR-0070).
       if (result.delivered) {
         void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
       }
@@ -182,7 +202,7 @@ export function EmailPage() {
 
   const proven = channels.data?.channels.find((entry) => entry.kind === 'email')?.verified === true
 
-  function update(field: keyof MailConfig, value: string): void {
+  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport'>, value: string): void {
     setValues({ ...config, [field]: value })
   }
 
@@ -214,72 +234,152 @@ export function EmailPage() {
       ) : (
         <div className="mt-6 flex flex-col gap-6">
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
-            <h2 className="text-lg font-semibold">{st('admin.email.connection')}</h2>
-
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-host">
-              {st('admin.channels.fields.host')}
-              <input
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-host"
-                onChange={(event) => update('host', event.target.value)}
-                value={config.host}
-              />
-            </label>
-
-            <div className="flex flex-wrap gap-3">
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-port">
-                {st('admin.channels.fields.port')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-port"
-                  onChange={(event) => update('port', event.target.value)}
-                  value={config.port}
+            <div className="flex items-center gap-1">
+              <h2 className="text-lg font-semibold">
+                {isM365 ? st('admin.email.m365Connection') : st('admin.email.connection')}
+              </h2>
+              {isM365 ? (
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('admin.email.m365HelpLabel')}
+                  text={st('admin.email.m365Help')}
                 />
-              </label>
-
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-secure">
-                {st('admin.channels.fields.secure')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-secure"
-                  onChange={(event) => update('secure', event.target.value)}
-                  value={config.secure}
-                />
-              </label>
-
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-user">
-                {st('admin.channels.fields.user')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-user"
-                  onChange={(event) => update('user', event.target.value)}
-                  value={config.user}
-                />
-              </label>
+              ) : null}
             </div>
 
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-password">
-              {st('admin.channels.secret')}
-              <input
-                autoComplete="new-password"
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-password"
-                placeholder={st('admin.channels.secretUnset')}
-                type="password"
-              />
-            </label>
+            <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
+              <legend className="mb-1">{st('admin.email.transport')}</legend>
+              <label className="flex items-center gap-2" htmlFor="email-transport-smtp">
+                <input
+                  checked={!isM365}
+                  id="email-transport-smtp"
+                  name="email-transport"
+                  onChange={() => setValues({ ...config, transport: 'smtp' })}
+                  type="radio"
+                />
+                {st('admin.email.transportSmtp')}
+              </label>
+              <label className="flex items-center gap-2" htmlFor="email-transport-m365">
+                <input
+                  checked={isM365}
+                  id="email-transport-m365"
+                  name="email-transport"
+                  onChange={() => setValues({ ...config, transport: 'm365' })}
+                  type="radio"
+                />
+                {st('admin.email.transportM365')}
+              </label>
+              <p className="text-xs text-slate-400">{st('admin.email.transportHint')}</p>
+            </fieldset>
+
+            {isM365 ? (
+              <>
+              <label className="flex flex-col gap-1 text-sm" htmlFor="email-tenant-id">
+                {st('admin.email.tenantId')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-tenant-id"
+                  onChange={(event) => update('tenantId', event.target.value)}
+                  value={config.tenantId}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-id">
+                {st('admin.email.clientId')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-client-id"
+                  onChange={(event) => update('clientId', event.target.value)}
+                  value={config.clientId}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-secret">
+                {st('admin.email.clientSecret')}
+                <input
+                  autoComplete="new-password"
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-client-secret"
+                  onChange={(event) => setSecret(event.target.value)}
+                  placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
+                  type="password"
+                  value={secret}
+                />
+              </label>
+              </>
+            ) : (
+              <>
+              <label className="flex flex-col gap-1 text-sm" htmlFor="email-host">
+                {st('admin.channels.fields.host')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-host"
+                  onChange={(event) => update('host', event.target.value)}
+                  value={config.host}
+                />
+              </label>
+
+              <div className="flex flex-wrap gap-3">
+                <label className="flex flex-col gap-1 text-sm" htmlFor="email-port">
+                  {st('admin.channels.fields.port')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-port"
+                    onChange={(event) => update('port', event.target.value)}
+                    value={config.port}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm" htmlFor="email-secure">
+                  {st('admin.channels.fields.secure')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-secure"
+                    onChange={(event) => update('secure', event.target.value)}
+                    value={config.secure}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm" htmlFor="email-user">
+                  {st('admin.channels.fields.user')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-user"
+                    onChange={(event) => update('user', event.target.value)}
+                    value={config.user}
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1 text-sm" htmlFor="email-password">
+                {st('admin.channels.secret')}
+                <input
+                  autoComplete="new-password"
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-password"
+                  onChange={(event) => setSecret(event.target.value)}
+                  placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
+                  type="password"
+                  value={secret}
+                />
+              </label>
+              </>
+            )}
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.sender')}</h2>
 
             <label className="flex flex-col gap-1 text-sm" htmlFor="email-from">
-              {st('admin.channels.fields.from')}
+              {isM365 ? st('admin.email.senderMailbox') : st('admin.channels.fields.from')}
               <input
                 className="rounded bg-slate-950 p-2"
                 disabled={!mayWrite}
@@ -512,7 +612,7 @@ export function EmailPage() {
             <button
               className="min-h-11 rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
               disabled={!mayWrite || save.isPending}
-              onClick={() => save.mutate(config)}
+              onClick={() => save.mutate({ config, secret })}
               type="button"
             >
               {st('admin.email.save')}

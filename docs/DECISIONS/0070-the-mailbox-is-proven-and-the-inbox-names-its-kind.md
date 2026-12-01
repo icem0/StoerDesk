@@ -1,4 +1,4 @@
-# ADR-0069: The mailbox is proven before it sends, and the inbox names the kind of a task
+# ADR-0070: The mailbox is proven before it sends, and the inbox names the kind of a task
 
 - Status: accepted
 - Date: 2026-12-01

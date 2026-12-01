@@ -1,12 +1,12 @@
-# WP-M48-01: The mailbox is proven before it sends
+# WP-M49-01: The mailbox is proven before it sends
 
 format: ctx-256k
 status: done
-depends-on: WP-M47-02
-phase: 48
-milestone: m48
+depends-on: WP-M48-02
+phase: 49
+milestone: m49
 context-budget: 40k tokens
-spec: specs/10-notifications.md §11.2, ADR-0069
+spec: specs/10-notifications.md §11.2, ADR-0070
 spec-lines: 120
 changed-lines: 420
 
@@ -66,4 +66,4 @@ Expected: all green.
 
 ## Record
 
-The e-mail channel entered the chain as soon as host and sender were set, and the broadcast went to the login address of every user. A mailbox nobody proved sent anyway and failed with `send_failed` on every ticket. The channel is now a channel only after a delivered test mail for the current host and sender and while one user confirmed an address (ADR-0069). The existing tests that configured a mailbox now record the proof through `__tests__/helpers/provenMailbox.ts`; the pre-existing test files were adapted to the new reads and none was weakened.
+The e-mail channel entered the chain as soon as host and sender were set, and the broadcast went to the login address of every user. A mailbox nobody proved sent anyway and failed with `send_failed` on every ticket. The channel is now a channel only after a delivered test mail for the current host and sender and while one user confirmed an address (ADR-0070). The existing tests that configured a mailbox now record the proof through `__tests__/helpers/provenMailbox.ts`; the pre-existing test files were adapted to the new reads and none was weakened.

@@ -54,7 +54,7 @@ function fakeSelect(
           return proofs
         }
 
-        // The count of the confirmed mail addresses selects `{ id }` (ADR-0069).
+        // The count of the confirmed mail addresses selects `{ id }` (ADR-0070).
         if (typeof columns === 'object' && columns !== null && 'id' in columns) {
           return {
             where: () => builder(Array.from({ length: confirmedMailAccounts }, (_, id) => ({ id }))),
@@ -137,7 +137,7 @@ describe('the channels of a user (ADR-0045)', () => {
     expect(channels).toEqual([])
   })
 
-  it('does not fall back to the mailbox before it is proven and an address is confirmed (ADR-0069)', async () => {
+  it('does not fall back to the mailbox before it is proven and an address is confirmed (ADR-0070)', async () => {
     const recipients = await personalRecipients(
       fakeSelect([], [], [
         {

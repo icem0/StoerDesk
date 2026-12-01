@@ -1,0 +1,134 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { i18n } from '../../i18n'
+import { EmailPage } from '../email-page'
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+  return render(
+    <QueryClientProvider client={client}>
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <EmailPage />
+        </MemoryRouter>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  )
+}
+
+function stub(emailConfig: Record<string, string>) {
+  const patches: unknown[] = []
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+
+      if (url.endsWith('/v1/me')) {
+        return Response.json({
+          user: {
+            id: '11111111-1111-4111-8111-111111111111',
+            email: 'admin@example.com',
+            locale: 'de',
+            roles: ['admin'],
+            permissions: ['notification.read', 'notification.write'],
+          },
+        })
+      }
+
+      if (url.includes('/v1/admin/channels/email') && init?.method === 'PATCH') {
+        patches.push(JSON.parse(String(init.body)))
+
+        return Response.json({ kind: 'email' })
+      }
+
+      if (url.includes('/v1/admin/channels')) {
+        return Response.json({
+          channels: [
+            {
+              kind: 'email',
+              label: 'email',
+              config: emailConfig,
+              enabled: true,
+              secretSet: true,
+              verified: true,
+            },
+          ],
+        })
+      }
+
+      if (url.includes('/deliveries')) {
+        return Response.json({ deliveries: [] })
+      }
+
+      return Response.json({ code: 'not_found', params: {} }, { status: 404 })
+    }),
+  )
+
+  return patches
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('EmailPage — the way to send (ADR-0069)', () => {
+  it('opens on standard SMTP and shows the SMTP fields', async () => {
+    stub({ host: 'mail.example.org', from: 'a@example.org' })
+
+    renderPage()
+
+    expect(await screen.findByLabelText(/Standard-SMTP/)).toHaveProperty('checked', true)
+    expect(document.getElementById('email-host')).not.toBeNull()
+    expect(document.getElementById('email-tenant-id')).toBeNull()
+  })
+
+  it('shows the Microsoft 365 fields instead of the SMTP fields', async () => {
+    stub({ transport: 'm365', tenantId: 't-1', clientId: 'c-1', from: 'a@example.org' })
+
+    renderPage()
+
+    // the radio exists before the channels arrive — wait for the stored way
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText(/Microsoft 365 \(App-Registrierung\)/) as HTMLInputElement).checked,
+      ).toBe(true),
+    )
+    expect((document.getElementById('email-tenant-id') as HTMLInputElement).value).toBe('t-1')
+    expect(document.getElementById('email-host')).toBeNull()
+    // the secret is write-only: a password field, never filled with the stored value
+    const secret = document.getElementById('email-client-secret') as HTMLInputElement
+    expect(secret.type).toBe('password')
+    expect(secret.value).toBe('')
+  })
+
+  it('saves the way, the tenant and the secret — and only a typed secret', async () => {
+    const patches = stub({ host: 'mail.example.org', from: 'a@example.org' })
+
+    renderPage()
+    fireEvent.click(await screen.findByLabelText(/Microsoft 365 \(App-Registrierung\)/))
+    fireEvent.change(document.getElementById('email-tenant-id') as HTMLInputElement, {
+      target: { value: 'tenant-9' },
+    })
+    fireEvent.change(document.getElementById('email-client-id') as HTMLInputElement, {
+      target: { value: 'client-9' },
+    })
+    fireEvent.change(document.getElementById('email-client-secret') as HTMLInputElement, {
+      target: { value: 'typed-secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Postfach speichern' }))
+
+    await waitFor(() => expect(patches).toHaveLength(1))
+    expect(patches[0]).toMatchObject({
+      secret: 'typed-secret',
+      config: { transport: 'm365', tenantId: 'tenant-9', clientId: 'client-9' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Postfach speichern' }))
+    await waitFor(() => expect(patches).toHaveLength(2))
+    expect(patches[1]).not.toHaveProperty('secret')
+  })
+})

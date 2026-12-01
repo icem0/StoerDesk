@@ -8,7 +8,7 @@ type Db = Database['database']
 
 /**
  * The mailbox of a test counts as a channel only with the proof of a test mail
- * and one confirmed mail address (ADR-0069): this records both for the
+ * and one confirmed mail address (ADR-0070): this records both for the
  * configuration of the mailbox.
  */
 export async function proveMailbox(db: Db, config: Record<string, string>): Promise<void> {
