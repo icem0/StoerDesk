@@ -465,7 +465,6 @@
       "assigned": "als Zugewiesener",
       "assigner": "als Zuweisender"
     },
-    "groupChip": "Gruppe {{name}}",
     "deliveryLabel": "Zustellung",
     "deliveryState": {
       "PENDING": "wird gesendet",
