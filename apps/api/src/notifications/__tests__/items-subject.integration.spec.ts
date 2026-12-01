@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { notificationItems, notificationMessages, users } from '../../db/schema'
-import { countUnreadItems, markAllItemsRead, readItems, subjectKeyOf, writeItems } from '../items'
+import { countUnreadItems, highestUnreadPriority, markAllItemsRead, readItems, subjectKeyOf, writeItems } from '../items'
 import { enqueuePersonalDeliveries } from '../outbox'
 
 const testDatabase = await openTestDatabase()
@@ -196,6 +196,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const oncall = await readItems(db, { userId, category: 'oncall', limit: 10, offset: 0 })
 
       expect(oncall.items).toHaveLength(0)
+    })
+
+    it('names the highest priority of the unhandled tickets for the alarm band', async () => {
+      expect(await highestUnreadPriority(db, userId)).toBe('normal')
     })
 
     it('counts the alarm of a failed delivery as a task of the system, not of a ticket (ADR-0070)', async () => {

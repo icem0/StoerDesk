@@ -1950,6 +1950,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
 | WP-M49-01 | the mailbox is proven before it sends — a delivered test mail for the current host and sender plus one confirmed address make the e-mail channel, the broadcast reaches confirmed addresses only, `/admin/email` shows the proof | done | yes |
 | WP-M49-02 | the inbox names the kind of a task — colored badge and border, the failed delivery is a task of the system without ticket data in a block of its own | done | yes |
+| WP-M49-03 | the alarm shows the priority and the mute button works — the band is colored by the highest priority of the unhandled tickets, the POST of „1 Stunde stumm“ no longer doubles the `/api` prefix | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

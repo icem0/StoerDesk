@@ -803,6 +803,15 @@ change of either drops the proof — and (2) at least one user confirmed his mai
 address with the one-time code. The broadcast of the instance goes to confirmed
 addresses only. Without both, no e-mail delivery is queued.
 
+### The color of the alarm band (WP-M49-03)
+
+`GET /api/v1/notifications/items/unread-count` answers `priority` — the highest
+priority among the unhandled tasks of a ticket (`critical`, `high`, `normal`,
+`low`, or `null`). The band takes its color from it (critical red, high amber,
+normal blue, low grey) and names it in a chip; the button „1 Stunde stumm“ posts
+to `POST /api/v1/notifications/mute` and the band then names the remaining
+minutes.
+
 ## 11.18 The task of the user (ADR-0052, ADR-0068)
 
 The **task** is the message of StörDesk to a user: one thing that happened and

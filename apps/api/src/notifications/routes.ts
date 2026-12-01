@@ -91,7 +91,7 @@ import {
   readDeliveries,
   readDeliveryRecipients,
 } from './messages'
-import { countUnreadItems, markAllItemsRead, markItemRead, readItems } from './items'
+import { countUnreadItems, highestUnreadPriority, markAllItemsRead, markItemRead, readItems } from './items'
 import {
   storeMatrixAccount,
   MatrixLinkingError,
@@ -1431,9 +1431,11 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
       '/api/v1/notifications/items/unread-count',
       { preHandler: requireSession },
       async (request) => {
-        const count = await countUnreadItems(database, request.user?.id ?? '')
+        const userId = request.user?.id ?? ''
+        const count = await countUnreadItems(database, userId)
+        const priority = count === 0 ? null : await highestUnreadPriority(database, userId)
 
-        return notificationUnreadCountResponseSchema.parse({ count })
+        return notificationUnreadCountResponseSchema.parse({ count, priority })
       },
     )
 

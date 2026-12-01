@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,12 +28,19 @@ function renderBanner() {
   )
 }
 
-function stubApi(options: { count: number; toneEnabled: boolean; mutedUntil?: string | null }) {
-  return vi.fn(async (input: RequestInfo | URL) => {
+function stubApi(options: {
+  count: number
+  toneEnabled: boolean
+  mutedUntil?: string | null
+  priority?: string | null
+}) {
+  let mutedUntil = options.mutedUntil ?? null
+
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
 
     if (url.endsWith('/v1/notifications/items/unread-count')) {
-      return Response.json({ count: options.count })
+      return Response.json({ count: options.count, priority: options.priority ?? null })
     }
 
     if (url.endsWith('/v1/notifications/alarm')) {
@@ -41,7 +48,11 @@ function stubApi(options: { count: number; toneEnabled: boolean; mutedUntil?: st
     }
 
     if (url.endsWith('/v1/notifications/mute')) {
-      return Response.json({ mutedUntil: options.mutedUntil ?? null })
+      if (init?.method === 'POST') {
+        mutedUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+      }
+
+      return Response.json({ mutedUntil })
     }
 
     return Response.json({ code: 'not_found', params: {} }, { status: 404 })
@@ -131,5 +142,33 @@ describe('AlarmBanner', () => {
     expect(urls).toContain(`${apiBaseUrl}/v1/notifications/alarm`)
     expect(urls).toContain(`${apiBaseUrl}/v1/notifications/mute`)
     expect(urls.some((url) => url.includes(`${apiBaseUrl}${apiBaseUrl}`))).toBe(false)
+  })
+
+  it('mutes for one hour: the button posts to the mute route and names the silence', async () => {
+    const fetchMock = stubApi({ count: 1, toneEnabled: true })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderBanner()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1 Stunde stumm' }))
+
+    expect(await screen.findByText(/Stumm für noch/)).toBeTruthy()
+
+    const post = fetchMock.mock.calls.find((call) => call[1]?.method === 'POST')
+
+    expect(String(post?.[0])).toBe(`${apiBaseUrl}/v1/notifications/mute`)
+    expect(screen.queryByRole('button', { name: '1 Stunde stumm' })).toBeNull()
+  })
+
+  it('shows the priority of the most urgent ticket as a colored indicator', async () => {
+    vi.stubGlobal('fetch', stubApi({ count: 2, toneEnabled: true, priority: 'critical' }))
+
+    renderBanner()
+
+    const band = await screen.findByTestId('alarm-banner')
+
+    expect(band.getAttribute('data-priority')).toBe('critical')
+    expect((await screen.findByTestId('alarm-priority')).textContent).toContain('Priorität')
   })
 })

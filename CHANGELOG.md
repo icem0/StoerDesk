@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The alarm shows the priority and „1 Stunde stumm“ works (WP-M49-03).** The mute button posted to `/api/api/v1/notifications/mute` and did nothing; it now silences the sound for an hour and names the remaining minutes. The alarm band is colored by the highest priority of the unhandled tickets (critical red, high amber, normal blue, low grey) and names it.
 - **A notification names the pool, not the pool and its group (ADR-0068).** An entry that came through a pool no longer repeats the user group of the pool; the group stays the filter of the page.
 - **The e-mail channel sends only when it is proven.** The mailbox is a channel only after a test mail reached it with the current host and sender, and only to addresses the users confirmed with the one-time code; before that no delivery over e-mail is attempted (no more `send_failed` for an unset mailbox).
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.

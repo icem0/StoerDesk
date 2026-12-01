@@ -565,6 +565,11 @@ export type NotificationRecipientSummary = z.infer<typeof notificationRecipientS
  */
 export const notificationUnreadCountResponseSchema = z.object({
   count: z.number().int().nonnegative(),
+  /**
+   * The highest priority among the unhandled tasks of a ticket — the color of
+   * the alarm band; null while no unhandled task names a ticket.
+   */
+  priority: z.enum(['low', 'normal', 'high', 'critical']).nullable().default(null),
 })
 
 export type NotificationUnreadCountResponse = z.infer<

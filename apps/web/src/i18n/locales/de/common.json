@@ -508,6 +508,8 @@
   },
   "alarm": {
     "banner": {
+      "priority": "Priorität: {{name}}",
+      "muteError": "Stummschalten fehlgeschlagen — bitte erneut versuchen.",
       "heading": "{{count}} ungelesene Meldung(en) — der Alarm läuft.",
       "inbox": "Zum Postfach",
       "activate": "Ton aktivieren",

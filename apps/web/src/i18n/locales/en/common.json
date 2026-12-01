@@ -508,6 +508,8 @@
   },
   "alarm": {
     "banner": {
+      "priority": "Priority: {{name}}",
+      "muteError": "Muting failed — please try again.",
       "heading": "{{count}} unread message(s) — the alarm is running.",
       "inbox": "To the inbox",
       "activate": "Activate the tone",

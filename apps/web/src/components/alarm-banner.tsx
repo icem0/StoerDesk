@@ -3,10 +3,36 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
-import type { AlarmSettings, NotificationMute } from '@stoerdesk/shared'
+import type { AlarmSettings, NotificationMute, NotificationUnreadCountResponse } from '@stoerdesk/shared'
 
 import { apiFetch } from '../lib/api'
 import { isAlarmToneEnabled, playAlarmTone, setAlarmToneEnabled } from '../lib/alarm-tone'
+
+/** The color of the band per priority of the most urgent unhandled ticket. */
+type Band = { band: string; chip: string; icon: string }
+
+const PRIORITY_BAND: Record<string, Band> = {
+  critical: {
+    band: 'border-rose-500/70 border-l-8 border-l-rose-500 bg-rose-950/70 text-rose-100',
+    chip: 'bg-rose-500 text-slate-950',
+    icon: 'bg-rose-500/30',
+  },
+  high: {
+    band: 'border-amber-500/70 border-l-8 border-l-amber-500 bg-amber-950/60 text-amber-100',
+    chip: 'bg-amber-500 text-slate-950',
+    icon: 'bg-amber-500/30',
+  },
+  normal: {
+    band: 'border-sky-500/70 border-l-8 border-l-sky-500 bg-sky-950/60 text-sky-100',
+    chip: 'bg-sky-500 text-slate-950',
+    icon: 'bg-sky-500/30',
+  },
+  low: {
+    band: 'border-slate-500/70 border-l-8 border-l-slate-400 bg-slate-900/80 text-slate-100',
+    chip: 'bg-slate-400 text-slate-950',
+    icon: 'bg-slate-500/30',
+  },
+}
 
 /**
  * The band of the alarm (`specs/10-notifications.md` §11.17, ADR-0048): it
@@ -48,7 +74,7 @@ export function AlarmBanner() {
   /** The unhandled messages — the same query the bell of the menu reads. */
   const unread = useQuery({
     queryKey: ['notification-unread-count'],
-    queryFn: () => apiFetch<{ count: number }>('/v1/notifications/items/unread-count'),
+    queryFn: () => apiFetch<NotificationUnreadCountResponse>('/v1/notifications/items/unread-count'),
     refetchOnWindowFocus: true,
     refetchInterval: 30_000,
     retry: false,
@@ -71,14 +97,19 @@ export function AlarmBanner() {
   /** The user is silent for one hour — the sound only. */
   const muteForOneHour = useMutation({
     mutationFn: () =>
-      apiFetch<NotificationMute>('/api/v1/notifications/mute', { method: 'POST' }),
-    onSuccess: () => {
+      apiFetch<NotificationMute>('/v1/notifications/mute', { method: 'POST' }),
+    onSuccess: (result) => {
+      // The answer carries the end of the silence: show it at once, then refresh.
+      queryClient.setQueryData(['notification-mute'], result)
+      setNow(Date.now())
       void queryClient.invalidateQueries({ queryKey: ['notification-mute'] })
     },
   })
 
   const count = unread.data?.count ?? 0
   const visible = count > 0
+  const priority = unread.data?.priority ?? null
+  const style: Band = (PRIORITY_BAND[priority ?? 'critical'] ?? PRIORITY_BAND.critical) as Band
   const toneEnabled = alarm.data?.toneEnabled ?? false
   const repeatSeconds = alarm.data?.repeatSeconds ?? 60
   const mutedUntil = mute.data?.mutedUntil ?? null
@@ -150,17 +181,29 @@ export function AlarmBanner() {
   return (
     <div
       aria-live="assertive"
-      className="flex flex-col gap-2 border-b border-rose-500/60 bg-rose-950/70 px-4 py-3 text-rose-100 sm:px-6"
+      className={`flex flex-col gap-2 border-b px-4 py-3 sm:px-6 ${style.band}`}
+      data-priority={priority ?? 'none'}
       data-testid="alarm-banner"
       role="alert"
     >
       <div className="flex flex-wrap items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 animate-pulse items-center justify-center rounded-full bg-rose-500/30 text-lg"
+          className={`flex h-9 w-9 animate-pulse items-center justify-center rounded-full text-lg ${style.icon}`}
         >
           🔔
         </span>
+
+        {priority !== null ? (
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-bold uppercase tracking-wide ${style.chip}`}
+            data-testid="alarm-priority"
+          >
+            {t('alarm.banner.priority', {
+              name: t(`priority.${priority}`, { ns: 'ticket', defaultValue: priority }),
+            })}
+          </span>
+        ) : null}
 
         <span className="text-sm font-semibold">
           {t('alarm.banner.heading', { count })}
@@ -204,6 +247,12 @@ export function AlarmBanner() {
           >
             {t('alarm.banner.mute')}
           </button>
+        ) : null}
+
+        {muteForOneHour.isError ? (
+          <span className="text-sm text-white" role="alert">
+            {t('alarm.banner.muteError')}
+          </span>
         ) : null}
 
         {!toneEnabled ? (

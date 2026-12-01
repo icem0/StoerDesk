@@ -459,6 +459,39 @@ export async function countUnreadItems(database: DbSelect, userId: string): Prom
 }
 
 /**
+ * The highest priority among the unhandled tasks of a ticket of a user — the
+ * color of the alarm band. `null` while no unhandled task names a ticket.
+ */
+export async function highestUnreadPriority(
+  database: DbSelect,
+  userId: string,
+): Promise<'low' | 'normal' | 'high' | 'critical' | null> {
+  const rows = await database
+    .selectDistinct({ priority: tickets.priority })
+    .from(notificationItems)
+    .innerJoin(tickets, eq(tickets.ticketNo, notificationItems.ticketNo))
+    .leftJoin(ticketStatuses, eq(ticketStatuses.key, tickets.status))
+    .where(
+      and(
+        eq(notificationItems.userId, userId),
+        isNull(notificationItems.readAt),
+        notLike(notificationItems.eventType, 'notification.%'),
+        sql`not ${itemIsDone}`,
+      ),
+    )
+
+  const found = new Set(rows.map((row) => String(row.priority)))
+
+  for (const priority of ['critical', 'high', 'normal', 'low'] as const) {
+    if (found.has(priority)) {
+      return priority
+    }
+  }
+
+  return null
+}
+
+/**
  * Marks every unread task of a user as read (ADR-0068) — „alles gelesen“ of
  * the inbox. Returns the number of the marked tasks.
  */
