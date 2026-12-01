@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,9 +28,15 @@ function renderBanner() {
   )
 }
 
+/**
+ * The stub of the API of the band. The **write** of the silence is answered
+ * with the end of the silence — the server is the authority for it, and the
+ * band names the remaining minutes out of that answer.
+ */
 function stubApi(options: { count: number; toneEnabled: boolean; mutedUntil?: string | null }) {
-  return vi.fn(async (input: RequestInfo | URL) => {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
+    const method = init?.method ?? 'GET'
 
     if (url.endsWith('/v1/notifications/items/unread-count')) {
       return Response.json({ count: options.count })
@@ -38,6 +44,10 @@ function stubApi(options: { count: number; toneEnabled: boolean; mutedUntil?: st
 
     if (url.endsWith('/v1/notifications/alarm')) {
       return Response.json({ toneEnabled: options.toneEnabled, repeatSeconds: 60 })
+    }
+
+    if (url.endsWith('/v1/notifications/mute') && method === 'POST') {
+      return Response.json({ mutedUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString() })
     }
 
     if (url.endsWith('/v1/notifications/mute')) {
@@ -115,6 +125,9 @@ describe('AlarmBanner', () => {
    * tone never plays. The stub of the test matched the path with `endsWith`, and
    * a doubled prefix ends with the same path — so the address is asserted
    * exactly here (WP-M25-10).
+   *
+   * The **write** of the silence is part of it (WP-M25-11): the button did
+   * nothing while its write carried a second prefix.
    */
   it('asks the API without a second prefix', async () => {
     const fetchMock = stubApi({ count: 1, toneEnabled: true })
@@ -123,7 +136,9 @@ describe('AlarmBanner', () => {
 
     renderBanner()
 
-    await screen.findByTestId('alarm-banner')
+    fireEvent.click(await screen.findByRole('button', { name: '1 Stunde stumm' }))
+
+    await screen.findByText(/Stumm für noch/)
 
     const urls = fetchMock.mock.calls.map((call) => String(call[0]))
 
@@ -131,5 +146,67 @@ describe('AlarmBanner', () => {
     expect(urls).toContain(`${apiBaseUrl}/v1/notifications/alarm`)
     expect(urls).toContain(`${apiBaseUrl}/v1/notifications/mute`)
     expect(urls.some((url) => url.includes(`${apiBaseUrl}${apiBaseUrl}`))).toBe(false)
+  })
+
+  /**
+   * The write of the silence must reach the API and the band must answer: the
+   * user clicked and the silence of an hour stands (WP-M25-11).
+   */
+  it('writes the silence to the API and names the remaining minutes', async () => {
+    const fetchMock = stubApi({ count: 1, toneEnabled: true })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderBanner()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1 Stunde stumm' }))
+
+    expect(await screen.findByText(/Stumm für noch/)).toBeTruthy()
+
+    const writes = fetchMock.mock.calls
+      .filter((call) => (call[1] as RequestInit | undefined)?.method === 'POST')
+      .map((call) => String(call[0]))
+
+    expect(writes).toContain(`${apiBaseUrl}/v1/notifications/mute`)
+  })
+
+  /**
+   * A failed write must not look like a click that does nothing: the band names
+   * the failure (WP-M25-11).
+   */
+  it('names a failed silence instead of swallowing it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+
+        if (method === 'POST') {
+          return Response.json({ code: 'session_invalid', params: {} }, { status: 401 })
+        }
+
+        if (url.endsWith('/v1/notifications/items/unread-count')) {
+          return Response.json({ count: 1 })
+        }
+
+        if (url.endsWith('/v1/notifications/alarm')) {
+          return Response.json({ toneEnabled: true, repeatSeconds: 60 })
+        }
+
+        if (url.endsWith('/v1/notifications/mute')) {
+          return Response.json({ mutedUntil: null })
+        }
+
+        return Response.json({ code: 'not_found', params: {} }, { status: 404 })
+      }),
+    )
+
+    renderBanner()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1 Stunde stumm' }))
+
+    expect(
+      await screen.findByText('Die Sitzung ist abgelaufen. Bitte erneut anmelden.'),
+    ).toBeTruthy()
   })
 })

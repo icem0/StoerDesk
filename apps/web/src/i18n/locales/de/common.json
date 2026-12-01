@@ -510,7 +510,11 @@
       "activate": "Ton aktivieren",
       "mute": "1 Stunde stumm",
       "muted": "Stumm für noch {{minutes}} Minute(n). Der Alarm leuchtet weiter.",
-      "silent": "Die Instanz spielt keinen Alarmton."
+      "silent": "Die Instanz spielt keinen Alarmton.",
+      "errors": {
+        "session_invalid": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
+        "unknown": "Die Stille konnte nicht gesetzt werden. Bitte später erneut versuchen."
+      }
     },
     "settings": {
       "heading": "Der Alarmton",
