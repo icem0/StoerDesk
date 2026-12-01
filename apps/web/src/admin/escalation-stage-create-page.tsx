@@ -63,7 +63,7 @@ export function EscalationStageCreatePage() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['escalation-config'] })
-      navigate('/admin/escalation')
+      navigate('/admin/workflow')
     },
   })
 
@@ -101,7 +101,7 @@ export function EscalationStageCreatePage() {
     <AdminLayout>
       <Link
         className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-        to="/admin/escalation"
+        to="/admin/workflow"
       >
         {t('admin.escalation.title')}
       </Link>

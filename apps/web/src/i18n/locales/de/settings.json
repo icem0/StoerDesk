@@ -298,10 +298,10 @@
       "forbiddenNotice": "Keine Berechtigung für die Fristen."
     },
     "escalation": {
-      "title": "Eskalation",
+      "title": "Workflow",
       "loading": "Lädt …",
-      "sessionNotice": "Die Eskalation benötigt eine gültige Anmeldung.",
-      "forbiddenNotice": "Keine Berechtigung für die Eskalation.",
+      "sessionNotice": "Der Workflow benötigt eine gültige Anmeldung.",
+      "forbiddenNotice": "Keine Berechtigung für den Workflow.",
       "readOnly": "Nur lesbar: Zum Ändern fehlt die Berechtigung „Einstellungen schreiben“.",
       "save": "Speichern",
       "saved": "Gespeichert.",
@@ -509,8 +509,8 @@
         "session_invalid": "Die Anmeldung ist abgelaufen.",
         "forbidden": "Keine Berechtigung für diese Aktion.",
         "invalid_request": "Mindestens ein Wert ist ungültig: Fristen 1 bis 8760 Stunden.",
-        "config_invalid": "Die Eskalation ist ungültig: Stufe, Regeln oder Aktionen ist ungültig.",
-        "load": "Die Eskalation ist ungültig.",
+        "config_invalid": "Der Workflow ist ungültig: Stufen, Regeln oder Aktionen sind ungültig.",
+        "load": "Der Workflow konnte nicht gelesen werden.",
         "stageChainInvalid": "Die Stufenkette ist ungültig: Schlüssel, Vorgänger und Position prüfen.",
         "unknown": "Speichern fehlgeschlagen."
       }

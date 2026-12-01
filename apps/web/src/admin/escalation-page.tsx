@@ -639,7 +639,7 @@ export function EscalationPage() {
           {canWrite ? (
             <Link
               className="mt-4 inline-block rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-              to="/admin/escalation/stages/new"
+              to="/admin/workflow/stages/new"
             >
               {t('admin.escalation.stage.add')}
             </Link>

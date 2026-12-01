@@ -270,7 +270,10 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        path: '/admin/escalation',
+        // The administration of stages, rules and actions is called „Workflow“
+        // (ADR-0065 §3.11); the internal names (API, tables, export format)
+        // keep the word escalation.
+        path: '/admin/workflow',
         element: (
           <RequireSession>
             <EscalationPage />
@@ -280,12 +283,22 @@ export const routes: RouteObject[] = [
       {
         // The own page of the new escalation stage (WP-M14-169): the form does
         // not lie below the list of the stages any more.
-        path: '/admin/escalation/stages/new',
+        path: '/admin/workflow/stages/new',
         element: (
           <RequireSession>
             <EscalationStageCreatePage />
           </RequireSession>
         ),
+      },
+      {
+        // The former address of the workflow page: an old bookmark lands on
+        // the new one.
+        path: '/admin/escalation',
+        element: <Navigate replace to="/admin/workflow" />,
+      },
+      {
+        path: '/admin/escalation/stages/new',
+        element: <Navigate replace to="/admin/workflow/stages/new" />,
       },
       {
         path: '/admin/defaults',

@@ -82,7 +82,7 @@ describe('SettingsPage', () => {
       ['/admin/statuses', 'Status'],
       ['/admin/text-templates', 'Störungsarten'],
       ['/admin/detected-errors', 'Festgestellte Fehler'],
-      ['/admin/escalation', 'Eskalation'],
+      ['/admin/workflow', 'Workflow'],
       ['/admin/defaults', 'Standardwerte'],
       ['/admin/oncall', 'Bereitschaftsplan'],
       ['/admin/channels', 'Kanäle'],

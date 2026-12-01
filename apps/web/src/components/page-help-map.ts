@@ -42,7 +42,7 @@ export const pageHelpEntries: PageHelpEntry[] = [
   { path: '/admin/webhooks', key: 'page.adminWebhooks' },
   { path: '/admin/bma-sync', key: 'page.adminBmaSync' },
   { path: '/admin/deadlines', key: 'page.adminDeadlines' },
-  { path: '/admin/escalation', key: 'page.adminEscalation' },
+  { path: '/admin/workflow', key: 'page.adminEscalation' },
   { path: '/admin/defaults', key: 'page.adminDefaults' },
   { path: '/admin/detected-errors', key: 'page.adminDetectedErrors' },
   { path: '/admin/oncall', key: 'page.adminOncall' },
