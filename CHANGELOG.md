@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The delivery log has its own entry in the settings menu (ADR-0052).** The log of the messages — which message went to whom over which channel and whether it arrived — lived only as the block „Zustellprotokoll“ at the bottom of „Zustellungsprobleme“, and no entry of the menu named it. The entry „Zustellprotokoll“ (`app.settingsItems.protocol`, `help.settingsMenu.protocolMore` in `de` and `en`) opens `/admin/delivery#protokoll` and scrolls to the block; the search finds it by „Log“. It is shown only with `notification.read_all`, the right the block already needs.
 - **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of
   the silence carried the prefix of the base a second time: the band asked
   `/api/api/v1/notifications/mute`, the API answered `404`, and the write had

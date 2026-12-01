@@ -72,6 +72,7 @@ const SETTINGS_SECTIONS = [
       { key: 'oncall', path: '/admin/oncall', icon: 'calendar' },
       { key: 'channels', path: '/admin/channels', icon: 'radio' },
       { key: 'delivery', path: '/admin/delivery', icon: 'alert-circle' },
+      { key: 'protocol', path: '/admin/delivery#protokoll', icon: 'file-text' },
       { key: 'email', path: '/admin/email', icon: 'mail' },
       { key: 'customers', path: '/admin/customers', icon: 'user' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
@@ -81,10 +82,22 @@ const SETTINGS_SECTIONS = [
   },
 ] as const
 
+/**
+ * The entries a user sees only with a right of their own. The protocol of the
+ * delivery names the recipients, so its block on `/admin/delivery` needs
+ * `notification.read_all` (ADR-0052); an entry that leads to a block the user
+ * cannot see would lead nowhere. Hiding the entry is cosmetic — the server
+ * guard of the protocol stays the enforcement point (`specs/01-rbac.md` §3.2).
+ */
+const ITEM_PERMISSIONS: Partial<Record<string, string>> = {
+  protocol: 'notification.read_all',
+}
+
 export function SettingsPage() {
   const { t } = useTranslation('common')
   const [toneUnlocked, setToneUnlocked] = useState(isAlarmToneEnabled)
   const me = useMe()
+  const permissions = me.data?.user.permissions ?? []
   /**
    * The alarm of the installation (§11.17, ADR-0048): the settings page tells
    * the user that a browser only plays a tone after a gesture of the user — the
@@ -111,14 +124,19 @@ export function SettingsPage() {
         sections={SETTINGS_SECTIONS.map((section) => ({
           ...section,
           label: t(`app.settingsGroups.${section.key}`),
-          items: section.items.map((item) => ({
-            ...item,
-            label: t(`app.settingsItems.${item.key}`),
-            // The menu shows the **name only**; the explanation opens in the
-            // panel of the ⓘ of the entry (`specs/13-ui.md` §14.13,
-            // ADR-0060). The text lives in the namespace `help`.
-            helpText: t(`help:settingsMenu.${item.key}More`),
-          })),
+          items: section.items
+            .filter((item) => {
+              const permission = ITEM_PERMISSIONS[item.key]
+              return permission === undefined || permissions.includes(permission)
+            })
+            .map((item) => ({
+              ...item,
+              label: t(`app.settingsItems.${item.key}`),
+              // The menu shows the **name only**; the explanation opens in the
+              // panel of the ⓘ of the entry (`specs/13-ui.md` §14.13,
+              // ADR-0060). The text lives in the namespace `help`.
+              helpText: t(`help:settingsMenu.${item.key}More`),
+            })),
         }))}
       />
 
