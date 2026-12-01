@@ -274,6 +274,45 @@ describe.skipIf(testDatabase.status === 'unavailable')('escalation scan (integra
     expect(await escalated(critical.id)).toContain('review_critical_only')
   })
 
+  it('fires a rule without a timer when its condition holds, also after the milestone of its stage', async () => {
+    await db.insert(escalationRules).values({
+      key: 'review_announcement',
+      stageKey: 'review',
+      condition: { all: [{ field: 'status', operator: 'eq', value: 'IN_REVIEW' }] },
+      position: 93,
+      active: true,
+    })
+
+    const waiting = await createTicket({
+      status: 'NEW',
+      priority: 'normal',
+      reportedAt: new Date(now.getTime() - 10 * MINUTE),
+      deadlineAt: new Date(now.getTime() + 2 * 60 * MINUTE),
+    })
+
+    expect(
+      (await evaluateTicketEscalations(db, waiting.id, now)).map((entry) => entry.rule),
+    ).not.toContain('review_announcement')
+
+    const reviewing = await createTicket({
+      status: 'IN_REVIEW',
+      priority: 'normal',
+      reportedAt: new Date(now.getTime() - 10 * MINUTE),
+      deadlineAt: new Date(now.getTime() + 2 * 60 * MINUTE),
+    })
+
+    await db.insert(ticketEvents).values({
+      ticketId: reviewing.id,
+      type: 'review_started',
+      actorKind: 'system',
+      payload: {},
+      createdAt: new Date(now.getTime() - 5 * MINUTE),
+    })
+
+    expect((await evaluateTicketEscalations(db, reviewing.id, now)).map((entry) => entry.rule))
+      .toContain('review_announcement')
+  })
+
   it('runs the clock of an intermediate stage from its predecessor and keeps an empty reached_by unreached', async () => {
     await db.insert(escalationStages).values([
       {

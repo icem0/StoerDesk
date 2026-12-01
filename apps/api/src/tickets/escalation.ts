@@ -4,6 +4,7 @@ import {
   ESCALATION_REFERENCE_EVENTS,
   computeTicketTimeline,
   escalationRuleConfigSchema,
+  escalationTimerLeaves,
   escalationTimerThreshold,
   evaluateEscalationCondition,
   externalTypeCategory,
@@ -243,9 +244,26 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
 }
 
 /**
+<<<<<<< HEAD
  * Computes the threshold of a rule: the moment the ticket waited longer than
  * the timers of the rule (ADR-0064, §7.7). `null` means the rule is not due;
  * a due rule answers the condition it is evaluated against.
+=======
+ * Computes the threshold of a rule: the moment its waiting clock passed
+ * (ADR-0064, §7.4/§7.11). `null` means the rule is not due.
+ *
+ * The `timer_expired` leaves of the condition decide the wait: the threshold
+ * is the largest of the expired timers. A rule without a timer waits with
+ * zero delay from the start of its stage. The rule of the first stage is due
+ * with the ticket itself, independent of its timer — its condition still
+ * decides whether it fires (WP-M14-91). An open pause suppresses the firing.
+ *
+ * The rule that waits for the milestone of its stage — the rule with an
+ * `expired` timer — never fires again once the milestone was reached
+ * (§7.3): the ticket has left the waiting state. A rule **without** a timer
+ * announces a state of the ticket: it fires as soon as its condition holds,
+ * also after the milestone was reached (§7.3, ADR-0069).
+>>>>>>> d758ead5 (fix(api): WP-M45-05 the rule without a timer announces a state of the ticket)
  */
 function decisionFor(
   ticket: TicketRow,
@@ -258,12 +276,19 @@ function decisionFor(
   const stage =
     rule.stageKey === null ? undefined : stages.find((entry) => entry.key === rule.stageKey)
 
+  if (pauses.some((pause) => pause.endedAt === null)) {
+    return null
+  }
+
+  const timers = escalationTimerLeaves(rule.condition)
+  const waits = timers.some((timer) => timer.operator === 'expired')
+
   if (rule.stageKey !== null) {
     if (stage === undefined) {
       return null
     }
 
-    if (stage.reachedBy.some((type) => events.some((event) => event.type === type))) {
+    if (waits && stage.reachedBy.some((type) => events.some((event) => event.type === type))) {
       return null
     }
 

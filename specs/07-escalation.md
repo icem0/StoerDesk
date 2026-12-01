@@ -93,8 +93,11 @@ a leaf of it, ADR-0064) and the actions (what happens when it fires).
 
 A rule fires when its timer has expired **and** the rest of its condition
 matches. A rule without a timer is due with the start of its wait (§7.11). The
-rule of a stage that is already reached never fires again: the ticket has left
-the waiting state. When the clock has passed its deadline **and** the
+rule that **waits** for the milestone of its stage — the rule with a timer —
+never fires again once that milestone was reached: the ticket has left the
+waiting state. A rule **without** a timer announces a state of the ticket: it
+fires as soon as its condition holds, also after the milestone was reached
+(ADR-0070). When the clock has passed its deadline **and** the
 condition holds, the rule fires exactly once per ticket, rule and threshold
 (§7.7): one `escalated` event and the actions of the rule.
 
@@ -317,9 +320,12 @@ of a rule without a timer from it. A rule **with** a `timer_expired` leaf names
 its own start value in the condition — the former rule field `reference` is
 gone (ADR-0064). The deadline rules keep their percent variant.
 
-A rule of a stage fires while its stage is **not reached** — no event of its
-`reached_by` in the events of the ticket — and its clock passed the deadline.
-`stageReached` conditions and the `escalated` payload use the same derivation.
+A rule of a stage that **waits** — a rule with a timer — fires while its stage
+is **not reached** — no event of its `reached_by` in the events of the ticket —
+and its clock passed the deadline. A rule **without** a timer announces a state
+of the ticket: it fires as soon as its condition holds; the reached state of
+its stage does not stop it (ADR-0070). `stageReached` conditions and the
+`escalated` payload use the same derivation.
 
 The stage without predecessor is the **first stage**: its rules are due with the
 ticket itself, independent of their timer, and the creation
