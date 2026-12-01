@@ -19,6 +19,7 @@ import {
   resolveOncallBlocks,
   type OncallBlockPattern,
   type OncallSlot,
+  PERMISSIONS,
 } from '@stoerdesk/shared'
 import { readOncallSettings } from './settings'
 
@@ -492,6 +493,39 @@ export async function updateShift(
 }
 
 /**
+ * The lock of a shift that started (ADR-0047, ADR-0058), or `undefined` when the
+ * shift may be deleted: a confirmed or swapped shift (`state`), a shift that
+ * was confirmed at some moment (`confirmed`) and a published shift (`started`).
+ */
+function startedLock(shift: {
+  state: string
+  confirmedAt: Date | null
+}): 'state' | 'confirmed' | 'started' | undefined {
+  if (shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED') {
+    return 'state'
+  }
+
+  // The duty the shift held stays part of the history — also when the
+  // technician declined afterwards (`confirmed_at` is set then).
+  if (shift.confirmedAt !== null) {
+    return 'confirmed'
+  }
+
+  if (shift.state === 'PLANNED') {
+    return 'started'
+  }
+
+  return undefined
+}
+
+/** Whether the user may delete a locked shift of the past (ADR-0066). */
+async function mayDeletePast(database: Db, userId: string): Promise<boolean> {
+  const permissions = await loadEffectivePermissions(database, userId)
+
+  return permissions.includes(PERMISSIONS.oncall.deletePast)
+}
+
+/**
  * Deletes a shift (ADR-0047, ADR-0058, `specs/04-oncall.md` §4a.3).
  *
  * A shift that **has not started** is released by the delete: the duty of a
@@ -506,11 +540,19 @@ export async function updateShift(
  * because it counted for the ticket coupling (§4a.6) and the office may have
  * offered a ticket on it. Every other lock answers `409 oncall_shift_locked`
  * with the reason in its params.
+ *
+ * The delete of the past (ADR-0066): with `past: true` a user who holds the
+ * right `oncall.delete_past` removes a locked shift that started as well. The
+ * right belongs to no role except `admin`; the administration grants it to a
+ * role or a colleague. Without the right the call answers `403 forbidden`, so
+ * the history stays undeletable for everybody else. The technician is not
+ * informed: the duty lies in the past, there is nothing left to release.
  */
 export async function deleteShift(
   database: Db,
   shiftId: string,
   actorUserId: string,
+  options: { past?: boolean } = {},
 ): Promise<void> {
   const shift = await findShift(database, shiftId)
 
@@ -519,32 +561,21 @@ export async function deleteShift(
   }
 
   const started = shift.startsAt <= new Date()
+  const lock = started ? startedLock(shift) : undefined
 
-  if (started) {
-    if (shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED') {
+  if (lock !== undefined) {
+    if (options.past !== true) {
       throw new OncallServiceError(409, 'oncall_shift_locked', {
         shiftId,
         state: shift.state,
-        reason: 'state',
+        reason: lock,
       })
     }
 
-    // The duty the shift held stays part of the history — also when the
-    // technician declined afterwards (`confirmed_at` is set then).
-    if (shift.confirmedAt !== null) {
-      throw new OncallServiceError(409, 'oncall_shift_locked', {
-        shiftId,
-        state: shift.state,
-        reason: 'confirmed',
-      })
-    }
-
-    if (shift.state === 'PLANNED') {
-      throw new OncallServiceError(409, 'oncall_shift_locked', {
-        shiftId,
-        state: shift.state,
-        reason: 'started',
-      })
+    // The route checks the right as well; the service checks it again so the
+    // rule holds whoever calls the function (ADR-0066).
+    if (!(await mayDeletePast(database, actorUserId))) {
+      throw new OncallServiceError(403, 'forbidden', { fields: ['past'] })
     }
   }
 
@@ -553,13 +584,15 @@ export async function deleteShift(
       shiftId,
       type: 'shift_deleted',
       actorUserId,
-      payload: { state: shift.state },
+      payload: lock === undefined ? { state: shift.state } : { state: shift.state, past: true },
     })
 
     // The technician who had the shift learns that his duty is gone
     // (`ADR-0058`): the message is written before the delete and points at no
-    // shift, so it survives the delete of the shift.
-    if (shift.userId !== null) {
+    // shift, so it survives the delete of the shift. The technician of a
+    // locked shift of the past is not told: the duty was held already
+    // (ADR-0066).
+    if (lock === undefined && shift.userId !== null) {
       await enqueueOncallOutbox(
         tx,
         {

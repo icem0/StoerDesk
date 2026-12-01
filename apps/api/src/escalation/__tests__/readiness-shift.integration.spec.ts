@@ -205,7 +205,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('fires the rule of a staffed pool and notifies every member of the pool (ADR-0066)', async () => {
+    it('fires the rule of a staffed pool and notifies every member of the pool (ADR-0067)', async () => {
       const ticket = await createTicket()
 
       await evaluateTicketEscalations(db, ticket.id, now)
@@ -255,7 +255,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(await escalatedRules(ticket.id)).toContain(RULE_KEY)
 
       // The target is the pool, not its shift: without a staffed shift every
-      // member of the pool is notified (ADR-0066).
+      // member of the pool is notified (ADR-0067).
       const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
       const topics = rows.map((row) => (row.target as Record<string, unknown>).ntfyTopic)
 

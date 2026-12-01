@@ -224,6 +224,14 @@
       "deleteConfirm": "Endgültig löschen",
       "cancel": "Abbrechen",
       "deleteLocked": "Die Schicht hat schon begonnen und bleibt im Verlauf.",
+      "deletePast": {
+        "pastTitle": "Die Schicht liegt in der Vergangenheit",
+        "pastText": "Die Schicht hat schon begonnen und gehört zum Verlauf der Bereitschaft. Mit Ihrer Berechtigung oncall.delete_past können Sie sie trotzdem löschen.",
+        "continue": "Trotzdem fortfahren",
+        "finalTitle": "Letzte Warnung",
+        "finalText": "Die Schicht und ihr gesamter Verlauf werden unwiderruflich gelöscht. Der Techniker wird nicht benachrichtigt. Das kann nicht rückgängig gemacht werden.",
+        "delete": "Vergangene Schicht endgültig löschen"
+      },
       "remind": "Erinnern",
       "remindLocked": "Die Schicht hat schon begonnen oder hat keinen Techniker.",
       "lockedState": "Die Schicht ist bestätigt oder im Tausch, hat schon begonnen und bleibt im Verlauf.",

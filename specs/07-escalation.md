@@ -171,7 +171,7 @@ the night.
 | `assign`        | `target` (a readiness pool, a user group or one technician, §7.14), `acceptance` (boolean, _Annahme erforderlich_)                                                                                | the dispatcher runs the `assigned` step of `ticket_transitions` for the first member of the target, sets `assigned_user_id`, `assignment_status` (`offered` or `accepted`), `assigned_by_user_id` (NULL for the system) and the target of the assignment (`assignment_target_kind`, `assignment_target_id`); the technician is notified (§7.14, ADR-0039, ADR-0057) |
 
 A `notify` action with a `target` replaces the channel broadcast of the action:
-the selected user, every member of the selected readiness pool (ADR-0066), or
+the selected user, every member of the selected readiness pool (ADR-0067), or
 the assignees of the ticket receive the notification —
 and the **way is their own**: every recipient gets one row per channel they
 selected for `ticket.escalated` under `/settings/notifications` (§11.4,
@@ -179,7 +179,7 @@ ADR-0037). A recipient without a selection row receives the notification on
 their own ntfy topic (ADR-0030, ADR-0033).
 Whether a member has a shift is not part of the target: a rule or an action
 that shall reach the pool only while it is staffed carries the condition
-`shift` (ADR-0030, ADR-0066). A recipient without a confirmed channel is
+`shift` (ADR-0030, ADR-0067). A recipient without a confirmed channel is
 notified over the chain of the installation (§11.7), and every recipient gets
 the task in the inbox (§11.18), also when no channel carries the message. A ticket without an assignee has nobody to notify — the target
 `assigned` reaches nobody. Without a target the action keeps the channel

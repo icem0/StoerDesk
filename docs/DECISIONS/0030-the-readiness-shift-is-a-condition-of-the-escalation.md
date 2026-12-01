@@ -1,6 +1,6 @@
 # ADR-0030: The readiness shift is a condition of the escalation
 
-- Status: accepted, decision 3 amended by ADR-0066
+- Status: accepted, decision 3 amended by ADR-0067
 - Date: 2026-11-18
 - Stakeholders: office, manager, admin
 

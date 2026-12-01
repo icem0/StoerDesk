@@ -45,7 +45,7 @@ import { assignTicketByEscalation, distributeTicket } from './distribution'
  * distribute the ticket (§7.14, ADR-0026): they hand it to the
  * technicians of their target. A `notify` action with a readiness pool as its
  * target reaches every member of that pool — a shift is a condition, not a
- * filter of the target (ADR-0066); the target `assigned` reaches the technicians of the ticket
+ * filter of the target (ADR-0067); the target `assigned` reaches the technicians of the ticket
  * (ADR-0033). The way of such a notification is the one the recipient chose
  * for `ticket.escalated` (ADR-0037); without a target the action keeps the
  * broadcast over the channels of the installation. Every action carries its own condition: an
@@ -326,7 +326,7 @@ export async function dispatchEscalationActions(
         const rowTarget = targetName === null ? target : { ...target, targetName }
 
         // A readiness pool as the target reaches every member of the pool
-        // (ADR-0066): the members of its user group, without a group every
+        // (ADR-0067): the members of its user group, without a group every
         // holder of the `oncall` role. Whether somebody has a shift is a
         // condition of the rule or of the action (field `shift`, ADR-0030),
         // never a filter of the target. The target `assigned` reaches the

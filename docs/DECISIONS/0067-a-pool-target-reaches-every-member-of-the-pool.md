@@ -1,4 +1,4 @@
-# ADR-0066: A pool target reaches every member of the pool
+# ADR-0067: A pool target reaches every member of the pool
 
 - Status: accepted
 - Date: 2026-11-30

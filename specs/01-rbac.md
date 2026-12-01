@@ -84,6 +84,7 @@ permission.
 | `oncall.plan`          |     |     |     |     | x   |
 | `oncall.admin`         |     |     |     |     | x   |
 | `oncall.read_names`    |     |     |     |     | x   |
+| `oncall.delete_past`   |     |     |     |     | x   |
 | `user.read`            |     | x   |     | x   | x   |
 | `user.write`           |     |     |     |     | x   |
 | `role.read`            |     |     |     |     | x   |
@@ -99,7 +100,7 @@ permission.
 | `notification.read_all` |    |     |     |     | x   |
 | `system.update`        |     |     |     |     | x   |
 
-Totals: 45 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 45, `cu` 2.
+Totals: 46 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 46, `cu` 2.
 
 Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)**:
 
@@ -136,6 +137,13 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   `POST /api/v1/tickets/:ticketNo/comments/internal` answers `403 forbidden`
   without the key. The key guards the **write**; a colleague who may not write
   a note still reads the notes of the others.
+- `oncall.delete_past` is the right to delete a **shift of the past** that
+  keeps its place in the history (ADR-0066, `specs/04-oncall.md` §4a.3): a
+  confirmed, swapped or published shift that started. The key belongs to no
+  default role — the administration assigns it to a role or to a colleague;
+  `admin` holds it through the catalogue. The gate is in the API: the delete
+  with `past=true` answers `403 forbidden` without the key, and the web app
+  offers the third warning step only to a user who holds it.
 
 ### 3.4 Permission catalog
 
@@ -150,7 +158,7 @@ ticket.photo.write, ticket.comment.internal, ticket.customer.read
 object.read, object.write, object.delete, object.regenerate_qr, object.import,
 object.customer.read, object.assign
 oncall.read, oncall.plan, oncall.confirm, oncall.swap, oncall.admin,
-oncall.read_names
+oncall.read_names, oncall.delete_past
 user.read, user.write
 role.read, role.write
 settings.read, settings.write
