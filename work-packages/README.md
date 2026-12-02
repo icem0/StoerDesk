@@ -1953,7 +1953,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
 | WP-M50-01 | the admin offers a shift to the pool — offer, first claim wins, `GET /offers`, three readiness events (API) | done | yes |
 | WP-M50-02 | the pool sees and takes the offer — dialog button, section „Angebotene Schichten“, inbox labels (web) | done | yes |
-| WP-M50-03 | the user stores his mobile number — `users.mobile_phone`, `/settings/me` | planned | yes |
+| WP-M50-03 | the user stores his mobile number — `users.mobile_phone`, `/settings/me` | done | yes |
 | WP-M50-04 | the shift names its contacts — technician and overlapping shifts with mobile numbers | planned | yes |
 | WP-M50-05 | the shift carries comments with `@` mentions — append-only, only the mentioned are notified | planned | yes |
 | WP-M50-06 | the user sets his own reminder — lead in hours or days, own priority | planned | yes |

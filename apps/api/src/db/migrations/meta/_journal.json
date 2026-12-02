@@ -512,6 +512,13 @@
       "when": 1796695600003,
       "tag": "0072_oncall_offer",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796695600004,
+      "tag": "0073_user_mobile_phone",
+      "breakpoints": true
     }
   ]
 }

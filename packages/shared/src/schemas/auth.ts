@@ -36,6 +36,8 @@ export const meResponseSchema = z.object({
     roles: z.array(z.string().min(1)),
     permissions: z.array(z.string().min(1)),
     mustChangePassword: z.boolean().default(false),
+    /** The own mobile number (`specs/04-oncall.md` §4a.11.2, ADR-0072). */
+    mobilePhone: z.string().nullable().default(null),
   }),
 })
 

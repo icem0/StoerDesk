@@ -341,7 +341,8 @@
       "familyName": "Nachname",
       "locale": "Sprache",
       "theme": "Design",
-      "password": "Neues Passwort (optional)"
+      "password": "Neues Passwort (optional)",
+      "mobilePhone": "Mobiltelefon"
     },
     "locales": {
       "de": "Deutsch",
@@ -359,7 +360,10 @@
       "forbidden": "Zugriff verweigert – fehlende Berechtigung.",
       "invalid_request": "Eingabe ungültig – bitte die Felder prüfen.",
       "unknown": "Speichern fehlgeschlagen."
-    }
+    },
+    "mobilePhoneHelp": "Deine Handynummer für die Bereitschaft: Wer eine Schicht öffnet, sieht den Techniker und die Kollegen der überlappenden Schichten mit ihrer Nummer, damit Verwaltung, Sicherheitstechnik und Elektro-Notdienst sich erreichen. Leer lassen, um die Nummer zu entfernen.",
+    "mobilePhonePlaceholder": "+49 …",
+    "mobilePhoneInvalid": "Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden (3 bis 32 Zeichen)."
   },
   "inbox": {
     "task": {

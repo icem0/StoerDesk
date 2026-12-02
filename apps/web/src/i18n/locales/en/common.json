@@ -341,7 +341,8 @@
       "familyName": "Last name",
       "locale": "Language",
       "theme": "Appearance",
-      "password": "New password (optional)"
+      "password": "New password (optional)",
+      "mobilePhone": "Mobile phone"
     },
     "locales": {
       "de": "German",
@@ -359,7 +360,10 @@
       "forbidden": "Access denied – missing permission.",
       "invalid_request": "Invalid input – please check the fields.",
       "unknown": "Saving failed."
-    }
+    },
+    "mobilePhoneHelp": "Your mobile number for the readiness: whoever opens a shift sees its technician and the colleagues of the overlapping shifts with their numbers, so administration, security technology and the electrical emergency service reach each other. Leave it empty to remove the number.",
+    "mobilePhonePlaceholder": "+49 …",
+    "mobilePhoneInvalid": "Please use digits, spaces and + ( ) / - only (3 to 32 characters)."
   },
   "inbox": {
     "task": {

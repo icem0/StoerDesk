@@ -1,7 +1,7 @@
 # WP-M50-03: the user stores his mobile number
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-02
 phase: 50
 milestone: m50
@@ -23,6 +23,7 @@ files-write:
 - apps/api/src/db/migrations/0073_user_mobile_phone.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - packages/shared/src/schemas/auth.ts
+- packages/shared/src/schemas/user.ts
 - apps/api/src/auth/routes.ts
 - apps/web/src/settings/my-settings-page.tsx
 - apps/web/src/i18n/locales/de/common.json
@@ -51,5 +52,8 @@ npm run check
 ```
 
 ## Handoff
+
+- The number is written only when the field was edited, so a form filled
+  before `/me` answered never clears a stored number.
 
 - Follow-up WP: WP-M50-04

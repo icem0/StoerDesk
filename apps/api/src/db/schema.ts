@@ -44,6 +44,11 @@ export const users = pgTable(
      * `qr_registration` from the report form of the QR code.
      */
     createdVia: text('created_via').notNull().default('admin'),
+    /**
+     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0072):
+     * written in the own settings, named to the parties of a readiness shift.
+     */
+    mobilePhone: text('mobile_phone'),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
@@ -55,6 +60,10 @@ export const users = pgTable(
     check(
       'users_created_via_check',
       sql`${table.createdVia} IN ('admin', 'registration', 'qr_registration')`,
+    ),
+    check(
+      'users_mobile_phone_check',
+      sql`${table.mobilePhone} IS NULL OR ${table.mobilePhone} ~ '^[0-9+()/ -]{3,32}$'`,
     ),
     check('users_given_name_length_check', sql`LENGTH(${table.givenName}) <= 64`),
     check('users_family_name_length_check', sql`LENGTH(${table.familyName}) <= 64`),
