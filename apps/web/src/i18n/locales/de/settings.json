@@ -354,7 +354,9 @@
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
-        "removeCancel": "Abbrechen"
+        "removeCancel": "Abbrechen",
+        "color": "Farbe",
+        "colorNone": "Keine Farbe"
       },
       "rule": {
         "key": "Schlüssel",

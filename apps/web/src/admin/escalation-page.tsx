@@ -446,7 +446,10 @@ export function EscalationPage() {
               return (
                 <li key={key} className="rounded border p-3 border-slate-700 bg-slate-900">
                   <div className="mb-1 flex items-start justify-between gap-2">
-                    <p className="text-sm font-medium text-slate-200">
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-200">
+                      {stage.color ? (
+                        <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
+                      ) : null}
                       {stageName(key)}
                       {' · '}
                       {stage.active
@@ -567,6 +570,41 @@ export function EscalationPage() {
                             })
                           }
                         />
+                      </label>
+                      {/* The colour of the stage (WP-M50-05): a marker beside its name. */}
+                      <label className="flex flex-col text-xs text-slate-400">
+                        {t('admin.escalation.stage.color')}
+                        <span className="flex items-center gap-1">
+                          <input
+                            type="color"
+                            className="h-11 w-11 cursor-pointer rounded border border-slate-700 bg-transparent disabled:opacity-60"
+                            disabled={!canWrite}
+                            value={stage.color ?? '#64748b'}
+                            onChange={(event) =>
+                              void saveStages.mutate({
+                                stages: config.stages.map((entry) =>
+                                  entry.key === key ? { ...entry, color: event.target.value } : entry,
+                                ),
+                              })
+                            }
+                          />
+                          {stage.color ? (
+                            <button
+                              type="button"
+                              className="min-h-11 px-1 underline disabled:opacity-60"
+                              disabled={!canWrite}
+                              onClick={() =>
+                                void saveStages.mutate({
+                                  stages: config.stages.map((entry) =>
+                                    entry.key === key ? { ...entry, color: null } : entry,
+                                  ),
+                                })
+                              }
+                            >
+                              {t('admin.escalation.stage.colorNone')}
+                            </button>
+                          ) : null}
+                        </span>
                       </label>
                     </div>
                   ) : null}

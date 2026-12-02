@@ -354,7 +354,9 @@
         "removeHint": "The stage leaves the chain; its rules are removed with it.",
         "removeRules": "Affected rules",
         "removeConfirm": "Remove stage",
-        "removeCancel": "Cancel"
+        "removeCancel": "Cancel",
+        "color": "Colour",
+        "colorNone": "No colour"
       },
       "rule": {
         "key": "Key",

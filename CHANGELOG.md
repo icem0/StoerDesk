@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **A workflow stage has a colour (WP-M50-05).** Every stage row of the escalation administration sets a colour; the stage shows it as a marker beside its name, also in the history of a ticket.
 - **A readiness pool has a colour (WP-M50-04).** The pool form and the pool row of the administration set a colour; the readiness calendar marks the shifts of the pool with a bar in that colour, the state keeps its dot and its word.
 - **„Darstellung“ sets background, gradient, logo and app icon (WP-M50-03).** Besides the accent colour the administration picks a background colour (mixed into the dark and the light page as a tint), a linear or radial background gradient with its colour and a square PNG app icon for the browser tab and the home screen; an uploaded logo now replaces the StörDesk logo in the header. The page is ordered in the sections Marke, Farben and Ticketansicht, every colour is one row of hex field, picker and swatch, a preview shows dark and light, and the save button stays in reach of the thumb on a phone.
 - **The symbols are redrawn (WP-M50-02).** User, group, palette, package, QR code, shield, tag, sliders, refresh, radio, key, gear, ticket, home and chart had broken or unclear paths; they are drawn on the 24 px grid of the house again.

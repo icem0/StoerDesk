@@ -1,7 +1,7 @@
 # WP-M50-05: the colour of a workflow stage
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-04
 phase: 50
 milestone: m50
@@ -18,10 +18,10 @@ files-read:
 
 files-write:
 
-- apps/api/src/db/schema.ts
-- packages/shared/src/schemas/escalation.ts
-- apps/api/src/escalation/stages.ts
-- apps/web/src/admin/escalation-stage-create-page.tsx
+- packages/shared/src/schemas/escalation-config.ts
+- apps/api/src/escalation/config.ts
+- apps/web/src/admin/escalation-page.tsx
+- apps/web/src/features/tickets/ticket-detail-page.tsx
 
 interfaces:
 
@@ -49,4 +49,4 @@ npm run wp:check
 
 ## Handoff
 
-- Open.
+- Verified: escalation API and web tests, `npm run check:static`. The colour is set in the stage row of `/admin/escalation` (the stages are edited there; the create page names key and names only) and shows in the history of the ticket.
