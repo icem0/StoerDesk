@@ -18,6 +18,33 @@ export const NOTIFICATION_CHANNEL_KINDS = [
 
 export const notificationChannelKindSchema = z.enum(NOTIFICATION_CHANNEL_KINDS)
 
+/**
+ * The channels that are announced but not yet ready for the users of the
+ * installation (WP-M48-04): the administration lists them as „coming soon“,
+ * offers no configuration for them and cannot make them mandatory.
+ */
+export const COMING_SOON_CHANNEL_KINDS: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
+  'signal',
+  'telegram',
+  'matrix',
+  'whatsapp',
+]
+
+/** The order of the administration: the ready channels first, then the announced ones. */
+export const ADMIN_CHANNEL_ORDER: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
+  'email',
+  'ntfy',
+  'webpush',
+  'signal',
+  'telegram',
+  'matrix',
+  'whatsapp',
+]
+
+/** True while a channel is announced but not yet ready (WP-M48-04). */
+export const isComingSoonChannel = (kind: string): boolean =>
+  (COMING_SOON_CHANNEL_KINDS as readonly string[]).includes(kind)
+
 export type NotificationChannelKind = z.infer<typeof notificationChannelKindSchema>
 
 const channelConfigSchema = z.record(z.string(), z.string())

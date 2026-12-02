@@ -642,15 +642,25 @@
       "webpushGuide": "Guide: set up web push (VAPID)",
       "policy": {
         "title": "The rule of the administration",
-        "hint": "These channels every user must have set up, and this many channels he must have set up in total. The rule warns — it blocks nothing.",
-        "countLabel": "Minimum number of set-up channels"
+        "hint": "How many channels every user must set up at least, and which of them are mandatory. The rule warns the user — it blocks nothing. Channels marked „coming soon“ are not ready and cannot be mandatory.",
+        "countLabel": "Minimum number of set-up channels",
+        "required": "mandatory channel",
+        "requiredLegend": "Every user must set up these channels (mandatory):"
       },
       "compliance": {
         "title": "The channels of the users",
         "hint": "Which user has set up which channel. The address of the user is not here.",
         "empty": "No user yet.",
         "compliant": "fulfils the rule",
-        "missing": "missing {{channels}} — {{count}} are set up"
+        "missing": "missing {{channels}} — {{count}} are set up",
+        "user": "User",
+        "rule": "Rule",
+        "legend": "✓ set up and confirmed · ◐ linked, not confirmed yet · – not set up · * mandatory channel",
+        "states": {
+          "ready": "set up and confirmed",
+          "linked": "linked, not confirmed yet",
+          "missing": "not set up"
+        }
       },
       "alarm": {
         "title": "The alarm of the instance",
@@ -658,6 +668,20 @@
         "tone": "The instance plays the alarm tone",
         "repeat": "The tone comes again (seconds)",
         "repeatHint": "The rhythm applies to the sound only. The visible alarm stays until the messages are read."
+      },
+      "pageHint": "See which user has set up which channel, set up the channels of the server, and decide how many and which channels every user needs.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} is not ready yet. The channel comes in a later version — until then it can neither be set up nor made mandatory.",
+      "backToOverview": "Back to the channel overview",
+      "server": {
+        "title": "The channels of the server",
+        "hint": "The credentials the server sends with over a channel — for example the mailbox or the ntfy server. Every channel has its own page.",
+        "configure": "Configure {{name}}",
+        "states": {
+          "active": "set up and active",
+          "disabled": "set up, switched off",
+          "missing": "not set up"
+        }
       }
     },
     "delivery": {

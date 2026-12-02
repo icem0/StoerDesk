@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+- **`/admin/channels` is an overview (WP-M48-04).** A table shows which user has set up
+  which channel; every channel of the server has a „konfigurieren“ button to its own
+  page; the rule of the administration lists every channel. The mailbox form no longer
+  appears twice. Signal, Telegram, Matrix and WhatsApp are marked „coming soon“.
 - **A rule without a timer announces a state of the ticket (WP-M45-05,
   ADR-0069).** A rule of the stage „Prüfung“ with the condition „the ticket has
   the status Prüfung“ could never fire: the stage „Prüfung“ is reached by the

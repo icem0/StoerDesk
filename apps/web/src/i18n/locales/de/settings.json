@@ -642,15 +642,25 @@
       },
       "policy": {
         "title": "Die Vorgabe der Administration",
-        "hint": "Diese Kanäle muss jeder Nutzer eingerichtet haben, und so viele Kanäle muss er insgesamt eingerichtet haben. Die Vorgabe warnt — sie sperrt nichts.",
-        "countLabel": "Mindestanzahl eingerichteter Kanäle"
+        "hint": "Wie viele Kanäle jeder Nutzer mindestens einrichten muss und welche davon Pflicht sind. Die Vorgabe warnt den Nutzer — sie sperrt nichts. Kanäle mit „coming soon“ sind noch nicht fertig und können nicht Pflicht werden.",
+        "countLabel": "Mindestanzahl eingerichteter Kanäle",
+        "required": "Pflichtkanal",
+        "requiredLegend": "Diese Kanäle muss jeder Nutzer einrichten (Pflicht):"
       },
       "compliance": {
         "title": "Die Kanäle der Nutzer",
         "hint": "Welcher Nutzer hat welchen Kanal eingerichtet. Die Adresse des Nutzers steht hier nicht.",
         "empty": "Noch kein Nutzer vorhanden.",
         "compliant": "erfüllt die Vorgabe",
-        "missing": "es fehlen {{channels}} — eingerichtet sind {{count}}"
+        "missing": "es fehlen {{channels}} — eingerichtet sind {{count}}",
+        "user": "Nutzer",
+        "rule": "Vorgabe",
+        "legend": "✓ eingerichtet und bestätigt · ◐ verknüpft, noch nicht bestätigt · – nicht eingerichtet · * Pflichtkanal",
+        "states": {
+          "ready": "eingerichtet und bestätigt",
+          "linked": "verknüpft, noch nicht bestätigt",
+          "missing": "nicht eingerichtet"
+        }
       },
       "alarm": {
         "title": "Der Alarm der Instanz",
@@ -658,6 +668,20 @@
         "tone": "Die Instanz spielt den Alarmton",
         "repeat": "Der Ton kommt wieder (Sekunden)",
         "repeatHint": "Der Takt gilt nur für den Ton. Die sichtbare Alarmmeldung bleibt stehen, bis die Meldungen gelesen sind."
+      },
+      "pageHint": "Hier siehst du, welcher Nutzer welchen Kanal eingerichtet hat, richtest die Kanäle des Servers ein und legst fest, wie viele und welche Kanäle jeder Nutzer braucht.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} ist noch nicht fertig. Der Kanal kommt in einer späteren Version — bis dahin lässt er sich weder einrichten noch als Pflicht festlegen.",
+      "backToOverview": "Zurück zur Kanalübersicht",
+      "server": {
+        "title": "Die Kanäle des Servers",
+        "hint": "Die Zugangsdaten, mit denen der Server über einen Kanal sendet — zum Beispiel das Postfach oder der ntfy-Server. Jeder Kanal hat seine eigene Seite.",
+        "configure": "{{name}} konfigurieren",
+        "states": {
+          "active": "eingerichtet und aktiv",
+          "disabled": "eingerichtet, abgeschaltet",
+          "missing": "nicht eingerichtet"
+        }
       }
     },
     "delivery": {
