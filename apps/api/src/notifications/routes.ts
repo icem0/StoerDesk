@@ -59,7 +59,11 @@ import {
 } from '../db/schema'
 import { configuredChannels, emailEnvironment, type NotificationChannel } from './channels'
 import { resolveChannelStatus } from '../dashboard/service'
-import { readChannelConfiguration, readEmailChannelConfiguration } from './config'
+import {
+  markEmailVerified,
+  readChannelConfiguration,
+  readEmailChannelConfiguration,
+} from './config'
 import {
   ChannelVerificationError,
   confirmNtfyVerification,
@@ -552,7 +556,8 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
             : undefined
         const mailbox =
           channels === undefined && kind.data === 'email'
-            ? await readEmailChannelConfiguration(database, env)
+            ? // The test is what verifies the mailbox: it sends although the gate is closed (ADR-0075).
+              await readEmailChannelConfiguration(database, env, { requireVerified: false })
             : undefined
         const savedEnv = emailEnvironment(
           effective === undefined
@@ -596,6 +601,12 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
           request.user?.locale,
           body.data.address,
         )
+
+        // A test send that reached the recipient verifies the saved mailbox
+        // (ADR-0075): from now on the channel may send, until its settings change.
+        if (kind.data === 'email' && mailbox !== undefined && result.delivered) {
+          await markEmailVerified(database, mailbox.config)
+        }
 
         return channelTestResponseSchema.parse(result)
       },

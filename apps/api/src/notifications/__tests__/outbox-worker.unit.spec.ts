@@ -2,7 +2,7 @@ import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import type { Env } from '../../config/env'
 import { drainOutbox, type ClaimedOutboxRow, type OutboxRow } from '../outbox'
-import { notificationChannels, notificationMessages, outbox } from '../../db/schema'
+import { notificationChannels, notificationChannelVerifications, notificationMessages, outbox } from '../../db/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 type Db = Database['database']
@@ -136,6 +136,11 @@ function inMemoryDatabase(rows: MutableRow[]) {
         // the e-mail channel, the unit test has none — the environment alone
         // decides which channels exist.
         if (table === notificationChannels) {
+          return [] as Array<Record<string, unknown>>
+        }
+
+        // No verification of the mailbox (ADR-0075): the gate keeps e-mail closed.
+        if (table === notificationChannelVerifications) {
           return [] as Array<Record<string, unknown>>
         }
 

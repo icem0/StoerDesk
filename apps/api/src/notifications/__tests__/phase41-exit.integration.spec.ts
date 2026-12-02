@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { verifyMailbox } from './verify-mailbox'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -187,7 +188,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+    it('a ticket of the instance goes out over the mailbox of the administration once a test send verified it (ADR-0075)', async () => {
       const [ticket] = await db
         .insert(tickets)
         .values({
@@ -200,6 +201,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .returning({ id: tickets.id })
 
       const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
+
+      // Without the verification of the mailbox the gate is closed: nothing is
+      // queued and no send is attempted (ADR-0075).
+      const closed = await enqueueOutbox(
+        db,
+        { id: ticketId, ticketNo: 'ST-2026-0041', priority: 'normal', objectName: 'Rathaus' },
+        env(),
+      )
+
+      expect(closed).toBe(0)
+      expect(
+        await db.select({ id: schema.outbox.id }).from(schema.outbox).where(eq(schema.outbox.ticketId, ticketId)),
+      ).toHaveLength(0)
+
+      // The test send of the administration verifies the mailbox.
+      await verifyMailbox(db, env())
 
       const queued = await enqueueOutbox(
         db,
