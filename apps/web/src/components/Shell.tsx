@@ -126,7 +126,9 @@ export function Shell() {
       style={{ '--brand-accent': accent } as CSSProperties}
     >
 
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm print:hidden">
+      {/* The safe area on top (WP-M50-01): as an installed app on iOS the status
+          bar is translucent, so the header starts below the notch. */}
+      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
         <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
           {/* Left (desktop): logo sits at the very left edge when there is enough space. */}
           <span className="order-1 flex min-w-0 items-center gap-2">
@@ -191,7 +193,7 @@ export function Shell() {
       {me.data ? <SetupWarningBand /> : null}
       {me.data ? <AlarmBanner /> : null}
 
-      <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[env(safe-area-inset-bottom)] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
+      <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
         {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
         {me.isError ? <LoginForm /> : null}
         {me.data ? <Outlet /> : null}
