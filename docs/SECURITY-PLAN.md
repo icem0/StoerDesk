@@ -83,6 +83,19 @@ Findings never live in the repository. They go into **`.security/findings.md`**
 (gitignored via `.gitignore` line `.security/`). Tracked files, commit messages and
 work-package titles never carry the location or description of an open gap.
 
+Workflow-polish pass: 2026-12-02, diff `9aa8b88..c5ee9ade` (WP-M50-01, WP-M50-02) —
+areas A and B re-checked in full: no route added or removed, `PUT
+/api/v1/escalation/stages` and `PUT /api/v1/escalation/config` keep
+`settings.write`, the ticket detail keeps its guard. C re-checked for
+`0072_escalation_stage_condition.sql` (literal DDL), `escalation/config.ts`
+(the stage condition is parsed by the shared zod contract with the depth and
+leaf limits of §7.4 before it is written; `toStage` is checked against the
+stored chain), `escalation/actions.ts` (the event type written by a stage move
+comes from the stored `reached_by` filtered by `isWorkflowEvent`, never from the
+request) and `tickets/detail.ts` / `tickets/escalation.ts` (bound Drizzle
+queries by ticket id). E: an internal note is an `internal_comment`, which the
+customer portal already filters. K: no log line added. No new finding.
+
 ## Run procedure
 Comment pass: 2026-11-10, diff `979f19e..` (WP-M5-17, WP-M5-18, the two web modules
 and the two locale files) — areas A and B re-checked in full (still 95 routes: the

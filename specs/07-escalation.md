@@ -190,6 +190,18 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
+**Note visibility and the stage target (WP-M50-02).** A `history` action carries
+`internal` (boolean, default `false`): `true` writes an `internal_comment` the
+customer never sees instead of a `comment`. A `status_change` action names a
+workflow stage in `toStage` — the administration offers the active stages that a
+workflow event reaches, never the status keys. The dispatcher writes the first
+event of the stage's `reached_by` with `actor_kind = 'system'` and the payload
+`{ rule, stage, toStage, from, to }` and sets the status that event sets
+(`WORKFLOW_EVENT_STATUS`), so the stage counts as reached. The configuration
+service answers a stage without such an event with `400 invalid_status_key` on
+`…toStage`. An action of an older configuration keeps its `toStatus` and the
+behaviour of the table above.
+
 A `history` action writes a normal ticket comment, not an `escalation_note`; the
 ticket history renders it like every other comment. The key of every action is
 internal: the administration sends none and the server assigns one (§7.5).
@@ -289,6 +301,16 @@ e-mail, cancel, delete) stay buttons.
 
 The server answers the reachable stages with the ticket (`availableStages`); the
 workflow events themselves are fixed in code (`§7.13`, ADR-0041).
+
+**The display condition of a stage (WP-M50-01).** Every stage but the first
+carries a display condition (`escalation_stages.condition`, the condition tree
+of §7.4). The ticket detail evaluates it with the facts of the ticket — the
+facts of the scan of §7.7 — and answers in `availableStages` only the stages
+whose condition holds; the empty condition always holds. The first stage acts
+when the ticket is created, is never a button and has no display condition. The
+condition of a rule stays its trigger condition („Auslösebedingung“): it holds
+the waiting time (ADR-0064) and decides when the rule fires. A new rule of a
+stage starts inactive.
 
 ## 7.11 The stage chain is configurable (ADR-0023)
 
