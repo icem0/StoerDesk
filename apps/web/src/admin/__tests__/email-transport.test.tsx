@@ -21,7 +21,7 @@ function renderPage() {
   )
 }
 
-function stub(emailConfig: Record<string, string>) {
+function stub(emailConfig: Record<string, string>, polls: Array<Record<string, unknown>> = []) {
   const patches: unknown[] = []
 
   vi.stubGlobal(
@@ -39,6 +39,19 @@ function stub(emailConfig: Record<string, string>) {
             permissions: ['notification.read', 'notification.write'],
           },
         })
+      }
+
+      if (url.endsWith('/v1/admin/channels/email/m365/login')) {
+        return Response.json({
+          userCode: 'ABCD-EFGH',
+          verificationUri: 'https://microsoft.com/devicelogin',
+          expiresIn: 900,
+          interval: 1,
+        })
+      }
+
+      if (url.endsWith('/v1/admin/channels/email/m365/login/poll')) {
+        return Response.json(polls.shift() ?? { state: 'pending' })
       }
 
       if (url.includes('/v1/admin/channels/email') && init?.method === 'PATCH') {
@@ -130,5 +143,53 @@ describe('EmailPage — the way to send (ADR-0069)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Postfach speichern' }))
     await waitFor(() => expect(patches).toHaveLength(2))
     expect(patches[1]).not.toHaveProperty('secret')
+  })
+})
+
+describe('EmailPage — delegated Microsoft 365 (ADR-0072)', () => {
+  it('offers the sign-in instead of the client secret', async () => {
+    stub({ transport: 'm365', authMode: 'delegated', tenantId: 't-1', clientId: 'c-1' })
+
+    renderPage()
+
+    await waitFor(() =>
+      expect((screen.getByLabelText(/Als Benutzer/) as HTMLInputElement).checked).toBe(true),
+    )
+    expect(document.getElementById('email-login')).not.toBeNull()
+    expect(document.getElementById('email-client-secret')).toBeNull()
+    expect((document.getElementById('email-from') as HTMLInputElement).readOnly).toBe(true)
+  })
+
+  it('shows the code, waits for the sign-in and names the account', async () => {
+    stub({ transport: 'm365', authMode: 'delegated', tenantId: 't-1', clientId: 'c-1' }, [
+      { state: 'done', account: 'office@example.org' },
+    ])
+
+    renderPage()
+    await waitFor(() =>
+      expect((document.getElementById('email-login') as HTMLButtonElement | null)?.disabled).toBe(
+        false,
+      ),
+    )
+    fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
+
+    expect((await screen.findByText('ABCD-EFGH')).textContent).toBe('ABCD-EFGH')
+    expect(await screen.findByText('Angemeldet als office@example.org.', {}, { timeout: 4000 })).toBeTruthy()
+  })
+
+  it('names why a sign-in failed', async () => {
+    stub({ transport: 'm365', authMode: 'delegated', tenantId: 't-1', clientId: 'c-1' }, [
+      { state: 'failed', code: 'm365_login_declined' },
+    ])
+
+    renderPage()
+    await waitFor(() =>
+      expect((document.getElementById('email-login') as HTMLButtonElement | null)?.disabled).toBe(
+        false,
+      ),
+    )
+    fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
+
+    expect(await screen.findByText('Die Anmeldung wurde abgelehnt.', {}, { timeout: 4000 })).toBeTruthy()
   })
 })

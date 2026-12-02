@@ -305,6 +305,14 @@ SMTP password is never used as a client secret. Errors carry the machine codes
 The notification adapter and the mails of the customer portal read the settings
 through the same function (`readEmailChannelConfiguration`).
 
+`config.authMode` picks how `m365` signs in (ADR-0072): `app` (above) or `delegated`
+— the delegated permission `Mail.Send` of one user. The admin signs in once with the
+device code (`POST /api/v1/admin/channels/email/m365/login`, `…/login/poll`); the
+refresh token is the secret, the mail goes out over `POST /me/sendMail` as that
+account (`from` is set to it). The codes `m365_login_expired`,
+`m365_forbidden_delegated`, `m365_login_start_failed`, `m365_login_expired_code`,
+`m365_login_declined`, `m365_login_failed` and `m365_login_no_refresh` are added.
+
 ## 11.6 WhatsApp Web over an external bridge
 
 ADR-0020 decides the transport: StörDesk speaks a small HTTP contract to a
