@@ -194,3 +194,11 @@ export const bmaSyncScheduleResponseSchema = z.object({
 })
 
 export type BmaSyncSchedule = z.infer<typeof bmaSyncScheduleResponseSchema>
+
+/**
+ * The switch of the contact push (ADR-0073, `specs/17-bmacloud-sync.md` §17.8,
+ * WP-M50-04b): an edit of a contact of BMAcloud in StörDesk is written back.
+ */
+export const bmaContactsPushSchema = z.object({ enabled: z.boolean() })
+
+export type BmaContactsPush = z.infer<typeof bmaContactsPushSchema>

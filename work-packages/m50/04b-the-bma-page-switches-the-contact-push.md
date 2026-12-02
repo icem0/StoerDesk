@@ -1,7 +1,7 @@
 # WP-M50-04b: the BMAcloud page switches the contact push (API, UI)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-04
 phase: 50
 milestone: m50
@@ -23,10 +23,11 @@ files-write:
 - apps/web/src/admin/contacts-page.tsx
 - apps/web/src/i18n/locales/de/settings.json
 - apps/web/src/i18n/locales/en/settings.json
+- apps/api/src/objects/**tests**/contacts.integration.spec.ts
 
 interfaces:
 
-- `GET/PUT /api/v1/integrations/bma/contacts-push` (`settings.read` / `settings.write`)
+- `GET/PUT /api/v1/admin/bma-sync/contacts-push` (`object.import`, like the key)
 
 ## Task
 
@@ -46,4 +47,5 @@ npm run check
 
 ## Handoff
 
-- Open.
+- The switch is off by default; the contacts page explains the `409` and the
+  BMAcloud errors of a push.

@@ -35,7 +35,15 @@ function draftOf(contact: ObjectContact): Draft {
 }
 
 function errorCode(error: unknown): string {
-  const known = ['invalid_request', 'object_not_found', 'object_contact_exists', 'forbidden']
+  const known = [
+    'invalid_request',
+    'object_not_found',
+    'object_contact_exists',
+    'object_contact_managed_by_bma',
+    'bma_request_failed',
+    'bma_not_configured',
+    'forbidden',
+  ]
 
   return error instanceof ApiError && known.includes(error.code ?? '')
     ? (error.code ?? '')

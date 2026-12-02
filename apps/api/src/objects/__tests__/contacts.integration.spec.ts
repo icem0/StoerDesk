@@ -280,6 +280,34 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(edited.statusCode).toBe(409)
       expect((edited.json() as { code: string }).code).toBe('object_contact_managed_by_bma')
       expect(deleted.statusCode).toBe(409)
+
+      // WP-M50-04b: with the switch on, the edit goes to BMAcloud first — here
+      // without a key, so nothing changes and the answer names the reason.
+      const switched = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/admin/bma-sync/contacts-push',
+        headers: { cookie: adminCookie, ...json },
+        payload: { enabled: true },
+      })
+
+      expect(switched.json()).toEqual({ enabled: true })
+
+      const pushed = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/object-contacts/${row?.id ?? ''}`,
+        headers: { cookie: adminCookie, ...json },
+        payload: { name: 'Neu', email: 'bma@example.org' },
+      })
+
+      expect(pushed.statusCode).toBe(502)
+      expect((pushed.json() as { code: string }).code).toBe('bma_not_configured')
+
+      await app.inject({
+        method: 'PUT',
+        url: '/api/v1/admin/bma-sync/contacts-push',
+        headers: { cookie: adminCookie, ...json },
+        payload: { enabled: false },
+      })
     })
   },
 )
