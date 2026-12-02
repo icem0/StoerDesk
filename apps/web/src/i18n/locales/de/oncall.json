@@ -269,5 +269,13 @@
       "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools angeboten; wer sie zuerst übernimmt, hat sie.",
       "offered": "Dem Pool angeboten"
     }
+  },
+  "contacts": {
+    "title": "Kontakte",
+    "technician": "Hat die Schicht",
+    "overlapping": "Überlappende Schichten",
+    "noOverlap": "Keine andere Schicht überlappt diese Schicht.",
+    "noPhone": "keine Handynummer hinterlegt",
+    "error": "Die Kontakte konnten nicht geladen werden."
   }
 }

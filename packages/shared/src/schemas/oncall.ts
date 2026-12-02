@@ -193,6 +193,30 @@ export const oncallShiftHistoryResponseSchema = z.object({
   events: z.array(oncallShiftHistoryEntrySchema),
 })
 
+/**
+ * A person of the readiness with his mobile number (`specs/04-oncall.md`
+ * §4a.11.2, ADR-0072) — only the contacts route answers the number.
+ */
+const contactRow = memberRow.extend({ mobilePhone: z.string().nullable() })
+
+/** The contacts of one shift: its technician and the overlapping shifts (§4a.11.2). */
+export const oncallShiftContactsResponseSchema = z.object({
+  technician: contactRow.nullable(),
+  overlapping: z.array(
+    z.object({
+      id: z.uuid(),
+      poolId: z.uuid(),
+      poolName: z.string(),
+      state: shiftState,
+      startsAt: z.date(),
+      endsAt: z.date(),
+      technician: contactRow,
+    }),
+  ),
+})
+
+export type OnCallShiftContactsResponse = z.infer<typeof oncallShiftContactsResponseSchema>
+
 /** The open offers of the pools of the caller (§4a.11.1, ADR-0072). */
 export const oncallOfferListResponseSchema = z.object({
   shifts: z.array(oncallShiftSchema),

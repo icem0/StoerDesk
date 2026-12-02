@@ -269,5 +269,13 @@
       "offerHint": "The shift is offered without a technician to every member of the pool; whoever takes it first holds it.",
       "offered": "Offered to the pool"
     }
+  },
+  "contacts": {
+    "title": "Contacts",
+    "technician": "Holds the shift",
+    "overlapping": "Overlapping shifts",
+    "noOverlap": "No other shift overlaps this shift.",
+    "noPhone": "no mobile number stored",
+    "error": "The contacts could not be loaded."
   }
 }

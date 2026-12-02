@@ -17,6 +17,7 @@ import {
   oncallMemberListResponseSchema,
   oncallShiftHistoryResponseSchema,
   oncallOfferListResponseSchema,
+  oncallShiftContactsResponseSchema,
   parseOncallPattern,
 } from '@stoerdesk/shared'
 
@@ -35,6 +36,7 @@ import {
 } from './service'
 import { confirmShift, declineShift } from './confirm'
 import { readShiftHistory } from './events'
+import { readShiftContacts } from './contacts'
 import { enqueueOncallReminder, resolveDefaultPool } from './coupling'
 import { resolvePoolMemberIds } from './members'
 import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
@@ -301,6 +303,32 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const events = await readShiftHistory(database, shiftId)
 
         return reply.send(oncallShiftHistoryResponseSchema.parse({ events }))
+      },
+    )
+
+    // The contacts of a shift (`specs/04-oncall.md` §4a.11.2, ADR-0072): the
+    // technician and the technicians of the overlapping shifts with their
+    // mobile numbers. A number is personal data, so the server checks the
+    // right to the names itself — the gate is not left to the web app.
+    app.get<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/contacts',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const held = await loadEffectivePermissions(database, request.user?.id ?? '')
+
+        if (!held.includes(PERMISSIONS.oncall.readNames)) {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
+        const contacts = await readShiftContacts(database, shiftId)
+
+        return reply.send(oncallShiftContactsResponseSchema.parse(contacts))
       },
     )
 

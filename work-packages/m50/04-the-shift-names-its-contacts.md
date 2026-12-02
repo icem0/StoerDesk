@@ -1,7 +1,7 @@
 # WP-M50-04: the shift names its contacts
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-03
 phase: 50
 milestone: m50

@@ -540,9 +540,11 @@ of cooperation (phase 50).
   string clears it); `/me` answers it.
 - `GET /api/v1/oncall/shifts/:id/contacts` (`oncall.read` and
   `oncall.read_names`, both checked by the server): the technician of the shift
-  with name and mobile number, and every shift of another pool whose span
-  overlaps the span of the shift and that has a technician — pool, period,
-  state, technician and number — ordered by start.
+  with name and mobile number, and every other shift whose span overlaps the
+  span of the shift and whose technician holds or is about to hold the duty
+  (`DRAFT`, `PLANNED`, `CONFIRMED`, `SWAP_REQUESTED`) — pool, period, state,
+  technician and number — ordered by start. The dialog of a shift shows them as
+  „Kontakte“ with `tel:` links to a role with `oncall.read_names`.
 
 ### 4a.11.3 Comments and mentions
 

@@ -10,6 +10,7 @@ import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
 import { ShiftAdminActions } from './shift-admin-actions'
+import { ShiftContacts } from './shift-contacts'
 
 /**
  * The details of one shift with its append-only history
@@ -38,6 +39,8 @@ const STEP_KEYS = [
   'shift_deleted',
   'offered',
   'offer_escalated',
+  'shift_offered',
+  'shift_claimed',
 ] as const
 
 type StepKey = (typeof STEP_KEYS)[number]
@@ -142,8 +145,17 @@ export function ShiftDetailDialog(props: {
             {formatLocal(new Date(props.shift.endsAt), i18n.language)}
           </dd>
           <dt className="text-slate-400">{t('admin.shiftDetail.technician')}</dt>
-          <dd>{technician}</dd>
+          <dd>
+            {technician}
+            {props.shift.offeredAt ? (
+              <span className="ml-2 rounded bg-amber-900/40 px-2 py-0.5 text-xs text-amber-200">
+                {t('admin.shiftDetail.offered')}
+              </span>
+            ) : null}
+          </dd>
         </dl>
+
+        {props.showNames ? <ShiftContacts shiftId={props.shift.id} /> : null}
 
         <ShiftAdminActions onChanged={props.onChanged} shift={props.shift} />
 
