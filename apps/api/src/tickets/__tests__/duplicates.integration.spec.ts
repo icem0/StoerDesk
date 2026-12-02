@@ -57,7 +57,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     }
 
     const openTickets = (query: Record<string, string>) =>
-      app.inject({ method: 'GET', url: `/api/v1/public/tickets/open?${new URLSearchParams(query)}` })
+      app.inject({
+        method: 'GET',
+        url: `/api/v1/public/tickets/open?${new URLSearchParams(query)}`,
+      })
 
     const comment = (ticketNo: string, payload: Record<string, unknown>) =>
       app.inject({
@@ -203,7 +206,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     it('writes one comment event on the open ticket', async () => {
       const object = await createObject('7206_01')
-      const ticket = await createTicket(object.id, { status: 'ASSIGNED', statusToken: object.qrToken })
+      const ticket = await createTicket(object.id, {
+        status: 'ASSIGNED',
+        statusToken: object.qrToken,
+      })
 
       const response = await comment(ticket.ticketNo, {
         qrToken: object.qrToken ?? '',
@@ -279,7 +285,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const object = await createObject('7209_01')
       const ticket = await createTicket(object.id, { status: 'NEW' })
 
-      const response = await comment(ticket.ticketNo, { qrToken: object.qrToken ?? '', clientUuid: crypto.randomUUID(), statusToken: object.qrToken ?? '' })
+      const response = await comment(ticket.ticketNo, {
+        qrToken: object.qrToken ?? '',
+        clientUuid: crypto.randomUUID(),
+        statusToken: object.qrToken ?? '',
+      })
 
       expect(response.statusCode).toBe(422)
       expect(response.json<ErrorBody>().code).toBe('comment_text_required')
@@ -337,6 +347,40 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const [stored] = await db.select().from(tickets).where(eq(tickets.clientUuid, clientUuid))
 
       expect(stored?.parentTicketId).toBeNull()
+    })
+
+    it('lists the whole history of the object, newest first, without spam (WP-M50-01)', async () => {
+      const object = await createObject('7290_01')
+
+      await createTicket(object.id, {
+        status: 'CLOSED',
+        reportedAt: new Date('2026-10-01T08:00:00.000Z'),
+        closedAt: new Date('2026-10-02T08:00:00.000Z'),
+      })
+      await createTicket(object.id, {
+        status: 'NEW',
+        reportedAt: new Date('2026-11-01T08:00:00.000Z'),
+      })
+      await createTicket(object.id, {
+        status: 'NEW',
+        suspectedSpam: true,
+        reportedAt: new Date('2026-11-02T08:00:00.000Z'),
+      })
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/v1/public/tickets/history?qrToken=${object.qrToken}`,
+      })
+      const body = response.json<{
+        total: number
+        tickets: { status: string; closedAt: string | null; description?: unknown }[]
+      }>()
+
+      expect(response.statusCode).toBe(200)
+      expect(body.total).toBe(2)
+      expect(body.tickets.map((ticket) => ticket.status)).toEqual(['NEW', 'CLOSED'])
+      expect(body.tickets[1]?.closedAt).toBe('2026-10-02T08:00:00.000Z')
+      expect(body.tickets[0]).not.toHaveProperty('description')
     })
   },
 )

@@ -1,7 +1,7 @@
 # WP-M50-01: the landing page shows the object and its history
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: none
 phase: 50
 milestone: m50
@@ -20,16 +20,17 @@ files-read:
 files-write:
 
 - packages/shared/src/schemas/ticket.ts
-- apps/api/src/tickets/public-routes.ts
+- apps/api/src/tickets/duplicates.ts
+- apps/api/src/tickets/**tests**/duplicates.integration.spec.ts
 - apps/web/src/features/tickets/qr-landing-page.tsx
 - apps/web/src/features/tickets/qr-history-page.tsx
 - apps/web/src/routes/index.tsx
-- apps/web/src/i18n/locales/de/report.json
-- apps/web/src/i18n/locales/en/report.json
+- apps/web/src/i18n/locales/de/ticket.json
+- apps/web/src/i18n/locales/en/ticket.json
 
 interfaces:
 
-- `GET /api/v1/public/objects/:qrToken/tickets?state=all` (public fields only)
+- `GET /api/v1/public/tickets/history?qrToken=&page=` (public fields only, 20 per page)
 - route `/m/<qr_token>/historie`
 
 ## Task
@@ -54,4 +55,5 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Sign-in and registration are offered when `GET /api/v1/public/auth/registration`
+  answers `available: true`; the report form already offered the registration (§19.6).

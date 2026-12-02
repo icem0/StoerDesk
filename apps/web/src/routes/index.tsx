@@ -59,6 +59,7 @@ import { TicketSendPage } from '../features/tickets/ticket-send-page'
 import { ReportFormPage } from '../features/tickets/report-form-page'
 import { ObjectTicketPage } from '../features/tickets/object-ticket-page'
 import { QrLandingPage } from '../features/tickets/qr-landing-page'
+import { QrHistoryPage } from '../features/tickets/qr-history-page'
 import { StatusPage } from '../features/tickets/status-page'
 
 /**
@@ -561,6 +562,11 @@ export const routes: RouteObject[] = [
   {
     path: '/m/:token',
     element: <QrLandingPage />,
+  },
+  // The history of the object (WP-M50-01, ADR-0073 §4).
+  {
+    path: '/m/:token/historie',
+    element: <QrHistoryPage />,
   },
   {
     path: '/m/:token/neu',

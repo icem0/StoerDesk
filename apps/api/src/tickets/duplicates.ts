@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
@@ -6,10 +6,13 @@ import {
   isOpenTicketStatus,
   publicOpenTicketsQuerySchema,
   publicOpenTicketsResponseSchema,
+  publicTicketHistoryQuerySchema,
+  publicTicketHistoryResponseSchema,
   publicTicketCommentRequestSchema,
   publicTicketCommentResponseSchema,
   ticketNoSchema,
   type PublicOpenTickets,
+  type PublicTicketHistory,
   type PublicTicketComment,
   type PublicTicketCommentRequest,
 } from '@stoerdesk/shared'
@@ -112,6 +115,49 @@ export async function findOpenTickets(
       status: row.status,
       reportedAt: row.reportedAt.toISOString(),
     })),
+  })
+}
+
+const HISTORY_PAGE_SIZE = 20
+
+/**
+ * The history of the object (ADR-0073 §4): every ticket of the object, newest
+ * first, with number, status and dates — never description, contact or photos.
+ * A suspected spam report never appears.
+ */
+export async function findTicketHistory(
+  database: Db,
+  input: { qrToken: string; page: number },
+): Promise<PublicTicketHistory> {
+  const object = await resolveObject(database, input.qrToken)
+  const where = and(eq(tickets.objectId, object.id), eq(tickets.suspectedSpam, false))
+
+  const [total] = await database.select({ value: count() }).from(tickets).where(where)
+  const rows = await database
+    .select({
+      ticketId: tickets.id,
+      ticketNo: tickets.ticketNo,
+      status: tickets.status,
+      reportedAt: tickets.reportedAt,
+      closedAt: tickets.closedAt,
+    })
+    .from(tickets)
+    .where(where)
+    .orderBy(desc(tickets.reportedAt), desc(tickets.id))
+    .limit(HISTORY_PAGE_SIZE)
+    .offset((input.page - 1) * HISTORY_PAGE_SIZE)
+
+  return publicTicketHistoryResponseSchema.parse({
+    tickets: rows.map((row) => ({
+      ticketId: row.ticketId,
+      ticketNo: row.ticketNo,
+      status: row.status,
+      reportedAt: row.reportedAt.toISOString(),
+      closedAt: row.closedAt?.toISOString() ?? null,
+    })),
+    page: input.page,
+    pageSize: HISTORY_PAGE_SIZE,
+    total: total?.value ?? 0,
   })
 }
 
@@ -234,15 +280,13 @@ export async function addPublicComment(
       throw new DuplicateRouteError(500, 'comment_not_written', { fields: ['ticketNo'] })
     }
 
-    await tx
-      .insert(internalActionReceipts)
-      .values({
-        clientUuid: input.clientUuid,
-        ticketId: ticket.id,
-        actorUserId: null,
-        action: 'comment',
-        eventId: event.id,
-      })
+    await tx.insert(internalActionReceipts).values({
+      clientUuid: input.clientUuid,
+      ticketId: ticket.id,
+      actorUserId: null,
+      action: 'comment',
+      eventId: event.id,
+    })
 
     return publicTicketCommentResponseSchema.parse({
       ticketNo: ticket.ticketNo,
@@ -267,6 +311,16 @@ export const publicDuplicateRoutes = fp<PublicDuplicateRouteOptions>(
       const open = await findOpenTickets(database, parsed.data)
 
       return reply.code(200).send(open)
+    })
+
+    app.get('/api/v1/public/tickets/history', async (request, reply) => {
+      const parsed = publicTicketHistoryQuerySchema.safeParse(request.query)
+
+      if (!parsed.success) {
+        return reply.code(400).send(invalidRequest(fieldPaths(parsed.error)))
+      }
+
+      return reply.code(200).send(await findTicketHistory(database, parsed.data))
     })
 
     app.post<{ Params: { ticketNo: string } }>(

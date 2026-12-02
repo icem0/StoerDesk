@@ -27,7 +27,10 @@ const trimmedText = (max: number) =>
  * digits, without a calendar year. The legacy shape `ST-2026-0001` of the
  * yearly counter stays valid, because an allocated number is never rewritten.
  */
-export const ticketNoSchema = z.string().trim().regex(/^ST-(\d{4,}|\d{4}-\d{4,})$/)
+export const ticketNoSchema = z
+  .string()
+  .trim()
+  .regex(/^ST-(\d{4,}|\d{4}-\d{4,})$/)
 
 /** `text_templates.key` values — machine keys, never translated text (plan §3). */
 export const faultTemplateKeySchema = textTemplateKeySchema
@@ -292,6 +295,26 @@ export const publicOpenTicketsResponseSchema = z.object({
 })
 
 /**
+ * The history of an object on its landing page (ADR-0073 §4, WP-M50-01): every
+ * ticket of the object, newest first, paged — number, status and dates only.
+ */
+export const publicTicketHistoryQuerySchema = z.object({
+  qrToken: qrTokenSchema,
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+})
+
+export const publicTicketHistoryItemSchema = publicOpenTicketSchema.extend({
+  closedAt: z.iso.datetime().nullable(),
+})
+
+export const publicTicketHistoryResponseSchema = z.object({
+  tickets: z.array(publicTicketHistoryItemSchema),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  total: z.number().int(),
+})
+
+/**
  * The public comment of the duplicate hint (`specs/06-report-form.md` §7.8.2):
  * the **QR token of the object** is the capability, so the server can check that
  * the ticket belongs to the object of the token. At least one of `text` and
@@ -474,7 +497,19 @@ export const externalTicketCreateRequestSchema = internalCreateTicketRequestSche
 
 export const externalTicketListQuerySchema = z.object({
   updated_since: z.iso.datetime().optional(),
-  status: z.enum(['NEW', 'IN_REVIEW', 'WORK_ORDER_CREATED', 'OFFERED', 'ASSIGNED', 'ACCEPTED', 'ACKNOWLEDGED', 'CLOSED', 'CANCELLED']).optional(),
+  status: z
+    .enum([
+      'NEW',
+      'IN_REVIEW',
+      'WORK_ORDER_CREATED',
+      'OFFERED',
+      'ASSIGNED',
+      'ACCEPTED',
+      'ACKNOWLEDGED',
+      'CLOSED',
+      'CANCELLED',
+    ])
+    .optional(),
   objectNo: objectNoSchema.optional(),
   limit: z.coerce.number().int().min(1).max(1000).default(500),
 })
@@ -491,7 +526,12 @@ export const workOrderRequestSchema = z.object({
  * `detectedErrorKeys` is stored on `tickets.detected_error_keys`.
  */
 export const closeRequestSchema = z.object({
-  comment: z.string().trim().max(2000).optional().transform((value) => (value === '' ? undefined : value)),
+  comment: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .transform((value) => (value === '' ? undefined : value)),
   detectedErrorKeys: z
     .array(z.string().trim().min(1).max(100))
     .max(20)
@@ -507,6 +547,7 @@ export type WorkOrderRequest = z.infer<typeof workOrderRequestSchema>
 
 export type PublicOpenTicket = z.infer<typeof publicOpenTicketSchema>
 export type PublicOpenTickets = z.infer<typeof publicOpenTicketsResponseSchema>
+export type PublicTicketHistory = z.infer<typeof publicTicketHistoryResponseSchema>
 export type PublicTicketCommentRequest = z.infer<typeof publicTicketCommentRequestSchema>
 export type PublicTicketComment = z.infer<typeof publicTicketCommentResponseSchema>
 export type PublicObjectCommentRequest = z.infer<typeof publicObjectCommentRequestSchema>
@@ -521,7 +562,19 @@ export type PublicObjectCommentRequest = z.infer<typeof publicObjectCommentReque
 
 export const ticketListQuerySchema = z.object({
   search: z.string().trim().max(200).optional(),
-  status: z.enum(['NEW', 'IN_REVIEW', 'WORK_ORDER_CREATED', 'OFFERED', 'ASSIGNED', 'ACCEPTED', 'ACKNOWLEDGED', 'CLOSED', 'CANCELLED']).optional(),
+  status: z
+    .enum([
+      'NEW',
+      'IN_REVIEW',
+      'WORK_ORDER_CREATED',
+      'OFFERED',
+      'ASSIGNED',
+      'ACCEPTED',
+      'ACKNOWLEDGED',
+      'CLOSED',
+      'CANCELLED',
+    ])
+    .optional(),
   objectId: z.uuid().optional(),
   priority: z.enum(['low', 'normal', 'high', 'critical']).optional(),
   /** Open means: the status is neither CLOSED nor CANCELLED (`specs/06-report-form.md` §7.8). */
@@ -725,7 +778,10 @@ export const ticketStatusCreateRequestSchema = z.object({
   key: ticketStatusKeySchema,
   nameDe: z.string().trim().min(1).max(80),
   nameEn: z.string().trim().min(1).max(80),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#6b7280'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#6b7280'),
   position: z.number().int().min(0).max(999).default(0),
   active: z.boolean().default(true),
   isTerminal: z.boolean().default(false),
@@ -736,7 +792,10 @@ export type TicketStatusCreateRequest = z.infer<typeof ticketStatusCreateRequest
 export const ticketStatusUpdateRequestSchema = z.object({
   nameDe: z.string().trim().min(1).max(80).optional(),
   nameEn: z.string().trim().min(1).max(80).optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   position: z.number().int().min(0).max(999).optional(),
   active: z.boolean().optional(),
   isTerminal: z.boolean().optional(),
@@ -769,4 +828,3 @@ export const ticketStatusInUseCode = 'status_in_use'
 export const ticketStatusKeyTakenCode = 'status_key_taken'
 export const ticketStatusLastActiveCode = 'status_last_active'
 export const ticketStatusNotFoundCode = 'status_not_found'
-

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
 
 ### Added
+- **The landing page of a QR code shows the installation and its history (WP-M50-01, ADR-0073).** Beside the object data and the open tickets the page offers „Historie – alle Meldungen“ (`/m/:token/historie`, `GET /api/v1/public/tickets/history`: number, status and dates only, 20 per page) and, when the portal registration is available, „Anmelden“ / „Registrieren“ — optional, a report never needs an account.
 - **The Microsoft 365 mailbox can sign in as a user (WP-M48-03, ADR-0072).** When `Mail.Send`
   is only a delegated permission, `/admin/email` offers „Als Benutzer“: sign in once with a
   code at Microsoft, the server keeps the refresh token and sends as that account.
