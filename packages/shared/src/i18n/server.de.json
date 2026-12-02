@@ -27,7 +27,13 @@
     "oncall_release_deleted_by": "von {{actor}} gelöscht",
     "oncall_release_reassigned_to": "an {{name}} übergeben",
     "oncall_release_to_pool": "wieder für den Pool freigegeben",
-    "oncall_release_actor": "{{cause}} (durch {{actor}})"
+    "oncall_release_actor": "{{cause}} (durch {{actor}})",
+    "oncall_offered_title": "Schicht angeboten: {{pool}}",
+    "oncall_offered_body": "Im Pool {{pool}} ist die Schicht {{period}} frei. Wer sie zuerst übernimmt, hat sie.",
+    "oncall_mentioned_title": "Erwähnung in der Bereitschaft: {{pool}}",
+    "oncall_mentioned_body": "{{author}} hat dich in der Schicht {{period}} erwähnt: {{excerpt}}",
+    "oncall_shift_reminder_title": "Erinnerung: Bereitschaft {{pool}}",
+    "oncall_shift_reminder_body": "Deine Bereitschaft im Pool {{pool}} beginnt am {{start}} ({{period}})."
   },
   "oncall": {
     "ical": {

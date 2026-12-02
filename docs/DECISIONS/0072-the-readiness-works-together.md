@@ -26,9 +26,9 @@ office asked for five things:
 
 ## Decision
 
-1. **Offer to the pool.** A shift that has no technician (`UNFILLED`, or
-   `DECLINED`, whose technician is cleared by the offer) and has not started is
-   offered with `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`). The
+1. **Offer to the pool.** A shift that holds no duty (`UNFILLED`, `DRAFT`,
+   `PLANNED`, `DECLINED` — the offer clears its technician) and has not started
+   is offered with `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`). The
    shift stores `offered_at` and `offered_by_user_id`, writes the event
    `shift_offered` and notifies every member of the pool with the event
    `oncall.offered`. A member takes it with

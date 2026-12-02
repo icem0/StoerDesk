@@ -512,11 +512,13 @@ of cooperation (phase 50).
 
 ### 4a.11.1 Offer to the pool
 
-- `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`): a shift without a
-  technician (`UNFILLED`, or `DECLINED` — the offer clears its technician) that
-  has not started is offered to its pool. The shift keeps `UNFILLED`, stores
-  `offered_at` and `offered_by_user_id` and writes `shift_offered`; every
-  member of the pool (§4a.2) receives `oncall.offered`. A second offer of an
+- `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`): a shift that holds
+  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and has not started is
+  offered to its pool. The shift becomes `UNFILLED` without a technician,
+  stores `offered_at` and `offered_by_user_id` and writes `shift_offered`; every
+  member of the pool (§4a.2) receives `oncall.offered`. The technician of a
+  drafted or published shift receives `oncall.released` („wieder für den Pool
+  freigegeben“). A second offer of an
   offered shift answers the shift unchanged. Any other state answers
   `409 oncall_shift_invalid_transition`, a started shift `409 oncall_shift_started`.
 - `POST /api/v1/oncall/shifts/:id/claim` (`oncall.confirm`): a member of the

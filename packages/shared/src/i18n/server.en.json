@@ -27,7 +27,13 @@
     "oncall_release_deleted_by": "deleted by {{actor}}",
     "oncall_release_reassigned_to": "handed over to {{name}}",
     "oncall_release_to_pool": "released back to the pool",
-    "oncall_release_actor": "{{cause}} (by {{actor}})"
+    "oncall_release_actor": "{{cause}} (by {{actor}})",
+    "oncall_offered_title": "Shift offered: {{pool}}",
+    "oncall_offered_body": "The shift {{period}} in the pool {{pool}} is open. Whoever takes it first holds it.",
+    "oncall_mentioned_title": "Mention in the readiness: {{pool}}",
+    "oncall_mentioned_body": "{{author}} mentioned you in the shift {{period}}: {{excerpt}}",
+    "oncall_shift_reminder_title": "Reminder: readiness {{pool}}",
+    "oncall_shift_reminder_body": "Your readiness in the pool {{pool}} starts on {{start}} ({{period}})."
   },
   "oncall": {
     "ical": {

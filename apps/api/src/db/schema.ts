@@ -881,6 +881,12 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.unconfirmed_reminder',
   /** The release of a shift (§4a.3, ADR-0058) — the duty of the technician is gone. */
   'oncall.released',
+  /** The offer of a shift to its pool (§4a.11.1, ADR-0072). */
+  'oncall.offered',
+  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0072). */
+  'oncall.mentioned',
+  /** The personal reminder before a shift (§4a.11.4, ADR-0072). */
+  'oncall.shift_reminder',
 ] as const
 
 /**
@@ -1364,6 +1370,14 @@ export const oncallShifts = pgTable(
     weekdays: text('weekdays'),
     dailyStart: text('daily_start'),
     dailyEnd: text('daily_end'),
+    /**
+     * The offer of the shift to its pool (`specs/04-oncall.md` §4a.11.1,
+     * ADR-0072): set while the shift waits for a member to claim it.
+     */
+    offeredAt: timestamp('offered_at', timestampOptions),
+    offeredByUserId: uuid('offered_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     confirmedAt: timestamp('confirmed_at', timestampOptions),
     declinedAt: timestamp('declined_at', timestampOptions),
     createdByUserId: uuid('created_by_user_id').references(() => users.id, {

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 
 import { loadEffectivePermissions } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
@@ -12,6 +12,7 @@ import {
 } from '../db/schema'
 import { enqueueOncallOutbox } from '../notifications/outbox'
 import { appendOncallEvent } from './events'
+import { resolvePoolMemberIds } from './members'
 import {
   generateOncallBlockSlots,
   mergeOncallBlocks,
@@ -389,6 +390,10 @@ export async function updateShift(
         userId: patch.userId !== undefined ? patch.userId : shift.userId,
         declinedAt:
           patch.userId !== undefined || toState !== 'DECLINED' ? null : (shift.declinedAt ?? null),
+        // An assignment of the admin ends the offer to the pool (§4a.11.1).
+        ...(patch.userId !== undefined && patch.userId !== null
+          ? { offeredAt: null, offeredByUserId: null }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(oncallShifts.id, shiftId))
@@ -627,6 +632,228 @@ export async function deleteShift(
       throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
     }
   })
+}
+
+/** The states a shift may be offered from: every state that holds no duty. */
+const OFFERABLE_STATES = new Set<string>(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
+
+const shiftColumns = {
+  id: oncallShifts.id,
+  poolId: oncallShifts.poolId,
+  userId: oncallShifts.userId,
+  state: oncallShifts.state,
+  startsAt: oncallShifts.startsAt,
+  endsAt: oncallShifts.endsAt,
+}
+
+/**
+ * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0072).
+ *
+ * A shift that holds no duty and has not started goes back to `UNFILLED`
+ * without a technician and waits for a member of its pool. A technician who had
+ * the published or the drafted shift learns that it went back to the pool; a
+ * technician who declined it declined it himself. Every member of the pool
+ * receives `oncall.offered`. A shift that is offered already is answered
+ * unchanged.
+ */
+export async function offerShift(
+  database: Db,
+  shiftId: string,
+  actorUserId: string,
+): Promise<ShiftResult> {
+  const [shift] = await database
+    .select({ ...shiftColumns, offeredAt: oncallShifts.offeredAt })
+    .from(oncallShifts)
+    .where(eq(oncallShifts.id, shiftId))
+    .limit(1)
+
+  if (shift === undefined) {
+    throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
+  }
+
+  if (shift.startsAt <= new Date()) {
+    throw new OncallServiceError(409, 'oncall_shift_started', { shiftId })
+  }
+
+  if (shift.offeredAt !== null && shift.userId === null) {
+    return toShiftResult(shift)
+  }
+
+  if (!OFFERABLE_STATES.has(shift.state)) {
+    throw new OncallServiceError(409, 'oncall_shift_invalid_transition', {
+      shiftId,
+      from: shift.state,
+      to: 'UNFILLED',
+    })
+  }
+
+  const members = await resolvePoolMemberIds(database, shift.poolId)
+
+  return await database.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(oncallShifts)
+      .set({
+        state: 'UNFILLED',
+        userId: null,
+        declinedAt: null,
+        offeredAt: new Date(),
+        offeredByUserId: actorUserId === '' ? null : actorUserId,
+        updatedAt: new Date(),
+      })
+      .where(eq(oncallShifts.id, shiftId))
+      .returning(shiftColumns)
+
+    if (updated === undefined) {
+      throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
+    }
+
+    await appendOncallEvent(tx, {
+      shiftId,
+      type: 'shift_offered',
+      actorUserId: actorUserId === '' ? null : actorUserId,
+      payload: { from: shift.state, previousUserId: shift.userId },
+    })
+
+    const outboxShift = {
+      id: updated.id,
+      poolId: updated.poolId,
+      state: updated.state,
+      startsAt: updated.startsAt,
+      endsAt: updated.endsAt,
+    }
+
+    // The technician of the drafted or published shift learns that it went
+    // back to the pool (ADR-0058, ADR-0068).
+    if (shift.userId !== null && shift.state !== 'DECLINED') {
+      await enqueueOncallOutbox(
+        tx,
+        {
+          shift: outboxShift,
+          eventType: 'oncall.released',
+          userId: shift.userId,
+          release: 'reassigned',
+          ...(actorUserId === '' ? {} : { actorUserId }),
+          successorUserId: null,
+        },
+        loadEnv(),
+      )
+    }
+
+    for (const memberId of members) {
+      await enqueueOncallOutbox(
+        tx,
+        { shift: outboxShift, eventType: 'oncall.offered', userId: memberId },
+        loadEnv(),
+      )
+    }
+
+    return toShiftResult(updated)
+  })
+}
+
+/**
+ * A member of the pool takes an offered shift (`specs/04-oncall.md`
+ * §4a.11.1, ADR-0072). One conditional update: the first claim wins, a later
+ * one finds the shift taken. Taking an offer is the acceptance — the shift is
+ * `CONFIRMED` with the claimer.
+ */
+export async function claimShift(
+  database: Db,
+  shiftId: string,
+  userId: string,
+): Promise<ShiftResult> {
+  const [shift] = await database
+    .select({ ...shiftColumns, offeredAt: oncallShifts.offeredAt })
+    .from(oncallShifts)
+    .where(eq(oncallShifts.id, shiftId))
+    .limit(1)
+
+  if (shift === undefined) {
+    throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
+  }
+
+  const members = await resolvePoolMemberIds(database, shift.poolId)
+
+  if (!members.includes(userId)) {
+    throw new OncallServiceError(403, 'forbidden', { fields: ['shiftId'] })
+  }
+
+  const now = new Date()
+
+  return await database.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(oncallShifts)
+      .set({
+        userId,
+        state: 'CONFIRMED',
+        confirmedAt: now,
+        declinedAt: null,
+        offeredAt: null,
+        offeredByUserId: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(oncallShifts.id, shiftId),
+          isNotNull(oncallShifts.offeredAt),
+          isNull(oncallShifts.userId),
+          gt(oncallShifts.startsAt, now),
+        ),
+      )
+      .returning(shiftColumns)
+
+    if (claimed === undefined) {
+      if (shift.startsAt <= now) {
+        throw new OncallServiceError(409, 'oncall_shift_started', { shiftId })
+      }
+
+      throw new OncallServiceError(
+        409,
+        shift.offeredAt === null && shift.userId === null
+          ? 'oncall_shift_not_offered'
+          : 'oncall_shift_already_taken',
+        { shiftId },
+      )
+    }
+
+    await appendOncallEvent(tx, {
+      shiftId,
+      type: 'shift_claimed',
+      actorUserId: userId,
+      payload: { from: 'UNFILLED', to: 'CONFIRMED', userId },
+    })
+
+    return toShiftResult(claimed)
+  })
+}
+
+/**
+ * The open offers of the pools the user is a member of (§4a.11.1): offered
+ * shifts without a technician that have not started, oldest first.
+ */
+export async function listOffers(database: Db, userId: string): Promise<ShiftResult[]> {
+  const rows = await database
+    .select(shiftColumns)
+    .from(oncallShifts)
+    .where(
+      and(
+        isNotNull(oncallShifts.offeredAt),
+        isNull(oncallShifts.userId),
+        gt(oncallShifts.startsAt, new Date()),
+      ),
+    )
+    .orderBy(asc(oncallShifts.startsAt))
+
+  const poolIds = [...new Set(rows.map((row) => row.poolId))]
+  const memberOf = new Set<string>()
+
+  for (const poolId of poolIds) {
+    if ((await resolvePoolMemberIds(database, poolId)).includes(userId)) {
+      memberOf.add(poolId)
+    }
+  }
+
+  return rows.filter((row) => memberOf.has(row.poolId)).map(toShiftResult)
 }
 
 export type { OnCallShiftState }

@@ -145,6 +145,8 @@ export const oncallShiftSchema = z.object({
   updatedAt: z.date(),
   /** The technician of the shift (`specs/04-oncall.md` §4a.3, WP-M14-151). */
   technician: memberRow.nullable().optional(),
+  /** The offer of the shift to its pool (§4a.11.1, ADR-0072). */
+  offeredAt: z.date().nullable().optional(),
 })
 
 export const createShiftRequestSchema = z.object({
@@ -190,6 +192,13 @@ export const oncallShiftHistoryEntrySchema = z.object({
 export const oncallShiftHistoryResponseSchema = z.object({
   events: z.array(oncallShiftHistoryEntrySchema),
 })
+
+/** The open offers of the pools of the caller (§4a.11.1, ADR-0072). */
+export const oncallOfferListResponseSchema = z.object({
+  shifts: z.array(oncallShiftSchema),
+})
+
+export type OnCallOfferListResponse = z.infer<typeof oncallOfferListResponseSchema>
 
 export const updateShiftRequestSchema = z.object({
   userId: z.string().uuid().nullable().optional(),

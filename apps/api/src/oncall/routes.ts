@@ -16,6 +16,7 @@ import {
   icalUrlResponseSchema,
   oncallMemberListResponseSchema,
   oncallShiftHistoryResponseSchema,
+  oncallOfferListResponseSchema,
   parseOncallPattern,
 } from '@stoerdesk/shared'
 
@@ -23,7 +24,15 @@ import { loadEffectivePermissions, requirePermission } from '../auth/requirePerm
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
 import { oncallPools, oncallShifts, users } from '../db/schema'
-import { createShift, deleteShift, generateShifts, updateShift } from './service'
+import {
+  claimShift,
+  createShift,
+  deleteShift,
+  generateShifts,
+  listOffers,
+  offerShift,
+  updateShift,
+} from './service'
 import { confirmShift, declineShift } from './confirm'
 import { readShiftHistory } from './events'
 import { enqueueOncallReminder, resolveDefaultPool } from './coupling'
@@ -60,6 +69,7 @@ function shiftRow(row: {
   endsAt: Date
   createdAt: Date
   updatedAt: Date
+  offeredAt?: Date | null
 }) {
   return {
     id: row.id,
@@ -70,6 +80,8 @@ function shiftRow(row: {
     endsAt: row.endsAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    // The offer to the pool (§4a.11.1, ADR-0072).
+    ...(row.offeredAt === undefined ? {} : { offeredAt: row.offeredAt }),
   }
 }
 
@@ -84,6 +96,7 @@ async function requireShift(database: Db, shiftId: string) {
       endsAt: oncallShifts.endsAt,
       createdAt: oncallShifts.createdAt,
       updatedAt: oncallShifts.updatedAt,
+      offeredAt: oncallShifts.offeredAt,
     })
     .from(oncallShifts)
     .where(eq(oncallShifts.id, shiftId))
@@ -222,6 +235,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             endsAt: oncallShifts.endsAt,
             createdAt: oncallShifts.createdAt,
             updatedAt: oncallShifts.updatedAt,
+            offeredAt: oncallShifts.offeredAt,
           })
           .from(oncallShifts)
           .where(
@@ -657,6 +671,52 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
 
           throw error
         }
+      },
+    )
+
+    // The offer to the pool (`specs/04-oncall.md` §4a.11.1, ADR-0072): the
+    // admin offers a shift without a duty, the first member who claims it
+    // holds it confirmed.
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/offer',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const offered = await offerShift(database, shiftId, request.user?.id ?? '')
+
+        return reply.send(oncallShiftSchema.parse(await requireShift(database, offered.id)))
+      },
+    )
+
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/claim',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.confirm) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const claimed = await claimShift(database, shiftId, request.user?.id ?? '')
+
+        return reply.send(oncallShiftSchema.parse(await requireShift(database, claimed.id)))
+      },
+    )
+
+    app.get(
+      '/api/v1/oncall/offers',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const offers = await listOffers(database, request.user?.id ?? '')
+        const shifts = await Promise.all(offers.map((offer) => requireShift(database, offer.id)))
+
+        return reply.send(oncallOfferListResponseSchema.parse({ shifts }))
       },
     )
 

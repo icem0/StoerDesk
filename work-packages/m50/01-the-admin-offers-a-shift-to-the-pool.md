@@ -1,7 +1,7 @@
 # WP-M50-01: the admin offers a shift to the pool (API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: none
 phase: 50
 milestone: m50

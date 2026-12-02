@@ -394,6 +394,43 @@ const releaseMessageOf = (target: Record<string, unknown>): MessagePriority => {
   }
 }
 
+/** The ntfy level and the browser urgency of a row that names them (ADR-0072). */
+const loudnessOf = (target: Record<string, unknown>): Partial<MessagePriority> => ({
+  ...(typeof target.ntfyPriority === 'number' ? { ntfyPriority: target.ntfyPriority } : {}),
+  ...(target.urgency === 'high' ? { urgency: 'high' as const } : {}),
+})
+
+/**
+ * The messages of the readiness that work together (`specs/04-oncall.md`
+ * §4a.11, ADR-0072): the offer of a shift to its pool, the mention in a
+ * comment of a shift and the personal reminder before a shift. They are
+ * translated like the release of a shift — they announce a duty, not a ticket
+ * — and carry no contact value.
+ */
+const cooperationMessageOf = (
+  target: Record<string, unknown>,
+  eventType: string,
+): MessagePriority => {
+  const pool = param(target.poolName)
+  const period = `${berlinTime(target.startsAt)} – ${berlinTime(target.endsAt)}`
+  const key = eventType.replace('.', '_')
+
+  return {
+    title: t('de', `notification.${key}_title`, { pool }),
+    body: t('de', `notification.${key}_body`, {
+      pool,
+      period,
+      start: berlinTime(target.startsAt),
+      author: param(target.authorName),
+      excerpt: param(target.excerpt),
+    }),
+    ...loudnessOf(target),
+  }
+}
+
+/** The events of §4a.11 with a message of their own. */
+const COOPERATION_EVENTS = new Set(['oncall.offered', 'oncall.mentioned', 'oncall.shift_reminder'])
+
 /**
  * Builds the channel message from the machine-readable row params — ticket
  * number, priority, object name and location, system type, short text and the
@@ -410,6 +447,10 @@ const releaseMessageOf = (target: Record<string, unknown>): MessagePriority => {
 export const messageOf = (target: Record<string, unknown>, eventType = ''): MessagePriority => {
   if (eventType === 'oncall.released') {
     return releaseMessageOf(target)
+  }
+
+  if (COOPERATION_EVENTS.has(eventType)) {
+    return cooperationMessageOf(target, eventType)
   }
 
   if (target.shiftId !== undefined && target.shiftId !== null) {
@@ -1172,6 +1213,8 @@ export async function enqueueOncallOutbox(
     standalone,
     actorUserId,
     successorUserId,
+    extra,
+    repeatable,
   }: {
     shift: OutboxShift
     eventType: NotificationEventType
@@ -1191,6 +1234,12 @@ export async function enqueueOncallOutbox(
     /** Where a handed-over shift went: the new technician, or `null` when it
      * went back to the pool (ADR-0068). */
     successorUserId?: string | null
+    /** Further machine params of the row (ADR-0072): the author and the
+     * excerpt of a mention, the loudness of a personal reminder. */
+    extra?: Record<string, unknown>
+    /** A row that may repeat while an earlier one is pending — every mention
+     * is a message of its own (ADR-0072). */
+    repeatable?: boolean
   },
   env: Env,
 ): Promise<number> {
@@ -1222,6 +1271,7 @@ export async function enqueueOncallOutbox(
     // The cause of the release of the shift (`ADR-0058`): `deleted` or
     // `reassigned`. The message names it in words.
     ...(release === undefined ? {} : { release }),
+    ...(extra ?? {}),
   }
 
   // Who acted and where the shift went (ADR-0068): display names of the
@@ -1274,7 +1324,7 @@ export async function enqueueOncallOutbox(
       ),
     )
 
-  const pendingChannels = new Set(pending.map((row) => row.channel))
+  const pendingChannels = new Set(repeatable === true ? [] : pending.map((row) => row.channel))
 
   // Personal deliveries for the readiness of the technician (WP-M14-120b): each
   // channel gets a message row next to the outbox row, so the inbox of the
