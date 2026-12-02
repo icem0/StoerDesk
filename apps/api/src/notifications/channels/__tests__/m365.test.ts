@@ -219,6 +219,62 @@ describe('device login (ADR-0072)', () => {
     expect(String(init.body)).toContain('Mail.Send')
   })
 
+  it('asks for the ID token, so the account needs no User.Read', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      json({ device_code: 'd', user_code: 'u', verification_uri: 'v', expires_in: 900, interval: 5 }),
+    )
+
+    await startDeviceLogin('t', 'c', fetchMock as unknown as typeof fetch)
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(String(init.body)).toContain('openid')
+    expect(String(init.body)).toContain('email')
+  })
+
+  it('names the account out of the ID token without calling GET /me', async () => {
+    const idToken = [
+      'h',
+      Buffer.from(JSON.stringify({ preferred_username: 'office@example.org' })).toString('base64url'),
+      's',
+    ].join('.')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'a', refresh_token: 'r', id_token: idToken }))
+
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', fetchMock as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'done', refreshToken: 'r', account: 'office@example.org' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the switch „public client flows“ and the AADSTS number of Microsoft', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      json(
+        {
+          error: 'invalid_client',
+          error_codes: [7000218],
+          error_description: 'AADSTS7000218: The request body must contain client_assertion or client_secret.',
+        },
+        400,
+      ),
+    )
+
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', fetchMock as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'failed', code: 'm365_login_public_client', detail: 'AADSTS7000218' })
+  })
+
+  it('reports a sign-in without a readable account as such', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'a', refresh_token: 'r' }))
+      .mockResolvedValueOnce(json({ error: { code: 'Authorization_RequestDenied' } }, 403))
+
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', fetchMock as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'failed', code: 'm365_login_no_account' })
+  })
+
   it('polls: pending, then done with the account', async () => {
     const pending = vi.fn().mockResolvedValueOnce(json({ error: 'authorization_pending' }, 400))
     await expect(

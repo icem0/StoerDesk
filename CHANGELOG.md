@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **The copy button of a log entry works over plain HTTP.** Without the clipboard API of a secure context the button falls back to the selection of a hidden field.
+- **The audit log of the installation (ADR-0075).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
+- **The log sees every table, the browser and the process (ADR-0075).** A trigger on every table writes table, operation, row id and the changed columns; the browser reports script errors, failed routes and every navigation; the server writes its start, its stop and every crash.
+- **The log records everything (ADR-0075).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
 ### Changed
 - **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
 
@@ -18,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **An ampersand stays an ampersand (`&` instead of `&amp;`).** BMAcloud hands some texts over HTML-escaped (`Müller &amp; Söhne`); they were stored as they came and escaped once more on the way out, so the sticker next to the QR code, the QR landing page, the ticket and the mail read `&amp;`. The BMAcloud sync (name, location, address, type name) and the CSV object import now decode HTML entities before they store a text; the next sync repairs the names already stored. Text is escaped exactly once, where it enters HTML.
+- **The Microsoft sign-in failed after the code (WP-M48-06).** The server read the account
+  with `GET /me`, which needs `User.Read`; it now reads it from the ID token. A refused
+  sign-in shows the AADSTS number of Microsoft.
+- **No mail to a user who never confirmed an address (WP-M48-05, ADR-0075).** The
+  broadcast of a ticket sent mail to the login address of every active user, and a user
+  without a channel got mail as a fallback. Mail now goes to confirmed addresses only.
 - **The alarm tone waits for the silence of the user (WP-M25-12).** After a reload the silence was not loaded yet, so the band played the tone before the server answered whether the user was silent for one hour. The tone now waits until that query has settled; a failed query does not hold the tone back.
 - **A system disruption has its own frame in the inbox (ADR-0074).** A failed delivery stands in a red frame with the badge „Systemstörung“; a ticket message never takes it.
 - **The button of a stage runs the actions of the stage (ADR-0073).** A rule of

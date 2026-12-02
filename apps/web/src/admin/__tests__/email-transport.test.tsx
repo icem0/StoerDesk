@@ -192,4 +192,22 @@ describe('EmailPage — delegated Microsoft 365 (ADR-0072)', () => {
 
     expect(await screen.findByText('Die Anmeldung wurde abgelehnt.', {}, { timeout: 4000 })).toBeTruthy()
   })
+
+  it('names the AADSTS number of Microsoft beside the reason', async () => {
+    stub({ transport: 'm365', authMode: 'delegated', tenantId: 't-1', clientId: 'c-1' }, [
+      { state: 'failed', code: 'm365_login_public_client', detail: 'AADSTS7000218' },
+    ])
+
+    renderPage()
+    await waitFor(() =>
+      expect((document.getElementById('email-login') as HTMLButtonElement | null)?.disabled).toBe(
+        false,
+      ),
+    )
+    fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
+
+    expect(
+      await screen.findByText(/Öffentliche Clientflows zulassen.*AADSTS7000218/, {}, { timeout: 4000 }),
+    ).toBeTruthy()
+  })
 })

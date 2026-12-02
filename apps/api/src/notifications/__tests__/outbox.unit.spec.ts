@@ -30,7 +30,7 @@ const ticket = {
  * defaults of migration 0019 and are verified on the create-path integration
  * test, which needs the database.
  */
-async function enqueueInto(env: Env): Promise<{
+async function enqueueInto(env: Env, confirmedMail = false): Promise<{
   count: number
   rows: OutboxRow[]
   messages: Array<{ userId: string; channel: string; title: string; body: string }>
@@ -44,7 +44,17 @@ async function enqueueInto(env: Env): Promise<{
      * the e-mail channel, the unit test has none — the environment alone
      * decides which channels exist.
      */
-    select: () => ({ from: () => [] as Array<Record<string, unknown>> }),
+    select: () => ({
+      from: () =>
+        Object.assign([] as Array<Record<string, unknown>>, {
+          // The confirmed mail addresses of the users (ADR-0075).
+          innerJoin: () => ({
+            where: () => ({
+              limit: async () => (confirmedMail ? [{ userId: 'user-1' }] : []),
+            }),
+          }),
+        }),
+    }),
     insert: (table: unknown) => ({
       values: (values: unknown) => {
         // The personal message of a delivery (WP-M14-120b) is written before
@@ -127,6 +137,28 @@ describe('enqueueOutbox (notification outbox rows in the create transaction)', (
 
     expect(count).toBe(1)
     expect(rows.map((row) => row.channel)).toEqual(['ntfy'])
+  })
+})
+
+describe('enqueueOutbox — the mail reaches confirmed addresses only (ADR-0075)', () => {
+  const mailEnv = () =>
+    loadEnv({
+      NTFY_URL: 'https://ntfy.sh',
+      NTFY_TOPIC: 'stoerdesk',
+      SMTP_HOST: 'mail.example.org',
+      SMTP_FROM: 'desk@example.org',
+    })
+
+  it('writes no e-mail row while no user confirmed a mail address', async () => {
+    const { rows } = await enqueueInto(mailEnv(), false)
+
+    expect(rows.map((row) => row.channel)).toEqual(['ntfy'])
+  })
+
+  it('writes the e-mail row once a user confirmed a mail address', async () => {
+    const { rows } = await enqueueInto(mailEnv(), true)
+
+    expect(rows.map((row) => row.channel)).toContain('email')
   })
 })
 

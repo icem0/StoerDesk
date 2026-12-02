@@ -4,7 +4,7 @@ import type { NotificationChannelKind } from '@stoerdesk/shared'
 
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import { notificationAccounts, pushSubscriptions } from '../db/schema'
+import { notificationAccounts, pushSubscriptions, users } from '../db/schema'
 import { configuredChannels, emailEnvironment } from './channels'
 import { readEmailChannelConfiguration } from './config'
 
@@ -160,6 +160,13 @@ export async function personalRecipients(
       }
 
       for (const channel of chain) {
+        // Never a mail as a fallback (ADR-0075): a user without a confirmed
+        // address has no mail channel, and a mail without a target would reach
+        // every confirmed address of the installation instead of this user.
+        if (channel.name === 'email') {
+          continue
+        }
+
         recipients.push({
           userId,
           channel: channel.name as NotificationChannelKind,
@@ -170,4 +177,26 @@ export async function personalRecipients(
   }
 
   return recipients
+}
+
+/**
+ * True while at least one active user confirmed a mail address (ADR-0075). A
+ * broadcast of the installation writes no e-mail row without one: a mail that
+ * nobody may receive is no delivery, and its failure would alarm the office.
+ */
+export async function hasConfirmedMailAddress(database: DbSelect): Promise<boolean> {
+  const rows = await database
+    .select({ userId: notificationAccounts.userId })
+    .from(notificationAccounts)
+    .innerJoin(users, eq(users.id, notificationAccounts.userId))
+    .where(
+      and(
+        eq(users.active, true),
+        eq(notificationAccounts.channel, 'email'),
+        isNotNull(notificationAccounts.verifiedAt),
+      ),
+    )
+    .limit(1)
+
+  return rows.length > 0
 }
