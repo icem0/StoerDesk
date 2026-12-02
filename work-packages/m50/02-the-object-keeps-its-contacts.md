@@ -1,14 +1,14 @@
-# WP-M50-02: the object keeps its contacts (database, API, admin UI)
+# WP-M50-02: the object keeps its contacts (database, API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-01
 phase: 50
 milestone: m50
 context-budget: 100k tokens
 spec: docs/DECISIONS/0073-the-contacts-of-an-object.md
 spec-lines: 60
-changed-lines: 780
+changed-lines: 520
 
 files-read:
 
@@ -18,32 +18,32 @@ files-read:
 
 files-write:
 
-- packages/shared/src/permissions.ts
 - packages/shared/src/schemas/contact.ts
 - packages/shared/src/schemas/index.ts
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0073_object_contacts.sql
-- apps/api/src/db/migrations/meta/\_journal.json
+- apps/api/src/db/migrations/0072_object_contacts.sql
+- apps/api/src/db/migrations/meta/_journal.json
 - apps/api/src/objects/contacts.ts
-- apps/web/src/features/admin/contacts-page.tsx
-- apps/web/src/i18n/locales/de/admin.json
-- apps/web/src/i18n/locales/en/admin.json
+- apps/api/src/objects/**tests**/contacts.integration.spec.ts
+- apps/api/src/index.ts
 
 interfaces:
 
-- table `object_contacts`, permission `contacts.manage`
-- `GET/POST /api/v1/objects/:id/contacts`, `PATCH/DELETE /api/v1/contacts/:id`
-- page `/admin/contacts`
+- table `object_contacts` (migration `0072`), guarded by `object.read` / `object.write`
+- `GET/POST /api/v1/objects/:objectNo/contacts`, `GET /api/v1/object-contacts?search=`,
+  `PATCH/DELETE /api/v1/object-contacts/:id`
+- `upsertObjectContact(db, objectId, input, source)` for WP-M50-03
 
 ## Task
 
-ADR-0073 §1, §5: table with dedupe, CRUD routes behind `contacts.manage`,
-admin page to list per object, edit and delete; the privacy retention covers
-the table.
+ADR-0073 §1, §5: table with dedupe and the CRUD routes.
+
+Split: the page `/admin/contacts` is WP-M50-02b (the limit of ten source
+files, `PLAN.md` §17).
 
 ## Non-goals
 
-- Nothing outside ADR-0073 for this step.
+- No page (Follow-up WP: WP-M50-02b).
 
 ## Acceptance
 
@@ -53,4 +53,6 @@ npm run check
 
 ## Handoff
 
-- Open.
+- No new permission key: the rights of the object guard the contacts (ADR-0073 §5).
+- The privacy retention does not age contacts out; they live as long as the
+  object or until the office deletes them.

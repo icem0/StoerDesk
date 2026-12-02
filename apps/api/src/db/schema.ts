@@ -373,6 +373,38 @@ export const objects = pgTable(
 )
 
 /**
+ * The contacts of an object (ADR-0073, WP-M50-02): name plus e-mail or phone,
+ * unique per object on the lower e-mail and on the phone. `source` names where
+ * the contact came from; `external_id` is the key of BMAcloud (WP-M50-04).
+ */
+export const objectContacts = pgTable(
+  'object_contacts',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    objectId: uuid('object_id')
+      .notNull()
+      .references(() => objects.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    email: text('email'),
+    phone: text('phone'),
+    role: text('role'),
+    source: text('source').notNull(),
+    externalId: text('external_id'),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    index('object_contacts_object_id_idx').on(table.objectId),
+    uniqueIndex('object_contacts_object_email_key')
+      .on(table.objectId, sql`lower(${table.email})`)
+      .where(sql`${table.email} IS NOT NULL`),
+    uniqueIndex('object_contacts_object_phone_key')
+      .on(table.objectId, table.phone)
+      .where(sql`${table.phone} IS NOT NULL`),
+  ],
+)
+
+/**
  * The trained person of an object (`specs/19-customer-portal.md` §19.2, §19.9,
  * ADR-0053): the pair of the object and the customer. An object may have
  * several trained people, a customer may be trained for several objects. The
@@ -1127,7 +1159,6 @@ export const notificationMessages = pgTable(
     ),
   ],
 )
-
 
 export const outbox = pgTable(
   'outbox',

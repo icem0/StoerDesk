@@ -35,9 +35,9 @@ contact PII from BMAcloud and the client is read-only.
    the object with number, status, dates; public fields only, ADR-0061) and
    „Anmelden“ / „Registrieren“ when the portal and the registration are on
    (ADR-0062). The 112 notice stays.
-5. **Administration** `/admin/contacts` (permission `contacts.manage`):
-   list per object, edit, delete; the retention job of the privacy area
-   covers the table.
+5. **Administration** `/admin/contacts`: list and search with `object.read`,
+   add, edit and delete with `object.write` — the rights of the object the
+   contact belongs to, no new key. Deleting an object deletes its contacts.
 6. **BMAcloud** stays read-only until the API is verified (open question below).
 
 ## Open question
