@@ -420,6 +420,10 @@ Ticket coupling:
   a ring and a semibold date number; today without a shift stays ringed, so the
   office reads gaps and shifts against the wall clock without counting weeks.
 
+- **Working together (ADR-0072, phase 50)**: offer to the pool and claim,
+  mobile numbers and the contacts of a shift, shift comments with `@` mentions,
+  the personal reminder and the year report (`specs/04-oncall.md` §4a.11).
+
 ## 9. Timeline and escalation
 
 Every ticket shows a horizontal bar from `reported_at` to `deadline_at`
@@ -4547,6 +4551,20 @@ outside the shell keep their own `<main>`. The phase starts with the specificati
 and an ADR that consciously reverses the decision of WP-M14-01 (the administration
 home is gone): a flat list of 30 entries under one another is not operable — but a
 sorted list keeps every path.
+
+**The readiness works together (WP-M50-01 … WP-M50-07, ADR-0072, planned).**
+The office runs overlapping duties — administration, security technology and a
+downstream electrical emergency service. The admin of the readiness offers a
+shift to its pool instead of assigning it, and the first member who takes it
+holds it confirmed; every user stores his mobile number in `/settings/me`, and
+an open shift names its technician and the technicians of the overlapping
+shifts of the other pools with their numbers (guarded by `oncall.read_names` on
+the server); a shift carries append-only comments from its planning on, and a
+comment notifies nobody but the users named with `@`; every user sets his own
+reminder — hours or days before his shifts, with his own priority; and the
+year of the readiness prints as a PDF for the audit with the date of the print,
+the version of the tool and every shift with its history and comments
+(`specs/04-oncall.md` §4a.11).
 
 ## 17. Work package rules
 

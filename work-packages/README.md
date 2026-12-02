@@ -59,6 +59,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m47](m47/) | Phase 47: the inbox is a notification system — one entry per user, event and subject, a repeated message updates and counts the entry, the entry carries ticket, stage, reason, group and the way, a terminal status finishes it, opening reads, „mark all as read“, sections, filters by kind and group, „load more“ (WP-M47-01, WP-M47-02, ADR-0068) | 2 |
 | [m48](m48/) | Phase 48: the mailbox sends over SMTP or Microsoft 365 — basic auth of Exchange Online ends in December 2026, Graph `sendMail` with client credentials as a second way (WP-M48-01, WP-M48-02, ADR-0069) | 2 |
 | [m49](m49/) | Phase 49: the protocol of the instance „Protokoll (Log)“ — `audit_events` records every change of the administration with the values before and after, sign-in and sign-out with the IP address, append-only for 365 days; `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket, readiness, purge, escalation, sync and update histories, guarded by `audit.read` (WP-M49-01 … WP-M49-03, ADR-0071) | 3 |
+| [m50](m50/) | Phase 50: the readiness works together — the admin offers a shift to the pool and the first member takes it, every user stores his mobile number and an open shift names its technician and the parties of the overlapping shifts, a shift carries comments from its planning on and notifies only users named with `@`, every user sets his own reminder before his shifts with his own priority, and the year of the readiness prints as a PDF for the audit (WP-M50-01 … WP-M50-07, ADR-0072) | 7 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -1950,6 +1951,13 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M47-02 | the inbox page is a notification system — entry with priority, object, short text, status, stage, reason, group and way, opening reads, „Alle als gelesen“, sections by day, filters by kind and group, „Mehr laden“ | done | yes |
 | WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | done | yes |
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
+| WP-M50-01 | the admin offers a shift to the pool — offer, first claim wins, `GET /offers`, three readiness events (API) | planned | yes |
+| WP-M50-02 | the pool sees and takes the offer — dialog button, section „Angebotene Schichten“, inbox labels (web) | planned | yes |
+| WP-M50-03 | the user stores his mobile number — `users.mobile_phone`, `/settings/me` | planned | yes |
+| WP-M50-04 | the shift names its contacts — technician and overlapping shifts with mobile numbers | planned | yes |
+| WP-M50-05 | the shift carries comments with `@` mentions — append-only, only the mentioned are notified | planned | yes |
+| WP-M50-06 | the user sets his own reminder — lead in hours or days, own priority | planned | yes |
+| WP-M50-07 | the year of the readiness is printed for the audit — PDF with print date and version | planned | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test
