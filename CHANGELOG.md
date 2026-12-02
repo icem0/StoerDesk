@@ -9,16 +9,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **The copy button of a log entry works over plain HTTP.** Without the clipboard API of a secure context the button falls back to the selection of a hidden field.
-- **The audit log of the installation (ADR-0070).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
-- **The log sees every table, the browser and the process (ADR-0070).** A trigger on every table writes table, operation, row id and the changed columns; the browser reports script errors, failed routes and every navigation; the server writes its start, its stop and every crash.
-- **The log records everything (ADR-0070).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
+- **The audit log of the installation (ADR-0075).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
+- **The log sees every table, the browser and the process (ADR-0075).** A trigger on every table writes table, operation, row id and the changed columns; the browser reports script errors, failed routes and every navigation; the server writes its start, its stop and every crash.
+- **The log records everything (ADR-0075).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
+### Changed
+- **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
+
+### Added
+- **The Microsoft 365 mailbox can sign in as a user (WP-M48-03, ADR-0072).** When `Mail.Send`
+  is only a delegated permission, `/admin/email` offers „Als Benutzer“: sign in once with a
+  code at Microsoft, the server keeps the refresh token and sends as that account.
+- **The protocol of the instance „Protokoll (Log)“ (WP-M49-01 … WP-M49-03, ADR-0071).** Every change of the administration — users, roles, groups, statuses, workflow, deadlines, channels, mailbox, webhooks, API keys, settings — is recorded with who, when, from which IP address, the target and every changed field with its value before and after (secrets read `***`); sign-in, failed sign-in, sign-out and password resets are recorded with the IP address. The table `audit_events` is append-only and keeps a row for 365 days. `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket history, the readiness, the purged tickets, the escalation firings, the BMAcloud sync and the updates, filtered by source, user, time and a search. The entry stands first in the administration of the settings, with the new right `audit.read` (the admin role holds it).
 
 ### Fixed
+- **The alarm tone waits for the silence of the user (WP-M25-12).** After a reload the silence was not loaded yet, so the band played the tone before the server answered whether the user was silent for one hour. The tone now waits until that query has settled; a failed query does not hold the tone back.
+- **A system disruption has its own frame in the inbox (ADR-0074).** A failed delivery stands in a red frame with the badge „Systemstörung“; a ticket message never takes it.
+- **The button of a stage runs the actions of the stage (ADR-0073).** A rule of
+  the stage „Prüfung“ with „Status gleich In Prüfung“ and a notification never
+  fired: a stage rule waited for its stage and fell silent once the stage was
+  reached. The press of a stage button now runs the actions of the matching
+  rules of the stage at once; the condition of a stage rule is its display
+  condition („Anzeigebedingung“) — the button stands only where it holds and the
+  server refuses the press otherwise (`409 stage_not_available`). Timers and
+  deadlines are rules without a stage and stay in the minute scan.
+- **Descriptions of the administration stand behind an ⓘ again (ADR-0060).** `/admin/email` and the other forms of the administration and of the settings (customer portal, user roles, channels and alarm, text templates, detected errors, roles, status, webhooks, API keys, dashboard, on-call, ticket defaults, branding, sticker template, alarm tone) showed their hints as grey text inside the form. Every one of them opens in the panel of the ⓘ beside its field or heading now. The Microsoft 365 connection explains each field — directory (tenant) ID, application (client) ID, client secret, sender mailbox and display name — with where to find the value in Entra and an example (`admin.email.*Help` in `de` and `en`); the panel keeps the line breaks of its text. `no-inline-help-text.test.ts` fails when a hint, help or description key is rendered inline in `src/admin` or `src/settings` again.
+- **The delivery log has its own entry in the settings menu (ADR-0052).** The log of the messages — which message went to whom over which channel and whether it arrived — lived only as the block „Zustellprotokoll“ at the bottom of „Zustellungsprobleme“, and no entry of the menu named it. The entry „Zustellprotokoll“ (`app.settingsItems.protocol`, `help.settingsMenu.protocolMore` in `de` and `en`) opens `/admin/delivery#protokoll` and scrolls to the block; the search finds it by „Log“. It is shown only with `notification.read_all`, the right the block already needs.
+- **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of
+  the silence carried the prefix of the base a second time: the band asked
+  `/api/api/v1/notifications/mute`, the API answered `404`, and the write had
+  neither an error handler nor a text — the button did nothing and said
+  nothing, while the band of the alarm kept on ringing. The write asks
+  `/v1/notifications/mute` now (`apiFetch` puts the base of the API in front of
+  the path), the answer of the server — the end of the silence — goes into the
+  query of the band, so the remaining minutes are named at once, and a failed
+  write names itself in the band (`alarm.banner.errors.session_invalid` and
+  `alarm.banner.errors.unknown` in `de` and `en`): a click that fails never
+  looks like a click that does nothing.
 - **A notification names the pool, not the pool and its group (ADR-0068).** An entry that came through a pool no longer repeats the user group of the pool; the group stays the filter of the page.
 - **Notifications say where to and who (ADR-0068).** An escalation reads „Statuswechsel von „Neu“ zu „In Prüfung““ (or names the workflow stage whose rule fired) instead of „ist eskaliert“; a released shift names who deleted or handed it over and to whom — a technician or back to the pool; every ticket entry names its object, also when the ticket is gone.
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+- **`/admin/channels` is an overview (WP-M48-04).** A table shows which user has set up
+  which channel; every channel of the server has a „konfigurieren“ button to its own
+  page; the rule of the administration lists every channel. The mailbox form no longer
+  appears twice. Signal, Telegram, Matrix and WhatsApp are marked „coming soon“.
+- **A rule without a timer announces a state of the ticket (WP-M45-05,
+  ADR-0069).** A rule of the stage „Prüfung“ with the condition „the ticket has
+  the status Prüfung“ could never fire: the stage „Prüfung“ is reached by the
+  event that sets the status „Prüfung“, so the gate of the stage and the
+  condition of the rule excluded each other — the notification the office
+  configured never came, and the administration said nothing about it. The
+  reached gate now belongs to the rule that **waits** for the milestone of its
+  stage (the rule with a timer: it says „the milestone was missed“); a rule
+  **without** a timer announces a state of the ticket and fires as soon as its
+  condition holds — also after the milestone was reached (specs/07-escalation.md
+  §7.3, §7.11). The seeded rules all carry a timer, so an installed
+  installation changes nothing.
+- **The statistics, the sticker sheet and the notification cards name their marks in
+  a panel (WP-M36-07, ADR-0060).** The glossary tooltips of the median, the average
+  and the 90th percentile of the reaction times open behind the ⓘ of their term
+  (`help.stats.medianMore`, `help.stats.averageMore`, `help.stats.p90More` in `de`
+  and `en`); `ChartValues` names the values of every diagram in a legible list
+  below it — the SVG `<title>` of a point stays for the mouse, but on a phone there
+  is no hover and a hover-only tooltip is no content carrier (§14.13); the QR of
+  the ntfy card, of the web push card and of the printed sticker sheet carry an
+  `aria-label` instead of a `title=`; the install steps and the activation hint of
+  the web push card fold into the panel of their ⓘ. The printed sheet keeps its 112
+  notice on every label (§2).
+- **The interface reads itself one step bigger (WP-M36-08, ADR-0060).** The type
+  scale of the app has one lever now: `:root { font-size: 17px }` in
+  `styles.css` — every Tailwind size is rem-based and every touch target is
+  rem-sized, so the whole interface and the 44 px targets of §14.2 grow
+  together. The 11 hard `text-[10px]`/`text-[11px]` classes of the badges, the
+  axis labels, the grid, the milestones and the action bar move to `text-2xs`,
+  and the meta text leaves `text-slate-500` for `text-slate-300` (dark theme):
+  size and contrast move together (§14.2, AA is a requirement). The printed
+  sticker sheet keeps its millimetres and does not follow the root size.
 - **The escalation administration is called „Workflow“.** The page moved from
   `/admin/escalation` to `/admin/workflow` (entry „Workflow“ in the settings menu,
   page title, help texts in German and English); the new stage lives at

@@ -3,7 +3,7 @@ import type { ClientLogRequest, LogLevel } from '@stoerdesk/shared'
 import { apiBaseUrl } from './api'
 
 /**
- * Reports an event of the browser to the audit log (ADR-0070). Best effort:
+ * Reports an event of the browser to the audit log (ADR-0075). Best effort:
  * a failed report is dropped, never retried and never shown. At most 30
  * reports per minute leave the browser, so a loop of errors cannot flood the
  * server. Only machine codes, a short message and the route path are sent.

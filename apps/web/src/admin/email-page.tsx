@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next'
 import type {
   ChannelConfigurationListResponse,
   ChannelTestResponse,
+  M365LoginPollResponse,
+  M365LoginStartResponse,
   NotificationDeliveryListResponse,
 } from '@stoerdesk/shared'
 import { ApiError, apiFetch } from '../lib/api'
@@ -34,6 +36,8 @@ const jsonHeaders = { 'content-type': 'application/json' }
 interface MailConfig {
   /** The way to send (ADR-0069): standard SMTP or Microsoft 365 over Graph. */
   transport: 'smtp' | 'm365'
+  /** Microsoft 365: the app with a client secret, or a signed-in user (delegated, ADR-0072). */
+  authMode: 'app' | 'delegated'
   tenantId: string
   clientId: string
   host: string
@@ -55,6 +59,7 @@ interface MailConfig {
 /** The empty configuration of the mailbox. */
 const emptyConfig: MailConfig = {
   transport: 'smtp',
+  authMode: 'app',
   tenantId: '',
   clientId: '',
   host: '',
@@ -83,6 +88,7 @@ function configOf(channels: ChannelConfigurationListResponse['channels']): MailC
 
   return {
     transport: channel.config.transport === 'm365' ? 'm365' : 'smtp',
+    authMode: channel.config.authMode === 'delegated' ? 'delegated' : 'app',
     tenantId: channel.config.tenantId ?? '',
     clientId: channel.config.clientId ?? '',
     host: channel.config.host ?? '',
@@ -149,6 +155,61 @@ export function EmailPage() {
   const config = values ?? configOf(channels.data?.channels ?? [])
   const secretSet = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
   const isM365 = config.transport === 'm365'
+  const isDelegated = isM365 && config.authMode === 'delegated'
+  /** Signed in once the stored way is the delegated one and a token is stored. */
+  const storedDelegated =
+    configOf(channels.data?.channels ?? []).authMode === 'delegated' && secretSet
+
+  const [login, setLogin] = useState<M365LoginStartResponse | null>(null)
+  const [loginResult, setLoginResult] = useState<M365LoginPollResponse | null>(null)
+
+  const startLogin = useMutation({
+    mutationFn: () =>
+      apiFetch<M365LoginStartResponse>('/v1/admin/channels/email/m365/login', {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ tenantId: config.tenantId.trim(), clientId: config.clientId.trim() }),
+      }),
+    onSuccess: (started) => {
+      setLoginResult(null)
+      setLogin(started)
+    },
+  })
+
+  // While the code is shown, ask the server once per interval whether the user finished.
+  useEffect(() => {
+    if (login === null) {
+      return undefined
+    }
+
+    const timer = window.setTimeout(() => {
+      apiFetch<M365LoginPollResponse>('/v1/admin/channels/email/m365/login/poll', {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: '{}',
+      })
+        .then((result) => {
+          if (result.state === 'pending') {
+            setLogin({ ...login })
+            return
+          }
+
+          setLogin(null)
+          setLoginResult(result)
+
+          if (result.state === 'done') {
+            setValues(null)
+            void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+          }
+        })
+        .catch(() => {
+          setLogin(null)
+          setLoginResult({ state: 'failed', code: 'm365_login_failed' })
+        })
+    }, Math.max(1, login.interval) * 1000)
+
+    return () => window.clearTimeout(timer)
+  }, [login, queryClient])
 
   const save = useMutation({
     mutationFn: ({ config, secret }: { config: MailConfig; secret: string }) =>
@@ -161,6 +222,7 @@ export function EmailPage() {
           ...(secret === '' ? {} : { secret }),
           config: {
             transport: config.transport,
+            authMode: config.authMode,
             tenantId: config.tenantId,
             clientId: config.clientId,
             host: config.host,
@@ -194,7 +256,7 @@ export function EmailPage() {
       }),
   })
 
-  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport'>, value: string): void {
+  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport' | 'authMode'>, value: string): void {
     setValues({ ...config, [field]: value })
   }
 
@@ -240,7 +302,14 @@ export function EmailPage() {
             </div>
 
             <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
-              <legend className="mb-1">{st('admin.email.transport')}</legend>
+              <legend className="mb-1 flex items-center gap-1">
+                {st('admin.email.transport')}
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.transport') })}
+                  text={st('admin.email.transportHint')}
+                />
+              </legend>
               <label className="flex items-center gap-2" htmlFor="email-transport-smtp">
                 <input
                   checked={!isM365}
@@ -261,46 +330,160 @@ export function EmailPage() {
                 />
                 {st('admin.email.transportM365')}
               </label>
-              <p className="text-xs text-slate-400">{st('admin.email.transportHint')}</p>
             </fieldset>
 
             {isM365 ? (
               <>
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-tenant-id">
-                {st('admin.email.tenantId')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-tenant-id"
-                  onChange={(event) => update('tenantId', event.target.value)}
-                  value={config.tenantId}
-                />
-              </label>
+              <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
+                <legend className="mb-1 flex items-center gap-1">
+                  {st('admin.email.authMode')}
+                  <HelpPopover
+                    className={helpTriggerClass}
+                    label={st('help:triggerFor', { name: st('admin.email.authMode') })}
+                    text={st('admin.email.authModeHint')}
+                  />
+                </legend>
+                <label className="flex items-center gap-2" htmlFor="email-auth-app">
+                  <input
+                    checked={!isDelegated}
+                    id="email-auth-app"
+                    name="email-auth-mode"
+                    onChange={() => setValues({ ...config, authMode: 'app' })}
+                    type="radio"
+                  />
+                  {st('admin.email.authModeApp')}
+                </label>
+                <label className="flex items-center gap-2" htmlFor="email-auth-delegated">
+                  <input
+                    checked={isDelegated}
+                    id="email-auth-delegated"
+                    name="email-auth-mode"
+                    onChange={() => setValues({ ...config, authMode: 'delegated' })}
+                    type="radio"
+                  />
+                  {st('admin.email.authModeDelegated')}
+                </label>
+              </fieldset>
 
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-id">
-                {st('admin.email.clientId')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-client-id"
-                  onChange={(event) => update('clientId', event.target.value)}
-                  value={config.clientId}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-tenant-id">
+                  {st('admin.email.tenantId')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-tenant-id"
+                    onChange={(event) => update('tenantId', event.target.value)}
+                    value={config.tenantId}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.tenantId') })}
+                  text={st('admin.email.tenantIdHelp')}
                 />
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-client-secret">
-                {st('admin.email.clientSecret')}
-                <input
-                  autoComplete="new-password"
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-client-secret"
-                  onChange={(event) => setSecret(event.target.value)}
-                  placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
-                  type="password"
-                  value={secret}
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-id">
+                  {st('admin.email.clientId')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-client-id"
+                    onChange={(event) => update('clientId', event.target.value)}
+                    value={config.clientId}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.clientId') })}
+                  text={st('admin.email.clientIdHelp')}
                 />
-              </label>
+              </div>
+
+              {isDelegated ? (
+              <div className="flex flex-col gap-2 text-sm">
+                <p>
+                  {storedDelegated && config.from !== ''
+                    ? st('admin.email.loginAs', { account: config.from })
+                    : st('admin.email.loginNone')}
+                </p>
+                <button
+                  className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+                  disabled={
+                    !mayWrite ||
+                    startLogin.isPending ||
+                    login !== null ||
+                    config.tenantId.trim() === '' ||
+                    config.clientId.trim() === ''
+                  }
+                  id="email-login"
+                  onClick={() => startLogin.mutate()}
+                  type="button"
+                >
+                  {storedDelegated ? st('admin.email.loginAgain') : st('admin.email.login')}
+                </button>
+
+                {login !== null ? (
+                  <p className="rounded bg-slate-950 p-3" role="status">
+                    {st('admin.email.loginWaiting', {
+                      uri: login.verificationUri,
+                      code: login.userCode,
+                    })}{' '}
+                    <a
+                      className="text-sky-300 underline"
+                      href={login.verificationUri}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {login.verificationUri}
+                    </a>
+                    <strong className="ml-2 font-mono text-base" id="email-login-code">
+                      {login.userCode}
+                    </strong>
+                  </p>
+                ) : null}
+
+                {loginResult?.state === 'done' ? (
+                  <p className="text-emerald-400" role="status">
+                    {st('admin.email.loginDone', { account: loginResult.account ?? '' })}
+                  </p>
+                ) : null}
+
+                {loginResult?.state === 'failed' ? (
+                  <p className="text-rose-400" role="alert">
+                    {reasonOf(loginResult.code ?? '', 'email')}
+                  </p>
+                ) : null}
+
+                {startLogin.isError ? (
+                  <p className="text-rose-400" role="alert">
+                    {testErrorText(startLogin.error, st)}
+                  </p>
+                ) : null}
+              </div>
+              ) : (
+              <div className="flex items-end gap-1">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-secret">
+                  {st('admin.email.clientSecret')}
+                  <input
+                    autoComplete="new-password"
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-client-secret"
+                    onChange={(event) => setSecret(event.target.value)}
+                    placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
+                    type="password"
+                    value={secret}
+                  />
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.clientSecret') })}
+                  text={st('admin.email.clientSecretHelp')}
+                />
+              </div>
+              )}
               </>
             ) : (
               <>
@@ -370,27 +553,44 @@ export function EmailPage() {
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.sender')}</h2>
 
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-from">
-              {isM365 ? st('admin.email.senderMailbox') : st('admin.channels.fields.from')}
-              <input
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-from"
-                onChange={(event) => update('from', event.target.value)}
-                value={config.from}
-              />
-            </label>
+            <div className="flex items-end gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-from">
+                {isM365 ? st('admin.email.senderMailbox') : st('admin.channels.fields.from')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-from"
+                  onChange={(event) => update('from', event.target.value)}
+                  readOnly={isDelegated}
+                  value={config.from}
+                />
+              </label>
+              {isM365 ? (
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={st('help:triggerFor', { name: st('admin.email.senderMailbox') })}
+                  text={st('admin.email.senderMailboxHelp')}
+                />
+              ) : null}
+            </div>
 
-            <label className="flex flex-col gap-1 text-sm" htmlFor="email-display-name">
-              {st('admin.email.displayName')}
-              <input
-                className="rounded bg-slate-950 p-2"
-                disabled={!mayWrite}
-                id="email-display-name"
-                onChange={(event) => update('displayName', event.target.value)}
-                value={config.displayName}
+            <div className="flex items-end gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-display-name">
+                {st('admin.email.displayName')}
+                <input
+                  className="rounded bg-slate-950 p-2"
+                  disabled={!mayWrite}
+                  id="email-display-name"
+                  onChange={(event) => update('displayName', event.target.value)}
+                  value={config.displayName}
+                />
+              </label>
+              <HelpPopover
+                className={helpTriggerClass}
+                label={st('help:triggerFor', { name: st('admin.email.displayName') })}
+                text={st('admin.email.displayNameHelp')}
               />
-            </label>
+            </div>
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">

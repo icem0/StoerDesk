@@ -1,4 +1,4 @@
-# ADR-0070: The audit log of the installation
+# ADR-0075: The audit log of the installation
 
 - Status: accepted
 - Date: 2026-12-01
@@ -16,7 +16,7 @@ with the container.
 
 ## Decision
 
-1. **One table `app_logs`** (migration `0071`): id (UUID v7, so the id order is
+1. **One table `app_logs`** (migration `0072`): id (UUID v7, so the id order is
    the time order and the page cursor), time, level, source, action, method,
    route pattern, status, duration, `actor_id`, error `code`, request id and a
    `details` object. `actor_id` has no foreign key: the log outlives a user.
@@ -39,7 +39,7 @@ with the container.
    error code, free text), the level selector, „load more", and a button at the
    top right of every entry that copies the entry as JSON to the clipboard.
 
-7. **Everything is recorded, not only requests (WP-M49-02).**
+7. **Everything is recorded, not only requests (WP-M50-02).**
    - Every Pino line of the process — the application, the scheduled jobs, the
      request handlers — passes the capture stream (`logging/capture.ts`) and is
      written as `source: app` when its level reaches the recorded level; the
@@ -47,15 +47,15 @@ with the container.
      richer entry. The console follows the chosen level as well.
    - Login, failed login (reason code, never the e-mail) and logout are entries
      of `source: auth`.
-   - Migration `0072` adds triggers: every ticket event (`source: ticket`), every
+   - Migration `0073` adds triggers: every ticket event (`source: ticket`), every
      on-call event (`source: oncall`) and every insert, update and delete of the
      configuration and workflow tables (`source: data`, table, operation and row
      id — never a column value) write an entry, whatever code path changed the
      data. The tables that change all day long (`tickets`, `oncall_shifts`,
      `outbox`, `webhook_deliveries`, `api_keys`) write their updates at `debug`.
 
-8. **Nothing escapes (WP-M49-03).**
-   - Migration `0073` puts the row-change trigger on **every** table of the
+8. **Nothing escapes (WP-M50-03).**
+   - Migration `0074` puts the row-change trigger on **every** table of the
      schema; an update names the changed columns, never their values. A test
      fails when a table has no log trigger, so a later migration cannot add a
      table that the log does not see.

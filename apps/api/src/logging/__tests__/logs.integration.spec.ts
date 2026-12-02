@@ -120,7 +120,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('audit log API (integrati
     const missing = await client<{ name: string }[]>`
       select c.relname as name from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'app_logs'
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname not in ('app_logs', 'audit_events')
         and not exists (
           select 1 from pg_trigger g
           where g.tgrelid = c.oid

@@ -16,7 +16,7 @@ import type { Database } from '../db/client'
 import { appLogs, settings, users } from '../db/schema'
 
 /**
- * The audit log of the installation (ADR-0070). Entries hold codes, ids and
+ * The audit log of the installation (ADR-0075). Entries hold codes, ids and
  * counters, never translated text and never contact data; the readable name of
  * the actor is resolved when the log is read.
  */

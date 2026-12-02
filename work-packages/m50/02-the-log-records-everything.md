@@ -1,10 +1,10 @@
-# WP-M49-02: the log records everything
+# WP-M50-02: the log records everything
 
 format: ctx-256k
 status: done
-depends-on: WP-M49-01
-phase: 49
-milestone: m49
+depends-on: WP-M50-01
+phase: 50
+milestone: m50
 context-budget: 60k tokens
 spec: specs/01-rbac.md §3.5
 spec-lines: 30
@@ -26,7 +26,7 @@ files-write:
 - apps/api/src/logging/routes.ts
 - apps/api/src/index.ts
 - apps/api/src/auth/routes.ts
-- apps/api/src/db/migrations/0072_app_log_triggers.sql
+- apps/api/src/db/migrations/0073_app_log_triggers.sql
 - apps/web/src/admin/logs-page.tsx
 
 interfaces:
@@ -38,7 +38,7 @@ interfaces:
 1. The Pino capture stream: every line of the application and the jobs reaches
    the table under the recorded level; the console follows the same level.
 2. `auth.login`, `auth.login_failed` and `auth.logout` events.
-3. Migration `0072`: triggers for ticket events, on-call events and row changes
+3. Migration `0073`: triggers for ticket events, on-call events and row changes
    of the configuration tables (table, operation, id only).
 4. `GET /api/v1/admin/logs/sources` and the source filter as a select.
 5. Tests: capture unit test, integration for auth and data entries.

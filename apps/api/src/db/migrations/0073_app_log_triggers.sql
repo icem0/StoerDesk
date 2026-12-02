@@ -1,4 +1,4 @@
--- The audit log records the changes of the data itself (ADR-0070): a trigger
+-- The audit log records the changes of the data itself (ADR-0075): a trigger
 -- writes one `app_logs` row per ticket event, per on-call event and per row
 -- change of the configuration tables, whatever code path made the change.
 -- A row carries the table, the operation and the id — never a column value.

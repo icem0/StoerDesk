@@ -95,10 +95,14 @@ export const PERMISSIONS = {
   system: {
     update: 'system.update',
   },
-  /** The audit log of the installation (ADR-0070): admins only. */
+  /** The audit log of the installation (ADR-0075): admins only. */
   log: {
     read: 'log.read',
     write: 'log.write',
+  },
+  /** The protocol of the instance (ADR-0071): who did what, and when. */
+  audit: {
+    read: 'audit.read',
   },
 } as const
 
@@ -158,6 +162,7 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.system.update,
   PERMISSIONS.log.read,
   PERMISSIONS.log.write,
+  PERMISSIONS.audit.read,
 ]
 
 export const SYSTEM_ROLE_KEYS = [

@@ -18,6 +18,8 @@ import {
   jsonHeaders,
   toggleEvent,
 } from './webhook-form-parts'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * Admin webhook page (`specs/08-objects-api.md` §9.5, WP-M10-11).
@@ -198,8 +200,14 @@ export function WebhooksPage() {
         {t('admin.back')}
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold">{t('webhooks.title')}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t('webhooks.hint')}</p>
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold">{t('webhooks.title')}</h1>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('webhooks.title') })}
+            text={t('webhooks.hint')}
+          />
+        </div>
       </div>
 
       {!mayRead ? (

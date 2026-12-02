@@ -12,10 +12,11 @@ import {
 } from '@stoerdesk/shared'
 
 import { usePermission } from '../auth/usePermission'
+import { HelpPopover } from '../components/help-popover'
 import { apiFetch } from '../lib/api'
 
 /**
- * The audit log of the installation (ADR-0070): the filter, the level of the
+ * The audit log of the installation (ADR-0075): the filter, the level of the
  * recording and one card per entry with a button that copies the entry as JSON.
  */
 
@@ -210,8 +211,13 @@ function LevelPanel(props: { mayWrite: boolean }) {
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
-      <h2 className="text-sm font-semibold">{t('logs.level.heading')}</h2>
-      <p className="text-xs text-slate-400">{t('logs.level.hint')}</p>
+      <div className="flex items-center gap-2">
+        <h2 className="text-sm font-semibold">{t('logs.level.heading')}</h2>
+        <HelpPopover
+          label={t('help:triggerFor', { name: t('logs.level.heading') })}
+          text={t('logs.level.hint')}
+        />
+      </div>
       <select
         aria-label={t('logs.level.heading')}
         className={`${fieldClass} w-full sm:w-64`}
@@ -306,7 +312,6 @@ export function LogsPage() {
       </Link>
       <div>
         <h1 className="text-2xl font-semibold">{t('logs.title')}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t('logs.hint')}</p>
       </div>
 
       {!mayRead ? (

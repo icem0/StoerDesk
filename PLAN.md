@@ -935,7 +935,24 @@ what happens after the expiry (WP-M45-04). The contract no longer knows
 `reference`, `minutes` or `percent`; an old body that still sends them is
 stored as the timer of its condition.
 
-**Phase 45 started with WP-M45-00.** The office looked at the rule form of
+
+**WP-M45-05: a rule without a timer announces a state of the ticket
+(ADR-0069).** The office wrote a rule of the stage „Prüfung“ with the
+condition „the ticket has the status Prüfung“ and the action „notify the
+readiness pool“, changed a ticket from „Neu“ to „Prüfung“ — and no
+notification came. The cause was not a lost notification but a rule that could
+never fire: the stage „Prüfung“ is reached by the workflow event
+`review_started`, and that event is written in the same transaction that sets
+the status „Prüfung“ — the gate of the stage and the condition of the rule
+excluded each other. Every rule of a stage whose condition names the status of
+that stage was dead. **ADR-0069** decides: the reached gate belongs to the rule
+that **waits** for the milestone of its stage (the rule with a timer — it says
+„the milestone was missed“); a rule **without** a timer announces a state of
+the ticket and fires as soon as its condition holds, also after the milestone
+was reached (§7.3, §7.11). The seeded rules all carry a timer, so an installed
+installation changes nothing.
+
+
 `/admin/escalation` again: „vor allem aber soll dieser Kasten mit Zeitliche
 Abfolge aus den eskalationsstufen Feldern raus!!! nicht jede Stufe hat oder
 braucht das! also rein in die Bedingung damit … dann wird es wieder ein Stück
@@ -951,6 +968,21 @@ contract and evaluator), WP-M45-02 (the migration and the seed), WP-M45-03
 (the engine) and WP-M45-04 (the administration, the condition builder and the
 texts). Every file exists in the commit of the split.
 
+**Phase 45 is running (WP-M45-01 … WP-M45-03 are implemented).** WP-M45-01 (the
+shared contract and the evaluator), WP-M45-02 (the migration `0069` and the
+seed) and WP-M45-03 (the engine and the configuration service) are implemented:
+the columns `reference`, `minutes` and `percent` of a rule fall, the installed
+rules come out of the migration with a `timer_expired` leaf in their condition,
+the seed of a fresh installation writes the same conditions (§7.2), and the
+engine reads the leaf — the fact `sinceEvent` counts the minutes since an event
+of the ticket (the pauses excluded), a rule with an `expired` timer is due when
+**all** its timers reached their delay of the priority of the ticket, and a rule
+**without** a timer waits from the start of its stage. WP-M45-02 and WP-M45-03
+landed in one commit: the schema of the rule and the engine that reads it are
+one unit. **WP-M45-04** (the administration, the condition builder and the
+texts) stays open.
+
+
 **Phase 44 is closed (WP-M44-01, out of band).** The office looked at
 `/admin/escalation` again: „einige Erklärungen … in ein Symbol packed … für
 eine bessere übersichtlichkeit“. The page carried **eight always-visible
@@ -965,8 +997,9 @@ actions and the recipient of a notification. The keys
 `admin.escalation.hint` and `admin.escalation.help.*` are gone, the read-only
 notice, the reason of a blocked stage removal, the sentence about the value
 „assigned“ and the error texts stay visible. **The phase runs out of band**:
-the phase 36 (WP-M36-05 … WP-M36-08) stays open — phase 38 (WP-M38-02 … WP-M38-04)
-landed in the parallel-session commit `cb6baaec` and is closed with this record.
+the phases 36 (WP-M36-05 … WP-M36-08) and 38 (WP-M38-02 … WP-M38-04) stayed open
+while it ran — phase 36 is now closed by WP-M36-05 … WP-M36-08 and phase 38 by
+its own record.
 
 **Phase 43 is closed (WP-M43-01 … WP-M43-04).** Not every installation wants
 customers: the portal of the customer and the registration of a customer are
@@ -1027,9 +1060,7 @@ state, names the consequence above it and uses its own text in the confirm step
 
 **Phase 38 is closed (WP-M38-01 … WP-M38-04, ADR-0061, out of band).** The office asked for two things: „beim einscannen eines qr codes sollte man falls es ein offenes ticket gibt direkt zu diesem kommen, mit der moeglichkeit ein weiteres zu oeffnen — aber in erster linie soll man das aktuelle ticket sehen“ and „wenn man ein registrierter kunde ist soll man natuerlich seine landingpage sehen — die landingpage der kunden soll als erstes die offenen tickets anzeigen, wenn es nur eines gibt dann dessen detailansicht“. The scan of a code opens the **landing page** of the object: the open tickets of the object come first, the report form moves to `/m/<qr_token>/neu`. The public view of an open ticket of the object (`/m/<qr_token>/tickets/<ticket_no>`) shows the number, the status, the deadline, the public events and the public comments — never the description, the contact or the photos of another reporter. **ADR-0061** decides that the QR token of the object is the capability of a comment on an open ticket of that object: the code is printed on the object, the comment is append-only, the ticket must be open, the spam limit applies and the contact data of the author never leaves the house. SEC-004 keeps its force for the path of the `status_token`. The portal of the customer gets its landing page `/portal` with the open tickets first and the closed ones below; exactly one open ticket opens its detail directly, and a customer who signs in lands in his portal instead of in the internal application of the office. The phase runs **out of band**: the phase 36 (the help popover) stayed open. **WP-M38-01** and **WP-M38-02** landed in their own commits; **WP-M38-02 … WP-M38-04** additionally stand in the parallel-session commit `cb6baaec` (the phases 30 … 38 in one commit) — the record of the phase is completed retroactively here, the code was verified green and the phase 38 exit criterion (a second scan shows the open ticket, a customer lands in his portal) is proven by the tests of the landing page, of the object view and of the portal.
 
-**Phase 36 is running (WP-M36-01 … WP-M36-09); WP-M36-01 … WP-M36-04 and
-WP-M36-09 are
-implemented.** The
+**Phase 36 is closed (WP-M36-01 … WP-M36-09).** The
 office asked for the explanations of the interface: „die Erklárungen sollen alle
 in ein Mouseover gepackt werden falls sie im Menü sind“, „bei Erklárungen auf
 einer Seite ohne einen link … soll ein Info-Symbol sein … auf jeder Seite
@@ -1054,7 +1085,19 @@ one page-level ⓘ in the shell (33 explanations, none on a page that explains
 itself). **The phases before it are closed**: WP-M34-02a and WP-M34-02b (the
 technician who had the shift learns that his duty is gone) and WP-M35-03 (the
 ticket overview opens open) are implemented, so the phase can go on with
-WP-M36-05 … WP-M36-08.
+WP-M36-05 … WP-M36-08. **WP-M36-05** moved the keys of the administration
+(statuses, detected errors, text templates, readiness pools and swaps, users,
+the channel form) and the reason of a blocked action into the panel — the shared
+row menu names a blocked action with `RowMenuItem.reason` as a visible line,
+never in a `title=`; **WP-M36-06** did the same for the daily surfaces (a
+readiness cell, the actions of a shift, the deadline of a row, the milestones
+of the timeline); **WP-M36-07** closed the last surfaces (the glossary of the
+statistics, `ChartValues` naming the values of a diagram outside the hover, the
+sticker sheet, the web push card and the ntfy card); **WP-M36-08** raised the
+type scale in one rule of `styles.css` (`:root { font-size: 17px }`, the 11 hard
+`text-[Npx]` classes to `text-2xs`, the meta text to `text-slate-300`) and
+**WP-M36-09** hid the description of the own-channels page behind its ⓘ. No
+explanation of the product code travels in a `title=` any more.
 
 **The overview of the ticket list (WP-M35-03, out of band in phase 35,
 requested by the office).** The list at `/tickets` showed every ticket of the

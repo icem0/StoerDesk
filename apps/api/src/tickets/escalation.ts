@@ -27,7 +27,11 @@ import {
 
 /**
  * Escalation scan (`specs/07-escalation.md` §7.2, §7.3, §7.7, ADR-0017,
- * WP-M13-06).
+ * WP-M13-06, ADR-0073).
+ *
+ * The scan fires the rules without a stage (the timers and the deadlines) and,
+ * at the creation of a ticket, the rules of the first stage. The rules of
+ * every other stage run when the stage is entered (`escalation/stage-entry`).
  *
  * The scan reads the rules of the database and fires the rules that are due.
  * The waiting clock of a rule is the `timer_expired` leaf of its condition
@@ -46,7 +50,7 @@ type Db = Database['database']
 type TicketRow = typeof tickets.$inferSelect
 type EventRow = typeof ticketEvents.$inferSelect
 type PauseRow = typeof ticketPauses.$inferSelect
-type StageRow = Pick<typeof escalationStages.$inferSelect, 'key' | 'predecessor' | 'reachedBy'>
+export type StageRow = Pick<typeof escalationStages.$inferSelect, 'key' | 'predecessor' | 'reachedBy'>
 
 /** Reads the active stage chain of the installation (ADR-0023). */
 export async function readEscalationStageChain(database: Db): Promise<StageRow[]> {
@@ -160,40 +164,6 @@ function reachedStages(events: readonly EventRow[], stages: readonly StageRow[])
 }
 
 /**
- * The clock start of a stage (§7.11): `received_at` without a predecessor,
- * otherwise the latest event that reached the predecessor. A predecessor that
- * the workflow never reached hands its own clock down.
- */
-function stageReferenceTime(
-  ticket: TicketRow,
-  events: readonly EventRow[],
-  stages: readonly StageRow[],
-  stageKey: string,
-): number | undefined {
-  const stage = stages.find((entry) => entry.key === stageKey)
-
-  if (stage === undefined) {
-    return undefined
-  }
-
-  if (stage.predecessor === null) {
-    return toMs(ticket.receivedAt)
-  }
-
-  const predecessor = stages.find((entry) => entry.key === stage.predecessor)
-
-  if (predecessor === undefined) {
-    return undefined
-  }
-
-  if (predecessor.reachedBy.length === 0) {
-    return stageReferenceTime(ticket, events, stages, predecessor.key)
-  }
-
-  return latestEventTime(events, predecessor.reachedBy)
-}
-
-/**
  * The instants of the start values of the timers (ADR-0064): `received_at` of
  * the ticket and the latest event of every other start value that happened.
  */
@@ -245,7 +215,8 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
 /**
  * Computes the threshold of a rule: the moment the ticket waited longer than
  * the timers of the rule (ADR-0064, §7.7). `null` means the rule is not due;
- * a due rule answers the condition it is evaluated against.
+ * a due rule answers the condition it is evaluated against. An open pause
+ * suppresses the firing.
  */
 function decisionFor(
   ticket: TicketRow,
@@ -258,29 +229,24 @@ function decisionFor(
   const stage =
     rule.stageKey === null ? undefined : stages.find((entry) => entry.key === rule.stageKey)
 
+  if (pauses.some((pause) => pause.endedAt === null)) {
+    return null
+  }
+
   if (rule.stageKey !== null) {
-    if (stage === undefined) {
+    // A stage is entered, not awaited (ADR-0073): the rules of a stage run
+    // when its button in the ticket view reaches it (`escalation/stage-entry`).
+    // Only the first stage — the arrival of the ticket, it has no button —
+    // runs here, once at the creation of the ticket; its condition decides.
+    if (stage === undefined || stage.predecessor !== null) {
       return null
     }
 
-    if (stage.reachedBy.some((type) => events.some((event) => event.type === type))) {
-      return null
-    }
+    const received = toMs(ticket.receivedAt)
 
-    // The first stage of the chain opens with the ticket itself: its rules are
-    // due at creation, independent of their timer. The condition still decides
-    // whether such a rule fires (WP-M14-91, §7.11).
-    if (stage.predecessor === null) {
-      if (pauses.some((pause) => pause.endedAt === null)) {
-        return null
-      }
-
-      const received = toMs(ticket.receivedAt)
-
-      return received === undefined
-        ? null
-        : { thresholdAt: new Date(received), condition: withoutTimers(rule.condition) }
-    }
+    return received === undefined
+      ? null
+      : { thresholdAt: new Date(received), condition: withoutTimers(rule.condition) }
   }
 
   const threshold = escalationTimerThreshold(rule.condition, {
@@ -294,13 +260,9 @@ function decisionFor(
     return threshold > now ? null : { thresholdAt: new Date(threshold), condition: rule.condition }
   }
 
-  // A rule without a timer waits with zero delay from the start of its wait:
-  // the reached predecessor of its stage, the report without one (ADR-0064,
-  // decision 4). A rule without a stage waits from the report.
-  const start =
-    stage === undefined
-      ? toMs(ticket.receivedAt)
-      : stageReferenceTime(ticket, events, stages, stage.key)
+  // A rule without a stage and without a timer waits from the report
+  // (ADR-0064, decision 4).
+  const start = toMs(ticket.receivedAt)
 
   if (start === undefined || start > now) {
     return null
@@ -329,7 +291,7 @@ function sinceEvent(
 }
 
 /** The facts of a ticket that the conditions of the rules are evaluated against. */
-function factsFor(
+export function factsFor(
   ticket: TicketRow,
   events: readonly EventRow[],
   pauses: readonly PauseRow[],

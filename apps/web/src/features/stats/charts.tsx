@@ -232,6 +232,37 @@ export function LineChart(props: {
  * The legend of a diagram: the name of every series with its colour. The
  * colour is never the only sign — the name carries it.
  */
+/**
+ * The values of a diagram in the text of the page (WP-M36-07, ADR-0060):
+ * on a phone there is no hover, so the tooltip of a point is no content
+ * carrier — the page names the values of the diagram below it.
+ */
+export function ChartValues(props: { labels: string[]; series: ChartSeries[]; formatValue: (value: number) => string }) {
+  const { labels, series, formatValue } = props
+
+  return (
+    <div className="mt-2 flex flex-col gap-1 text-xs text-slate-400">
+      {labels.map((label, index) => (
+        <div
+          className="flex flex-wrap gap-x-2"
+          key={`values-${label}-${index}`}
+        >
+          <span className="font-medium text-slate-300">{label}</span>
+          {series.map((entry) =>
+            entry.values[index] === null
+              ? null
+              : (
+                <span className="text-slate-300" key={`${entry.label}-${index}`}>
+                  {entry.label}: {formatValue(entry.values[index] as number)}
+                </span>
+              ),
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function ChartLegend(props: { series: ChartSeries[] }) {
   return (
     <ul className="mt-1 flex flex-wrap gap-4 text-xs text-slate-400">

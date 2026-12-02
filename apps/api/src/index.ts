@@ -43,6 +43,8 @@ import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
 import { seedBaseUser } from './db/seed-base'
 import { seedRbac } from './db/seed-rbac'
+import { AUDIT_SNAPSHOT_HEADER, AUDIT_SNAPSHOT_TOKEN, auditPlugin } from './audit/recorder'
+import { auditRoutes } from './audit/routes'
 import { seedStandardTexts } from './db/seed-standard-texts'
 import { seedEscalation } from './db/seed-escalation'
 import { seedTicketStatuses } from './db/seed/statuses'
@@ -50,6 +52,7 @@ import { startBmaAnlageSync } from './jobs/bma-sync'
 import { startTicketEscalation } from './jobs/escalation'
 import { startNotificationOutboxJob } from './notifications/outbox'
 import { notificationChannelRoutes } from './notifications/routes'
+import { m365LoginRoutes } from './notifications/m365-login'
 import { startQrTokenCleanup } from './jobs/qr-cleanup'
 import { startPrivacyRetentionJob } from './jobs/privacy-retention'
 import { startWebhookDeliveryJob } from './jobs/webhooks'
@@ -86,7 +89,7 @@ export async function buildServer() {
 
   // The pool belongs to the server, so `app.close()` always releases it. It is
   // created first: the log capture below writes every log line of the process
-  // to the audit log (ADR-0070).
+  // to the audit log (ADR-0075).
   const { client, database } = createDatabase()
   const capture = createLogCapture(database, env.API_LOG_LEVEL, DEFAULT_LOG_LEVEL)
 
@@ -117,6 +120,9 @@ export async function buildServer() {
   await app.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW,
+    // The snapshot read of the protocol (ADR-0071) is the server reading
+    // itself: it carries a random token of the process and does not count.
+    allowList: (request) => request.headers[AUDIT_SNAPSHOT_HEADER] === AUDIT_SNAPSHOT_TOKEN,
     // The plugin throws whatever the builder returns, so it has to be an Error —
     // the envelope itself is produced by the error handler below.
     errorResponseBuilder: (_request, context) => {
@@ -151,6 +157,8 @@ export async function buildServer() {
   await app.register(apiKeyPlugin, { database })
   await app.register(auditLogPlugin, { database, capture })
   await app.register(logRoutes, { database })
+  await app.register(auditPlugin, { database })
+  await app.register(auditRoutes, { database })
   await app.register(openApiPlugin)
   await app.register(authRoutes, { database, env })
   await app.register(adminUsersRoutes, { database })
@@ -158,6 +166,7 @@ export async function buildServer() {
   await app.register(adminGroupsRoutes, { database })
   await app.register(adminApiKeyRoutes, { database })
   await app.register(notificationChannelRoutes, { database, env })
+  await app.register(m365LoginRoutes, { database })
   await app.register(webhookRoutes, { database })
   await app.register(settingsBrandingRoutes, { database })
   await app.register(settingsDashboardRoutes, { database })

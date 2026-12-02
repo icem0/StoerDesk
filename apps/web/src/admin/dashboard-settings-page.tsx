@@ -199,30 +199,42 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
           })
         }}
       >
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            checked={anonymize}
-            disabled={!mayWrite}
-            onChange={(event) => setAnonymize(event.target.checked)}
-            type="checkbox"
+        <div className="flex items-center gap-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              checked={anonymize}
+              disabled={!mayWrite}
+              onChange={(event) => setAnonymize(event.target.checked)}
+              type="checkbox"
+            />
+            {t('dashboardSettings.anonymize')}
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('dashboardSettings.anonymize') })}
+            text={t('dashboardSettings.anonymizeHint')}
           />
-          {t('dashboardSettings.anonymize')}
-        </label>
-        <p className="text-xs text-slate-400">{t('dashboardSettings.anonymizeHint')}</p>
+        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          {t('dashboardSettings.threshold')}
-          <input
-            className="w-32 rounded bg-slate-950 p-2 text-slate-100"
-            disabled={!mayWrite}
-            max={100}
-            min={1}
-            onChange={(event) => setThreshold(event.target.value)}
-            type="number"
-            value={threshold}
+        <div className="flex items-end gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            {t('dashboardSettings.threshold')}
+            <input
+              className="w-32 rounded bg-slate-950 p-2 text-slate-100"
+              disabled={!mayWrite}
+              max={100}
+              min={1}
+              onChange={(event) => setThreshold(event.target.value)}
+              type="number"
+              value={threshold}
+            />
+          </label>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('dashboardSettings.threshold') })}
+            text={t('dashboardSettings.thresholdHint')}
           />
-        </label>
-        <p className="text-xs text-slate-400">{t('dashboardSettings.thresholdHint')}</p>
+        </div>
         {thresholdError !== null ? (
           <p className="text-sm text-rose-400" role="alert">
             {thresholdError}

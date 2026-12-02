@@ -13,7 +13,7 @@ import {
 } from './service'
 
 /**
- * Records every request of the API in the audit log (ADR-0070): who (the user
+ * Records every request of the API in the audit log (ADR-0075): who (the user
  * or the API key), when, which route, which answer. The route pattern is stored,
  * never the URL with its query string, and only path parameters that are UUIDs.
  * A write failure never fails the request.

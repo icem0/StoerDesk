@@ -13,7 +13,7 @@ import type { Database } from '../db/client'
 import { insertLog, isRecorded, listLogActors, listLogSources, queryLogs, readLogLevel, writeLogLevel } from './service'
 
 /**
- * Admin routes of the audit log (ADR-0070). Session only, `log.read` and
+ * Admin routes of the audit log (ADR-0075). Session only, `log.read` and
  * `log.write` belong to the `admin` role alone.
  *
  * `GET /api/v1/admin/logs` — filtered page, newest first.
@@ -42,7 +42,7 @@ export const logRoutes = fp<{ database: Db }>(
       },
     )
 
-    // The browser reports its own events (ADR-0070). Any signed-in user may write
+    // The browser reports its own events (ADR-0075). Any signed-in user may write
     // an entry about themselves; nobody may write an entry for another user.
     app.post(
       '/api/v1/client-logs',

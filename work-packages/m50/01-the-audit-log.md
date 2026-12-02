@@ -1,10 +1,10 @@
-# WP-M49-01: the audit log of the installation
+# WP-M50-01: the audit log of the installation
 
 format: ctx-256k
 status: done
 depends-on: WP-M1-08
-phase: 49
-milestone: m49
+phase: 50
+milestone: m50
 context-budget: 60k tokens
 spec: specs/01-rbac.md §3.5
 spec-lines: 30
@@ -23,7 +23,7 @@ files-write:
 - packages/shared/src/permissions.ts
 - packages/shared/src/schemas/log.ts
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0071_app_logs.sql
+- apps/api/src/db/migrations/0072_app_logs.sql
 - apps/api/src/logging/service.ts
 - apps/api/src/logging/plugin.ts
 - apps/api/src/logging/routes.ts
@@ -39,9 +39,9 @@ interfaces:
 
 ## Task
 
-ADR-0070 from the database to the page:
+ADR-0075 from the database to the page:
 
-1. Table `app_logs` and migration `0071`.
+1. Table `app_logs` and migration `0072`.
 2. The recorder hook, the four levels, the retention cleanup.
 3. `log.read` and `log.write` for the admin role; the four routes.
 4. The page with the filters, the level selector and a copy button per entry,

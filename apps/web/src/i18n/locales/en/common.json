@@ -47,10 +47,12 @@
       "myShifts": "My readiness",
       "channels": "Channels",
       "delivery": "Delivery problems",
+      "protocol": "Delivery log",
+      "auditLog": "Protocol (log)",
       "email": "Office mailbox",
       "webhooks": "Webhooks",
       "apiKeys": "API keys",
-      "logs": "Log",
+      "logs": "System log",
       "bmaSync": "BMAcloud sync",
       "customers": "Customer portal"
     },
@@ -471,6 +473,10 @@
       "PENDING": "sending",
       "SENT": "delivered",
       "FAILED": "failed"
+    },
+    "disruption": {
+      "badge": "System fault",
+      "more": "A fault of the system — not a message about a ticket."
     }
   },
   "rowMenu": {
@@ -511,7 +517,11 @@
       "activate": "Activate the tone",
       "mute": "Mute for one hour",
       "muted": "Muted for another {{minutes}} minute(s). The alarm keeps shining.",
-      "silent": "The instance plays no alarm tone."
+      "silent": "The instance plays no alarm tone.",
+      "errors": {
+        "session_invalid": "The session has expired. Please sign in again.",
+        "unknown": "The silence could not be set. Please try again later."
+      }
     },
     "settings": {
       "heading": "The alarm tone",

@@ -327,9 +327,18 @@ export function ChannelCard(props: {
         <>
           {config.url && config.topic ? (
             <div className="flex flex-col gap-1 text-sm">
-              <label htmlFor={fieldId(channel.kind, 'curlCommand')}>
-                {t('admin.channels.curlCommand')}
-              </label>
+              <div className="flex items-center gap-1">
+                <label htmlFor={fieldId(channel.kind, 'curlCommand')}>
+                  {t('admin.channels.curlCommand')}
+                </label>
+                {channel.secretSet ? (
+                  <HelpPopover
+                    className={helpTriggerClass}
+                    label={t('help:triggerFor', { name: t('admin.channels.curlCommand') })}
+                    text={t('admin.channels.curlTokenHint')}
+                  />
+                ) : null}
+              </div>
               <div className="flex items-end gap-2">
                 <textarea
                   className="flex-1 rounded bg-slate-950 p-2 text-slate-100 text-xs font-mono disabled:opacity-60"
@@ -362,9 +371,6 @@ export function ChannelCard(props: {
                   {t('admin.channels.copy')}
                 </button>
               </div>
-              {channel.secretSet ? (
-                <p className="mt-1 text-xs text-slate-400">{t('admin.channels.curlTokenHint')}</p>
-              ) : null}
             </div>
           ) : null}
         </>
@@ -377,7 +383,7 @@ export function ChannelCard(props: {
             <HelpPopover
               className={helpTriggerClass}
               label={t('help:triggerFor', { name: t('admin.channels.verification.heading') })}
-              text={t('admin.channels.verification.hint')}
+              text={`${t('admin.channels.verification.hint')} ${t('admin.channels.verification.testUsesSaved')}`}
             />
           </div>
           <ol className="list-decimal space-y-1 pl-5 text-xs text-slate-300">
@@ -390,7 +396,6 @@ export function ChannelCard(props: {
           ) : (
             <p className="text-xs text-amber-300">{t('admin.channels.verification.saveFirst')}</p>
           )}
-          <p className="text-xs text-slate-400">{t('admin.channels.verification.testUsesSaved')}</p>
           {channel.enabled && !channel.secretSet ? (
             <p className="text-xs text-amber-300">{t('admin.channels.ntfyTokenHint')}</p>
           ) : null}

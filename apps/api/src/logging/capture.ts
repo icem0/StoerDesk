@@ -5,7 +5,7 @@ import type { Database } from '../db/client'
 import { insertLog, isRecorded, type AuditEntry } from './service'
 
 /**
- * The sink behind the Pino logger of the server (ADR-0070). Every line that the
+ * The sink behind the Pino logger of the server (ADR-0075). Every line that the
  * application, a scheduled job or a request logs reaches this stream; it
  * decides per line whether the line goes to the console and whether it is
  * written to the audit log. The root level of the logger stays `trace`, the

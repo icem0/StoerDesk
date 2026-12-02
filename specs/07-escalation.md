@@ -91,12 +91,21 @@ a leaf of it, ADR-0064) and the actions (what happens when it fires).
 | `condition` | the condition group of §7.4; empty means "always"; a `timer_expired` leaf in it is the waiting clock |
 | `actions`   | the ordered actions of §7.5                                                                          |
 
-A rule fires when its timer has expired **and** the rest of its condition
-matches. A rule without a timer is due with the start of its wait (§7.11). The
-rule of a stage that is already reached never fires again: the ticket has left
-the waiting state. When the clock has passed its deadline **and** the
-condition holds, the rule fires exactly once per ticket, rule and threshold
-(§7.7): one `escalated` event and the actions of the rule.
+> **ADR-0073 (supersedes the waiting semantics of a stage below).** A stage is
+> entered through its button in the ticket view: the press runs at once the
+> actions of every rule of the stage whose condition matches the ticket before
+> the press. The condition of a stage rule is its **display condition** — the
+> button stands only where it holds (no rule: always), and the server answers
+> `409 stage_not_available` to a press otherwise. Timers and deadlines are rules
+> without a stage; the minute scan fires those and, at the creation of the
+> ticket, the rules of the first stage.
+
+A rule without a stage fires when its timer has expired **and** the rest of
+its condition matches; without a timer it is due from the report. It fires
+exactly once per ticket, rule and threshold (§7.7): one `escalated` event and
+the actions of the rule. A rule of a stage behind the first one never fires in
+the scan: it runs on the press of the button of its stage (ADR-0073, which
+supersedes ADR-0070).
 
 ## 7.4 Conditions
 
@@ -317,9 +326,10 @@ of a rule without a timer from it. A rule **with** a `timer_expired` leaf names
 its own start value in the condition — the former rule field `reference` is
 gone (ADR-0064). The deadline rules keep their percent variant.
 
-A rule of a stage fires while its stage is **not reached** — no event of its
-`reached_by` in the events of the ticket — and its clock passed the deadline.
-`stageReached` conditions and the `escalated` payload use the same derivation.
+A stage is **reached** when an event of its `reached_by` stands in the events of
+the ticket; `stageReached` conditions and the `escalated` payload use this
+derivation. The rules of a stage with a `reached_by` run on the press of its
+button, not in the scan (ADR-0073, which supersedes ADR-0070).
 
 The stage without predecessor is the **first stage**: its rules are due with the
 ticket itself, independent of their timer, and the creation

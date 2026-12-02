@@ -1,12 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link } from 'react-router-dom'
 
 import type { AlarmSettings, NotificationMute } from '@stoerdesk/shared'
 
-import { apiFetch } from '../lib/api'
+import { ApiError, apiFetch } from '../lib/api'
 import { isAlarmToneEnabled, playAlarmTone, setAlarmToneEnabled } from '../lib/alarm-tone'
+
+/** The codes of the API the band names itself for. */
+const handledErrorCodes = ['session_invalid'] as const
+
+/**
+ * The text of a failed silence (`specs/10-notifications.md` §11.17): a click
+ * that fails must not look like a click that does nothing.
+ */
+function muteErrorMessage(t: TFunction<'common'>, error: unknown): string {
+  const code =
+    error instanceof ApiError &&
+    error.code !== undefined &&
+    (handledErrorCodes as readonly string[]).includes(error.code)
+      ? error.code
+      : 'unknown'
+
+  return t(`alarm.banner.errors.${code}`)
+}
 
 /**
  * The band of the alarm (`specs/10-notifications.md` §11.17, ADR-0048): it
@@ -68,12 +87,20 @@ export function AlarmBanner() {
     retry: false,
   })
 
-  /** The user is silent for one hour — the sound only. */
+  /**
+   * The user is silent for one hour — the sound only.
+   *
+   * The path carries **no** prefix of the base: `apiFetch` puts the base of the
+   * API in front of it. A second prefix sent the write to `/api/api/v1/…` and
+   * the API answered `404` — the button did nothing and said nothing (WP-M25-11).
+   *
+   * The answer of the server is the end of the silence: it goes into the query
+   * of the band, so the remaining minutes are named at once.
+   */
   const muteForOneHour = useMutation({
-    mutationFn: () =>
-      apiFetch<NotificationMute>('/api/v1/notifications/mute', { method: 'POST' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['notification-mute'] })
+    mutationFn: () => apiFetch<NotificationMute>('/v1/notifications/mute', { method: 'POST' }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['notification-mute'], data)
     },
   })
 
@@ -83,6 +110,13 @@ export function AlarmBanner() {
   const repeatSeconds = alarm.data?.repeatSeconds ?? 60
   const mutedUntil = mute.data?.mutedUntil ?? null
   const muted = mutedUntil !== null && Date.parse(mutedUntil) > now
+  /**
+   * The silence of the user is known once the query has settled. After a
+   * reload the query starts empty: while it loads, the user may be silent, so
+   * no tone plays (WP-M25-12). A failed query does not hold the tone back —
+   * an alarm must not stay silent because the silence could not be read.
+   */
+  const muteKnown = !mute.isPending
 
   /**
    * The sound: at once when the alarm appears and again every
@@ -90,7 +124,7 @@ export function AlarmBanner() {
    * repeat in that rhythm — it is a state, not a repetition (§11.17).
    */
   useEffect(() => {
-    if (!visible || !toneEnabled || muted || !toneUnlocked) {
+    if (!visible || !toneEnabled || !muteKnown || muted || !toneUnlocked) {
       return
     }
 
@@ -103,7 +137,7 @@ export function AlarmBanner() {
     return () => {
       clearInterval(timer)
     }
-  }, [visible, toneEnabled, muted, toneUnlocked, repeatSeconds])
+  }, [visible, toneEnabled, muteKnown, muted, toneUnlocked, repeatSeconds])
 
   /**
    * The pushed alarm asks the page for the sound (§11.17, ADR-0048): a service
@@ -120,7 +154,7 @@ export function AlarmBanner() {
         return
       }
 
-      if (!toneEnabled || muted || !toneUnlocked) {
+      if (!toneEnabled || !muteKnown || muted || !toneUnlocked) {
         return
       }
 
@@ -132,7 +166,7 @@ export function AlarmBanner() {
     return () => {
       navigator.serviceWorker.removeEventListener('message', listener)
     }
-  }, [toneEnabled, muted, toneUnlocked])
+  }, [toneEnabled, muteKnown, muted, toneUnlocked])
 
   /** The remaining minutes of the silence — the button names them. */
   const remainingMinutes = useMemo(() => {
@@ -204,6 +238,10 @@ export function AlarmBanner() {
           >
             {t('alarm.banner.mute')}
           </button>
+        ) : null}
+
+        {muteForOneHour.isError ? (
+          <span className="text-sm text-rose-100">{muteErrorMessage(t, muteForOneHour.error)}</span>
         ) : null}
 
         {!toneEnabled ? (

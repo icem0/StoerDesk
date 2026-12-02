@@ -358,7 +358,8 @@
       },
       "rule": {
         "key": "Key",
-        "actions": "Actions"
+        "actions": "Actions",
+        "displayCondition": "Display condition"
       },
       "condition": {
         "modeLabel": "Condition",
@@ -642,15 +643,25 @@
       "webpushGuide": "Guide: set up web push (VAPID)",
       "policy": {
         "title": "The rule of the administration",
-        "hint": "These channels every user must have set up, and this many channels he must have set up in total. The rule warns — it blocks nothing.",
-        "countLabel": "Minimum number of set-up channels"
+        "hint": "How many channels every user must set up at least, and which of them are mandatory. The rule warns the user — it blocks nothing. Channels marked „coming soon“ are not ready and cannot be mandatory.",
+        "countLabel": "Minimum number of set-up channels",
+        "required": "mandatory channel",
+        "requiredLegend": "Every user must set up these channels (mandatory):"
       },
       "compliance": {
         "title": "The channels of the users",
         "hint": "Which user has set up which channel. The address of the user is not here.",
         "empty": "No user yet.",
         "compliant": "fulfils the rule",
-        "missing": "missing {{channels}} — {{count}} are set up"
+        "missing": "missing {{channels}} — {{count}} are set up",
+        "user": "User",
+        "rule": "Rule",
+        "legend": "✓ set up and confirmed · ◐ linked, not confirmed yet · – not set up · * mandatory channel",
+        "states": {
+          "ready": "set up and confirmed",
+          "linked": "linked, not confirmed yet",
+          "missing": "not set up"
+        }
       },
       "alarm": {
         "title": "The alarm of the instance",
@@ -658,6 +669,20 @@
         "tone": "The instance plays the alarm tone",
         "repeat": "The tone comes again (seconds)",
         "repeatHint": "The rhythm applies to the sound only. The visible alarm stays until the messages are read."
+      },
+      "pageHint": "See which user has set up which channel, set up the channels of the server, and decide how many and which channels every user needs.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} is not ready yet. The channel comes in a later version — until then it can neither be set up nor made mandatory.",
+      "backToOverview": "Back to the channel overview",
+      "server": {
+        "title": "The channels of the server",
+        "hint": "The credentials the server sends with over a channel — for example the mailbox or the ntfy server. Every channel has its own page.",
+        "configure": "Configure {{name}}",
+        "states": {
+          "active": "set up and active",
+          "disabled": "set up, switched off",
+          "missing": "not set up"
+        }
       }
     },
     "delivery": {
@@ -737,7 +762,14 @@
           "m365_forbidden": "The app may not send. Grant “Mail.Send” as an application permission with admin consent (or check the ApplicationAccessPolicy).",
           "m365_sender_unknown": "The sender mailbox was not found in Microsoft 365.",
           "m365_throttled": "Microsoft is limiting the sending right now. Try again later.",
-          "m365_send_failed": "Microsoft 365 did not accept the message."
+          "m365_send_failed": "Microsoft 365 did not accept the message.",
+          "m365_login_expired": "The Microsoft sign-in has expired or was revoked. Sign in again.",
+          "m365_forbidden_delegated": "The signed-in account may not send. The delegated permission “Mail.Send” is missing or not consented, or the account has no mailbox.",
+          "m365_login_start_failed": "The sign-in could not be started. Check the directory ID and the application ID, and that “Allow public client flows” is “Yes”.",
+          "m365_login_expired_code": "The code has expired. Start the sign-in again.",
+          "m365_login_declined": "The sign-in was declined.",
+          "m365_login_failed": "The sign-in failed. Try again.",
+          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented)."
         }
       },
       "failures": {
@@ -876,7 +908,22 @@
       "clientSecret": "Client secret (write only)",
       "senderMailbox": "Sender mailbox",
       "m365Help": "Set-up in the Azure portal (Entra ID):\n1. App registrations → New registration.\n2. Enter the directory ID and the application ID here.\n3. API permissions → Microsoft Graph → Application permissions → “Mail.Send” → grant admin consent.\n4. Certificates & secrets → New client secret; enter its value here.\n5. Enter an existing mailbox as the sender.\nImportant: “Mail.Send” lets the app send as any mailbox. Limit it in Exchange with an ApplicationAccessPolicy to the sender mailbox.",
-      "m365HelpLabel": "Help for the Microsoft 365 set-up"
+      "m365HelpLabel": "Help for the Microsoft 365 set-up",
+      "tenantIdHelp": "The ID of your Microsoft 365 directory.\nWhere: entra.microsoft.com → Identity → Overview → “Tenant ID”. Or in the Azure portal → Microsoft Entra ID → Overview.\nExample: 3f2b8c1e-7a4d-4e9b-9c21-5d6e8f0a1b2c\nInstead of the GUID the default domain works too, e.g. contoso.onmicrosoft.com.",
+      "clientIdHelp": "The ID of the app registration StörDesk sends mail through — not your user account.\nWhere: entra.microsoft.com → Applications → App registrations → your app (or “New registration”, name e.g. “StörDesk Mail”, account type “Accounts in this organizational directory only”) → Overview → “Application (client) ID”.\nExample: 8a1c4e2f-0b3d-4f6a-9e7c-2d5b1a0f3c9e",
+      "clientSecretHelp": "The password of the app registration.\nWhere: in your app registration → Certificates & secrets → Client secrets → “New client secret” → choose an expiry → Add. Copy the “Value” column right away (not the “Secret ID”) — Microsoft shows it only once.\nExample: Xy8Q~aBcD1eFgH2iJkL3mNoP4qRsT5uVwXyZ6_\nThe secret expires: create a new one in time and enter it here. StörDesk never shows the stored value again.",
+      "senderMailboxHelp": "The address the mails come from. It must be an existing mailbox in your Microsoft 365 (user or shared mailbox), not a distribution list.\nExample: alerts@contoso.com\nFor this to work the app needs, under API permissions → Microsoft Graph → Application permissions, the permission “Mail.Send” with admin consent granted (green tick).",
+      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk",
+      "authMode": "Sign-in at Microsoft",
+      "authModeApp": "As an application (client secret, application permission “Mail.Send”)",
+      "authModeDelegated": "As a user (delegated permission “Mail.Send”, sign-in with a code)",
+      "authModeHint": "If “Mail.Send” is only a delegated permission, choose “As a user”: you sign in once with your account and StörDesk then sends as that account. In the app registration, “Allow public client flows” under “Authentication” must be “Yes”.",
+      "login": "Sign in with Microsoft",
+      "loginAgain": "Sign in again",
+      "loginNone": "Not signed in yet.",
+      "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
+      "loginWaiting": "Open this page and enter the code:",
+      "loginDone": "Signed in as {{account}}."
     },
     "customers": {
       "title": "Customer portal",
@@ -907,11 +954,118 @@
         "password_missing": "The user of the mailbox has no password.",
         "m365_missing": "Tenant or client of Microsoft 365 is missing."
       }
+    },
+    "audit": {
+      "title": "Protocol (log)",
+      "lead": "Who did what and when – administration, sign-ins, tickets, readiness, deletions, escalations, sync and updates. Newest first.",
+      "forbidden": "You lack the permission audit.read.",
+      "loading": "Loading the protocol …",
+      "empty": "No entry for these filters.",
+      "error": "The protocol could not be loaded (error code {{code}}).",
+      "more": "Load older entries",
+      "ip": "IP {{ip}}",
+      "changeCount": "{{count}} changes",
+      "changeCount_one": "{{count}} change",
+      "changeCount_other": "{{count}} changes",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "filter": {
+        "source": "Source",
+        "user": "User",
+        "from": "From",
+        "to": "To",
+        "search": "Search",
+        "searchPlaceholder": "Name, ticket, field, IP …",
+        "all": "All",
+        "apply": "Search",
+        "reset": "Reset filters"
+      },
+      "sources": {
+        "audit": "Administration & sign-ins",
+        "ticket": "Tickets",
+        "oncall": "Readiness",
+        "purge": "Deleted tickets",
+        "escalation": "Escalation",
+        "bma_sync": "BMAcloud sync",
+        "update": "Updates"
+      },
+      "outcome": {
+        "ok": "succeeded",
+        "denied": "refused",
+        "failed": "failed"
+      },
+      "actorKinds": {
+        "system": "System",
+        "user": "User",
+        "api_key": "API key",
+        "anonymous": "Unknown",
+        "reporter": "Reporter",
+        "customer": "Customer"
+      },
+      "areas": {
+        "auth": "Sign-in",
+        "users": "Users",
+        "roles": "Roles",
+        "groups": "Groups",
+        "api-keys": "API keys",
+        "webhooks": "Webhooks",
+        "settings": "Settings",
+        "channels": "Channels",
+        "statuses": "Statuses",
+        "escalation": "Workflow",
+        "text-templates": "Fault types",
+        "detected-errors": "Detected errors",
+        "objects": "Objects",
+        "oncall": "Readiness",
+        "bma-sync": "BMAcloud sync",
+        "update": "Update",
+        "privacy": "Privacy",
+        "notifications": "Notifications",
+        "tickets": "Tickets",
+        "customer": "Customer portal",
+        "email": "Mailbox"
+      },
+      "actions": {
+        "login": "Sign-in",
+        "login_failed": "Sign-in failed",
+        "logout": "Sign-out",
+        "password_change": "Password changed",
+        "password_reset": "Password reset",
+        "create": "created",
+        "update": "changed",
+        "delete": "deleted",
+        "members": "member added",
+        "assignments": "assignment added",
+        "test": "test message sent",
+        "run": "run started",
+        "start": "started",
+        "import": "imported",
+        "bulk": "bulk change",
+        "generate": "generated",
+        "regenerate-qr": "QR code regenerated",
+        "erase": "anonymised",
+        "acknowledge": "acknowledged",
+        "verification": "verification requested",
+        "confirm": "confirmed",
+        "register": "registration",
+        "ticket_purged": "ticket deleted for good",
+        "escalation_fired": "escalation rule fired",
+        "bma_sync_run": "sync ran",
+        "update_run": "update ran",
+        "shift_created": "shift created",
+        "shift_updated": "shift changed",
+        "shift_deleted": "shift deleted",
+        "swap_requested": "swap requested",
+        "swap_accepted": "swap accepted",
+        "swap_approved": "swap approved",
+        "swap_rejected": "swap rejected",
+        "swap_cancelled": "swap withdrawn"
+      }
     }
   },
   "logs": {
-    "title": "Log",
-    "hint": "Who triggered what and when: every request to the installation with user, time, action and result.",
+    "title": "System log",
     "back": "Back",
     "forbidden": "You lack the log.read permission.",
     "level": {

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The audit log of the installation (ADR-0070, `specs/01-rbac.md`).
+ * The audit log of the installation (ADR-0075, `specs/01-rbac.md`).
  *
  * One entry says who (`actorId`), when (`createdAt`) did what (`action`, the
  * HTTP request or the named event) with which result (`status`). A log entry
@@ -98,7 +98,7 @@ export const DEFAULT_LOG_LEVEL: LogLevel = 'info'
 export const LOG_RETENTION_DAYS = 90
 
 /**
- * One event of the browser (ADR-0070): a script error, a rejected promise, a
+ * One event of the browser (ADR-0075): a script error, a rejected promise, a
  * failed route or a navigation. The action is a machine code, the message is
  * cut short, and no field carries a body or a contact value.
  */

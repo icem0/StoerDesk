@@ -74,14 +74,15 @@ export function NtfySubscription(options: NtfySubscriptionOptions = {}) {
   return (
     <section className="inline-block flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
       <h2 className="mt-2 text-lg font-semibold">{t('ntfy.subscribe')}</h2>
-      <QRCodeSVG
-        className="self-center block rounded bg-white p-2"
-        level="M"
-        marginSize={QR_MARGIN_MODULES}
-        size={QR_SIZE_PX}
-        title={t('ntfy.qrLabel')}
-        value={subscriptionValue(publicUrl, topic, deepLink)}
-      />
+        <QRCodeSVG
+          aria-label={t('ntfy.qrLabel')}
+          className="self-center block rounded bg-white p-2"
+          level="M"
+          marginSize={QR_MARGIN_MODULES}
+          role="img"
+          size={QR_SIZE_PX}
+          value={subscriptionValue(publicUrl, topic, deepLink)}
+        />
       <p className="text-sm text-slate-400">{t('ntfy.appHint')}</p>
       <p className="text-sm text-slate-400">{t('ntfy.address')}</p>
       <a

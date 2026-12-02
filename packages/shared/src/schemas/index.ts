@@ -1,4 +1,5 @@
 export * from './api-key.js'
+export * from './audit.js'
 export * from './auth.js'
 export * from './bmacloud.js'
 export * from './customer.js'

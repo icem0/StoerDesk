@@ -1,7 +1,7 @@
--- Every table writes to the audit log (ADR-0070): the row-change trigger of
--- migration 0072 now sits on every table of the schema, so no change of data
+-- Every table writes to the audit log (ADR-0075): the row-change trigger of
+-- migration 0073 now sits on every table of the schema, so no change of data
 -- escapes the log whatever code path made it. An UPDATE names the columns that
--- changed — never their values. The two event tables keep their own triggers.
+-- changed — never their values. The event tables keep their own triggers and `audit_events` is a log itself.
 CREATE OR REPLACE FUNCTION "app_log_row_change"() RETURNS trigger AS $$
 DECLARE
 	"entry_level" text;
@@ -39,7 +39,7 @@ BEGIN
 		SELECT "c"."relname" FROM "pg_class" "c"
 		JOIN "pg_namespace" "n" ON "n"."oid" = "c"."relnamespace"
 		WHERE "n"."nspname" = 'public' AND "c"."relkind" = 'r'
-			AND "c"."relname" NOT IN ('app_logs', 'ticket_events', 'oncall_events')
+			AND "c"."relname" NOT IN ('app_logs', 'audit_events', 'ticket_events', 'oncall_events')
 			AND NOT EXISTS (
 				SELECT 1 FROM "pg_trigger" "g"
 				WHERE "g"."tgrelid" = "c"."oid" AND "g"."tgfoid" = 'app_log_row_change'::regproc

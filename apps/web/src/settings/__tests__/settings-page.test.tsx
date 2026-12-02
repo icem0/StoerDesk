@@ -131,6 +131,45 @@ describe('SettingsPage', () => {
     expect(screen.queryByText(/Zustellung gestört/)).toBeNull()
   })
 
+  it('names the protocol and the delivery log only for a user with their right', async () => {
+    const stubMe = (permissions: string[]) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).endsWith('/v1/me')) {
+            return Response.json({
+              user: { email: 'admin@example.com', roles: ['admin'], permissions },
+            })
+          }
+
+          return Response.json({ code: 'not_found', params: {} }, { status: 404 })
+        }),
+      )
+
+    stubMe(['notification.read', 'notification.read_all', 'audit.read'])
+    const first = renderPage()
+
+    // „Protokoll (Log)“ (ADR-0071) opens the protocol of the instance.
+    const audit = await screen.findByRole('link', { name: 'Protokoll (Log)' })
+    expect(audit.getAttribute('href')).toBe('/admin/protocol')
+
+    const link = await screen.findByRole('link', { name: 'Zustellprotokoll' })
+    expect(link.getAttribute('href')).toBe('/admin/delivery#protokoll')
+
+    // The search finds the protocol by the word „Log“ of its explanation.
+    fireEvent.input(screen.getByLabelText('Einstellungen suchen'), { target: { value: 'log' } })
+    expect(screen.getByRole('link', { name: 'Zustellprotokoll' })).toBeTruthy()
+
+    first.unmount()
+    stubMe(['notification.read'])
+    renderPage()
+
+    expect(await screen.findByText('Angemeldet als admin@example.com')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Zustellprotokoll' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Protokoll (Log)' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Zustellungsprobleme' })).toBeTruthy()
+  })
+
   it('finds entries through the search field', async () => {
     vi.stubGlobal(
       'fetch',

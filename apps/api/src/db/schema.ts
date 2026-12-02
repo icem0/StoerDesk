@@ -817,6 +817,39 @@ export const ticketPurges = pgTable(
 )
 
 /**
+ * The protocol of the instance (ADR-0071, `specs/14-nfr.md` §15.4): one row per
+ * change of the administration, per sign-in, sign-out and password reset. The
+ * actor is kept as an id **without** a foreign key plus the label it had at the
+ * time, so the row survives the delete of the user and needs no cascade.
+ * Migration 0071 makes it append-only: `UPDATE` raises `audit_events_append_only`,
+ * a `DELETE` passes only for a row older than 365 days (the retention).
+ */
+export const auditEvents = pgTable(
+  'audit_events',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    at: timestamp('at', timestampOptions).notNull().defaultNow(),
+    area: text('area').notNull(),
+    action: text('action').notNull(),
+    actorKind: text('actor_kind').notNull(),
+    actorUserId: uuid('actor_user_id'),
+    actorLabel: text('actor_label'),
+    ip: text('ip'),
+    method: text('method'),
+    route: text('route'),
+    target: text('target'),
+    statusCode: integer('status_code'),
+    outcome: text('outcome').notNull(),
+    changes: jsonb('changes').notNull().default([]),
+    details: jsonb('details').notNull().default({}),
+  },
+  (table) => [
+    index('audit_events_at_idx').on(table.at),
+    index('audit_events_actor_at_idx').on(table.actorUserId, table.at),
+  ],
+)
+
+/**
  * Admin-facing channel registry and web-push subscription store (`PLAN.md` §6,
  * §12, WP-M7-04). Rows only in this WP — the settings UI and the web-push
  * channel are later work packages. `notification_channels` names the channels
@@ -1605,7 +1638,7 @@ export type Session = typeof sessions.$inferSelect
 export type Group = typeof groups.$inferSelect
 export type UserGroup = typeof userGroups.$inferSelect
 /**
- * The audit log of the installation (ADR-0070): who did what, when. Ids are
+ * The audit log of the installation (ADR-0075): who did what, when. Ids are
  * UUID v7, so the id order is the time order and doubles as the page cursor.
  * `actor_id` has no foreign key on purpose: the log outlives a deleted user.
  */

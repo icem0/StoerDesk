@@ -1,10 +1,10 @@
-# WP-M49-03: nothing escapes the log
+# WP-M50-03: nothing escapes the log
 
 format: ctx-256k
 status: done
-depends-on: WP-M49-02
-phase: 49
-milestone: m49
+depends-on: WP-M50-02
+phase: 50
+milestone: m50
 context-budget: 60k tokens
 spec: specs/01-rbac.md §3.5
 spec-lines: 30
@@ -20,7 +20,7 @@ files-read:
 
 files-write:
 
-- apps/api/src/db/migrations/0073_app_log_every_table.sql
+- apps/api/src/db/migrations/0074_app_log_every_table.sql
 - apps/api/src/logging/routes.ts
 - apps/api/src/logging/plugin.ts
 - apps/api/src/index.ts
@@ -35,7 +35,7 @@ interfaces:
 
 ## Task
 
-1. Migration `0073`: the row-change trigger on every table, changed columns.
+1. Migration `0074`: the row-change trigger on every table, changed columns.
 2. `POST /api/v1/client-logs` and the browser reporter (errors, rejections,
    failed routes, navigation).
 3. `system.started`, `system.stopping` and the crash entries.
