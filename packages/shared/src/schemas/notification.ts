@@ -679,6 +679,16 @@ export const notificationItemSchema = z.object({
   ),
 })
 
+/**
+ * The events that report a disruption of the system itself, not a ticket or a
+ * readiness (ADR-0074): they stand in the inbox with a frame of their own and
+ * never mix with the messages about tickets.
+ */
+export const SYSTEM_DISRUPTION_EVENT_TYPES = ['notification.delivery_failed'] as const
+
+export const isSystemDisruption = (eventType: string): boolean =>
+  (SYSTEM_DISRUPTION_EVENT_TYPES as readonly string[]).includes(eventType)
+
 /** The kind of a task — the filter of the inbox (ADR-0068). */
 export const NOTIFICATION_ITEM_CATEGORIES = ['ticket', 'oncall', 'system'] as const
 
