@@ -152,6 +152,7 @@ describe('the stage chain validator', () => {
       active: true,
       predecessor,
       reachedBy,
+      condition: { all: [] },
     }
   }
 
@@ -204,6 +205,7 @@ describe('the stage chain validator', () => {
           active: true,
           predecessor: null,
           reachedBy: [],
+          condition: { all: [] },
         },
       ],
       ['review_started', 'work_order_set', 'assigned', 'offered', 'accepted', 'acknowledged'],

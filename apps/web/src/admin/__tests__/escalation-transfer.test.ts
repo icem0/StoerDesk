@@ -7,7 +7,7 @@ const condition = { field: 'status', operator: 'eq', value: 'NEW' } as unknown a
 const WEBHOOK = '11111111-1111-4111-8111-111111111111'
 
 function stage(key: string, position: number, predecessor: string | null) {
-  return { key, names: { de: key, en: key }, position, active: true, predecessor, reachedBy: [] }
+  return { key, names: { de: key, en: key }, position, active: true, predecessor, reachedBy: [], condition: { all: [] } }
 }
 
 function rule(key: string, stageKey: string | null, text: string): EscalationRuleConfig {

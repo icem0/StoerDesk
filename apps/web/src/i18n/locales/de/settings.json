@@ -354,11 +354,19 @@
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
-        "removeCancel": "Abbrechen"
+        "removeCancel": "Abbrechen",
+        "startBadge": "Start",
+        "after": "nach „{{name}}“"
       },
       "rule": {
         "key": "Schlüssel",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "title": "Regel {{number}}",
+        "active": "Aktiv",
+        "remove": "Regel {{number}} entfernen",
+        "add": "Regel hinzufügen",
+        "trigger": "Auslösebedingung",
+        "triggerHelp": "Die Auslösebedingung entscheidet, wann eine Regel feuert – die Wartezeit ist ein Teil davon. „Alle“ verlangt, dass jedes Blatt zutrifft; „eine von“ genügt, wenn mindestens eines zutrifft. Eine neue Regel ist inaktiv, bis sie eingeschaltet wird."
       },
       "condition": {
         "modeLabel": "Bedingung",
@@ -513,6 +521,12 @@
         "load": "Der Workflow konnte nicht gelesen werden.",
         "stageChainInvalid": "Die Stufenkette ist ungültig: Schlüssel, Vorgänger und Position prüfen.",
         "unknown": "Speichern fehlgeschlagen."
+      },
+      "display": {
+        "title": "Anzeigebedingung",
+        "first": "Die erste Stufe wirkt sofort beim Erstellen des Tickets – sie erscheint nicht als Button und hat keine Anzeigebedingung.",
+        "noButton": "Diese Stufe wird durch kein Ticket-Ereignis erreicht und erscheint deshalb nicht als Button im Ticket; sie wirkt nur über ihre Regeln.",
+        "help": "Die Anzeigebedingung entscheidet, ob der Button dieser Stufe im Ticket angezeigt wird. Ohne Bedingung erscheint der Button immer. Die erste Stufe hat keine Anzeigebedingung, weil sie schon beim Erstellen des Tickets wirkt."
       }
     },
     "channels": {

@@ -59,6 +59,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m47](m47/) | Phase 47: the inbox is a notification system — one entry per user, event and subject, a repeated message updates and counts the entry, the entry carries ticket, stage, reason, group and the way, a terminal status finishes it, opening reads, „mark all as read“, sections, filters by kind and group, „load more“ (WP-M47-01, WP-M47-02, ADR-0068) | 2 |
 | [m48](m48/) | Phase 48: the mailbox sends over SMTP or Microsoft 365 — basic auth of Exchange Online ends in December 2026, Graph `sendMail` with client credentials as a second way (WP-M48-01, WP-M48-02, ADR-0069) | 2 |
 | [m49](m49/) | Phase 49: the protocol of the instance „Protokoll (Log)“ — `audit_events` records every change of the administration with the values before and after, sign-in and sign-out with the IP address, append-only for 365 days; `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket, readiness, purge, escalation, sync and update histories, guarded by `audit.read` (WP-M49-01 … WP-M49-03, ADR-0071) | 3 |
+| [m50](m50/) | Phase 50: the polish of the workflow page — the display condition of a stage decides its button on the ticket, the condition of a rule is its trigger condition, rules are added, switched and removed per stage, a note action chooses internal or normal and a status change names a workflow stage (WP-M50-01, WP-M50-02) | 2 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -1950,6 +1951,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M47-02 | the inbox page is a notification system — entry with priority, object, short text, status, stage, reason, group and way, opening reads, „Alle als gelesen“, sections by day, filters by kind and group, „Mehr laden“ | done | yes |
 | WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | done | yes |
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
+| WP-M50-01 | the button of a stage shows under its display condition — `escalation_stages.condition` (migration `0072`), `availableStages` per ticket, „Auslösebedingung“, „Regel hinzufügen“, the chain layout of `/admin/workflow` | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

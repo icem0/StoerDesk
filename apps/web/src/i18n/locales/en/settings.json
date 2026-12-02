@@ -354,11 +354,19 @@
         "removeHint": "The stage leaves the chain; its rules are removed with it.",
         "removeRules": "Affected rules",
         "removeConfirm": "Remove stage",
-        "removeCancel": "Cancel"
+        "removeCancel": "Cancel",
+        "startBadge": "Start",
+        "after": "after \"{{name}}\""
       },
       "rule": {
         "key": "Key",
-        "actions": "Actions"
+        "actions": "Actions",
+        "title": "Rule {{number}}",
+        "active": "Active",
+        "remove": "Remove rule {{number}}",
+        "add": "Add rule",
+        "trigger": "Trigger condition",
+        "triggerHelp": "The trigger condition decides when a rule fires — the waiting time is a part of it. 'All' requires every leaf to match; 'any' is satisfied as soon as at least one matches. A new rule stays inactive until it is switched on."
       },
       "condition": {
         "modeLabel": "Condition",
@@ -513,6 +521,12 @@
         "load": "The workflow could not be read.",
         "stageChainInvalid": "The stage chain is invalid: check the keys, the predecessor and the position.",
         "unknown": "Saving failed."
+      },
+      "display": {
+        "title": "Display condition",
+        "first": "The first stage acts as soon as the ticket is created – it is no button and has no display condition.",
+        "noButton": "No ticket event reaches this stage, so it never shows as a button on the ticket; it acts through its rules only.",
+        "help": "The display condition decides whether the button of this stage shows on the ticket. Without a condition the button always shows. The first stage has no display condition, because it acts when the ticket is created."
       }
     },
     "channels": {

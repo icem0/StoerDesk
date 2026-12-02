@@ -12,6 +12,7 @@ import {
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
+import { readTicketConditionFacts } from './escalation'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -216,7 +217,10 @@ export async function getTicketDetail(
         .filter((event) => markerTypes.has(event.type))
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
-    availableStages: await readReachableStages(database),
+    availableStages: await readReachableStages(
+      database,
+      await readTicketConditionFacts(database, ticketRow.id),
+    ),
     pauses: pauses.map((pause) => ({
       id: pause.id,
       ticketId: pause.ticketId,

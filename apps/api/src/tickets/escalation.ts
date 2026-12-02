@@ -244,11 +244,6 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
 }
 
 /**
-<<<<<<< HEAD
- * Computes the threshold of a rule: the moment the ticket waited longer than
- * the timers of the rule (ADR-0064, §7.7). `null` means the rule is not due;
- * a due rule answers the condition it is evaluated against.
-=======
  * Computes the threshold of a rule: the moment its waiting clock passed
  * (ADR-0064, §7.4/§7.11). `null` means the rule is not due.
  *
@@ -263,7 +258,6 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
  * (§7.3): the ticket has left the waiting state. A rule **without** a timer
  * announces a state of the ticket: it fires as soon as its condition holds,
  * also after the milestone was reached (§7.3, ADR-0069).
->>>>>>> d758ead5 (fix(api): WP-M45-05 the rule without a timer announces a state of the ticket)
  */
 function decisionFor(
   ticket: TicketRow,
@@ -559,6 +553,44 @@ export async function evaluateEscalations(
     offerScanned: offers.scanned,
     offerEscalated: offers.escalated,
   }
+}
+
+/**
+ * The facts of one ticket now (WP-M50-01): the ticket view evaluates the
+ * display condition of every stage against them. `null` for an unknown ticket.
+ */
+export async function readTicketConditionFacts(
+  database: Db,
+  ticketId: string,
+  now: Date = new Date(),
+): Promise<EscalationFacts | null> {
+  const [ticket] = await database.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1)
+
+  if (ticket === undefined) {
+    return null
+  }
+
+  const [events, pauses, objectRows, stages, staffedPools] = await Promise.all([
+    database.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id)),
+    database.select().from(ticketPauses).where(eq(ticketPauses.ticketId, ticket.id)),
+    database
+      .select({ externalType: objects.externalType })
+      .from(objects)
+      .where(eq(objects.id, ticket.objectId))
+      .limit(1),
+    readEscalationStageChain(database),
+    resolveStaffedPoolIds(database, now),
+  ])
+
+  return factsFor(
+    ticket,
+    events,
+    pauses,
+    stages,
+    objectRows[0]?.externalType ?? null,
+    now.getTime(),
+    staffedPools,
+  )
 }
 
 /** Evaluates one ticket; useful for a targeted scan and the exit-criterion test. */
