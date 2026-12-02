@@ -53,7 +53,8 @@
       "webhooks": "Webhooks",
       "apiKeys": "API-Schlüssel",
       "bmaSync": "BMAcloud-Abgleich",
-      "customers": "Kundenportal"
+      "customers": "Kundenportal",
+      "contacts": "Ansprechpartner"
     },
     "notFound": {
       "title": "Seite nicht gefunden",

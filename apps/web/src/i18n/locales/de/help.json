@@ -29,7 +29,8 @@
     "webhooksMore": "Meldet Ereignisse an andere Systeme, etwa ein Ticket an ein Ticketsystem. Jeder Webhook trägt eine Adresse, einen Geheimschlüssel und die Ereignisse, die er meldet.",
     "apiKeysMore": "Die Schlüssel für die API der Installation. Ein Schlüssel kann lesen oder schreiben und wird nur einmal im Klartext angezeigt.",
     "bmaSyncMore": "Der Abgleich der Objekte mit BMAcloud: neue Anlagen werden übernommen, Änderungen gemeldet und Konflikte protokolliert.",
-    "customersMore": "Hier schaltest du das Kundenportal frei: die Kunden melden ihre Störungen, sehen ihre offenen Meldungen und können sich selbst registrieren — die Registrierung braucht ein sauber eingerichtetes Postfach."
+    "customersMore": "Hier schaltest du das Kundenportal frei: die Kunden melden ihre Störungen, sehen ihre offenen Meldungen und können sich selbst registrieren — die Registrierung braucht ein sauber eingerichtetes Postfach.",
+    "contactsMore": "Die Ansprechpartner der Objekte: gespeichert aus Meldungen oder vom Betrieb, bei jeder neuen Meldung zum Objekt angeboten. Hier lassen sie sich suchen, bearbeiten und löschen."
   },
   "escalation": {
     "deadlinesMore": "Die Frist ist die Wartezeit in Stunden pro Priorität. Verstreicht sie, ohne dass die Bedingung zutrifft, feuert die Regel nicht.",
@@ -79,7 +80,8 @@
     "adminBranding": "Firmenname, Logo, Titel und die Farben der Oberfläche.",
     "adminStickerTemplate": "Geometrie und Aussehen der Aufkleberbögen: Format, Größe, Schrift und QR-Feinheit.",
     "adminDashboard": "Die Kacheln der Startseite und die Fernsehanzeige für den Bildschirm im Büro.",
-    "adminUpdate": "Die Aktualisierung der Installation — sichtbar nur mit dem passenden Recht."
+    "adminUpdate": "Die Aktualisierung der Installation — sichtbar nur mit dem passenden Recht.",
+    "adminContacts": "Die Ansprechpartner der Objekte – suchen, bearbeiten, löschen."
   },
   "statuses": {
     "keyMore": "Das Schlüssel {{key}} in den Data der Installation. Die Row shows der Name in der language der surface."

@@ -30,6 +30,7 @@ import { GroupsPage } from '../admin/groups-page'
 import { GroupCreatePage } from '../admin/group-create-page'
 import { RouteErrorPage } from '../components/route-error-page'
 import { DeadlinesPage } from '../admin/deadlines-page'
+import { ContactsPage } from '../admin/contacts-page'
 import { EscalationPage } from '../admin/escalation-page'
 import { EscalationStageCreatePage } from '../admin/escalation-stage-create-page'
 import { TicketDefaultsPage } from '../admin/ticket-defaults-page'
@@ -203,6 +204,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <ChannelPage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The contacts of the objects (ADR-0073, WP-M50-02).
+        path: '/admin/contacts',
+        element: (
+          <RequireSession>
+            <ContactsPage />
           </RequireSession>
         ),
       },

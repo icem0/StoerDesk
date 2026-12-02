@@ -1061,6 +1061,39 @@
         "swap_rejected": "swap rejected",
         "swap_cancelled": "swap withdrawn"
       }
+    },
+    "contacts": {
+      "title": "Contacts",
+      "loading": "Loading …",
+      "forbiddenNotice": "No permission for the contacts.",
+      "readOnly": "Read only: a change needs the right to edit objects.",
+      "search": "Search (object, name, e-mail, phone)",
+      "empty": "No contacts found.",
+      "add": "Add contact",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete the contact „{{name}}“?",
+      "fields": {
+        "objectNo": "Object number",
+        "name": "Name",
+        "email": "E-mail",
+        "phone": "Phone",
+        "role": "Function"
+      },
+      "sources": {
+        "report": "from a report",
+        "staff": "by the office",
+        "bma": "from BMAcloud"
+      },
+      "errors": {
+        "invalid_request": "Please give a name and an e-mail or a phone.",
+        "object_not_found": "This object number does not exist.",
+        "object_contact_exists": "This e-mail or phone is already saved for the object.",
+        "forbidden": "No permission.",
+        "unknown": "That did not work. Please try again."
+      }
     }
   },
   "apiKeys": {

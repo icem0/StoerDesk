@@ -1,7 +1,7 @@
 # WP-M50-02b: the page of the contacts (UI)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-02
 phase: 50
 milestone: m50

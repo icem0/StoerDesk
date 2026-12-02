@@ -1061,6 +1061,39 @@
         "swap_rejected": "Tausch abgelehnt",
         "swap_cancelled": "Tausch zurückgezogen"
       }
+    },
+    "contacts": {
+      "title": "Ansprechpartner",
+      "loading": "Lädt …",
+      "forbiddenNotice": "Keine Berechtigung für die Ansprechpartner.",
+      "readOnly": "Nur lesen: Änderungen brauchen das Recht, Objekte zu bearbeiten.",
+      "search": "Suchen (Objekt, Name, E-Mail, Telefon)",
+      "empty": "Keine Ansprechpartner gefunden.",
+      "add": "Ansprechpartner hinzufügen",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "confirmDelete": "Ansprechpartner „{{name}}“ löschen?",
+      "fields": {
+        "objectNo": "Objektnummer",
+        "name": "Name",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "role": "Funktion"
+      },
+      "sources": {
+        "report": "aus einer Meldung",
+        "staff": "vom Betrieb",
+        "bma": "aus BMAcloud"
+      },
+      "errors": {
+        "invalid_request": "Bitte Name und E-Mail oder Telefon angeben.",
+        "object_not_found": "Diese Objektnummer gibt es nicht.",
+        "object_contact_exists": "Diese E-Mail oder Telefonnummer ist für das Objekt schon gespeichert.",
+        "forbidden": "Keine Berechtigung.",
+        "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
+      }
     }
   },
   "apiKeys": {

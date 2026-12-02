@@ -57,6 +57,7 @@ const SETTINGS_SECTIONS = [
       { key: 'objects', path: '/objects', icon: 'package' },
       { key: 'stickers', path: '/objects/stickers', icon: 'qr-code' },
       { key: 'stickerTemplate', path: '/admin/sticker-template', icon: 'printer' },
+      { key: 'contacts', path: '/admin/contacts', icon: 'users' },
     ],
   },
   {
@@ -96,6 +97,7 @@ const SETTINGS_SECTIONS = [
 const ITEM_PERMISSIONS: Partial<Record<string, string>> = {
   protocol: 'notification.read_all',
   auditLog: 'audit.read',
+  contacts: 'object.read',
 }
 
 export function SettingsPage() {
