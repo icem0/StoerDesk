@@ -120,3 +120,23 @@ export const minimumChannelsResponseSchema = z.object({
 })
 
 export type MinimumChannelsResponse = z.infer<typeof minimumChannelsResponseSchema>
+
+/**
+ * The colours of the kinds of notification (WP-M50-06): one `#rrggbb` per
+ * kind of the inbox — ticket, readiness, system. A colour of the presentation
+ * is no secret, every signed-in user reads it for the inbox.
+ */
+export const notificationColorsSchema = z.object({
+  ticket: hexColorSchema,
+  oncall: hexColorSchema,
+  system: hexColorSchema,
+})
+
+export type NotificationColors = z.infer<typeof notificationColorsSchema>
+
+/** The default colours of the kinds: sky for tickets, emerald for the readiness, slate for the system. */
+export const DEFAULT_NOTIFICATION_COLORS: NotificationColors = {
+  ticket: '#0ea5e9',
+  oncall: '#10b981',
+  system: '#64748b',
+}

@@ -660,6 +660,13 @@
         "tone": "Die Instanz spielt den Alarmton",
         "repeat": "Der Ton kommt wieder (Sekunden)",
         "repeatHint": "Der Takt gilt nur für den Ton. Die sichtbare Alarmmeldung bleibt stehen, bis die Meldungen gelesen sind."
+      },
+      "colors": {
+        "title": "Farben der Benachrichtigungsarten",
+        "hint": "Jede Art von Benachrichtigung bekommt eine Farbe: Der Posteingang markiert jeden Eintrag links mit der Farbe seiner Art. Die Art bleibt zusätzlich als Wort im Filter lesbar.",
+        "ticket": "Tickets",
+        "oncall": "Bereitschaft",
+        "system": "System"
       }
     },
     "delivery": {

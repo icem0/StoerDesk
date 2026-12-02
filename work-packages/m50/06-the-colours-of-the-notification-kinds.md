@@ -1,7 +1,7 @@
 # WP-M50-06: the colours of the notification kinds
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-05
 phase: 50
 milestone: m50
@@ -21,6 +21,9 @@ files-write:
 - packages/shared/src/schemas/settings.ts
 - apps/api/src/settings/notifications.ts
 - apps/web/src/features/notifications/inbox-page.tsx
+- apps/web/src/admin/channels-page.tsx
+- apps/web/src/i18n/locales/de/settings.json
+- apps/web/src/i18n/locales/en/settings.json
 
 interfaces:
 
@@ -48,4 +51,4 @@ npm run wp:check
 
 ## Handoff
 
-- Open.
+- Verified: settings notification integration test, web admin and inbox tests, `npm run check:static`. The colours are set in `/admin/channels` (Kanäle und Alarm), the place the notifications are set up.

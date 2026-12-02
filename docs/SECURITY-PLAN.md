@@ -11,6 +11,18 @@ areas A and B re-checked in full (91 routes, no new route in the diff), C–K re
 only for the files the diff touched. Every finding SEC-004 … SEC-020 of the repeat pass
 now resolves against a shipped fix; `.security/findings.md` carries the FIXED status.
 
+Design pass of phase 50: 2026-12-02, diff `551c1b34..` (WP-M50-01 … WP-M50-06) —
+areas A and B re-checked in full: two new routes, `GET /api/v1/settings/notifications/colors`
+(session only, answers three colours, `401` without a session) and `PUT` of the same path
+(`settings.write`, body parsed by `notificationColorsSchema`, hex values only). C–K
+re-checked for the touched files: migration `0072` adds two nullable `text` columns with a
+`CHECK` on the hex form; the pool and stage writes bind the colour through Drizzle after the
+Zod hex check; the branding row takes a background colour and a gradient color validated as
+hex, a gradient kind from an enum and an app icon that must be a `data:image/png` URL of at
+most 200 kB whose bytes are a PNG (`detectImageType`, like the logo, SEC-019). The shell
+renders the colours only as CSS custom properties and the icon only as a `link href` of a
+data URL. No log line, no contact value. No new finding.
+
 Ticket-number-counter pass: 2026-11-18, diff `efb7e2b1..` (WP-M14-129a, the
 database layer of the year-free ticket number) — areas A and B re-checked in
 full (the route table is unchanged, the diff adds a migration, the Drizzle

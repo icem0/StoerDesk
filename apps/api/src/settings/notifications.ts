@@ -3,11 +3,14 @@ import fp from 'fastify-plugin'
 import { z } from 'zod'
 
 import {
+  DEFAULT_NOTIFICATION_COLORS,
   PERMISSIONS,
   alarmSettingsSchema,
   channelPolicySchema,
   minimumChannelsResponseSchema,
   notificationChannelKindSchema,
+  notificationColorsSchema,
+  type NotificationColors,
   type AlarmSettings,
   type ChannelPolicy,
   type NotificationChannelKind,
@@ -170,6 +173,24 @@ export async function storeMinimumChannels(database: Db, channels: string[]): Pr
  * `GET/PUT /api/v1/settings/notifications/channel-policy` (`specs/10-notifications.md`
  * §11.9, §11.11, WP-M24-04).
  */
+/** The settings key of the colours of the kinds of notification (WP-M50-06). */
+const NOTIFICATION_COLORS_KEY = 'notification-colors'
+
+/** The colours of the kinds: the stored value per kind, else its default. */
+export async function readNotificationColors(database: DbSelect): Promise<NotificationColors> {
+  const value = await readSetting(database, NOTIFICATION_COLORS_KEY)
+  const stored = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  const pick = (kind: keyof NotificationColors): string => {
+    const color = stored[kind]
+
+    return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)
+      ? color
+      : DEFAULT_NOTIFICATION_COLORS[kind]
+  }
+
+  return { ticket: pick('ticket'), oncall: pick('oncall'), system: pick('system') }
+}
+
 export const settingsNotificationsRoutes = fp<{ database: Db; env: Env }>(
   async (app, { database, env }) => {
     /**
@@ -257,6 +278,39 @@ export const settingsNotificationsRoutes = fp<{ database: Db; env: Env }>(
         await storeAlarmSettings(database, parsed.data)
 
         return alarmSettingsSchema.parse(await readAlarmSettings(database))
+      },
+    )
+
+    /**
+     * `GET/PUT /api/v1/settings/notifications/colors` (WP-M50-06): the colour
+     * of each kind of notification. Every signed-in user reads it for the
+     * inbox; the administration writes it under „Kanäle und Alarm“.
+     */
+    app.get('/api/v1/settings/notifications/colors', async (request, reply) => {
+      if (request.user === undefined) {
+        return reply.code(401).send({ code: 'session_invalid', params: {} })
+      }
+
+      return notificationColorsSchema.parse(await readNotificationColors(database))
+    })
+
+    app.put(
+      '/api/v1/settings/notifications/colors',
+      { preHandler: requirePermission(database, PERMISSIONS.settings.write) },
+      async (request, reply) => {
+        const parsed = notificationColorsSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))]
+
+          return reply.code(400).send({ code: 'invalid_request', params: { fields } })
+        }
+
+        await database.transaction(async (tx) => {
+          await writeSetting(tx, NOTIFICATION_COLORS_KEY, parsed.data)
+        })
+
+        return notificationColorsSchema.parse(await readNotificationColors(database))
       },
     )
 

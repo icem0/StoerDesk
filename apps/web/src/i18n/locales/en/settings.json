@@ -660,6 +660,13 @@
         "tone": "The instance plays the alarm tone",
         "repeat": "The tone comes again (seconds)",
         "repeatHint": "The rhythm applies to the sound only. The visible alarm stays until the messages are read."
+      },
+      "colors": {
+        "title": "Colours of the notification kinds",
+        "hint": "Every kind of notification gets a colour: the inbox marks each entry on the left with the colour of its kind. The kind stays readable as a word in the filter as well.",
+        "ticket": "Tickets",
+        "oncall": "Readiness",
+        "system": "System"
       }
     },
     "delivery": {
