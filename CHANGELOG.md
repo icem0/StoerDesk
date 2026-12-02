@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **The symbols are redrawn (WP-M50-02).** User, group, palette, package, QR code, shield, tag, sliders, refresh, radio, key, gear, ticket, home and chart had broken or unclear paths; they are drawn on the 24 px grid of the house again.
 - **Phones: no zoom on a tap into a field, no double-tap zoom anywhere (WP-M50-01).** iOS Safari zoomed into every form field smaller than 16 px; on a touch screen fields keep 16 px now. The double-tap zoom is off inside scrolling tables and the tab strip as well, the tap flash and the long-press callout on buttons are gone, and the header respects the notch of an installed app.
 - **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
 

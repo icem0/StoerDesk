@@ -1,7 +1,7 @@
 # WP-M50-02: the symbols are redrawn (web)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-01
 phase: 50
 milestone: m50
@@ -46,4 +46,4 @@ npm run wp:check
 
 ## Handoff
 
-- Open.
+- Verified: web tests, typecheck, lint and a rendered sheet of all symbols.
