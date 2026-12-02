@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sendEmailNotification } from '../email'
-import { clearGraphTokenCache, GraphError, sendViaGraph } from '../m365'
+import {
+  clearGraphTokenCache,
+  GraphError,
+  pollDeviceLogin,
+  sendViaGraph,
+  startDeviceLogin,
+} from '../m365'
 
 const config = {
   tenantId: 'tenant-1',
@@ -136,5 +142,107 @@ describe('sendEmailNotification over m365', () => {
     await expect(
       sendEmailNotification(emailConfig, { title: 't', body: 'b' }, '', undefined, graph),
     ).rejects.toMatchObject({ name: 'EmailError', code: 'm365_forbidden' })
+  })
+})
+
+describe('sendViaGraph — delegated (ADR-0072)', () => {
+  const delegated = { ...config, clientSecret: 'refresh-1', mode: 'delegated' as const }
+
+  it('refreshes the token with the refresh token and sends as the signed-in user', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'tok', expires_in: 3600 }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }))
+
+    await sendViaGraph(delegated, mail, fetchMock as unknown as typeof fetch)
+
+    const [, tokenInit] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const form = String(tokenInit.body)
+    expect(form).toContain('grant_type=refresh_token')
+    expect(form).toContain('refresh_token=refresh-1')
+    expect(form).not.toContain('client_secret')
+    expect(form).toContain('offline_access')
+
+    const [sendUrl] = fetchMock.mock.calls[1] as [string]
+    expect(sendUrl).toBe('https://graph.microsoft.com/v1.0/me/sendMail')
+  })
+
+  it('hands a rotated refresh token to the caller and survives a failing write', async () => {
+    const onRefreshToken = vi.fn().mockRejectedValue(new Error('db down'))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'tok', expires_in: 3600, refresh_token: 'refresh-2' }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }))
+
+    await sendViaGraph({ ...delegated, onRefreshToken }, mail, fetchMock as unknown as typeof fetch)
+
+    expect(onRefreshToken).toHaveBeenCalledWith('refresh-2')
+  })
+
+  it('asks for a new sign-in when the refresh token is refused', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('invalid_grant', { status: 400 }))
+
+    await expect(
+      sendViaGraph(delegated, mail, fetchMock as unknown as typeof fetch),
+    ).rejects.toMatchObject({ code: 'm365_login_expired' })
+  })
+
+  it('names a missing delegated permission', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'tok', expires_in: 3600 }))
+      .mockResolvedValueOnce(new Response('denied', { status: 403 }))
+
+    await expect(
+      sendViaGraph(delegated, mail, fetchMock as unknown as typeof fetch),
+    ).rejects.toMatchObject({ code: 'm365_forbidden_delegated' })
+  })
+})
+
+describe('device login (ADR-0072)', () => {
+  it('starts the device code with the delegated scope', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      json({
+        device_code: 'dev',
+        user_code: 'ABCD-EFGH',
+        verification_uri: 'https://microsoft.com/devicelogin',
+        expires_in: 900,
+        interval: 5,
+      }),
+    )
+
+    const login = await startDeviceLogin('t', 'c', fetchMock as unknown as typeof fetch)
+
+    expect(login).toMatchObject({ userCode: 'ABCD-EFGH', deviceCode: 'dev', interval: 5 })
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://login.microsoftonline.com/t/oauth2/v2.0/devicecode')
+    expect(String(init.body)).toContain('Mail.Send')
+  })
+
+  it('polls: pending, then done with the account', async () => {
+    const pending = vi.fn().mockResolvedValueOnce(json({ error: 'authorization_pending' }, 400))
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', pending as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'pending' })
+
+    const done = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: 'a', refresh_token: 'r' }))
+      .mockResolvedValueOnce(json({ mail: null, userPrincipalName: 'office@example.org' }))
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', done as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'done', refreshToken: 'r', account: 'office@example.org' })
+  })
+
+  it('fails with a code when the user declines or no refresh token comes', async () => {
+    const declined = vi.fn().mockResolvedValueOnce(json({ error: 'authorization_declined' }, 400))
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', declined as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'failed', code: 'm365_login_declined' })
+
+    const noRefresh = vi.fn().mockResolvedValueOnce(json({ access_token: 'a' }))
+    await expect(
+      pollDeviceLogin('t', 'c', 'dev', noRefresh as unknown as typeof fetch),
+    ).resolves.toEqual({ state: 'failed', code: 'm365_login_no_refresh' })
   })
 })

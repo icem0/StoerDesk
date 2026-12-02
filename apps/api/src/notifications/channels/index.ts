@@ -8,6 +8,7 @@ import {
   emailUsable,
   readEmailChannelConfiguration,
   readWebPushConfiguration,
+  storeRefreshToken,
   type EmailChannelConfiguration,
 } from '../config'
 
@@ -224,6 +225,8 @@ const emailChannel = async (
         transport: email.config.transport === 'm365' ? 'm365' : 'smtp',
         tenantId: email.config.tenantId ?? '',
         clientId: email.config.clientId ?? '',
+        authMode: email.config.authMode === 'delegated' ? 'delegated' : 'app',
+        onRefreshToken: (token: string) => storeRefreshToken(database, token),
         host: email.config.host ?? '',
         port: emailPort(email.config.port, env),
         secure: (email.config.secure ?? 'false') === 'true',

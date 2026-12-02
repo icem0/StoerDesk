@@ -48,6 +48,7 @@ import { startBmaAnlageSync } from './jobs/bma-sync'
 import { startTicketEscalation } from './jobs/escalation'
 import { startNotificationOutboxJob } from './notifications/outbox'
 import { notificationChannelRoutes } from './notifications/routes'
+import { m365LoginRoutes } from './notifications/m365-login'
 import { startQrTokenCleanup } from './jobs/qr-cleanup'
 import { startPrivacyRetentionJob } from './jobs/privacy-retention'
 import { startWebhookDeliveryJob } from './jobs/webhooks'
@@ -155,6 +156,7 @@ export async function buildServer() {
   await app.register(adminGroupsRoutes, { database })
   await app.register(adminApiKeyRoutes, { database })
   await app.register(notificationChannelRoutes, { database, env })
+  await app.register(m365LoginRoutes, { database })
   await app.register(webhookRoutes, { database })
   await app.register(settingsBrandingRoutes, { database })
   await app.register(settingsDashboardRoutes, { database })
