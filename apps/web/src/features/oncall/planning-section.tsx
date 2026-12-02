@@ -273,7 +273,16 @@ export function PlanningSection({
   const [detailShift, setDetailShift] = useState<OnCallShift | null>(null)
 
   const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error
-  const rows = shifts.data?.shifts ?? []
+  // A fixed order (WP-M50-09): parallel shifts keep their row after every
+  // write — start, pool name, id.
+  const rows = [...(shifts.data?.shifts ?? [])].sort(
+    (a, b) =>
+      new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime() ||
+      (pools.find((pool) => pool.id === a.poolId)?.name ?? '').localeCompare(
+        pools.find((pool) => pool.id === b.poolId)?.name ?? '',
+      ) ||
+      a.id.localeCompare(b.id),
+  )
   const started = (shift: OnCallShift) => new Date(shift.startsAt) <= new Date()
   /**
    * The delete of a shift (ADR-0047, ADR-0058): a shift that has not started

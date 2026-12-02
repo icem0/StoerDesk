@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm'
 
 import { loadEffectivePermissions } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
@@ -178,6 +178,19 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
   const slotEnd = endsAt ?? new Date(slotStart.getTime() + 7 * 24 * 60 * 60 * 1000)
 
   return await database.transaction(async (tx) => {
+    // A parallel shift of the same pool takes the next free slot (WP-M50-09).
+    const [taken] = await tx
+      .select({ slot: max(oncallShifts.slot) })
+      .from(oncallShifts)
+      .where(
+        and(
+          eq(oncallShifts.poolId, poolId),
+          eq(oncallShifts.startsAt, slotStart),
+          eq(oncallShifts.endsAt, slotEnd),
+        ),
+      )
+    const slot = taken?.slot === null || taken?.slot === undefined ? 0 : taken.slot + 1
+
     const [created] = await tx
       .insert(oncallShifts)
       .values({
@@ -186,6 +199,7 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
         state,
         startsAt: slotStart,
         endsAt: slotEnd,
+        slot,
         createdByUserId: createdByUserId ?? null,
       })
       .returning({
@@ -236,8 +250,8 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
 
 /**
  * Generates slots for one pool over `[from, to)` using the resolved on-call
- * settings and inserts them idempotently (`ON CONFLICT (pool_id, starts_at)
- * DO NOTHING`). Returns `{ created, skipped }` and never moves an existing slot.
+ * settings and inserts them idempotently (`ON CONFLICT (pool_id, starts_at,
+ * ends_at, slot) DO NOTHING`, WP-M50-09). Returns `{ created, skipped }` and never moves an existing slot.
  */
 export async function generateShifts(
   database: Db,
@@ -278,10 +292,20 @@ export async function generateShifts(
     const inserted = await tx
       .insert(oncallShifts)
       .values(
-        slots.map((slot) => ({
+        slots.map((slot, index) => ({
           poolId,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
+          // Equal blocks of one plan are parallel shifts (WP-M50-09): the
+          // n-th equal slot of the run is slot n, so a second run of the same
+          // range finds every slot and creates nothing.
+          slot: slots
+            .slice(0, index)
+            .filter(
+              (earlier) =>
+                earlier.startsAt.getTime() === slot.startsAt.getTime() &&
+                earlier.endsAt.getTime() === slot.endsAt.getTime(),
+            ).length,
           state: 'UNFILLED',
           createdByUserId: createdByUserId ?? null,
           // A shift of a block carries its pattern; a shift of the continuous
@@ -296,7 +320,12 @@ export async function generateShifts(
         })),
       )
       .onConflictDoNothing({
-        target: [oncallShifts.poolId, oncallShifts.startsAt],
+        target: [
+          oncallShifts.poolId,
+          oncallShifts.startsAt,
+          oncallShifts.endsAt,
+          oncallShifts.slot,
+        ],
       })
       .returning({ id: oncallShifts.id })
 
@@ -882,7 +911,7 @@ export async function listOffers(database: Db, userId: string): Promise<ShiftRes
         gt(oncallShifts.startsAt, new Date()),
       ),
     )
-    .orderBy(asc(oncallShifts.startsAt))
+    .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.id))
 
   // The target of an offer: its user group, else its pool (WP-M50-08).
   const targets = new Map<string, boolean>()

@@ -10,6 +10,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -1377,6 +1378,11 @@ export const oncallShifts = pgTable(
      * the continuous plan of ADR-0011 and the day windows of ADR-0035.
      */
     weekdays: text('weekdays'),
+    /**
+     * The number of the shift among the shifts of its pool with the same start
+     * and end (WP-M50-09): parallel shifts of one pool are 0, 1, ….
+     */
+    slot: smallint('slot').notNull().default(0),
     dailyStart: text('daily_start'),
     dailyEnd: text('daily_end'),
     /**
@@ -1405,7 +1411,14 @@ export const oncallShifts = pgTable(
       table.startsAt,
       table.endsAt,
     ),
-    uniqueIndex('oncall_shifts_pool_id_starts_at_key').on(table.poolId, table.startsAt),
+    // Parallel shifts of one pool (WP-M50-09): the slot numbers the shifts of
+    // the same start and end.
+    uniqueIndex('oncall_shifts_pool_id_starts_at_ends_at_slot_key').on(
+      table.poolId,
+      table.startsAt,
+      table.endsAt,
+      table.slot,
+    ),
     check('oncall_shifts_state_check', sql`${table.state} IN (${checkList(ONCALL_SHIFT_STATES)})`),
     check('oncall_shifts_ends_at_after_starts_at_check', sql`${table.endsAt} > ${table.startsAt}`),
   ],

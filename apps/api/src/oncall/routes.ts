@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, lt, lte } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, inArray, lt, lte } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 
@@ -253,6 +253,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             offeredGroupId: oncallShifts.offeredGroupId,
           })
           .from(oncallShifts)
+          .innerJoin(oncallPools, eq(oncallPools.id, oncallShifts.poolId))
           .where(
             poolId === undefined
               ? and(gte(oncallShifts.startsAt, fromDate), lt(oncallShifts.startsAt, toDate))
@@ -262,7 +263,14 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                   lt(oncallShifts.startsAt, toDate),
                 ),
           )
-          .orderBy(oncallShifts.startsAt)
+          // A fixed order (WP-M50-09): parallel shifts of the same start keep
+          // their place after every write — start, pool name, slot, id.
+          .orderBy(
+            asc(oncallShifts.startsAt),
+            asc(oncallPools.name),
+            asc(oncallShifts.slot),
+            asc(oncallShifts.id),
+          )
 
         // The technician of a shift need not be a member of its pool
         // (`specs/04-oncall.md` §4a.3 allows any user, §4a.2 the pool only names
@@ -580,7 +588,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                 gt(oncallShifts.endsAt, now),
               ),
             )
-            .orderBy(oncallShifts.startsAt),
+            .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.poolId), asc(oncallShifts.id)),
           database
             .select(columns)
             .from(oncallShifts)
@@ -591,7 +599,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                 gt(oncallShifts.endsAt, now),
               ),
             )
-            .orderBy(oncallShifts.startsAt),
+            .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.poolId), asc(oncallShifts.id)),
         ])
 
         return {

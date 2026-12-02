@@ -266,18 +266,27 @@ export function ReadinessCalendar(props: {
 
           grouped.set(
             cell.iso,
-            shifts.filter(
-              (shift) =>
-                new Date(shift.startsAt).getTime() < dayEnd &&
-                new Date(shift.endsAt).getTime() > dayStart,
-            ),
+            shifts
+              .filter(
+                (shift) =>
+                  new Date(shift.startsAt).getTime() < dayEnd &&
+                  new Date(shift.endsAt).getTime() > dayStart,
+              )
+              // A fixed order (WP-M50-09): parallel shifts keep their place in
+              // the cell after every write — start, pool name, id.
+              .sort(
+                (a, b) =>
+                  new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime() ||
+                  (poolNames.get(a.poolId) ?? '').localeCompare(poolNames.get(b.poolId) ?? '') ||
+                  a.id.localeCompare(b.id),
+              ),
           )
         }
       }
     }
 
     return grouped
-  }, [months, shifts])
+  }, [months, shifts, poolNames])
 
   const weekdayLabels = useMemo(() => {
     const monday = Date.UTC(2024, 0, 1, 12)

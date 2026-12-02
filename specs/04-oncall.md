@@ -592,3 +592,17 @@ of cooperation (phase 50).
   the history of §4a.10 and the comments of §4a.11.3.
 - The page `/oncall` offers the download with a choice of the year to an admin
   of the readiness.
+
+### 4a.11.6 Parallel and overlapping shifts (WP-M50-09)
+
+- Shifts of different pools may overlap and may start at the same time; one
+  pool may hold parallel shifts of the same hours as well. The key of a shift is
+  `(pool_id, starts_at, ends_at, slot)`: the generator numbers equal slots of
+  one plan 0, 1, … and stays idempotent on that key, the single create takes the
+  next free slot.
+- The normalisation of §4a.3.4 leaves a plan untouched when a weekday is covered
+  twice — with the same window (two technicians of the same hours) or with
+  another one.
+- The shift list answers in a fixed order — start, pool name, slot, id — and
+  the calendar and the weekly plan sort the same way, so a parallel shift keeps
+  its place after every write.

@@ -76,10 +76,17 @@ office asked for five things:
    offer, the history and the comments. A server PDF keeps the version of the
    tool and the content in one document that the browser cannot change.
 
+7. **Parallel shifts (WP-M50-09).** Overlapping and parallel shifts are part of
+   the plan — across pools and inside one pool. The key `(pool_id, starts_at)`
+   becomes `(pool_id, starts_at, ends_at, slot)`, a weekday covered twice keeps
+   its blocks in the normalisation, and every list answers in the fixed order
+   start, pool name, slot, id.
+
 ## Consequences
 
 - Migrations `0072` (offer and events), `0073` (mobile number), `0074`
-  (comments) and `0075` (reminder).
+  (comments), `0075` (reminder), `0076` (offer to a group) and `0077`
+  (parallel shifts).
 - The API gains the dependency `pdfkit`.
 - The readiness stays no emergency call path (`PLAN.md` §2): no message of it
   names an emergency number.
