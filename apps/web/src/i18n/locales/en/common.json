@@ -295,7 +295,10 @@
       "oncall.assigned": "Readiness assigned",
       "oncall.swap_requested": "Swap requested",
       "oncall.unconfirmed_reminder": "Unconfirmed readiness",
-      "oncall.released": "Duty withdrawn"
+      "oncall.released": "Duty withdrawn",
+      "oncall.offered": "Shift offered",
+      "oncall.mentioned": "Mention in a shift",
+      "oncall.shift_reminder": "Reminder before the shift"
     },
     "compliance": {
       "warning": "Your notifications do not fulfil the rule of the administration.",
@@ -380,7 +383,10 @@
       "releasedDeletedBy": "deleted by {{actor}}",
       "releasedTo": "handed over to {{name}}",
       "releasedToPool": "released back to the pool",
-      "releasedBy": "{{cause}} (by {{actor}})"
+      "releasedBy": "{{cause}} (by {{actor}})",
+      "oncallOffered": "A shift in the pool {{pool}} is open — whoever takes it first holds it.",
+      "oncallMentioned": "{{author}} mentioned you in a shift of the pool {{pool}}.",
+      "oncallShiftReminder": "Your readiness in the pool {{pool}} starts soon."
     },
     "channels": {
       "ntfy": "ntfy",

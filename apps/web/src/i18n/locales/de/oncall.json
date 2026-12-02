@@ -17,7 +17,13 @@
     "copy": "Kopieren",
     "icalTitle": "Kalender-URL",
     "icalHint": "Die Adresse deines persönlichen Kalender-Feeds.",
-    "icalSubscribe": "Die Adresse in die Kalender-App eintragen, um die Schichten zu abonnieren."
+    "icalSubscribe": "Die Adresse in die Kalender-App eintragen, um die Schichten zu abonnieren.",
+    "offers": {
+      "title": "Angebotene Schichten",
+      "hint": "Diese Schichten wurden deinem Pool angeboten. Wer zuerst übernimmt, hat die Schicht — sie gilt damit als bestätigt.",
+      "claim": "Übernehmen",
+      "taken": "Die Schicht wurde bereits von jemand anderem übernommen."
+    }
   },
   "admin": {
     "back": "Zurück zu den Einstellungen",
@@ -198,7 +204,10 @@
       "oncall_swap_request_not_found": "Der Tauschwunsch wurde nicht gefunden.",
       "oncall_decline_reason_required": "Ein Grund von 5 bis 500 Zeichen ist erforderlich.",
       "swap_already_open": "Für diese Schicht liegt bereits ein offener Tauschwunsch vor.",
-      "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen."
+      "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen.",
+      "oncall_shift_already_taken": "Die Schicht wurde bereits von jemand anderem übernommen.",
+      "oncall_shift_not_offered": "Die Schicht ist nicht (mehr) angeboten.",
+      "oncall_shift_invalid_transition": "Die Schicht ist in diesem Zustand nicht änderbar."
     },
     "shiftDetail": {
       "title": "Schichtdetails",
@@ -252,8 +261,13 @@
         "swap_cancelled": "Tausch zurückgezogen",
         "shift_deleted": "Gelöscht",
         "offered": "Angeboten",
-        "offer_escalated": "Angebot eskaliert"
-      }
+        "offer_escalated": "Angebot eskaliert",
+        "shift_offered": "Dem Pool angeboten",
+        "shift_claimed": "Aus dem Pool übernommen"
+      },
+      "offer": "Dem Pool anbieten",
+      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools angeboten; wer sie zuerst übernimmt, hat sie.",
+      "offered": "Dem Pool angeboten"
     }
   }
 }

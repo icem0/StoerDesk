@@ -12,6 +12,7 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useShiftActions } from './use-shift-actions'
 import { ReadinessCalendar } from './readiness-calendar'
 import { PlanningSection } from './planning-section'
+import { OfferedShiftsSection } from './offered-shifts-section'
 import { OpenShiftsSection } from './open-shifts-section'
 import { ShiftDetailDialog } from './shift-detail-dialog'
 import { AdminLayout } from '../../components/admin-layout'
@@ -207,6 +208,8 @@ function MyShiftsPageContent({
         shifts={shiftsQuery.data?.shifts ?? []}
         showNames={mayShowNames}
       />
+
+      <OfferedShiftsSection mayClaim={mayConfirm} pools={pools} />
 
       {mayAdmin ? (
         <OpenShiftsSection

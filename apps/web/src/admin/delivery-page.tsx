@@ -65,6 +65,9 @@ const PROTOCOL_EVENTS = [
   'oncall.swap_requested',
   'oncall.unconfirmed_reminder',
   'oncall.released',
+  'oncall.offered',
+  'oncall.mentioned',
+  'oncall.shift_reminder',
 ] as const
 
 /** The states of a delivery attempt (§11.16). */

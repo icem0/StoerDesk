@@ -295,7 +295,10 @@
       "oncall.assigned": "Bereitschaft zugewiesen",
       "oncall.swap_requested": "Tausch angefragt",
       "oncall.unconfirmed_reminder": "Nicht bestätigte Bereitschaft",
-      "oncall.released": "Bereitschaft entzogen"
+      "oncall.released": "Bereitschaft entzogen",
+      "oncall.offered": "Schicht angeboten",
+      "oncall.mentioned": "Erwähnung in einer Schicht",
+      "oncall.shift_reminder": "Erinnerung vor der Schicht"
     },
     "compliance": {
       "warning": "Deine Benachrichtigungen erfüllen die Vorgabe der Administration nicht.",
@@ -380,7 +383,10 @@
       "releasedDeletedBy": "von {{actor}} gelöscht",
       "releasedTo": "an {{name}} übergeben",
       "releasedToPool": "wieder für den Pool freigegeben",
-      "releasedBy": "{{cause}} (durch {{actor}})"
+      "releasedBy": "{{cause}} (durch {{actor}})",
+      "oncallOffered": "Im Pool {{pool}} ist eine Schicht frei — wer sie zuerst übernimmt, hat sie.",
+      "oncallMentioned": "{{author}} hat dich in einer Schicht des Pools {{pool}} erwähnt.",
+      "oncallShiftReminder": "Deine Bereitschaft im Pool {{pool}} beginnt bald."
     },
     "channels": {
       "ntfy": "ntfy",

@@ -17,7 +17,13 @@
     "copy": "Copy",
     "icalTitle": "Calendar URL",
     "icalHint": "The address of your personal calendar feed.",
-    "icalSubscribe": "Enter the address in your calendar app to subscribe to the shifts."
+    "icalSubscribe": "Enter the address in your calendar app to subscribe to the shifts.",
+    "offers": {
+      "title": "Offered shifts",
+      "hint": "These shifts were offered to your pool. Whoever takes a shift first holds it — it counts as confirmed.",
+      "claim": "Take over",
+      "taken": "Someone else has already taken the shift."
+    }
   },
   "admin": {
     "back": "Back to settings",
@@ -198,7 +204,10 @@
       "oncall_swap_request_not_found": "The swap request was not found.",
       "oncall_decline_reason_required": "A reason of 5 to 500 characters is required.",
       "swap_already_open": "There is already an open swap request for this shift.",
-      "unknown": "The action failed. Please try again later."
+      "unknown": "The action failed. Please try again later.",
+      "oncall_shift_already_taken": "Someone else has already taken the shift.",
+      "oncall_shift_not_offered": "The shift is not offered (any more).",
+      "oncall_shift_invalid_transition": "The shift cannot be changed in this state."
     },
     "shiftDetail": {
       "title": "Shift details",
@@ -252,8 +261,13 @@
         "swap_cancelled": "Swap cancelled",
         "shift_deleted": "Deleted",
         "offered": "Offered",
-        "offer_escalated": "Offer escalated"
-      }
+        "offer_escalated": "Offer escalated",
+        "shift_offered": "Offered to the pool",
+        "shift_claimed": "Taken from the pool"
+      },
+      "offer": "Offer to the pool",
+      "offerHint": "The shift is offered without a technician to every member of the pool; whoever takes it first holds it.",
+      "offered": "Offered to the pool"
     }
   }
 }

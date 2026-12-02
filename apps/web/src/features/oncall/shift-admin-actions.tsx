@@ -163,6 +163,20 @@ export function ShiftAdminActions(props: {
     },
   })
 
+  // The offer to the pool (ADR-0072, WP-M50-02): the shift goes back to the
+  // pool and the first member who claims it holds it.
+  const offer = useMutation({
+    mutationFn: () =>
+      apiFetch<OnCallShift>(`/v1/oncall/shifts/${props.shift.id}/offer`, { method: 'POST' }),
+    onSuccess: () => {
+      setError(null)
+      refresh()
+    },
+    onError: (cause) => {
+      setError(errorText(cause))
+    },
+  })
+
   const remind = useMutation({
     mutationFn: () =>
       apiFetch<{ remindersQueued: number; reminderNumber: number }>(
@@ -184,7 +198,18 @@ export function ShiftAdminActions(props: {
 
   const candidates = members.data?.members ?? []
   const busy =
-    assign.isPending || publish.isPending || remove.isPending || remind.isPending
+    assign.isPending ||
+    publish.isPending ||
+    remove.isPending ||
+    remind.isPending ||
+    offer.isPending
+  // A shift that holds no duty and has not started may be offered to its pool;
+  // an offered shift waits for a member (§4a.11.1).
+  const offered = props.shift.offeredAt !== null && props.shift.offeredAt !== undefined
+  const offerable =
+    !offered &&
+    ['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'].includes(props.shift.state) &&
+    new Date(props.shift.startsAt).getTime() > now
   // A confirmed or swapped shift that started stays locked for the delete
   // (ADR-0058): a shift that has not started is released by the delete.
   const started = new Date(props.shift.startsAt).getTime() <= now
@@ -265,6 +290,22 @@ export function ShiftAdminActions(props: {
           >
             {t('admin.grid.publish')}
           </button>
+        ) : null}
+        {offerable ? (
+          <button
+            className="rounded border border-amber-600 px-3 py-1 text-amber-200 hover:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+            disabled={busy}
+            onClick={() => offer.mutate()}
+            title={t('admin.shiftDetail.offerHint')}
+            type="button"
+          >
+            {t('admin.shiftDetail.offer')}
+          </button>
+        ) : null}
+        {offered ? (
+          <span className="rounded bg-amber-900/40 px-2 py-1 text-xs text-amber-200">
+            {t('admin.shiftDetail.offered')}
+          </span>
         ) : null}
         <button
           className="rounded border border-slate-600 px-3 py-1 text-slate-200 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
