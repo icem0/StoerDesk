@@ -27,7 +27,12 @@ interface SettingsMenuProps {
 }
 
 /**
- * The one-column menu of the settings (WP-M29-03, specs/13-ui.md §14.10).
+ * The menu of the settings (WP-M29-03, specs/13-ui.md §14.10). Since the
+ * administration has grown, the entries of a section stand in **two columns**
+ * from the width of a tablet on (`sm:`); on a phone they stay one column so no
+ * name has to be cut. The grid fills row by row, so the order of the entries —
+ * and the order of the keyboard — stays the order of the list. A long name
+ * wraps instead of being truncated.
  * Every entry wears its symbol and **its name** — nothing else; a search
  * field filters the name and the explanation of the entry; **every section is
  * always visible** — no section folds away, so every path of the administration
@@ -107,7 +112,7 @@ export function SettingsMenu({ sections }: SettingsMenuProps) {
             <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-300">
               {heading}
             </h2>
-            <ul className="grid gap-2">
+            <ul className="grid gap-2 sm:grid-cols-2">
               {items.map((item) => (
                 <li key={item.key}>
                   <SettingsMenuEntry item={item} itemClass={itemClass} />
@@ -141,14 +146,14 @@ function SettingsMenuEntry({ item, itemClass }: SettingsMenuEntryProps): ReactEl
   const { t } = useTranslation('common')
   const active = item.path !== undefined && location.pathname.startsWith(item.path)
 
-  const linkClass = `flex min-h-11 flex-1 items-center gap-3 rounded-lg px-2 text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
+  const linkClass = `flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
     active ? 'text-accent-300' : 'text-slate-100'
   }`
 
   const content = (
     <>
       {item.icon && <Icon name={item.icon} className="h-6 w-6 shrink-0" />}
-      <span className="leading-tight truncate">{item.label}</span>
+      <span className="min-w-0 break-words leading-tight [hyphens:auto]">{item.label}</span>
     </>
   )
 
