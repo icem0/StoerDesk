@@ -292,5 +292,29 @@
     "notifiesNobody": "This comment notifies nobody.",
     "saveError": "The comment could not be saved.",
     "submit": "Comment"
+  },
+  "reminder": {
+    "title": "My reminder",
+    "intro": "Be reminded before each of your shifts — as long before and as loud as you want. The message arrives over your channels of the notification settings.",
+    "enabled": "Enable the reminder",
+    "lead": "Lead time",
+    "leadAmount": "Amount",
+    "leadUnit": "Unit",
+    "units": {
+      "hours": "hours before",
+      "days": "days before"
+    },
+    "priority": "Priority",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "saveError": "The reminder could not be saved.",
+    "invalidAmount": "Please enter a whole number from 1 to 99.",
+    "summary": "You are reminded {{amount}} {{unit}} with the priority “{{priority}}”."
   }
 }

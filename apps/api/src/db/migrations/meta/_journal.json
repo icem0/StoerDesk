@@ -526,6 +526,13 @@
       "when": 1796695600005,
       "tag": "0074_oncall_shift_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796695600006,
+      "tag": "0075_oncall_personal_reminder",
+      "breakpoints": true
     }
   ]
 }

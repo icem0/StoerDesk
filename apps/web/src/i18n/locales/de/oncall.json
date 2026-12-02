@@ -292,5 +292,29 @@
     "notifiesNobody": "Dieser Kommentar benachrichtigt niemanden.",
     "saveError": "Der Kommentar konnte nicht gespeichert werden.",
     "submit": "Kommentieren"
+  },
+  "reminder": {
+    "title": "Meine Erinnerung",
+    "intro": "Lass dich vor jeder deiner Schichten erinnern — so lange vorher und so laut, wie du es willst. Die Nachricht kommt über deine Kanäle aus den Benachrichtigungseinstellungen.",
+    "enabled": "Erinnerung aktivieren",
+    "lead": "Vorlauf",
+    "leadAmount": "Anzahl",
+    "leadUnit": "Einheit",
+    "units": {
+      "hours": "Stunden vorher",
+      "days": "Tage vorher"
+    },
+    "priority": "Priorität",
+    "priorities": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "saveError": "Die Erinnerung konnte nicht gespeichert werden.",
+    "invalidAmount": "Bitte eine ganze Zahl von 1 bis 99 eingeben.",
+    "summary": "Du wirst {{amount}} {{unit}} mit der Priorität „{{priority}}“ erinnert."
   }
 }

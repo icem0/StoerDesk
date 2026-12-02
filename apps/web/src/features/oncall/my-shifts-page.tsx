@@ -14,6 +14,7 @@ import { ReadinessCalendar } from './readiness-calendar'
 import { PlanningSection } from './planning-section'
 import { OfferedShiftsSection } from './offered-shifts-section'
 import { OpenShiftsSection } from './open-shifts-section'
+import { ReminderSection } from './reminder-section'
 import { ShiftDetailDialog } from './shift-detail-dialog'
 import { AdminLayout } from '../../components/admin-layout'
 
@@ -230,6 +231,8 @@ function MyShiftsPageContent({
 
       <h2 className="mt-8 text-xl font-semibold">{t('admin.myShifts.title')}</h2>
       <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.hint')}</p>
+
+      <ReminderSection />
 
       <section className="mt-6">
         <h2 className="text-lg font-semibold">{t('admin.myShifts.upcoming')}</h2>

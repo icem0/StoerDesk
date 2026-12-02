@@ -47,6 +47,7 @@ import { resolvePoolMemberIds } from './members'
 import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
 import { readOncallSettings, writeOncallSettings } from './settings'
 import { swapRoutes } from './swap-routes'
+import { personalReminderRoutes } from './personal-reminder'
 
 type Db = Database['database']
 
@@ -826,6 +827,8 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
     )
 
     await app.register(swapRoutes, { database })
+    // The personal reminder before the own shifts (§4a.11.4, ADR-0072).
+    await app.register(personalReminderRoutes, { database })
 
     // Personal iCal URL: the caller resolves the relative path against its own
     // origin; the token itself never leaves this route and is never logged.

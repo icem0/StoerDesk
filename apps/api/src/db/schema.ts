@@ -1434,6 +1434,59 @@ export const oncallShiftComments = pgTable(
   ],
 )
 
+/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0072). */
+export const ONCALL_REMINDER_UNITS = ['hours', 'days'] as const
+export const ONCALL_REMINDER_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
+
+/**
+ * The personal reminder of a user before his shifts (`specs/04-oncall.md`
+ * §4a.11.4, ADR-0072): on or off, how long before, how loud.
+ */
+export const oncallReminderPreferences = pgTable(
+  'oncall_reminder_preferences',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(false),
+    leadAmount: integer('lead_amount').notNull().default(1),
+    leadUnit: text('lead_unit').notNull().default('days'),
+    priority: text('priority').notNull().default('normal'),
+    updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'oncall_reminder_preferences_lead_amount_check',
+      sql`${table.leadAmount} BETWEEN 1 AND 99`,
+    ),
+    check(
+      'oncall_reminder_preferences_lead_unit_check',
+      sql`${table.leadUnit} IN (${checkList(ONCALL_REMINDER_UNITS)})`,
+    ),
+    check(
+      'oncall_reminder_preferences_priority_check',
+      sql`${table.priority} IN (${checkList(ONCALL_REMINDER_PRIORITIES)})`,
+    ),
+  ],
+)
+
+/** The personal reminders already sent: one per shift and user (§4a.11.4). */
+export const oncallShiftRemindersSent = pgTable(
+  'oncall_shift_reminders_sent',
+  {
+    shiftId: uuid('shift_id')
+      .notNull()
+      .references(() => oncallShifts.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sentAt: timestamp('sent_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'oncall_shift_reminders_sent_pk', columns: [table.shiftId, table.userId] }),
+  ],
+)
+
 /**
  * Swap requests for one shift; at most one `PENDING` request per shift
  * (`specs/04-oncall.md` §4a.5).
