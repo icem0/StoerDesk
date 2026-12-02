@@ -104,7 +104,11 @@
       "name": "Name",
       "phone": "Phone",
       "email": "E-mail",
-      "privacy": "These details are only used for questions about this report and are deleted once the retention period ends."
+      "privacy": "These details are only used for questions about this report and are deleted once the retention period ends.",
+      "stored": "Stored contact",
+      "storedPlaceholder": "Use a contact …",
+      "save": "Keep this contact for the installation so the next report offers it.",
+      "loginHint": "Already a customer account? Signed in, the stored contacts are offered — optional."
     },
     "spam": {
       "captcha": "Spam protection: please confirm that you are not a robot."
@@ -228,7 +232,8 @@
         "channelEmail": "E‑mail",
         "channelMessenger": "Messenger",
         "customer": "Customer (trained person)",
-        "customerPlaceholder": "No customer"
+        "customerPlaceholder": "No customer",
+        "saveContact": "Keep the contact for the object"
       },
       "priority": {
         "low": "Low",

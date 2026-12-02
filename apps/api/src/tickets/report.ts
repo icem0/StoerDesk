@@ -20,6 +20,7 @@ import type { Database } from '../db/client'
 import { objectAssignments, objects, ticketEvents, ticketPhotos, tickets } from '../db/schema'
 import { enqueueOutbox } from '../notifications/outbox'
 import { effectiveNtfyConfig } from '../notifications/verification'
+import { upsertObjectContact } from '../objects/contacts'
 import { readObjectPriority } from '../objects/priority'
 import { generateQrToken } from '../objects/qr'
 import { readTitleEnabled } from '../settings/branding-state'
@@ -315,6 +316,18 @@ export async function createPublicReport(
   try {
     created = await database.transaction(async (tx) => {
       let customerUserId: string | null = null
+
+      // ADR-0073 §2: the contact of the report is kept for the object only
+      // with the opt-in of the reporter, and only with a name and a way to
+      // reach the contact.
+      if (input.saveContact === true && input.contact.name !== undefined) {
+        await upsertObjectContact(
+          tx,
+          object.id,
+          { name: input.contact.name, email: input.contact.email, phone: input.contact.phone },
+          'report',
+        )
+      }
 
       if (input.register !== undefined) {
         const existing = await findCustomerByEmail(tx, input.register.email)

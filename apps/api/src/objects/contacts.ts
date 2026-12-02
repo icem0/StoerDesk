@@ -6,6 +6,7 @@ import {
   objectContactSchema,
   objectNoSchema,
   PERMISSIONS,
+  qrTokenSchema,
   type ObjectContact,
   type ObjectContactInput,
   type ObjectContactSource,
@@ -14,7 +15,8 @@ import { z } from 'zod'
 
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
-import { objectContacts, objects } from '../db/schema'
+import { loadEffectivePermissions } from '../auth/requirePermission'
+import { objectAssignments, objectContacts, objects } from '../db/schema'
 
 /**
  * The contacts of an object (ADR-0073, WP-M50-02): the people a report names as
@@ -183,6 +185,7 @@ export async function upsertObjectContact(
 export async function searchObjectContacts(
   database: Db,
   search: string | undefined,
+  objectId?: string,
 ): Promise<ObjectContact[]> {
   const pattern = `%${(search ?? '').replace(/[\\%_]/g, (match) => `\\${match}`)}%`
   const filter =
@@ -200,7 +203,7 @@ export async function searchObjectContacts(
     .select(selection)
     .from(objectContacts)
     .innerJoin(objects, eq(objects.id, objectContacts.objectId))
-    .where(filter)
+    .where(and(filter, objectId === undefined ? undefined : eq(objectContacts.objectId, objectId)))
     .orderBy(asc(objects.objectNo), asc(objectContacts.name))
     .limit(500)
 
@@ -263,7 +266,64 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
           return reply.code(400).send(invalidRequest(parsed.error))
         }
 
-        return { contacts: await searchObjectContacts(database, parsed.data.search) }
+        return {
+          contacts: await searchObjectContacts(database, parsed.data.search, parsed.data.objectId),
+        }
+      },
+    )
+
+    /**
+     * The contacts offered by the public form (ADR-0073 §3): only to a
+     * signed-in user who may read objects, or to the customer assigned to the
+     * object of the code. An anonymous scan sees no stored contact.
+     */
+    app.get<{ Params: { token: string } }>(
+      '/api/v1/object-contacts/by-qr/:token',
+      async (request, reply) => {
+        const user = request.user
+
+        if (user === undefined) {
+          return reply.code(401).send({ code: 'session_invalid', params: {} })
+        }
+
+        const token = qrTokenSchema.safeParse(request.params.token)
+
+        if (!token.success) {
+          return reply.code(400).send(invalidRequest(token.error))
+        }
+
+        const [object] = await database
+          .select({ id: objects.id })
+          .from(objects)
+          .where(and(eq(objects.qrToken, token.data), eq(objects.active, true)))
+          .limit(1)
+
+        if (object === undefined) {
+          throw new ContactRouteError(404, 'qr_token_not_found', {})
+        }
+
+        const permissions = await loadEffectivePermissions(database, user.id)
+        const staff = permissions.includes(PERMISSIONS.object.read)
+        const assigned =
+          staff ||
+          (
+            await database
+              .select({ id: objectAssignments.id })
+              .from(objectAssignments)
+              .where(
+                and(
+                  eq(objectAssignments.objectId, object.id),
+                  eq(objectAssignments.userId, user.id),
+                ),
+              )
+              .limit(1)
+          ).length > 0
+
+        if (!assigned) {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
+        return { contacts: await listObjectContacts(database, object.id) }
       },
     )
 

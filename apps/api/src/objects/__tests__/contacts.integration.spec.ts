@@ -10,6 +10,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { generateQrToken } from '../qr'
 
 const testDatabase = await openTestDatabase()
 
@@ -186,6 +187,66 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(response.statusCode).toBe(403)
       expect(customerId).not.toBe('')
+    })
+
+    it('keeps the contact of a public report only with the opt-in and offers it by the code (WP-M50-03)', async () => {
+      const qrToken = generateQrToken()
+      const [object] = await db
+        .insert(objects)
+        .values({ objectNo: `Q${Date.now().toString().slice(-6)}`, name: 'QR EG', qrToken })
+        .returning({ id: objects.id })
+      const report = (saveContact: boolean, email: string, address: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/v1/public/tickets',
+          remoteAddress: address,
+          payload: {
+            qrToken,
+            clientUuid: crypto.randomUUID(),
+            text: 'Anlage piept',
+            trainedPersonConfirmed: true,
+            contact: { name: 'Max Melder', email },
+            saveContact,
+          },
+        })
+
+      expect((await report(false, 'ohne@example.org', '10.88.0.1')).statusCode).toBe(201)
+      expect((await report(true, 'mit@example.org', '10.88.0.2')).statusCode).toBe(201)
+
+      const stored = await db
+        .select()
+        .from(schema.objectContacts)
+        .where(eq(schema.objectContacts.objectId, object?.id ?? ''))
+
+      expect(stored.map((row) => row.email)).toEqual(['mit@example.org'])
+      expect(stored[0]?.source).toBe('report')
+
+      const anonymous = await app.inject({
+        method: 'GET',
+        url: `/api/v1/object-contacts/by-qr/${qrToken}`,
+      })
+
+      expect(anonymous.statusCode).toBe(401)
+
+      const foreignCustomer = await app.inject({
+        method: 'GET',
+        url: `/api/v1/object-contacts/by-qr/${qrToken}`,
+        headers: { cookie: customerCookie },
+      })
+
+      expect(foreignCustomer.statusCode).toBe(403)
+
+      await db
+        .insert(schema.objectAssignments)
+        .values({ objectId: object?.id ?? '', userId: customerId })
+
+      const assigned = await app.inject({
+        method: 'GET',
+        url: `/api/v1/object-contacts/by-qr/${qrToken}`,
+        headers: { cookie: customerCookie },
+      })
+
+      expect((assigned.json() as { contacts: ContactBody[] }).contacts).toHaveLength(1)
     })
   },
 )

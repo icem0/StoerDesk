@@ -104,7 +104,11 @@
       "name": "Name",
       "phone": "Telefon",
       "email": "E-Mail",
-      "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht."
+      "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht.",
+      "stored": "Gespeicherter Ansprechpartner",
+      "storedPlaceholder": "Ansprechpartner übernehmen …",
+      "save": "Diesen Ansprechpartner für die Anlage speichern, damit er bei der nächsten Meldung angeboten wird.",
+      "loginHint": "Schon ein Kundenkonto? Mit der Anmeldung werden die gespeicherten Ansprechpartner angeboten – freiwillig."
     },
     "spam": {
       "captcha": "Spam-Schutz: Bitte bestätigen, dass Sie kein Roboter sind."
@@ -228,7 +232,8 @@
         "channelEmail": "E-Mail",
         "channelMessenger": "Messenger",
         "customer": "Kunde (eingewiesene Person)",
-        "customerPlaceholder": "Kein Kunde"
+        "customerPlaceholder": "Kein Kunde",
+        "saveContact": "Ansprechpartner für das Objekt speichern"
       },
       "priority": {
         "low": "Niedrig",

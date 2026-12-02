@@ -1,7 +1,7 @@
 # WP-M50-03: the report offers and saves the contact of the object
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-02
 phase: 50
 milestone: m50
@@ -18,17 +18,22 @@ files-read:
 files-write:
 
 - packages/shared/src/schemas/ticket.ts
-- apps/api/src/tickets/public-routes.ts
-- apps/api/src/tickets/routes.ts
+- packages/shared/src/schemas/contact.ts
+- apps/api/src/tickets/report.ts
+- apps/api/src/tickets/internal.ts
 - apps/api/src/objects/contacts.ts
-- apps/web/src/features/tickets/report-form-page.tsx
+- apps/api/src/objects/**tests**/contacts.integration.spec.ts
 - apps/web/src/features/tickets/contact-picker.tsx
-- apps/web/src/i18n/locales/de/report.json
-- apps/web/src/i18n/locales/en/report.json
+- apps/web/src/features/tickets/report-form-page.tsx
+- apps/web/src/features/tickets/internal-create-page.tsx
+- apps/web/src/i18n/locales/de/ticket.json
+- apps/web/src/i18n/locales/en/ticket.json
 
 interfaces:
 
-- report payload `saveContact: boolean`, `contactId?: uuid`
+- report payloads (public and internal) carry `saveContact?: boolean`
+- `GET /api/v1/object-contacts/by-qr/:token` (signed in: `object.read` or assigned customer)
+- `GET /api/v1/object-contacts?objectId=`
 
 ## Task
 
@@ -49,4 +54,6 @@ npm run check
 
 ## Handoff
 
-- Open.
+- The office form keeps an external contact by default (checkbox on); the public
+  form only with the opt-in of the reporter.
+- An anonymous reporter sees a sign-in link instead of the stored contacts.

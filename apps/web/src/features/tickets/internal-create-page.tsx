@@ -8,6 +8,7 @@ import {
   type InternalCreateTicketRequest,
   type InternalCreateTicketResponse,
   type ObjectAssignment,
+  type ObjectContact,
   type ReporterUserListResponse,
   type StandardTextLocale,
   type TicketPriority,
@@ -15,6 +16,7 @@ import {
 } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { useFaultCatalog } from './use-fault-catalog'
 
@@ -359,6 +361,19 @@ export function InternalCreatePage() {
 
   const assignments = assignmentsQuery.data?.assignments ?? []
 
+  /** ADR-0073 §3: the stored contacts of the picked object. */
+  const contactsQuery = useQuery({
+    queryKey: ['object-contacts', 'object', pickedObject?.id],
+    queryFn: () =>
+      apiFetch<{ contacts: ObjectContact[] }>(
+        `/v1/object-contacts?${new URLSearchParams({ objectId: pickedObject?.id ?? '' }).toString()}`,
+      ),
+    enabled: pickedObject !== undefined && pickedObject.pinned !== true,
+    retry: false,
+  })
+  /** ADR-0073 §2: the office keeps the contact for the object by default. */
+  const [saveContact, setSaveContact] = useState(true)
+
   function priorityLabel(priority: 'low' | 'normal' | 'high' | 'critical', label: string): string {
     const hours = deadlineHours?.[priority]
 
@@ -458,6 +473,7 @@ export function InternalCreatePage() {
         reporterKind,
         reportedByUserId: reporterKind === 'internal' ? reportedByUserId : undefined,
         reportedAt: new Date(reportedAt).toISOString(),
+        saveContact: saveContact && pickedObject?.pinned !== true && reporterKind === 'external',
       }
 
       const created = await apiFetch<InternalCreateTicketResponse>('/v1/tickets', {
@@ -698,6 +714,20 @@ export function InternalCreatePage() {
             </div>
           ) : null}
 
+          {reporterKind === 'external' ? (
+            <div className="mb-3">
+              <ContactPicker
+                contacts={contactsQuery.data?.contacts ?? []}
+                id="internal-contact-stored"
+                onPick={(picked) => {
+                  setContactName(picked.name)
+                  setContactPhone(picked.phone ?? '')
+                  setContactEmail(picked.email ?? '')
+                }}
+              />
+            </div>
+          ) : null}
+
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium text-slate-200" htmlFor="internal-contact-name">
@@ -747,6 +777,19 @@ export function InternalCreatePage() {
               />
             </div>
           </div>
+
+          {reporterKind === 'external' && pickedObject?.pinned !== true ? (
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                checked={saveContact}
+                className="mt-1"
+                data-testid="internal-save-contact"
+                onChange={(event) => setSaveContact(event.target.checked)}
+                type="checkbox"
+              />
+              <span>{t('internal.create.fields.saveContact')}</span>
+            </label>
+          ) : null}
         </fieldset>
 
         <fieldset className="col-span-full rounded border border-slate-700 p-3">

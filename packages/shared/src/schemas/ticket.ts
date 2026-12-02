@@ -163,6 +163,11 @@ export const publicReportRequestSchema = z.object({
    * means "no messages".
    */
   emailNotifications: z.boolean().optional(),
+  /**
+   * The opt-in of the reporter to keep his contact as a contact of the object
+   * (ADR-0073 §2, WP-M50-03). Absent means "do not keep".
+   */
+  saveContact: z.boolean().optional(),
 })
 
 export const publicReportResponseSchema = z.object({
@@ -454,6 +459,8 @@ export const internalCreateTicketRequestSchema = z.object({
   customerUserId: z.uuid().optional(),
   /** Meldezeitpunkt mit Offset; der Server verhindert nur die Zukunft. */
   reportedAt: z.iso.datetime({ offset: true, local: true }).optional(),
+  /** Keep the contact as a contact of the object (ADR-0073 §2, WP-M50-03). */
+  saveContact: z.boolean().optional(),
 })
 
 /** Aktive interne Benutzer für die Melder-Auswahl (WP-M2-98b). */

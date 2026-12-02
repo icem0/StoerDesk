@@ -46,6 +46,7 @@ export const objectContactSchema = z.object({
 
 export const objectContactListQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
+  objectId: z.uuid().optional(),
 })
 
 export type ObjectContactInput = z.infer<typeof objectContactInputSchema>
