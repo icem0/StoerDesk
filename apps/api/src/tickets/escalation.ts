@@ -27,7 +27,7 @@ import {
 
 /**
  * Escalation scan (`specs/07-escalation.md` §7.2, §7.3, §7.7, ADR-0017,
- * WP-M13-06, ADR-0072).
+ * WP-M13-06, ADR-0073).
  *
  * The scan fires the rules without a stage (the timers and the deadlines) and,
  * at the creation of a ticket, the rules of the first stage. The rules of
@@ -234,7 +234,7 @@ function decisionFor(
   }
 
   if (rule.stageKey !== null) {
-    // A stage is entered, not awaited (ADR-0072): the rules of a stage run
+    // A stage is entered, not awaited (ADR-0073): the rules of a stage run
     // when its button in the ticket view reaches it (`escalation/stage-entry`).
     // Only the first stage — the arrival of the ticket, it has no button —
     // runs here, once at the creation of the ticket; its condition decides.

@@ -91,7 +91,7 @@ a leaf of it, ADR-0064) and the actions (what happens when it fires).
 | `condition` | the condition group of §7.4; empty means "always"; a `timer_expired` leaf in it is the waiting clock |
 | `actions`   | the ordered actions of §7.5                                                                          |
 
-> **ADR-0072 (supersedes the waiting semantics of a stage below).** A stage is
+> **ADR-0073 (supersedes the waiting semantics of a stage below).** A stage is
 > entered through its button in the ticket view: the press runs at once the
 > actions of every rule of the stage whose condition matches the ticket before
 > the press. The condition of a stage rule is its **display condition** — the
@@ -104,7 +104,7 @@ A rule without a stage fires when its timer has expired **and** the rest of
 its condition matches; without a timer it is due from the report. It fires
 exactly once per ticket, rule and threshold (§7.7): one `escalated` event and
 the actions of the rule. A rule of a stage behind the first one never fires in
-the scan: it runs on the press of the button of its stage (ADR-0072, which
+the scan: it runs on the press of the button of its stage (ADR-0073, which
 supersedes ADR-0070).
 
 ## 7.4 Conditions
@@ -329,7 +329,7 @@ gone (ADR-0064). The deadline rules keep their percent variant.
 A stage is **reached** when an event of its `reached_by` stands in the events of
 the ticket; `stageReached` conditions and the `escalated` payload use this
 derivation. The rules of a stage with a `reached_by` run on the press of its
-button, not in the scan (ADR-0072, which supersedes ADR-0070).
+button, not in the scan (ADR-0073, which supersedes ADR-0070).
 
 The stage without predecessor is the **first stage**: its rules are due with the
 ticket itself, independent of their timer, and the creation

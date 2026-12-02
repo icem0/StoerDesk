@@ -288,7 +288,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.rules.map((rule) => rule.key)).toEqual(['night_review#1'])
     })
 
-    it('runs the rule of the stage once on the press of its button and offers the stages of the chain (ADR-0072)', async () => {
+    it('runs the rule of the stage once on the press of its button and offers the stages of the chain (ADR-0073)', async () => {
       await createReviewTicket()
 
       // The scan never runs the rule of a stage with a button: the press does.
@@ -338,7 +338,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ).toHaveLength(1)
     })
 
-    it('shows the button of a stage only where its display condition holds and refuses the press otherwise (ADR-0072)', async () => {
+    it('shows the button of a stage only where its display condition holds and refuses the press otherwise (ADR-0073)', async () => {
       const [ticket] = await db
         .insert(tickets)
         .values({

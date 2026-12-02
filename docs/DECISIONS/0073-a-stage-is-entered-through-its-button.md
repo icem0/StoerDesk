@@ -1,4 +1,4 @@
-# ADR-0072: A stage is entered through its button — the condition of a stage rule is its display condition
+# ADR-0073: A stage is entered through its button — the condition of a stage rule is its display condition
 
 - Status: accepted
 - Date: 2026-12-01

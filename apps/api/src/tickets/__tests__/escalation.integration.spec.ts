@@ -131,7 +131,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('escalation scan (integra
     }
   })
 
-  it('leaves the rule of the stage Prüfung to the press of its button (ADR-0072)', async () => {
+  it('leaves the rule of the stage Prüfung to the press of its button (ADR-0073)', async () => {
     const ticket = await createTicket({
       status: 'NEW',
       priority: 'critical',
@@ -275,7 +275,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('escalation scan (integra
     expect(await escalated(critical.id)).toContain('review_critical_only')
   })
 
-  it('never runs the rules of a stage behind the first one in the scan (ADR-0072)', async () => {
+  it('never runs the rules of a stage behind the first one in the scan (ADR-0073)', async () => {
     await db.insert(escalationStages).values([
       {
         key: 'night_shift',

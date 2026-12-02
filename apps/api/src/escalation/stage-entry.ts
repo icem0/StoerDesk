@@ -21,7 +21,7 @@ import { TicketTransitionError } from '../tickets/workflow'
 import { dispatchEscalationActions } from './actions'
 
 /**
- * The entry into a workflow stage (`specs/07-escalation.md` §7.3, ADR-0072).
+ * The entry into a workflow stage (`specs/07-escalation.md` §7.3, ADR-0073).
  *
  * A stage is entered through its button in the ticket view — the workflow
  * event of its `reached_by`. The condition of a rule of the stage is its

@@ -41,7 +41,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     const now = new Date('2026-11-27T12:00:00.000Z')
     let objectId = ''
 
-    /** A rule without a stage — a timer rule (ADR-0072) — with its condition. */
+    /** A rule without a stage — a timer rule (ADR-0073) — with its condition. */
     async function rule(key: string, condition: unknown): Promise<void> {
       await db.insert(escalationRules).values({
         key,
