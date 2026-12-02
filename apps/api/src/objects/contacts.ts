@@ -27,7 +27,7 @@ import { loadEffectivePermissions } from '../auth/requirePermission'
 import { objectAssignments, objectContacts, objects } from '../db/schema'
 
 /**
- * The contacts of an object (ADR-0073, WP-M50-02): the people a report names as
+ * The contacts of an object (ADR-0074, WP-M50-02): the people a report names as
  * the contact of the installation. A report saves its contact here
  * (`upsertObjectContact`, WP-M50-03) and every new ticket of the object offers
  * them. The office reads them with `object.read` and edits or deletes them with
@@ -293,7 +293,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
     )
 
     /**
-     * The contacts offered by the public form (ADR-0073 §3): only to a
+     * The contacts offered by the public form (ADR-0074 §3): only to a
      * signed-in user who may read objects, or to the customer assigned to the
      * object of the code. An anonymous scan sees no stored contact.
      */
@@ -364,7 +364,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
 
         await contactById(database, id.data)
 
-        // ADR-0073 §6, WP-M50-04: a contact of BMAcloud is written there first;
+        // ADR-0074 §6, WP-M50-04: a contact of BMAcloud is written there first;
         // without the switch `bma.contacts.push` it is changed in BMAcloud only.
         const link = await bmaLinkOf(database, id.data)
 
@@ -430,7 +430,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
         }
 
         // A contact of BMAcloud comes back with the next pull: it is removed
-        // in BMAcloud, never here (ADR-0073 §6).
+        // in BMAcloud, never here (ADR-0074 §6).
         if ((await bmaLinkOf(database, id.data)) !== undefined) {
           throw new ContactRouteError(409, 'object_contact_managed_by_bma', {})
         }

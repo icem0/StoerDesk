@@ -81,7 +81,7 @@ the name, `str`/`plz`/`ort` the address, `status` active|sleep.
 - 478 objects from the live tenant after the first sync run.
 - Tests use synthetic fixtures only — no real PII from the API analysis.
 
-## Amendment (2026-12-02, ADR-0073, WP-M50-04)
+## Amendment (2026-12-02, ADR-0074, WP-M50-04)
 
 The contact fields of an Anlage are now mirrored into `object_contacts` and, with
 the setting `bma.contacts.push`, written back with `PUT /anlagen/{id}`. This is

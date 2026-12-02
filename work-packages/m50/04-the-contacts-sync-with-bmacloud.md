@@ -13,14 +13,14 @@ changed-lines: 640
 files-read:
 
 - docs/DECISIONS/0003-bmacloud-object-sync.md
-- docs/DECISIONS/0073-the-contacts-of-an-object.md
+- docs/DECISIONS/0074-the-contacts-of-an-object.md
 - https://www.bmacloud.de/api-spec/v2/api.yaml
 
 files-write:
 
 - specs/17-bmacloud-sync.md
 - docs/DECISIONS/0003-bmacloud-object-sync.md
-- docs/DECISIONS/0073-the-contacts-of-an-object.md
+- docs/DECISIONS/0074-the-contacts-of-an-object.md
 - packages/shared/src/schemas/bmacloud.ts
 - apps/api/src/integrations/bmacloud/client.ts
 - apps/api/src/integrations/bmacloud/contacts-sync.ts

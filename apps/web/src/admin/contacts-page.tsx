@@ -8,7 +8,7 @@ import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
 
 /**
- * The contacts of the objects (`/admin/contacts`, ADR-0073, WP-M50-02): every
+ * The contacts of the objects (`/admin/contacts`, ADR-0074, WP-M50-02): every
  * contact a report or the office saved for an object, searchable, editable and
  * deletable. Reading needs `object.read`, a change `object.write`; the server
  * enforces both again.

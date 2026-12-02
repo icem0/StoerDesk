@@ -1,4 +1,4 @@
--- The contacts of an object (ADR-0073, WP-M50-02): the people a report names as
+-- The contacts of an object (ADR-0074, WP-M50-02): the people a report names as
 -- the contact of the installation, offered on every new ticket of the object.
 CREATE TABLE "object_contacts" (
 	"id" uuid DEFAULT gen_uuid_v7() NOT NULL,

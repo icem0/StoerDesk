@@ -8,7 +8,7 @@ import type { PublicTicketHistory } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 
 /**
- * The history of an object at `/m/:token/historie` (ADR-0073 §4, WP-M50-01):
+ * The history of an object at `/m/:token/historie` (ADR-0074 §4, WP-M50-01):
  * every ticket of the object, newest first, with number, status and dates.
  * An open ticket links to its public view; nothing else of a ticket is shown.
  */

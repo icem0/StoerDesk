@@ -6,7 +6,7 @@ depends-on: none
 phase: 50
 milestone: m50
 context-budget: 90k tokens
-spec: docs/DECISIONS/0073-the-contacts-of-an-object.md
+spec: docs/DECISIONS/0074-the-contacts-of-an-object.md
 spec-lines: 60
 changed-lines: 500
 
@@ -36,7 +36,7 @@ interfaces:
 ## Task
 
 1. The landing page shows the public object data: number, name, street,
-   postal code, city (ADR-0073 §4).
+   postal code, city (ADR-0074 §4).
 2. Button „Historie“ opens all tickets of the object, newest first, paged,
    with number, status, created and closed date — never description, contact
    or photos.

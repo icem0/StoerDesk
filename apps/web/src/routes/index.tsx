@@ -208,7 +208,7 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        // The contacts of the objects (ADR-0073, WP-M50-02).
+        // The contacts of the objects (ADR-0074, WP-M50-02).
         path: '/admin/contacts',
         element: (
           <RequireSession>
@@ -573,7 +573,7 @@ export const routes: RouteObject[] = [
     path: '/m/:token',
     element: <QrLandingPage />,
   },
-  // The history of the object (WP-M50-01, ADR-0073 §4).
+  // The history of the object (WP-M50-01, ADR-0074 §4).
   {
     path: '/m/:token/historie',
     element: <QrHistoryPage />,

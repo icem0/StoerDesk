@@ -373,7 +373,7 @@ export const objects = pgTable(
 )
 
 /**
- * The contacts of an object (ADR-0073, WP-M50-02): name plus e-mail or phone,
+ * The contacts of an object (ADR-0074, WP-M50-02): name plus e-mail or phone,
  * unique per object on the lower e-mail and on the phone. `source` names where
  * the contact came from; `external_id` is the key of BMAcloud (WP-M50-04).
  */

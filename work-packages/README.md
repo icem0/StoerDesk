@@ -1954,7 +1954,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M48-03b | the mailbox page signs in as a user — choice „Anmeldung bei Microsoft“, code and account, error texts | done | yes |
 | WP-M48-04 | the channel overview shows the users, the channels and the rule — user × channel table, configure button per channel, rule with every channel, Signal/Telegram/Matrix/WhatsApp „coming soon“, no channel form on the overview | done | yes |
 | WP-M50-01 | the landing page shows the object and its history — object data, „Historie“ of all tickets, optional sign-in/registration | done | yes |
-| WP-M50-02 | the object keeps its contacts — `object_contacts`, CRUD, ADR-0073 | done | yes |
+| WP-M50-02 | the object keeps its contacts — `object_contacts`, CRUD, ADR-0074 | done | yes |
 | WP-M50-02b | the page of the contacts — `/admin/contacts`: search, add, edit, delete | done | yes |
 | WP-M50-03 | the report offers and saves the contact of the object — staff and customer form, opt-in | done | yes |
 | WP-M50-04 | the contacts sync with BMAcloud in both directions — pull of Ansprechpartner and Auftraggeber, push behind `bma.contacts.push` | done | yes |

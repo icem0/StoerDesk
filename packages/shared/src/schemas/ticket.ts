@@ -165,7 +165,7 @@ export const publicReportRequestSchema = z.object({
   emailNotifications: z.boolean().optional(),
   /**
    * The opt-in of the reporter to keep his contact as a contact of the object
-   * (ADR-0073 §2, WP-M50-03). Absent means "do not keep".
+   * (ADR-0074 §2, WP-M50-03). Absent means "do not keep".
    */
   saveContact: z.boolean().optional(),
 })
@@ -300,7 +300,7 @@ export const publicOpenTicketsResponseSchema = z.object({
 })
 
 /**
- * The history of an object on its landing page (ADR-0073 §4, WP-M50-01): every
+ * The history of an object on its landing page (ADR-0074 §4, WP-M50-01): every
  * ticket of the object, newest first, paged — number, status and dates only.
  */
 export const publicTicketHistoryQuerySchema = z.object({
@@ -459,7 +459,7 @@ export const internalCreateTicketRequestSchema = z.object({
   customerUserId: z.uuid().optional(),
   /** Meldezeitpunkt mit Offset; der Server verhindert nur die Zukunft. */
   reportedAt: z.iso.datetime({ offset: true, local: true }).optional(),
-  /** Keep the contact as a contact of the object (ADR-0073 §2, WP-M50-03). */
+  /** Keep the contact as a contact of the object (ADR-0074 §2, WP-M50-03). */
   saveContact: z.boolean().optional(),
 })
 

@@ -1,4 +1,4 @@
-# ADR-0073: The contacts of an object and the landing page as the front door
+# ADR-0074: The contacts of an object and the landing page as the front door
 
 - Status: accepted
 - Date: 2026-12-02

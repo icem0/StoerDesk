@@ -30,7 +30,7 @@ export const bmaAnlageSchema = z.object({
   /** `Anlage-Typ` id of the wire format; resolved through `/anlagentypen` (§17.2). */
   typ: z.number().int().nullish(),
   /**
-   * The Ansprechpartner and the Auftraggeber of the Anlage (ADR-0073,
+   * The Ansprechpartner and the Auftraggeber of the Anlage (ADR-0074,
    * WP-M50-04) — one slot each in BMAcloud, mirrored into `object_contacts`.
    */
   ansprechpVN: z.string().nullish(),
@@ -196,7 +196,7 @@ export const bmaSyncScheduleResponseSchema = z.object({
 export type BmaSyncSchedule = z.infer<typeof bmaSyncScheduleResponseSchema>
 
 /**
- * The switch of the contact push (ADR-0073, `specs/17-bmacloud-sync.md` §17.8,
+ * The switch of the contact push (ADR-0074, `specs/17-bmacloud-sync.md` §17.8,
  * WP-M50-04b): an edit of a contact of BMAcloud in StörDesk is written back.
  */
 export const bmaContactsPushSchema = z.object({ enabled: z.boolean() })

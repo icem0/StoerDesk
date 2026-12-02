@@ -101,7 +101,7 @@ called in v1 — 478 calls would exceed the limit.
 - No seeding of `systems` from `anlagentypen`.
 - No hard delete of disappeared objects.
 
-## 17.8 Contacts in both directions (WP-M50-04, ADR-0073)
+## 17.8 Contacts in both directions (WP-M50-04, ADR-0074)
 
 Verified against `https://www.bmacloud.de/api-spec/v2/api.yaml` on 2026-12-02:
 BMAcloud keeps **one** Ansprechpartner (`ansprechpVN`, `ansprechpNN`, `mail`,

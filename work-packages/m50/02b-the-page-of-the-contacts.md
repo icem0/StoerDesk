@@ -6,7 +6,7 @@ depends-on: WP-M50-02
 phase: 50
 milestone: m50
 context-budget: 60k tokens
-spec: docs/DECISIONS/0073-the-contacts-of-an-object.md
+spec: docs/DECISIONS/0074-the-contacts-of-an-object.md
 spec-lines: 60
 changed-lines: 420
 
@@ -34,7 +34,7 @@ interfaces:
 
 ## Task
 
-ADR-0073 §5: search, add, edit and delete the contacts of the objects; a change
+ADR-0074 §5: search, add, edit and delete the contacts of the objects; a change
 needs `object.write`.
 
 ## Non-goals

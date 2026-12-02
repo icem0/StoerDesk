@@ -196,7 +196,7 @@ export async function createInternalTicket(
       throw new InternalTicketRouteError(500, 'ticket_create_failed', {})
     }
 
-    // ADR-0073 §2: the office keeps the contact of the report for the object.
+    // ADR-0074 §2: the office keeps the contact of the report for the object.
     if (input.saveContact === true && input.contact?.name !== undefined) {
       await upsertObjectContact(
         tx,

@@ -426,7 +426,8 @@
       "ticket_delete_missing_table": "Die Datenbank ist nicht aktuell: eine benötigte Tabelle fehlt. Bitte migrieren Sie die Datenbank (Migrationen 0012 und 0017).",
       "ticket_delete_fk_violation": "Die Meldung kann nicht gelöscht werden, weil abhängige Datensätze existieren.",
       "ticket_delete_permission_denied": "Die Datenbank verweigert das Löschen (fehlende Berechtigung).",
-      "ticket_delete_failed": "Die Meldung konnte nicht gelöscht werden (Datenbankfehler {{sqlState}})."
+      "ticket_delete_failed": "Die Meldung konnte nicht gelöscht werden (Datenbankfehler {{sqlState}}).",
+      "stage_not_available": "Diese Stufe ist für die Meldung gerade nicht verfügbar: Ihre Anzeigebedingung trifft nicht zu. Bitte die Ansicht neu laden."
     },
     "offlineQueued": "Nicht versendet – wird automatisch nachgesendet ({{count}} ausstehend).",
     "offlineTitle": "Nicht versendete Aktionen",

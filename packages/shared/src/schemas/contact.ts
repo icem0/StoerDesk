@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The contacts of an object (ADR-0073, WP-M50-02): the people a report names as
+ * The contacts of an object (ADR-0074, WP-M50-02): the people a report names as
  * the contact of the installation. A contact has a name and at least one way to
  * reach it — an e-mail address or a phone number.
  */

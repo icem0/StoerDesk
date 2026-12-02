@@ -361,7 +361,7 @@ export function InternalCreatePage() {
 
   const assignments = assignmentsQuery.data?.assignments ?? []
 
-  /** ADR-0073 §3: the stored contacts of the picked object. */
+  /** ADR-0074 §3: the stored contacts of the picked object. */
   const contactsQuery = useQuery({
     queryKey: ['object-contacts', 'object', pickedObject?.id],
     queryFn: () =>
@@ -371,7 +371,7 @@ export function InternalCreatePage() {
     enabled: pickedObject !== undefined && pickedObject.pinned !== true,
     retry: false,
   })
-  /** ADR-0073 §2: the office keeps the contact for the object by default. */
+  /** ADR-0074 §2: the office keeps the contact for the object by default. */
   const [saveContact, setSaveContact] = useState(true)
 
   function priorityLabel(priority: 'low' | 'normal' | 'high' | 'critical', label: string): string {

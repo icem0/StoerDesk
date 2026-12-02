@@ -6,7 +6,7 @@ depends-on: WP-M50-02
 phase: 50
 milestone: m50
 context-budget: 100k tokens
-spec: docs/DECISIONS/0073-the-contacts-of-an-object.md
+spec: docs/DECISIONS/0074-the-contacts-of-an-object.md
 spec-lines: 60
 changed-lines: 650
 
@@ -37,14 +37,14 @@ interfaces:
 
 ## Task
 
-ADR-0073 §2, §3: the public form (customer) and the internal form (staff)
+ADR-0074 §2, §3: the public form (customer) and the internal form (staff)
 offer the stored contacts of the object to an authorized user; a new contact
 is saved with opt-in (customer) or directly (staff); the form offers sign-in and
 registration as optional links (never forced).
 
 ## Non-goals
 
-- Nothing outside ADR-0073 for this step.
+- Nothing outside ADR-0074 for this step.
 
 ## Acceptance
 

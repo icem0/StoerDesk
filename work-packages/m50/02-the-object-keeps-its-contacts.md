@@ -6,7 +6,7 @@ depends-on: WP-M50-01
 phase: 50
 milestone: m50
 context-budget: 100k tokens
-spec: docs/DECISIONS/0073-the-contacts-of-an-object.md
+spec: docs/DECISIONS/0074-the-contacts-of-an-object.md
 spec-lines: 60
 changed-lines: 520
 
@@ -36,7 +36,7 @@ interfaces:
 
 ## Task
 
-ADR-0073 §1, §5: table with dedupe and the CRUD routes.
+ADR-0074 §1, §5: table with dedupe and the CRUD routes.
 
 Split: the page `/admin/contacts` is WP-M50-02b (the limit of ten source
 files, `PLAN.md` §17).
@@ -53,6 +53,6 @@ npm run check
 
 ## Handoff
 
-- No new permission key: the rights of the object guard the contacts (ADR-0073 §5).
+- No new permission key: the rights of the object guard the contacts (ADR-0074 §5).
 - The privacy retention does not age contacts out; they live as long as the
   object or until the office deletes them.

@@ -2,7 +2,7 @@
  * Read-only client of the BMAcloud API v2 (`specs/17-bmacloud-sync.md` §17.2,
  * ADR-0003).
  *
- * Every read is a `GET`. The one write is `updateAnlageContacts` (ADR-0073,
+ * Every read is a `GET`. The one write is `updateAnlageContacts` (ADR-0074,
  * WP-M50-04): it reads the full Anlage, replaces only the contact fields and
  * sends it back with `PUT /anlagen/{id}` — the other write endpoints
  * (`POST /anlagen`, `PUT /anlagen/{id}/melder`) stay unreachable. The bearer
@@ -51,7 +51,7 @@ export interface BmaAnlage {
   telAG?: string | null
 }
 
-/** The contact fields of an Anlage that StörDesk may write (ADR-0073). */
+/** The contact fields of an Anlage that StörDesk may write (ADR-0074). */
 export const BMA_CONTACT_FIELDS = [
   'ansprechpVN',
   'ansprechpNN',
@@ -95,7 +95,7 @@ export interface BmaCloudClient {
   /** Reference list of the Anlage types of the tenant — one `GET /anlagentypen` call. */
   anlagentypen(): Promise<BmaAnlagentyp[]>
   /**
-   * Writes the contact fields of one Anlage (ADR-0073): `GET` of the full
+   * Writes the contact fields of one Anlage (ADR-0074): `GET` of the full
    * Anlage, the patch merged into it, `PUT /anlagen/{id}`. Only the keys of
    * `BMA_CONTACT_FIELDS` are taken from the patch.
    */

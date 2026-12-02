@@ -55,7 +55,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(schema.escalationActions).values({
         key: 'reporter_mail',
-        ruleKey: seededRuleKey('review'),
+        ruleKey: seededRuleKey('new'),
         type: 'notify_reporter',
         config: {},
         condition: { all: [] },
