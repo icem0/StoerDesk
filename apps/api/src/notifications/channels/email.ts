@@ -32,6 +32,13 @@ export interface EmailConfig {
   tenantId?: string
   /** Microsoft 365 only: the client ID of the app registration; the secret is `password`. */
   clientId?: string
+  /**
+   * Microsoft 365 only (ADR-0072): `app` (client secret, application permission,
+   * default) or `delegated` (the `password` is the refresh token of a signed-in user).
+   */
+  authMode?: 'app' | 'delegated'
+  /** Microsoft 365 `delegated` only: keeps a rotated refresh token. */
+  onRefreshToken?: (refreshToken: string) => Promise<void>
   /** Host of an existing mail server, e.g. mail.example.org — the channel is off while it is empty */
   host: string
   /** Port of the mail server, e.g. 587 (STARTTLS) or 465 (TLS) */
@@ -223,6 +230,8 @@ export async function sendEmailNotification(
       clientId: config.clientId ?? '',
       clientSecret: config.password,
       from: config.from,
+      mode: config.authMode === 'delegated' ? 'delegated' : 'app',
+      ...(config.onRefreshToken === undefined ? {} : { onRefreshToken: config.onRefreshToken }),
     }
 
     try {

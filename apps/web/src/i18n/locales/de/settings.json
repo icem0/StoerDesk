@@ -642,15 +642,25 @@
       },
       "policy": {
         "title": "Die Vorgabe der Administration",
-        "hint": "Diese Kanäle muss jeder Nutzer eingerichtet haben, und so viele Kanäle muss er insgesamt eingerichtet haben. Die Vorgabe warnt — sie sperrt nichts.",
-        "countLabel": "Mindestanzahl eingerichteter Kanäle"
+        "hint": "Wie viele Kanäle jeder Nutzer mindestens einrichten muss und welche davon Pflicht sind. Die Vorgabe warnt den Nutzer — sie sperrt nichts. Kanäle mit „coming soon“ sind noch nicht fertig und können nicht Pflicht werden.",
+        "countLabel": "Mindestanzahl eingerichteter Kanäle",
+        "required": "Pflichtkanal",
+        "requiredLegend": "Diese Kanäle muss jeder Nutzer einrichten (Pflicht):"
       },
       "compliance": {
         "title": "Die Kanäle der Nutzer",
         "hint": "Welcher Nutzer hat welchen Kanal eingerichtet. Die Adresse des Nutzers steht hier nicht.",
         "empty": "Noch kein Nutzer vorhanden.",
         "compliant": "erfüllt die Vorgabe",
-        "missing": "es fehlen {{channels}} — eingerichtet sind {{count}}"
+        "missing": "es fehlen {{channels}} — eingerichtet sind {{count}}",
+        "user": "Nutzer",
+        "rule": "Vorgabe",
+        "legend": "✓ eingerichtet und bestätigt · ◐ verknüpft, noch nicht bestätigt · – nicht eingerichtet · * Pflichtkanal",
+        "states": {
+          "ready": "eingerichtet und bestätigt",
+          "linked": "verknüpft, noch nicht bestätigt",
+          "missing": "nicht eingerichtet"
+        }
       },
       "alarm": {
         "title": "Der Alarm der Instanz",
@@ -658,6 +668,20 @@
         "tone": "Die Instanz spielt den Alarmton",
         "repeat": "Der Ton kommt wieder (Sekunden)",
         "repeatHint": "Der Takt gilt nur für den Ton. Die sichtbare Alarmmeldung bleibt stehen, bis die Meldungen gelesen sind."
+      },
+      "pageHint": "Hier siehst du, welcher Nutzer welchen Kanal eingerichtet hat, richtest die Kanäle des Servers ein und legst fest, wie viele und welche Kanäle jeder Nutzer braucht.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} ist noch nicht fertig. Der Kanal kommt in einer späteren Version — bis dahin lässt er sich weder einrichten noch als Pflicht festlegen.",
+      "backToOverview": "Zurück zur Kanalübersicht",
+      "server": {
+        "title": "Die Kanäle des Servers",
+        "hint": "Die Zugangsdaten, mit denen der Server über einen Kanal sendet — zum Beispiel das Postfach oder der ntfy-Server. Jeder Kanal hat seine eigene Seite.",
+        "configure": "{{name}} konfigurieren",
+        "states": {
+          "active": "eingerichtet und aktiv",
+          "disabled": "eingerichtet, abgeschaltet",
+          "missing": "nicht eingerichtet"
+        }
       }
     },
     "delivery": {
@@ -737,7 +761,14 @@
           "m365_forbidden": "Die App darf nicht senden. Gib „Mail.Send“ als Anwendungsberechtigung frei und erteile die Administratorzustimmung (oder prüfe die ApplicationAccessPolicy).",
           "m365_sender_unknown": "Das Absender-Postfach wurde in Microsoft 365 nicht gefunden.",
           "m365_throttled": "Microsoft begrenzt gerade den Versand. Versuche es später noch einmal.",
-          "m365_send_failed": "Microsoft 365 hat die Nachricht nicht angenommen."
+          "m365_send_failed": "Microsoft 365 hat die Nachricht nicht angenommen.",
+          "m365_login_expired": "Die Anmeldung bei Microsoft ist abgelaufen oder wurde widerrufen. Melde dich unter „Postfach“ erneut an.",
+          "m365_forbidden_delegated": "Das angemeldete Konto darf nicht senden. Die delegierte Berechtigung „Mail.Send“ fehlt oder wurde nicht zugestimmt, oder das Konto hat kein Postfach.",
+          "m365_login_start_failed": "Die Anmeldung konnte nicht gestartet werden. Prüfe Verzeichnis-ID und Anwendungs-ID und ob „Öffentliche Clientflows zulassen“ auf „Ja“ steht.",
+          "m365_login_expired_code": "Der Code ist abgelaufen. Starte die Anmeldung noch einmal.",
+          "m365_login_declined": "Die Anmeldung wurde abgelehnt.",
+          "m365_login_failed": "Die Anmeldung ist fehlgeschlagen. Versuche es noch einmal.",
+          "m365_login_no_refresh": "Microsoft hat keine dauerhafte Anmeldung erlaubt („offline_access“ fehlt oder wurde nicht zugestimmt)."
         }
       },
       "failures": {
@@ -881,7 +912,17 @@
       "clientIdHelp": "Die Kennung der App-Registrierung, über die StörDesk Mails sendet — nicht dein Benutzerkonto.\nWo: entra.microsoft.com → Anwendungen → App-Registrierungen → deine App (oder „Neue Registrierung“, Name z. B. „StörDesk Mail“, Kontotyp „Nur dieses Organisationsverzeichnis“) → Übersicht → „Anwendungs-ID (Client)“.\nBeispiel: 8a1c4e2f-0b3d-4f6a-9e7c-2d5b1a0f3c9e",
       "clientSecretHelp": "Das Passwort der App-Registrierung.\nWo: in deiner App-Registrierung → Zertifikate & Geheimnisse → Geheime Clientschlüssel → „Neuer geheimer Clientschlüssel“ → Ablauf wählen → Hinzufügen. Kopiere sofort die Spalte „Wert“ (nicht die „Geheimnis-ID“) — Microsoft zeigt ihn nur einmal.\nBeispiel: Xy8Q~aBcD1eFgH2iJkL3mNoP4qRsT5uVwXyZ6_\nDer Schlüssel läuft ab: rechtzeitig einen neuen erstellen und hier eintragen. StörDesk zeigt den gespeicherten Wert nie wieder an.",
       "senderMailboxHelp": "Die Adresse, von der die Mails kommen. Es muss ein vorhandenes Postfach in deinem Microsoft 365 sein (Benutzer- oder freigegebenes Postfach), keine Verteilerliste.\nBeispiel: stoerungen@contoso.de\nDamit das klappt, braucht die App unter API-Berechtigungen → Microsoft Graph → Anwendungsberechtigungen die Berechtigung „Mail.Send“ mit erteilter Administratorzustimmung (grüner Haken).",
-      "displayNameHelp": "Der Name, den der Empfänger als Absender sieht.\nBeispiel: StörDesk Störungsannahme"
+      "displayNameHelp": "Der Name, den der Empfänger als Absender sieht.\nBeispiel: StörDesk Störungsannahme",
+      "authMode": "Anmeldung bei Microsoft",
+      "authModeApp": "Als Anwendung (Client-Secret, Anwendungsberechtigung „Mail.Send“)",
+      "authModeDelegated": "Als Benutzer (delegierte Berechtigung „Mail.Send“, Anmeldung mit Code)",
+      "authModeHint": "Hast du „Mail.Send“ nur als delegierte Berechtigung, wähle „Als Benutzer“: Du meldest dich einmal mit deinem Konto an, StörDesk sendet danach als dieses Konto. In der App-Registrierung muss unter „Authentifizierung“ „Öffentliche Clientflows zulassen“ auf „Ja“ stehen.",
+      "login": "Mit Microsoft anmelden",
+      "loginAgain": "Erneut anmelden",
+      "loginNone": "Noch nicht angemeldet.",
+      "loginAs": "Angemeldet als {{account}}. Die Nachrichten gehen von diesem Postfach aus.",
+      "loginWaiting": "Öffne diese Seite und gib den Code ein:",
+      "loginDone": "Angemeldet als {{account}}."
     },
     "customers": {
       "title": "Kundenportal",

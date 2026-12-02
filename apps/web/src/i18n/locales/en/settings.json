@@ -642,15 +642,25 @@
       "webpushGuide": "Guide: set up web push (VAPID)",
       "policy": {
         "title": "The rule of the administration",
-        "hint": "These channels every user must have set up, and this many channels he must have set up in total. The rule warns — it blocks nothing.",
-        "countLabel": "Minimum number of set-up channels"
+        "hint": "How many channels every user must set up at least, and which of them are mandatory. The rule warns the user — it blocks nothing. Channels marked „coming soon“ are not ready and cannot be mandatory.",
+        "countLabel": "Minimum number of set-up channels",
+        "required": "mandatory channel",
+        "requiredLegend": "Every user must set up these channels (mandatory):"
       },
       "compliance": {
         "title": "The channels of the users",
         "hint": "Which user has set up which channel. The address of the user is not here.",
         "empty": "No user yet.",
         "compliant": "fulfils the rule",
-        "missing": "missing {{channels}} — {{count}} are set up"
+        "missing": "missing {{channels}} — {{count}} are set up",
+        "user": "User",
+        "rule": "Rule",
+        "legend": "✓ set up and confirmed · ◐ linked, not confirmed yet · – not set up · * mandatory channel",
+        "states": {
+          "ready": "set up and confirmed",
+          "linked": "linked, not confirmed yet",
+          "missing": "not set up"
+        }
       },
       "alarm": {
         "title": "The alarm of the instance",
@@ -658,6 +668,20 @@
         "tone": "The instance plays the alarm tone",
         "repeat": "The tone comes again (seconds)",
         "repeatHint": "The rhythm applies to the sound only. The visible alarm stays until the messages are read."
+      },
+      "pageHint": "See which user has set up which channel, set up the channels of the server, and decide how many and which channels every user needs.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} is not ready yet. The channel comes in a later version — until then it can neither be set up nor made mandatory.",
+      "backToOverview": "Back to the channel overview",
+      "server": {
+        "title": "The channels of the server",
+        "hint": "The credentials the server sends with over a channel — for example the mailbox or the ntfy server. Every channel has its own page.",
+        "configure": "Configure {{name}}",
+        "states": {
+          "active": "set up and active",
+          "disabled": "set up, switched off",
+          "missing": "not set up"
+        }
       }
     },
     "delivery": {
@@ -737,7 +761,14 @@
           "m365_forbidden": "The app may not send. Grant “Mail.Send” as an application permission with admin consent (or check the ApplicationAccessPolicy).",
           "m365_sender_unknown": "The sender mailbox was not found in Microsoft 365.",
           "m365_throttled": "Microsoft is limiting the sending right now. Try again later.",
-          "m365_send_failed": "Microsoft 365 did not accept the message."
+          "m365_send_failed": "Microsoft 365 did not accept the message.",
+          "m365_login_expired": "The Microsoft sign-in has expired or was revoked. Sign in again.",
+          "m365_forbidden_delegated": "The signed-in account may not send. The delegated permission “Mail.Send” is missing or not consented, or the account has no mailbox.",
+          "m365_login_start_failed": "The sign-in could not be started. Check the directory ID and the application ID, and that “Allow public client flows” is “Yes”.",
+          "m365_login_expired_code": "The code has expired. Start the sign-in again.",
+          "m365_login_declined": "The sign-in was declined.",
+          "m365_login_failed": "The sign-in failed. Try again.",
+          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented)."
         }
       },
       "failures": {
@@ -881,7 +912,17 @@
       "clientIdHelp": "The ID of the app registration StörDesk sends mail through — not your user account.\nWhere: entra.microsoft.com → Applications → App registrations → your app (or “New registration”, name e.g. “StörDesk Mail”, account type “Accounts in this organizational directory only”) → Overview → “Application (client) ID”.\nExample: 8a1c4e2f-0b3d-4f6a-9e7c-2d5b1a0f3c9e",
       "clientSecretHelp": "The password of the app registration.\nWhere: in your app registration → Certificates & secrets → Client secrets → “New client secret” → choose an expiry → Add. Copy the “Value” column right away (not the “Secret ID”) — Microsoft shows it only once.\nExample: Xy8Q~aBcD1eFgH2iJkL3mNoP4qRsT5uVwXyZ6_\nThe secret expires: create a new one in time and enter it here. StörDesk never shows the stored value again.",
       "senderMailboxHelp": "The address the mails come from. It must be an existing mailbox in your Microsoft 365 (user or shared mailbox), not a distribution list.\nExample: alerts@contoso.com\nFor this to work the app needs, under API permissions → Microsoft Graph → Application permissions, the permission “Mail.Send” with admin consent granted (green tick).",
-      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk"
+      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk",
+      "authMode": "Sign-in at Microsoft",
+      "authModeApp": "As an application (client secret, application permission “Mail.Send”)",
+      "authModeDelegated": "As a user (delegated permission “Mail.Send”, sign-in with a code)",
+      "authModeHint": "If “Mail.Send” is only a delegated permission, choose “As a user”: you sign in once with your account and StörDesk then sends as that account. In the app registration, “Allow public client flows” under “Authentication” must be “Yes”.",
+      "login": "Sign in with Microsoft",
+      "loginAgain": "Sign in again",
+      "loginNone": "Not signed in yet.",
+      "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
+      "loginWaiting": "Open this page and enter the code:",
+      "loginDone": "Signed in as {{account}}."
     },
     "customers": {
       "title": "Customer portal",
