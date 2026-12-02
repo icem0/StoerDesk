@@ -17,10 +17,10 @@ import { loadEnv, type Env } from '../config/env'
 import type { Database } from '../db/client'
 import {
   escalationActions,
+  escalationStages,
   objects,
   oncallPools,
   outbox,
-
   ticketEvents,
   tickets,
   users,
@@ -31,6 +31,7 @@ import { writeItems } from '../notifications/items'
 import { personalRecipients } from '../notifications/receivers'
 import { enqueuePersonalDeliveries, installationEnv } from '../notifications/outbox'
 import { resolvePoolMemberIds } from '../oncall/members'
+import { WORKFLOW_EVENT_STATUS, isWorkflowEvent } from '../tickets/workflow'
 import { assignTicketByEscalation, distributeTicket } from './distribution'
 
 /**
@@ -89,6 +90,29 @@ function configOf(row: ActionRow): Record<string, unknown> {
     : {}
 }
 
+/**
+ * The move of a `status_change` action to a workflow stage (WP-M50-02): the
+ * first workflow event that reaches the stage and the status that event sets.
+ * `null` when the stage is gone or no workflow event reaches it.
+ */
+async function stageMove(
+  database: Db,
+  stageKey: unknown,
+): Promise<{ event: string; status: string } | null> {
+  if (typeof stageKey !== 'string' || stageKey === '') {
+    return null
+  }
+
+  const [stage] = await database
+    .select({ reachedBy: escalationStages.reachedBy })
+    .from(escalationStages)
+    .where(eq(escalationStages.key, stageKey))
+    .limit(1)
+  const event = (stage?.reachedBy ?? []).find(isWorkflowEvent)
+
+  return event === undefined ? null : { event, status: WORKFLOW_EVENT_STATUS[event] }
+}
+
 function stringList(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return []
@@ -104,10 +128,7 @@ function stringList(value: unknown): string[] {
  * The target `assigned` names the technicians of the ticket, who are already
  * visible on the ticket, so it has no single name.
  */
-async function targetNameOf(
-  database: Db,
-  target: EscalationNotifyTarget,
-): Promise<string | null> {
+async function targetNameOf(database: Db, target: EscalationNotifyTarget): Promise<string | null> {
   if (target.kind === 'pool') {
     const [pool] = await database
       .select({ name: oncallPools.name })
@@ -227,12 +248,7 @@ export async function dispatchEscalationActions(
   const rows = await database
     .select()
     .from(escalationActions)
-    .where(
-      and(
-        eq(escalationActions.ruleKey, firing.ruleKey),
-        eq(escalationActions.active, true),
-      ),
-    )
+    .where(and(eq(escalationActions.ruleKey, firing.ruleKey), eq(escalationActions.active, true)))
     .orderBy(asc(escalationActions.position))
 
   if (rows.length === 0) {
@@ -320,7 +336,13 @@ export async function dispatchEscalationActions(
       const statusChange = rows.find(
         (candidate) => candidate.active && candidate.type === 'status_change',
       )
-      const toStatus = statusChange === undefined ? undefined : configOf(statusChange).toStatus
+      const changeConfig = statusChange === undefined ? undefined : configOf(statusChange)
+      const toStatus =
+        changeConfig === undefined
+          ? undefined
+          : typeof changeConfig.toStage === 'string'
+            ? (await stageMove(database, changeConfig.toStage))?.status
+            : changeConfig.toStatus
       const target = {
         ticketNo: ticket.ticketNo,
         priority: ticket.priority,
@@ -445,12 +467,7 @@ export async function dispatchEscalationActions(
       const endpoints = await database
         .select({ id: webhookEndpoints.id })
         .from(webhookEndpoints)
-        .where(
-          and(
-            inArray(webhookEndpoints.id, endpointIds),
-            eq(webhookEndpoints.active, true),
-          ),
-        )
+        .where(and(inArray(webhookEndpoints.id, endpointIds), eq(webhookEndpoints.active, true)))
 
       if (endpoints.length === 0) {
         continue
@@ -479,17 +496,52 @@ export async function dispatchEscalationActions(
         continue
       }
 
-      // The configured text is a normal ticket comment, not an escalation
-      // note: the ticket history renders it like every other comment
-      // (WP-M14-93).
+      // The configured text is a ticket comment, not an escalation note: the
+      // ticket history renders it like every other comment (WP-M14-93). An
+      // internal note is the `internal_comment` the customer never sees
+      // (WP-M50-02).
       await database.insert(ticketEvents).values({
         ticketId: firing.ticketId,
-        type: 'comment',
+        type: config.internal === true ? 'internal_comment' : 'comment',
         actorKind: 'system',
         payload: { text },
       })
 
       result.notes += 1
+      continue
+    }
+
+    if (row.type === 'status_change' && typeof config.toStage === 'string') {
+      const move = await stageMove(database, config.toStage)
+
+      if (move === null || ticket === undefined) {
+        continue
+      }
+
+      const from = ticket.status
+
+      // The move to a workflow stage (WP-M50-02): the status of the event that
+      // reaches the stage and the event itself, so the stage counts as reached
+      // and the history names the step.
+      await database
+        .update(tickets)
+        .set({ status: move.status, updatedAt: new Date() })
+        .where(eq(tickets.id, firing.ticketId))
+
+      await database.insert(ticketEvents).values({
+        ticketId: firing.ticketId,
+        type: move.event,
+        actorKind: 'system',
+        payload: {
+          rule: firing.ruleKey,
+          stage: firing.stageKey,
+          toStage: config.toStage,
+          from,
+          to: move.status,
+        },
+      })
+
+      result.statusChanged += 1
       continue
     }
 

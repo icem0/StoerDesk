@@ -266,6 +266,14 @@ export function EscalationPage() {
     .filter((status) => status.active)
     .map((status) => status.key)
 
+  /**
+   * The stages a `status_change` action can name (WP-M50-02): the active
+   * stages that a workflow event reaches — the event the action writes.
+   */
+  const stageTargets = config.stages
+    .filter((stage) => stage.active && (stage.reachedBy ?? []).length > 0)
+    .map((stage) => ({ key: stage.key, name: stageName(stage.key) }))
+
   const poolTargets = (poolsQuery.data?.pools ?? [])
     .filter((pool) => pool.name.trim() !== '')
     .map((pool) => ({ id: pool.id, name: pool.name }))
@@ -689,7 +697,7 @@ export function EscalationPage() {
                           endpointIds={(webhooksQuery.data?.webhooks ?? []).map(
                             (entry) => entry.id,
                           )}
-                          statuses={statusKeys}
+                          stages={stageTargets}
                           pools={poolTargets}
                           groups={groupTargets}
                           users={userTargets}
@@ -944,7 +952,7 @@ function RuleForm({
   canWrite,
   channels,
   endpointIds,
-  statuses,
+  stages,
   pools,
   groups,
   users,
@@ -957,7 +965,7 @@ function RuleForm({
   canWrite: boolean
   channels: string[]
   endpointIds: string[]
-  statuses: string[]
+  stages: { key: string; name: string }[]
   pools: { id: string; name: string }[]
   groups: { id: string; name: string }[]
   users: { id: string; name: string }[]
@@ -1040,7 +1048,7 @@ function RuleForm({
             initial={rule.actions}
             channels={channels}
             endpointIds={endpointIds}
-            statuses={statuses}
+            stages={stages}
             pools={pools}
             groups={groups}
             users={users}

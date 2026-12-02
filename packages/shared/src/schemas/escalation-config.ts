@@ -512,6 +512,11 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     type: z.literal('history'),
     /** The text of the ticket comment; the dispatcher writes it unchanged. */
     text: z.string().trim().min(1).max(500).optional(),
+    /**
+     * `true` — an internal note the customer never sees (`internal_comment`);
+     * absent or `false` — a normal comment (WP-M50-02).
+     */
+    internal: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({
@@ -522,7 +527,14 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * `ticket_statuses`; the dispatcher sets it directly.
      * The key format is the one of `ticketStatusKeySchema`.
      */
-    toStatus: ticketStatusKeySchema,
+    toStatus: ticketStatusKeySchema.optional(),
+    /**
+     * The workflow stage the action moves the ticket to (WP-M50-02): the
+     * dispatcher writes the first event that reaches the stage and sets the
+     * status that event sets. A new action names a stage; `toStatus` stays for
+     * the actions of an older configuration.
+     */
+    toStage: z.string().regex(keyPattern).optional(),
     condition: escalationConditionSchema,
   }),
   z.object({
@@ -569,6 +581,18 @@ const escalationActionUnion = z.discriminatedUnion('type', [
  * actions valid while a new action may name a user or a readiness pool instead.
  */
 export const escalationActionConfigSchema = escalationActionUnion.superRefine((action, context) => {
+  if (
+    action.type === 'status_change' &&
+    action.toStatus === undefined &&
+    action.toStage === undefined
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['toStage'],
+      message: 'status_change_needs_target',
+    })
+  }
+
   if (
     action.type === 'notify' &&
     action.target === undefined &&

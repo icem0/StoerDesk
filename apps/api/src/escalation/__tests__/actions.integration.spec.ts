@@ -233,6 +233,62 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stillInReview?.status).toBe('IN_REVIEW')
     })
 
+    it('moves a ticket into a workflow stage and writes an internal note (WP-M50-02)', async () => {
+      await db
+        .delete(schema.escalationActions)
+        .where(eq(schema.escalationActions.key, 'status_to_review'))
+      await db.insert(schema.escalationActions).values([
+        {
+          key: 'stage_to_work_order',
+          ruleKey: seededRuleKey('review'),
+          type: 'status_change',
+          config: { toStage: 'work_order' },
+          condition: { all: [] },
+          position: 4,
+          active: true,
+        },
+        {
+          key: 'internal_note',
+          ruleKey: seededRuleKey('review'),
+          type: 'history',
+          config: { text: 'Nur für das Büro.', internal: true },
+          condition: { all: [] },
+          position: 5,
+          active: true,
+        },
+      ])
+
+      const ticket = await createTicket('critical')
+
+      await evaluateTicketEscalations(db, ticket.id, now)
+
+      const [moved] = await db
+        .select({ status: tickets.status })
+        .from(tickets)
+        .where(eq(tickets.id, ticket.id))
+        .limit(1)
+
+      expect(moved?.status).toBe('WORK_ORDER_CREATED')
+
+      const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
+      const reached = events.find((event) => event.type === 'work_order_set')
+
+      expect(reached?.actorKind).toBe('system')
+      expect(reached?.payload).toMatchObject({
+        toStage: 'work_order',
+        from: 'NEW',
+        to: 'WORK_ORDER_CREATED',
+      })
+
+      const internal = events.find((event) => event.type === 'internal_comment')
+
+      expect(internal?.payload).toEqual({ text: 'Nur für das Büro.' })
+
+      await db
+        .delete(schema.escalationActions)
+        .where(inArray(schema.escalationActions.key, ['stage_to_work_order', 'internal_note']))
+    })
+
     it('notifies the selected user on the own ntfy topic with the selected priority', async () => {
       const email = `notify-${randomUUID().slice(0, 8)}@example.invalid`
       const topic = `stoerdesk-${randomUUID().slice(0, 8)}`

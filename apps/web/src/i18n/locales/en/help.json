@@ -33,11 +33,11 @@
   },
   "escalation": {
     "deadlinesMore": "The deadline is the waiting time in hours per priority. If it elapses without the condition matching, the rule does not fire.",
-    "stagesMore": "A stage is a workflow milestone (for example 'Review'). A rule connects a stage with a condition — the waiting time is a part of it — and the actions to perform.",
+    "stagesMore": "A stage is a workflow milestone (for example 'Review') and shows as a button on the ticket while its display condition holds. Its rules connect a trigger condition — the waiting time is a part of it — with the actions to perform.",
     "chainMore": "Every stage names its predecessor: once the ticket reaches the predecessor, it waits for this stage. A rule without a waiting time of its own fires from that moment; without a predecessor from the report. Stages can be added and removed; the rules of a removed stage leave with it.",
     "timerMore": "The waiting time is a part of the condition: it starts at the chosen start value (for example 'Report received') and lasts as many minutes as are entered for the priority of the ticket; a pause of the ticket stops it. 'Ticket deadline (percent)' measures the share of the ticket deadline instead. Once the waiting time has expired and the rest of the condition matches, the rule fires exactly once: it writes the escalation entry into the ticket history and runs its actions. Once the stage of the rule is reached, it no longer fires. A rule without a waiting time fires as soon as its stage waits and the condition matches.",
     "conditionMore": "The condition decides whether a rule fires. 'All' requires every leaf to match; 'any' is satisfied as soon as at least one matches.",
-    "actionsMore": "The actions run when the rule fires: a notification via the selected channels, a webhook delivery or a note in the ticket history.",
+    "actionsMore": "The actions run when the rule fires: a notification via the selected channels, a webhook delivery, a normal or internal note in the ticket history or a status change that moves the ticket into a workflow stage.",
     "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic."
   },
   "stats": {

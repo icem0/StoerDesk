@@ -470,7 +470,7 @@
           "notify": "Benachrichtigung",
           "webhook": "Webhook",
           "history": "Notiz",
-          "status_change": "Status change",
+          "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder"
@@ -487,7 +487,7 @@
         },
         "endpoints": "Webhook-Endpunkte",
         "text": "Text",
-        "statusTarget": "Ziel-Status",
+        "statusTarget": "Ziel-Stufe",
         "targetKind": "Ziel-Form",
         "targetKinds": {
           "user": "Benutzer",
@@ -511,7 +511,11 @@
         },
         "assignAcceptance": "Annahme erforderlich",
         "add": "Aktion hinzufügen",
-        "remove": "Aktion #{{number}} entfernen"
+        "remove": "Aktion #{{number}} entfernen",
+        "visibility": "Sichtbarkeit",
+        "visibilityNormal": "Normal (Kunde sieht sie)",
+        "visibilityInternal": "Intern",
+        "stageTargetNone": "Stufe wählen …"
       },
       "errors": {
         "session_invalid": "Die Anmeldung ist abgelaufen.",

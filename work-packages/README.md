@@ -1952,6 +1952,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | done | yes |
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
 | WP-M50-01 | the button of a stage shows under its display condition — `escalation_stages.condition` (migration `0072`), `availableStages` per ticket, „Auslösebedingung“, „Regel hinzufügen“, the chain layout of `/admin/workflow` | done | yes |
+| WP-M50-02 | a note chooses its visibility and a status change names a stage — `history.internal`, `status_change.toStage` (the event of the stage sets the status), the stage list in the action editor, „Statuswechsel“ | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test
