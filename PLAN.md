@@ -4552,7 +4552,7 @@ and an ADR that consciously reverses the decision of WP-M14-01 (the administrati
 home is gone): a flat list of 30 entries under one another is not operable — but a
 sorted list keeps every path.
 
-**The readiness works together (WP-M50-01 … WP-M50-07, ADR-0072, planned).**
+**The readiness works together (WP-M50-01 … WP-M50-07, ADR-0072, done).**
 The office runs overlapping duties — administration, security technology and a
 downstream electrical emergency service. The admin of the readiness offers a
 shift to its pool instead of assigning it, and the first member who takes it

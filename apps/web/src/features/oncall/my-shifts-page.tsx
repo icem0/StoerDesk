@@ -15,6 +15,7 @@ import { PlanningSection } from './planning-section'
 import { OfferedShiftsSection } from './offered-shifts-section'
 import { OpenShiftsSection } from './open-shifts-section'
 import { ReminderSection } from './reminder-section'
+import { YearReportButton } from './year-report-button'
 import { ShiftDetailDialog } from './shift-detail-dialog'
 import { AdminLayout } from '../../components/admin-layout'
 
@@ -194,12 +195,15 @@ function MyShiftsPageContent({
           </p>
         </div>
         {mayAdmin ? (
-          <Link
-            className="rounded bg-slate-800 px-3 py-2 text-sm text-slate-200 hover:bg-slate-700"
-            to="/admin/oncall"
-          >
-            {t('readiness.adminSettings')}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <YearReportButton />
+            <Link
+              className="rounded bg-slate-800 px-3 py-2 text-sm text-slate-200 hover:bg-slate-700"
+              to="/admin/oncall"
+            >
+              {t('readiness.adminSettings')}
+            </Link>
+          </div>
         ) : null}
       </div>
 

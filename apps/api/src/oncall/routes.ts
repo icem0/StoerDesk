@@ -48,6 +48,7 @@ import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
 import { readOncallSettings, writeOncallSettings } from './settings'
 import { swapRoutes } from './swap-routes'
 import { personalReminderRoutes } from './personal-reminder'
+import { renderYearReport, toolVersion } from './year-report'
 
 type Db = Database['database']
 
@@ -823,6 +824,49 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const shifts = await Promise.all(offers.map((offer) => requireShift(database, offer.id)))
 
         return reply.send(oncallOfferListResponseSchema.parse({ shifts }))
+      },
+    )
+
+    // The year of the readiness as a PDF for the audit (§4a.11.5, ADR-0072):
+    // the date of the print, the version of the tool and every shift with its
+    // history and comments.
+    app.get<{ Params: { year: string } }>(
+      '/api/v1/oncall/report/:year.pdf',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (request, reply) => {
+        const year = /^\d{4}$/.test(request.params.year) ? Number(request.params.year) : NaN
+
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+          return reply.code(400).send(invalidRequest(['year']))
+        }
+
+        const [printer] = await database
+          .select({
+            givenName: users.givenName,
+            familyName: users.familyName,
+            email: users.email,
+            locale: users.locale,
+          })
+          .from(users)
+          .where(eq(users.id, request.user?.id ?? '00000000-0000-0000-0000-000000000000'))
+          .limit(1)
+        const printedBy =
+          printer === undefined
+            ? '—'
+            : `${printer.givenName} ${printer.familyName}`.trim() || printer.email
+
+        const pdf = await renderYearReport(database, {
+          year,
+          locale: printer?.locale ?? 'de',
+          printedBy,
+          version: toolVersion(loadEnv()),
+        })
+
+        return reply
+          .header('content-type', 'application/pdf')
+          .header('content-disposition', `attachment; filename="bereitschaft-${year}.pdf"`)
+          .header('cache-control', 'no-store')
+          .send(pdf)
       },
     )
 

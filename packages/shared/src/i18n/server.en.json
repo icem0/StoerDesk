@@ -39,6 +39,58 @@
     "ical": {
       "summary": "On-call: {{pool}}",
       "description": "On-call shift in pool {{pool}}."
+    },
+    "report": {
+      "title": "Readiness plan {{year}}",
+      "printed": "Printed on {{date}}",
+      "version": "StörDesk version {{version}}",
+      "printedBy": "Printed by {{name}}",
+      "page": "Page {{page}} of {{pages}}",
+      "purpose": "Year overview of every readiness shift with its history and comments — evidence for the audit.",
+      "summary": "{{count}} shifts in {{year}}",
+      "none": "There is no shift in {{year}}.",
+      "pool": "Pool",
+      "period": "Period",
+      "pattern": "Pattern",
+      "state": "State",
+      "technician": "Technician",
+      "phone": "Mobile",
+      "confirmedAt": "Confirmed on",
+      "offeredAt": "Offered to the pool on",
+      "history": "History",
+      "comments": "Comments",
+      "noComments": "none",
+      "unassigned": "not staffed",
+      "noPhone": "no number",
+      "by": "by {{name}}",
+      "for": "for {{name}}",
+      "reason": "Reason: {{reason}}",
+      "unknownVersion": "unknown",
+      "states": {
+        "UNFILLED": "Unfilled",
+        "DRAFT": "Draft",
+        "PLANNED": "Planned",
+        "CONFIRMED": "Confirmed",
+        "DECLINED": "Declined",
+        "SWAP_REQUESTED": "Swap requested"
+      },
+      "steps": {
+        "shift_created": "Created",
+        "shift_updated": "Changed",
+        "confirmed": "Confirmed",
+        "declined": "Declined",
+        "swap_requested": "Swap requested",
+        "swap_accepted": "Swap accepted",
+        "swap_approved": "Swap approved",
+        "swap_rejected": "Swap rejected",
+        "swap_cancelled": "Swap withdrawn",
+        "shift_deleted": "Deleted",
+        "offered": "Ticket offered",
+        "offer_escalated": "Offer to the group",
+        "shift_offered": "Offered to the pool",
+        "shift_claimed": "Taken from the pool",
+        "unknown": "Step"
+      }
     }
   }
 }

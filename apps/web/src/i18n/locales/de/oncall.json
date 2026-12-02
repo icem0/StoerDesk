@@ -316,5 +316,10 @@
     "saveError": "Die Erinnerung konnte nicht gespeichert werden.",
     "invalidAmount": "Bitte eine ganze Zahl von 1 bis 99 eingeben.",
     "summary": "Du wirst {{amount}} {{unit}} mit der Priorität „{{priority}}“ erinnert."
+  },
+  "yearReport": {
+    "year": "Jahr der Übersicht",
+    "download": "Jahresübersicht (PDF)",
+    "hint": "Alle Schichten des Jahres mit Verlauf, Kommentaren, Druckdatum und Version — als Nachweis für ein Audit."
   }
 }

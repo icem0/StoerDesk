@@ -1,7 +1,7 @@
 # WP-M50-07: the year of the readiness is printed for the audit
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-06
 phase: 50
 milestone: m50

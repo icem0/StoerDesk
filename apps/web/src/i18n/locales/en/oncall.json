@@ -316,5 +316,10 @@
     "saveError": "The reminder could not be saved.",
     "invalidAmount": "Please enter a whole number from 1 to 99.",
     "summary": "You are reminded {{amount}} {{unit}} with the priority “{{priority}}”."
+  },
+  "yearReport": {
+    "year": "Year of the overview",
+    "download": "Year overview (PDF)",
+    "hint": "Every shift of the year with history, comments, print date and version — as evidence for an audit."
   }
 }
