@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
+
+### Added
+- **The protocol of the instance „Protokoll (Log)“ (WP-M49-01 … WP-M49-03, ADR-0071).** Every change of the administration — users, roles, groups, statuses, workflow, deadlines, channels, mailbox, webhooks, API keys, settings — is recorded with who, when, from which IP address, the target and every changed field with its value before and after (secrets read `***`); sign-in, failed sign-in, sign-out and password resets are recorded with the IP address. The table `audit_events` is append-only and keeps a row for 365 days. `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket history, the readiness, the purged tickets, the escalation firings, the BMAcloud sync and the updates, filtered by source, user, time and a search. The entry stands first in the administration of the settings, with the new right `audit.read` (the admin role holds it).
+
 ### Fixed
-- **The button of a stage runs the actions of the stage (ADR-0070).** A rule of
+- **The button of a stage runs the actions of the stage (ADR-0072).** A rule of
   the stage „Prüfung“ with „Status gleich In Prüfung“ and a notification never
   fired: a stage rule waited for its stage and fell silent once the stage was
   reached. The press of a stage button now runs the actions of the matching
@@ -34,6 +40,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+- **A rule without a timer announces a state of the ticket (WP-M45-05,
+  ADR-0069).** A rule of the stage „Prüfung“ with the condition „the ticket has
+  the status Prüfung“ could never fire: the stage „Prüfung“ is reached by the
+  event that sets the status „Prüfung“, so the gate of the stage and the
+  condition of the rule excluded each other — the notification the office
+  configured never came, and the administration said nothing about it. The
+  reached gate now belongs to the rule that **waits** for the milestone of its
+  stage (the rule with a timer: it says „the milestone was missed“); a rule
+  **without** a timer announces a state of the ticket and fires as soon as its
+  condition holds — also after the milestone was reached (specs/07-escalation.md
+  §7.3, §7.11). The seeded rules all carry a timer, so an installed
+  installation changes nothing.
 - **The statistics, the sticker sheet and the notification cards name their marks in
   a panel (WP-M36-07, ADR-0060).** The glossary tooltips of the median, the average
   and the 90th percentile of the reaction times open behind the ⓘ of their term

@@ -86,7 +86,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     // `applyInternalAction`, which shares the receipt with the client outbox.
     if (action !== undefined && clientUuid !== undefined) {
       try {
-        // The press of a stage enters it (ADR-0070): the display condition is
+        // The press of a stage enters it (ADR-0072): the display condition is
         // checked before the write, the actions of the stage run after it.
         const applied = await withStageEntry(database, row.id, [event], () =>
           applyInternalAction({

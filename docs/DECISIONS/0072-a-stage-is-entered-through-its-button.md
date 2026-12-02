@@ -1,9 +1,10 @@
-# ADR-0070: A stage is entered through its button — the condition of a stage rule is its display condition
+# ADR-0072: A stage is entered through its button — the condition of a stage rule is its display condition
 
 - Status: accepted
 - Date: 2026-12-01
 - Stakeholders: office, administration
 - Amends: ADR-0017, ADR-0023, ADR-0064 (decision 4)
+- Supersedes: ADR-0070
 
 ## Context
 

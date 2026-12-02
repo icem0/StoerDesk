@@ -27,7 +27,7 @@ import {
 
 /**
  * Escalation scan (`specs/07-escalation.md` §7.2, §7.3, §7.7, ADR-0017,
- * WP-M13-06, ADR-0073).
+ * WP-M13-06, ADR-0072).
  *
  * The scan fires the rules without a stage (the timers and the deadlines) and,
  * at the creation of a ticket, the rules of the first stage. The rules of
@@ -215,7 +215,8 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
 /**
  * Computes the threshold of a rule: the moment the ticket waited longer than
  * the timers of the rule (ADR-0064, §7.7). `null` means the rule is not due;
- * a due rule answers the condition it is evaluated against.
+ * a due rule answers the condition it is evaluated against. An open pause
+ * suppresses the firing.
  */
 function decisionFor(
   ticket: TicketRow,
@@ -228,16 +229,16 @@ function decisionFor(
   const stage =
     rule.stageKey === null ? undefined : stages.find((entry) => entry.key === rule.stageKey)
 
+  if (pauses.some((pause) => pause.endedAt === null)) {
+    return null
+  }
+
   if (rule.stageKey !== null) {
-    // A stage is entered, not awaited (ADR-0073): the rules of a stage run
+    // A stage is entered, not awaited (ADR-0072): the rules of a stage run
     // when its button in the ticket view reaches it (`escalation/stage-entry`).
     // Only the first stage — the arrival of the ticket, it has no button —
     // runs here, once at the creation of the ticket; its condition decides.
     if (stage === undefined || stage.predecessor !== null) {
-      return null
-    }
-
-    if (pauses.some((pause) => pause.endedAt === null)) {
       return null
     }
 

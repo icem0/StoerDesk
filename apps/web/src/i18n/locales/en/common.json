@@ -48,6 +48,7 @@
       "channels": "Channels",
       "delivery": "Delivery problems",
       "protocol": "Delivery log",
+      "auditLog": "Protocol (log)",
       "email": "Office mailbox",
       "webhooks": "Webhooks",
       "apiKeys": "API keys",

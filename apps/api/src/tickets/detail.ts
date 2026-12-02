@@ -218,7 +218,7 @@ export async function getTicketDetail(
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
     // A stage button stands only where the display condition of the stage
-    // holds (ADR-0070); the server re-checks the press.
+    // holds (ADR-0072); the server re-checks the press.
     availableStages: await (async () => {
       const visible = await visibleStageKeys(database, ticketRow.id)
       return (await readReachableStages(database)).filter((stage) => visible.has(stage.key))

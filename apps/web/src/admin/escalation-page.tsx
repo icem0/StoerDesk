@@ -813,7 +813,7 @@ export function AddStageForm({
 
 /**
  * The form of one rule: its display condition and its ordered actions
- * (WP-M13-15/16, ADR-0070) — the condition decides whether the button of the
+ * (WP-M13-15/16, ADR-0072) — the condition decides whether the button of the
  * stage stands in the ticket view, the click runs the actions.
  * The waiting clock of a rule is the timer leaf of its condition (ADR-0064,
  * WP-M45-04) — the frame „Zeitliche Abfolge“ with the start event, the

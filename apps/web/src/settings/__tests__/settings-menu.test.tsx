@@ -179,4 +179,16 @@ describe('SettingsMenu', () => {
     await waitFor(() => expect(screen.getByText('Benutzer')).toBeTruthy())
     await waitFor(() => expect(screen.getByText('Kanäle')).toBeTruthy())
   })
+
+  it('lays the entries of a section out in two columns without cutting a name', () => {
+    renderMenu()
+
+    // Zwei Spalten ab Tablet-Breite, eine Spalte auf dem Handy; die Reihenfolge
+    // der Einträge bleibt die Reihenfolge der Liste.
+    const list = screen.getByText('Benutzer').closest('ul')
+    expect(list?.className).toContain('sm:grid-cols-2')
+    const names = Array.from(list?.querySelectorAll('li') ?? []).map((li) => li.textContent)
+    expect(names[0]).toContain('Benutzer')
+    expect(screen.getByText('Benutzer').className).not.toContain('truncate')
+  })
 })
