@@ -358,7 +358,8 @@
       },
       "rule": {
         "key": "Key",
-        "actions": "Actions"
+        "actions": "Actions",
+        "displayCondition": "Display condition"
       },
       "condition": {
         "modeLabel": "Condition",

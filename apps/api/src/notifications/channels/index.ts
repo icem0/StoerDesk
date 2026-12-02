@@ -175,7 +175,7 @@ const ntfyChannel = async (
 }
 
 /**
- * The recipients of the broadcast of the e-mail (ADR-0046, ADR-0073): the
+ * The recipients of the broadcast of the e-mail (ADR-0046, ADR-0075): the
  * **confirmed** mail addresses of the active users — an address the user proved
  * with the one-time code. The login address is no channel. A personal message
  * goes to the address of the user alone; a row without a recipient reads the
@@ -186,7 +186,7 @@ const instanceMailRecipients = async (env: Env): Promise<string[]> => {
   const { client, database } = createDatabase(databaseConnectionUrl(env))
 
   try {
-    // Only a confirmed mail address (ADR-0073): the login address of a user is
+    // Only a confirmed mail address (ADR-0075): the login address of a user is
     // no channel — a user who never confirmed his address over the code gets no
     // mail, not even a broadcast of the installation.
     const rows = await database

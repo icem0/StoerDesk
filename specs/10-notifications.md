@@ -213,7 +213,7 @@ The precedence of the rules is fixed:
    (ADR-0037). Only confirmed channels take part; a user without a confirmed
    channel is notified over the chain of the installation (the fallback of the
    delivery, §11.7) — **never by mail**: the e-mail is not part of the fallback
-   (ADR-0073).
+   (ADR-0075).
 3. The **rule of the administration** (§11.9) never decides the way of a
    message. It decides what a user must have set up — a rule the user sees as
    a warning, not as a switch of a channel (ADR-0045).
@@ -360,7 +360,7 @@ broadcast of an action without a target — carries the target of the
 installation (§11.1) and goes, for the e-mail, to the **confirmed** mail
 addresses of the active users only — an address the user proved with the
 one-time code; the login address is no channel. Without one confirmed address
-the broadcast writes no e-mail row (ADR-0073, amends ADR-0046 decision 5).
+the broadcast writes no e-mail row (ADR-0075, amends ADR-0046 decision 5).
 
 **Every failed delivery becomes a task of the administration** (§11.18,
 ADR-0052, ADR-0062). A row that ends as `FAILED` writes the event type

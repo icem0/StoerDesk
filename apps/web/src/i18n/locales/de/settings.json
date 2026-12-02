@@ -358,7 +358,8 @@
       },
       "rule": {
         "key": "Schlüssel",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "displayCondition": "Anzeigebedingung"
       },
       "condition": {
         "modeLabel": "Bedingung",

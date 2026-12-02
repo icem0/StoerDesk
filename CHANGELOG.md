@@ -20,9 +20,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The Microsoft sign-in failed after the code (WP-M48-06).** The server read the account
   with `GET /me`, which needs `User.Read`; it now reads it from the ID token. A refused
   sign-in shows the AADSTS number of Microsoft.
-- **No mail to a user who never confirmed an address (WP-M48-05, ADR-0073).** The
+- **No mail to a user who never confirmed an address (WP-M48-05, ADR-0075).** The
   broadcast of a ticket sent mail to the login address of every active user, and a user
   without a channel got mail as a fallback. Mail now goes to confirmed addresses only.
+- **The alarm tone waits for the silence of the user (WP-M25-12).** After a reload the silence was not loaded yet, so the band played the tone before the server answered whether the user was silent for one hour. The tone now waits until that query has settled; a failed query does not hold the tone back.
+- **A system disruption has its own frame in the inbox (ADR-0074).** A failed delivery stands in a red frame with the badge „Systemstörung“; a ticket message never takes it.
+- **The button of a stage runs the actions of the stage (ADR-0073).** A rule of
+  the stage „Prüfung“ with „Status gleich In Prüfung“ and a notification never
+  fired: a stage rule waited for its stage and fell silent once the stage was
+  reached. The press of a stage button now runs the actions of the matching
+  rules of the stage at once; the condition of a stage rule is its display
+  condition („Anzeigebedingung“) — the button stands only where it holds and the
+  server refuses the press otherwise (`409 stage_not_available`). Timers and
+  deadlines are rules without a stage and stay in the minute scan.
 - **Descriptions of the administration stand behind an ⓘ again (ADR-0060).** `/admin/email` and the other forms of the administration and of the settings (customer portal, user roles, channels and alarm, text templates, detected errors, roles, status, webhooks, API keys, dashboard, on-call, ticket defaults, branding, sticker template, alarm tone) showed their hints as grey text inside the form. Every one of them opens in the panel of the ⓘ beside its field or heading now. The Microsoft 365 connection explains each field — directory (tenant) ID, application (client) ID, client secret, sender mailbox and display name — with where to find the value in Entra and an example (`admin.email.*Help` in `de` and `en`); the panel keeps the line breaks of its text. `no-inline-help-text.test.ts` fails when a hint, help or description key is rendered inline in `src/admin` or `src/settings` again.
 - **The delivery log has its own entry in the settings menu (ADR-0052).** The log of the messages — which message went to whom over which channel and whether it arrived — lived only as the block „Zustellprotokoll“ at the bottom of „Zustellungsprobleme“, and no entry of the menu named it. The entry „Zustellprotokoll“ (`app.settingsItems.protocol`, `help.settingsMenu.protocolMore` in `de` and `en`) opens `/admin/delivery#protokoll` and scrolls to the block; the search finds it by „Log“. It is shown only with `notification.read_all`, the right the block already needs.
 - **The button „1 Stunde stumm“ works and answers (WP-M25-11).** The write of

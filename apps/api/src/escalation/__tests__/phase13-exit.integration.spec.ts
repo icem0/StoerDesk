@@ -182,7 +182,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(schema.escalationActions).values([
         {
           key: 'exit_notify',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'notify',
           config: { channels: ['ntfy'] },
           condition: { all: [] },
@@ -191,7 +191,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
         {
           key: 'exit_webhook',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'webhook',
           config: { endpointIds: [endpointId] },
           condition: { all: [] },
@@ -200,7 +200,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
         {
           key: 'exit_note',
-          ruleKey: seededRuleKey('review'),
+          ruleKey: seededRuleKey('new'),
           type: 'history',
           config: { text: 'Die Stufen check ran.' },
           condition: { all: [] },
@@ -213,7 +213,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const fired = await evaluateTicketEscalations(db, ticketId, NOW)
 
-      expect(fired.filter((entry) => entry.rule === seededRuleKey('review'))).toHaveLength(1)
+      expect(fired.filter((entry) => entry.rule === seededRuleKey('new'))).toHaveLength(1)
 
       const outboxRows = await db.select().from(outbox).where(eq(outbox.ticketId, ticketId))
 
@@ -226,7 +226,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticketId))
 
-      expect(escalatedEvents(events, seededRuleKey('review'))).toHaveLength(1)
+      expect(escalatedEvents(events, seededRuleKey('new'))).toHaveLength(1)
       expect(
         events.some(
           (event) =>
@@ -243,7 +243,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .from(ticketEvents)
         .where(eq(ticketEvents.ticketId, ticketId))
 
-      expect(escalatedEvents(eventsAgain, seededRuleKey('review'))).toHaveLength(1)
+      expect(escalatedEvents(eventsAgain, seededRuleKey('new'))).toHaveLength(1)
     })
 
     it('keeps a rule silent when its condition does not match', async () => {
@@ -252,17 +252,17 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .set({
           condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
         })
-        .where(eq(schema.escalationRules.key, seededRuleKey('review')))
+        .where(eq(schema.escalationRules.key, seededRuleKey('new')))
 
       const ticketId = await createTicket('normal')
 
       const fired = await evaluateTicketEscalations(db, ticketId, NOW)
 
-      expect(fired.filter((entry) => entry.rule === seededRuleKey('review'))).toHaveLength(0)
+      expect(fired.filter((entry) => entry.rule === seededRuleKey('new'))).toHaveLength(0)
 
       const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticketId))
 
-      expect(escalatedEvents(events, seededRuleKey('review'))).toHaveLength(0)
+      expect(escalatedEvents(events, seededRuleKey('new'))).toHaveLength(0)
     })
 
     it('fires the deadline rules at 80 percent and at the deadline', async () => {

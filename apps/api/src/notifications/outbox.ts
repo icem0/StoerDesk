@@ -167,7 +167,7 @@ async function outboxRows(
   const email = await readEmailChannelConfiguration(database, env)
   const effective = await withWebPushKeys(database, effectiveEnv(env, ntfy))
 
-  // The mail of the installation reaches the confirmed addresses only (ADR-0073):
+  // The mail of the installation reaches the confirmed addresses only (ADR-0075):
   // without one the broadcast writes no e-mail row at all.
   const mailReachable = await hasConfirmedMailAddress(database)
 
@@ -1259,7 +1259,7 @@ export async function enqueueOncallOutbox(
     personal.length > 0
       ? personal
       : configuredChannels(emailEnvironment(env, email))
-          // Never a mail as a fallback (ADR-0073): see `personalRecipients`.
+          // Never a mail as a fallback (ADR-0075): see `personalRecipients`.
           .filter((channel) => channel.name !== 'email')
           .map((channel) => ({
             userId,

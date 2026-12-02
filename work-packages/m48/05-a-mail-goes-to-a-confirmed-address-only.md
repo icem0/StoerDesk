@@ -22,7 +22,7 @@ files-write:
 - apps/api/src/notifications/outbox.ts
 - apps/api/src/notifications/receivers.ts
 - specs/10-notifications.md
-- docs/DECISIONS/0073-a-mail-goes-to-a-confirmed-address-only.md
+- docs/DECISIONS/0075-a-mail-goes-to-a-confirmed-address-only.md
 - apps/api/src/notifications/__tests__/outbox.unit.spec.ts
 - apps/api/src/notifications/__tests__/receivers.unit.spec.ts
 - apps/api/src/notifications/__tests__/phase41-exit.integration.spec.ts
@@ -35,7 +35,7 @@ interfaces:
 
 The office: „weder ist bei mir E-Mail richtig eingerichtet noch habe ich den Kanal per
 Code freigeschaltet — es kann nicht sein, dass ein Kanal benutzt wird, der noch nicht
-vollständig eingerichtet ist.“ (ADR-0073)
+vollständig eingerichtet ist.“ (ADR-0075)
 
 1. The broadcast mail reads the confirmed e-mail accounts of active users, not the login
    addresses.

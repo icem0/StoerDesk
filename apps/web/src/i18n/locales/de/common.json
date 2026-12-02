@@ -472,6 +472,10 @@
       "PENDING": "wird gesendet",
       "SENT": "zugestellt",
       "FAILED": "fehlgeschlagen"
+    },
+    "disruption": {
+      "badge": "Systemstörung",
+      "more": "Störung des Systems — keine Meldung zu einem Ticket."
     }
   },
   "rowMenu": {

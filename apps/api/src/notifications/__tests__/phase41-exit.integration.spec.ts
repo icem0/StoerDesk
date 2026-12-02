@@ -201,7 +201,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
 
-      // The mail of the installation reaches confirmed addresses only (ADR-0073):
+      // The mail of the installation reaches confirmed addresses only (ADR-0075):
       // one user of the office confirmed his address with the code.
       const [office] = await db
         .insert(users)

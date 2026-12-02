@@ -47,7 +47,7 @@ async function enqueueInto(env: Env, confirmedMail = false): Promise<{
     select: () => ({
       from: () =>
         Object.assign([] as Array<Record<string, unknown>>, {
-          // The confirmed mail addresses of the users (ADR-0073).
+          // The confirmed mail addresses of the users (ADR-0075).
           innerJoin: () => ({
             where: () => ({
               limit: async () => (confirmedMail ? [{ userId: 'user-1' }] : []),
@@ -140,7 +140,7 @@ describe('enqueueOutbox (notification outbox rows in the create transaction)', (
   })
 })
 
-describe('enqueueOutbox — the mail reaches confirmed addresses only (ADR-0073)', () => {
+describe('enqueueOutbox — the mail reaches confirmed addresses only (ADR-0075)', () => {
   const mailEnv = () =>
     loadEnv({
       NTFY_URL: 'https://ntfy.sh',

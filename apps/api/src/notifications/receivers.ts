@@ -160,7 +160,7 @@ export async function personalRecipients(
       }
 
       for (const channel of chain) {
-        // Never a mail as a fallback (ADR-0073): a user without a confirmed
+        // Never a mail as a fallback (ADR-0075): a user without a confirmed
         // address has no mail channel, and a mail without a target would reach
         // every confirmed address of the installation instead of this user.
         if (channel.name === 'email') {
@@ -180,7 +180,7 @@ export async function personalRecipients(
 }
 
 /**
- * True while at least one active user confirmed a mail address (ADR-0073). A
+ * True while at least one active user confirmed a mail address (ADR-0075). A
  * broadcast of the installation writes no e-mail row without one: a mail that
  * nobody may receive is no delivery, and its failure would alarm the office.
  */

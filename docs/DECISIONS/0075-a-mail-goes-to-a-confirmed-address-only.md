@@ -1,4 +1,4 @@
-# ADR-0073: A mail goes to a confirmed address only
+# ADR-0075: A mail goes to a confirmed address only
 
 - Status: accepted
 - Date: 2026-12-02
