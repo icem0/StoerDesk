@@ -1408,6 +1408,33 @@ export const oncallShifts = pgTable(
 )
 
 /**
+ * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072):
+ * append-only, from the planning on. `mentions` names the users a comment
+ * notifies; without a mention nobody is notified. The trigger of migration
+ * `0074` lets only the cascades of the foreign keys change a row.
+ */
+export const oncallShiftComments = pgTable(
+  'oncall_shift_comments',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    shiftId: uuid('shift_id')
+      .notNull()
+      .references(() => oncallShifts.id, { onDelete: 'cascade' }),
+    authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    body: text('body').notNull(),
+    mentions: uuid('mentions').array().notNull().default(sql`'{}'`),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    index('oncall_shift_comments_shift_id_created_at_idx').on(table.shiftId, table.createdAt),
+    check(
+      'oncall_shift_comments_body_length_check',
+      sql`LENGTH(${table.body}) BETWEEN 1 AND 2000 AND TRIM(${table.body}) = ${table.body}`,
+    ),
+  ],
+)
+
+/**
  * Swap requests for one shift; at most one `PENDING` request per shift
  * (`specs/04-oncall.md` §4a.5).
  */

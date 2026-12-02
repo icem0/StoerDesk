@@ -277,5 +277,20 @@
     "noOverlap": "Keine andere Schicht überlappt diese Schicht.",
     "noPhone": "keine Handynummer hinterlegt",
     "error": "Die Kontakte konnten nicht geladen werden."
+  },
+  "comments": {
+    "title": "Kommentare",
+    "intro": "Kommentare benachrichtigen niemanden — außer Personen, die du mit @ erwähnst.",
+    "introWithoutNames": "Kommentare benachrichtigen niemanden.",
+    "empty": "Noch kein Kommentar.",
+    "loadError": "Die Kommentare konnten nicht geladen werden.",
+    "someone": "Kollege/Kollegin",
+    "label": "Kommentar",
+    "placeholder": "Kommentar schreiben … mit @ jemanden erwähnen",
+    "placeholderWithoutNames": "Kommentar schreiben …",
+    "notifies": "Benachrichtigt:",
+    "notifiesNobody": "Dieser Kommentar benachrichtigt niemanden.",
+    "saveError": "Der Kommentar konnte nicht gespeichert werden.",
+    "submit": "Kommentieren"
   }
 }

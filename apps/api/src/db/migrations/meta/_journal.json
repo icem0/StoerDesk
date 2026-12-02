@@ -519,6 +519,13 @@
       "when": 1796695600004,
       "tag": "0073_user_mobile_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796695600005,
+      "tag": "0074_oncall_shift_comments",
+      "breakpoints": true
     }
   ]
 }

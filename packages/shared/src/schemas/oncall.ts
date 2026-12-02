@@ -217,6 +217,34 @@ export const oncallShiftContactsResponseSchema = z.object({
 
 export type OnCallShiftContactsResponse = z.infer<typeof oncallShiftContactsResponseSchema>
 
+/** One comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072). */
+export const oncallShiftCommentSchema = z.object({
+  id: z.uuid(),
+  body: z.string(),
+  createdAt: z.date(),
+  author: memberRow.nullable(),
+  mentions: z.array(memberRow),
+})
+
+export const oncallShiftCommentListResponseSchema = z.object({
+  comments: z.array(oncallShiftCommentSchema),
+})
+
+/** A new comment: the text and the users it mentions with `@` (§4a.11.3). */
+export const createShiftCommentRequestSchema = z.object({
+  body: z.string().trim().min(1).max(2000),
+  mentions: z.array(z.uuid()).max(20).optional(),
+})
+
+/** The users a comment may mention — the list after `@` (§4a.11.3). */
+export const oncallMentionableResponseSchema = z.object({
+  users: z.array(memberRow),
+})
+
+export type OnCallShiftComment = z.infer<typeof oncallShiftCommentSchema>
+export type OnCallShiftCommentListResponse = z.infer<typeof oncallShiftCommentListResponseSchema>
+export type OnCallMentionableResponse = z.infer<typeof oncallMentionableResponseSchema>
+
 /** The open offers of the pools of the caller (§4a.11.1, ADR-0072). */
 export const oncallOfferListResponseSchema = z.object({
   shifts: z.array(oncallShiftSchema),

@@ -18,6 +18,10 @@ import {
   oncallShiftHistoryResponseSchema,
   oncallOfferListResponseSchema,
   oncallShiftContactsResponseSchema,
+  createShiftCommentRequestSchema,
+  oncallMentionableResponseSchema,
+  oncallShiftCommentListResponseSchema,
+  oncallShiftCommentSchema,
   parseOncallPattern,
 } from '@stoerdesk/shared'
 
@@ -37,6 +41,7 @@ import {
 import { confirmShift, declineShift } from './confirm'
 import { readShiftHistory } from './events'
 import { readShiftContacts } from './contacts'
+import { addComment, listComments, listMentionable } from './comments'
 import { enqueueOncallReminder, resolveDefaultPool } from './coupling'
 import { resolvePoolMemberIds } from './members'
 import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
@@ -329,6 +334,78 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const contacts = await readShiftContacts(database, shiftId)
 
         return reply.send(oncallShiftContactsResponseSchema.parse(contacts))
+      },
+    )
+
+    // The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072): every
+    // state takes a comment, from the planning on; a comment notifies only the
+    // users it mentions.
+    app.get<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/comments',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const comments = await listComments(database, shiftId)
+
+        return reply.send(oncallShiftCommentListResponseSchema.parse({ comments }))
+      },
+    )
+
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/comments',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const parsed = createShiftCommentRequestSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          return reply
+            .code(400)
+            .send(
+              invalidRequest([
+                ...new Set(parsed.error.issues.map((issue) => issue.path.join('.'))),
+              ]),
+            )
+        }
+
+        // A comment has an author: a request without a signed-in user (an API
+        // key) may read the comments, not write one.
+        const authorUserId = request.user?.id
+
+        if (authorUserId === undefined || authorUserId === '') {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
+        const comment = await addComment(database, loadEnv(), {
+          shiftId,
+          authorUserId,
+          body: parsed.data.body,
+          mentions: parsed.data.mentions ?? [],
+        })
+
+        return reply.code(201).send(oncallShiftCommentSchema.parse(comment))
+      },
+    )
+
+    // The list after `@`: the names of the readiness, so the right to the
+    // names guards it (`oncall.read_names`).
+    app.get(
+      '/api/v1/oncall/mentionable',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.readNames) },
+      async (_request, reply) => {
+        const mentionable = await listMentionable(database)
+
+        return reply.send(oncallMentionableResponseSchema.parse({ users: mentionable }))
       },
     )
 

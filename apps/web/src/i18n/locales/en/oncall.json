@@ -277,5 +277,20 @@
     "noOverlap": "No other shift overlaps this shift.",
     "noPhone": "no mobile number stored",
     "error": "The contacts could not be loaded."
+  },
+  "comments": {
+    "title": "Comments",
+    "intro": "Comments notify nobody — except the people you mention with @.",
+    "introWithoutNames": "Comments notify nobody.",
+    "empty": "No comment yet.",
+    "loadError": "The comments could not be loaded.",
+    "someone": "Colleague",
+    "label": "Comment",
+    "placeholder": "Write a comment … mention someone with @",
+    "placeholderWithoutNames": "Write a comment …",
+    "notifies": "Notifies:",
+    "notifiesNobody": "This comment notifies nobody.",
+    "saveError": "The comment could not be saved.",
+    "submit": "Comment"
   }
 }

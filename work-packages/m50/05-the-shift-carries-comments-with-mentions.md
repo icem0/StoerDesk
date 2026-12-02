@@ -1,7 +1,7 @@
 # WP-M50-05: the shift carries comments with mentions
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-04
 phase: 50
 milestone: m50
