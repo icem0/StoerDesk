@@ -505,6 +505,13 @@
       "when": 1796695600002,
       "tag": "0071_audit_events",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796695600003,
+      "tag": "0072_pool_and_stage_colors",
+      "breakpoints": true
     }
   ]
 }

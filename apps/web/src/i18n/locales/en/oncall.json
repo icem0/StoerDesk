@@ -45,7 +45,9 @@
       "deactivate": "Deactivate",
       "activate": "Activate",
       "delete": "Delete",
-      "deleteHint": "A pool with shifts cannot be deleted."
+      "deleteHint": "A pool with shifts cannot be deleted.",
+      "color": "Colour in the calendar",
+      "colorNone": "No colour"
     },
     "openShifts": {
       "title": "Open shifts",

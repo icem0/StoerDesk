@@ -1,7 +1,7 @@
 # WP-M50-04: the colour of a readiness pool
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-03
 phase: 50
 milestone: m50
@@ -24,6 +24,9 @@ files-write:
 - apps/api/src/oncall/pools.ts
 - apps/web/src/admin/oncall-pool-create-page.tsx
 - apps/web/src/features/oncall/readiness-calendar.tsx
+- apps/web/src/admin/oncall-page.tsx
+- apps/web/src/i18n/locales/de/oncall.json
+- apps/web/src/i18n/locales/en/oncall.json
 
 interfaces:
 
@@ -51,4 +54,4 @@ npm run wp:check
 
 ## Handoff
 
-- Open.
+- Verified: oncall and db API tests, web tests, `npm run check:static`. Migration `0072` adds the colour column of the stages as well; WP-M50-05 uses it.
