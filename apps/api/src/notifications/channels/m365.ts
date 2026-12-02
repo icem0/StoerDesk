@@ -80,6 +80,13 @@ const scrub = (text: string, secret: string): string =>
 
 const DELEGATED_SCOPE = 'https://graph.microsoft.com/Mail.Send offline_access'
 
+/**
+ * The scope of the sign-in: the mail right, the lasting sign-in and the ID token
+ * that names the account (`openid profile email`). The account comes from the ID
+ * token — `GET /me` would need `User.Read`, which the app may not have.
+ */
+const LOGIN_SCOPE = `openid profile email ${DELEGATED_SCOPE}`
+
 const tokenUrl = (tenantId: string): string =>
   `https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`
 
@@ -220,7 +227,45 @@ export interface DeviceLogin {
 export type DevicePoll =
   | { state: 'pending' }
   | { state: 'done'; refreshToken: string; account: string }
-  | { state: 'failed'; code: string }
+  /** `detail` is the AADSTS number of Microsoft, if it named one — never a secret. */
+  | { state: 'failed'; code: string; detail?: string }
+
+/** The `AADSTS…` number of an answer of Microsoft, e.g. `AADSTS7000218`. */
+const aadstsOf = (body: { error_codes?: unknown; error_description?: unknown }): string | undefined => {
+  if (Array.isArray(body.error_codes) && typeof body.error_codes[0] === 'number') {
+    return `AADSTS${body.error_codes[0]}`
+  }
+
+  const match =
+    typeof body.error_description === 'string' ? /AADSTS\d+/.exec(body.error_description) : null
+
+  return match?.[0]
+}
+
+/** The claims of an ID token that name the account — the payload only, no check. */
+function accountOfIdToken(idToken: string | undefined): string {
+  if (idToken === undefined) {
+    return ''
+  }
+
+  try {
+    // The token comes straight from the token endpoint over TLS; only its
+    // payload is read to name the account, it grants nothing here.
+    const payload = JSON.parse(
+      Buffer.from(idToken.split('.')[1] ?? '', 'base64url').toString('utf8'),
+    ) as { email?: unknown; preferred_username?: unknown; upn?: unknown }
+
+    for (const value of [payload.email, payload.preferred_username, payload.upn]) {
+      if (typeof value === 'string' && value.includes('@')) {
+        return value
+      }
+    }
+  } catch {
+    // An unreadable token names no account; the caller falls back to `GET /me`.
+  }
+
+  return ''
+}
 
 const deviceCodeUrl = (tenantId: string): string =>
   `https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/devicecode`
@@ -238,7 +283,7 @@ export async function startDeviceLogin(
   const response = await fetchImpl(deviceCodeUrl(tenantId), {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: clientId, scope: DELEGATED_SCOPE }).toString(),
+    body: new URLSearchParams({ client_id: clientId, scope: LOGIN_SCOPE }).toString(),
   })
 
   if (!response.ok) {
@@ -273,8 +318,8 @@ export async function startDeviceLogin(
 }
 
 /**
- * Asks once whether the user finished the sign-in. On success it reads the
- * mailbox address of the user (`GET /me`) — the sender of the delegated way.
+ * Asks once whether the user finished the sign-in. On success the account —
+ * the sender of the delegated way — comes from the ID token, else from `GET /me`.
  */
 export async function pollDeviceLogin(
   tenantId: string,
@@ -295,7 +340,10 @@ export async function pollDeviceLogin(
   const body = (await response.json().catch(() => ({}))) as {
     access_token?: string
     refresh_token?: string
+    id_token?: string
     error?: string
+    error_codes?: unknown
+    error_description?: unknown
   }
 
   if (!response.ok) {
@@ -311,7 +359,14 @@ export async function pollDeviceLogin(
       return { state: 'failed', code: 'm365_login_declined' }
     }
 
-    return { state: 'failed', code: 'm365_login_failed' }
+    const detail = aadstsOf(body)
+
+    // „Allow public client flows“ is off: the token endpoint asks for a client secret.
+    if (body.error === 'invalid_client' || detail === 'AADSTS7000218') {
+      return { state: 'failed', code: 'm365_login_public_client', ...(detail === undefined ? {} : { detail }) }
+    }
+
+    return { state: 'failed', code: 'm365_login_failed', ...(detail === undefined ? {} : { detail }) }
   }
 
   if (typeof body.access_token !== 'string' || typeof body.refresh_token !== 'string') {
@@ -319,16 +374,21 @@ export async function pollDeviceLogin(
     return { state: 'failed', code: 'm365_login_no_refresh' }
   }
 
-  const me = await fetchImpl('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', {
-    headers: { authorization: `Bearer ${body.access_token}` },
-  })
-  const profile = me.ok
-    ? ((await me.json().catch(() => ({}))) as { mail?: string | null; userPrincipalName?: string })
-    : {}
-  const account = profile.mail ?? profile.userPrincipalName ?? ''
+  let account = accountOfIdToken(body.id_token)
 
   if (account === '') {
-    return { state: 'failed', code: 'm365_login_failed' }
+    // Without an ID token `GET /me` names the account — it needs `User.Read`.
+    const me = await fetchImpl('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', {
+      headers: { authorization: `Bearer ${body.access_token}` },
+    })
+    const profile = me.ok
+      ? ((await me.json().catch(() => ({}))) as { mail?: string | null; userPrincipalName?: string })
+      : {}
+    account = profile.mail ?? profile.userPrincipalName ?? ''
+  }
+
+  if (account === '') {
+    return { state: 'failed', code: 'm365_login_no_account' }
   }
 
   return { state: 'done', refreshToken: body.refresh_token, account }

@@ -119,7 +119,7 @@ describe('the channels of a user (ADR-0045)', () => {
     expect(channels).toEqual([])
   })
 
-  it('falls back to the chain of the installation — the mailbox of the administration is a channel (WP-M41-02)', async () => {
+  it('never falls back to a mail — a user without a confirmed address gets none (ADR-0075, replaces WP-M41-02)', async () => {
     const recipients = await personalRecipients(
       fakeSelect([], [], [
         {
@@ -133,6 +133,8 @@ describe('the channels of a user (ADR-0045)', () => {
       loadEnv({}),
     )
 
-    expect(recipients).toEqual([{ userId: 'user-a', channel: 'email', target: '' }])
+    // Before ADR-0075 the fallback named the mailbox, and the mail without a
+    // target reached every address of the installation.
+    expect(recipients).toEqual([])
   })
 })
