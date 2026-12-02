@@ -110,6 +110,13 @@ export function AlarmBanner() {
   const repeatSeconds = alarm.data?.repeatSeconds ?? 60
   const mutedUntil = mute.data?.mutedUntil ?? null
   const muted = mutedUntil !== null && Date.parse(mutedUntil) > now
+  /**
+   * The silence of the user is known once the query has settled. After a
+   * reload the query starts empty: while it loads, the user may be silent, so
+   * no tone plays (WP-M25-12). A failed query does not hold the tone back —
+   * an alarm must not stay silent because the silence could not be read.
+   */
+  const muteKnown = !mute.isPending
 
   /**
    * The sound: at once when the alarm appears and again every
@@ -117,7 +124,7 @@ export function AlarmBanner() {
    * repeat in that rhythm — it is a state, not a repetition (§11.17).
    */
   useEffect(() => {
-    if (!visible || !toneEnabled || muted || !toneUnlocked) {
+    if (!visible || !toneEnabled || !muteKnown || muted || !toneUnlocked) {
       return
     }
 
@@ -130,7 +137,7 @@ export function AlarmBanner() {
     return () => {
       clearInterval(timer)
     }
-  }, [visible, toneEnabled, muted, toneUnlocked, repeatSeconds])
+  }, [visible, toneEnabled, muteKnown, muted, toneUnlocked, repeatSeconds])
 
   /**
    * The pushed alarm asks the page for the sound (§11.17, ADR-0048): a service
@@ -147,7 +154,7 @@ export function AlarmBanner() {
         return
       }
 
-      if (!toneEnabled || muted || !toneUnlocked) {
+      if (!toneEnabled || !muteKnown || muted || !toneUnlocked) {
         return
       }
 
@@ -159,7 +166,7 @@ export function AlarmBanner() {
     return () => {
       navigator.serviceWorker.removeEventListener('message', listener)
     }
-  }, [toneEnabled, muted, toneUnlocked])
+  }, [toneEnabled, muteKnown, muted, toneUnlocked])
 
   /** The remaining minutes of the silence — the button names them. */
   const remainingMinutes = useMemo(() => {
