@@ -4,6 +4,7 @@ import { loadEffectivePermissions } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
 import {
+  groups,
   oncallPools,
   oncallShifts,
   oncallSwapRequests,
@@ -12,7 +13,7 @@ import {
 } from '../db/schema'
 import { enqueueOncallOutbox } from '../notifications/outbox'
 import { appendOncallEvent } from './events'
-import { resolvePoolMemberIds } from './members'
+import { resolveGroupMemberIds, resolvePoolMemberIds } from './members'
 import {
   generateOncallBlockSlots,
   mergeOncallBlocks,
@@ -392,7 +393,7 @@ export async function updateShift(
           patch.userId !== undefined || toState !== 'DECLINED' ? null : (shift.declinedAt ?? null),
         // An assignment of the admin ends the offer to the pool (§4a.11.1).
         ...(patch.userId !== undefined && patch.userId !== null
-          ? { offeredAt: null, offeredByUserId: null }
+          ? { offeredAt: null, offeredByUserId: null, offeredGroupId: null }
           : {}),
         updatedAt: new Date(),
       })
@@ -634,6 +635,19 @@ export async function deleteShift(
   })
 }
 
+/**
+ * The members an offer reaches (§4a.11.1, WP-M50-08): the members of the
+ * user group of the offer, else the members of the pool.
+ */
+async function offerMemberIds(
+  database: Db,
+  shift: { poolId: string; offeredGroupId: string | null },
+): Promise<string[]> {
+  return shift.offeredGroupId === null
+    ? resolvePoolMemberIds(database, shift.poolId)
+    : resolveGroupMemberIds(database, shift.offeredGroupId)
+}
+
 /** The states a shift may be offered from: every state that holds no duty. */
 const OFFERABLE_STATES = new Set<string>(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
 
@@ -660,9 +674,15 @@ export async function offerShift(
   database: Db,
   shiftId: string,
   actorUserId: string,
+  target: { groupId?: string | null } = {},
 ): Promise<ShiftResult> {
+  const groupId = target.groupId ?? null
   const [shift] = await database
-    .select({ ...shiftColumns, offeredAt: oncallShifts.offeredAt })
+    .select({
+      ...shiftColumns,
+      offeredAt: oncallShifts.offeredAt,
+      offeredGroupId: oncallShifts.offeredGroupId,
+    })
     .from(oncallShifts)
     .where(eq(oncallShifts.id, shiftId))
     .limit(1)
@@ -675,7 +695,9 @@ export async function offerShift(
     throw new OncallServiceError(409, 'oncall_shift_started', { shiftId })
   }
 
-  if (shift.offeredAt !== null && shift.userId === null) {
+  // The same target again answers the shift unchanged; another target
+  // offers it anew (WP-M50-08).
+  if (shift.offeredAt !== null && shift.userId === null && shift.offeredGroupId === groupId) {
     return toShiftResult(shift)
   }
 
@@ -687,12 +709,25 @@ export async function offerShift(
     })
   }
 
-  const members = await resolvePoolMemberIds(database, shift.poolId)
+  if (groupId !== null) {
+    const [group] = await database
+      .select({ id: groups.id })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .limit(1)
+
+    if (group === undefined) {
+      throw new OncallServiceError(400, 'invalid_target', { fields: ['groupId'] })
+    }
+  }
+
+  const members = await offerMemberIds(database, { poolId: shift.poolId, offeredGroupId: groupId })
 
   return await database.transaction(async (tx) => {
     const [updated] = await tx
       .update(oncallShifts)
       .set({
+        offeredGroupId: groupId,
         state: 'UNFILLED',
         userId: null,
         declinedAt: null,
@@ -711,7 +746,7 @@ export async function offerShift(
       shiftId,
       type: 'shift_offered',
       actorUserId: actorUserId === '' ? null : actorUserId,
-      payload: { from: shift.state, previousUserId: shift.userId },
+      payload: { from: shift.state, previousUserId: shift.userId, groupId },
     })
 
     const outboxShift = {
@@ -763,7 +798,11 @@ export async function claimShift(
   userId: string,
 ): Promise<ShiftResult> {
   const [shift] = await database
-    .select({ ...shiftColumns, offeredAt: oncallShifts.offeredAt })
+    .select({
+      ...shiftColumns,
+      offeredAt: oncallShifts.offeredAt,
+      offeredGroupId: oncallShifts.offeredGroupId,
+    })
     .from(oncallShifts)
     .where(eq(oncallShifts.id, shiftId))
     .limit(1)
@@ -772,7 +811,7 @@ export async function claimShift(
     throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
   }
 
-  const members = await resolvePoolMemberIds(database, shift.poolId)
+  const members = await offerMemberIds(database, shift)
 
   if (!members.includes(userId)) {
     throw new OncallServiceError(403, 'forbidden', { fields: ['shiftId'] })
@@ -790,6 +829,7 @@ export async function claimShift(
         declinedAt: null,
         offeredAt: null,
         offeredByUserId: null,
+        offeredGroupId: null,
         updatedAt: now,
       })
       .where(
@@ -833,7 +873,7 @@ export async function claimShift(
  */
 export async function listOffers(database: Db, userId: string): Promise<ShiftResult[]> {
   const rows = await database
-    .select(shiftColumns)
+    .select({ ...shiftColumns, offeredGroupId: oncallShifts.offeredGroupId })
     .from(oncallShifts)
     .where(
       and(
@@ -844,16 +884,23 @@ export async function listOffers(database: Db, userId: string): Promise<ShiftRes
     )
     .orderBy(asc(oncallShifts.startsAt))
 
-  const poolIds = [...new Set(rows.map((row) => row.poolId))]
-  const memberOf = new Set<string>()
+  // The target of an offer: its user group, else its pool (WP-M50-08).
+  const targets = new Map<string, boolean>()
+  const offers: ShiftResult[] = []
 
-  for (const poolId of poolIds) {
-    if ((await resolvePoolMemberIds(database, poolId)).includes(userId)) {
-      memberOf.add(poolId)
+  for (const row of rows) {
+    const key = row.offeredGroupId === null ? `pool:${row.poolId}` : `group:${row.offeredGroupId}`
+
+    if (!targets.has(key)) {
+      targets.set(key, (await offerMemberIds(database, row)).includes(userId))
+    }
+
+    if (targets.get(key) === true) {
+      offers.push(toShiftResult(row))
     }
   }
 
-  return rows.filter((row) => memberOf.has(row.poolId)).map(toShiftResult)
+  return offers
 }
 
 export type { OnCallShiftState }

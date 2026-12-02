@@ -82,7 +82,11 @@
       "locked": "Eine Schicht, die schon begonnen hat und bestätigt, im Tausch oder veröffentlicht ist, bleibt im Verlauf. Eine Schicht, die noch nicht begonnen hat, kann gelöscht werden.",
       "summary": "{{total}} Schichten in dieser Woche, davon {{declined}} abgelehnt und {{unfilled}} unbesetzt.",
       "reassignHint": "Die Schicht wurde abgelehnt — eine andere Technik zuweisen.",
-      "planningLink": "Zur Schichtplanung"
+      "planningLink": "Zur Schichtplanung",
+      "offerGroup": "Anbieten statt zuweisen",
+      "offerToPool": "Pool „{{pool}}“ anbieten",
+      "offerToGroup": "Gruppe „{{group}}“ anbieten",
+      "details": "Details & Kommentare"
     },
     "warnings": {
       "title": "Warnungen",
@@ -265,9 +269,12 @@
         "shift_offered": "Dem Pool angeboten",
         "shift_claimed": "Aus dem Pool übernommen"
       },
-      "offer": "Dem Pool anbieten",
-      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools angeboten; wer sie zuerst übernimmt, hat sie.",
-      "offered": "Dem Pool angeboten"
+      "offer": "Anbieten",
+      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools oder der gewählten Gruppe angeboten; wer sie zuerst übernimmt, hat sie.",
+      "offered": "Dem Pool angeboten",
+      "offerTarget": "Anbieten an",
+      "offerTargetPool": "den Pool der Schicht",
+      "offeredToGroup": "Der Gruppe „{{group}}“ angeboten"
     }
   },
   "contacts": {

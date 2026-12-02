@@ -17,6 +17,8 @@ import {
   oncallMemberListResponseSchema,
   oncallShiftHistoryResponseSchema,
   oncallOfferListResponseSchema,
+  offerShiftRequestSchema,
+  oncallOfferGroupListResponseSchema,
   oncallShiftContactsResponseSchema,
   createShiftCommentRequestSchema,
   oncallMentionableResponseSchema,
@@ -28,7 +30,7 @@ import {
 import { loadEffectivePermissions, requirePermission } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
-import { oncallPools, oncallShifts, users } from '../db/schema'
+import { groups, oncallPools, oncallShifts, users } from '../db/schema'
 import {
   claimShift,
   createShift,
@@ -79,6 +81,7 @@ function shiftRow(row: {
   createdAt: Date
   updatedAt: Date
   offeredAt?: Date | null
+  offeredGroupId?: string | null
 }) {
   return {
     id: row.id,
@@ -91,6 +94,7 @@ function shiftRow(row: {
     updatedAt: row.updatedAt,
     // The offer to the pool (§4a.11.1, ADR-0072).
     ...(row.offeredAt === undefined ? {} : { offeredAt: row.offeredAt }),
+    ...(row.offeredGroupId === undefined ? {} : { offeredGroupId: row.offeredGroupId }),
   }
 }
 
@@ -106,6 +110,7 @@ async function requireShift(database: Db, shiftId: string) {
       createdAt: oncallShifts.createdAt,
       updatedAt: oncallShifts.updatedAt,
       offeredAt: oncallShifts.offeredAt,
+      offeredGroupId: oncallShifts.offeredGroupId,
     })
     .from(oncallShifts)
     .where(eq(oncallShifts.id, shiftId))
@@ -245,6 +250,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             createdAt: oncallShifts.createdAt,
             updatedAt: oncallShifts.updatedAt,
             offeredAt: oncallShifts.offeredAt,
+            offeredGroupId: oncallShifts.offeredGroupId,
           })
           .from(oncallShifts)
           .where(
@@ -794,7 +800,21 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
           return reply.code(400).send(invalidRequest(['id']))
         }
 
-        const offered = await offerShift(database, shiftId, request.user?.id ?? '')
+        const parsed = offerShiftRequestSchema.safeParse(request.body ?? {})
+
+        if (!parsed.success) {
+          return reply
+            .code(400)
+            .send(
+              invalidRequest([
+                ...new Set(parsed.error.issues.map((issue) => issue.path.join('.'))),
+              ]),
+            )
+        }
+
+        const offered = await offerShift(database, shiftId, request.user?.id ?? '', {
+          groupId: parsed.data.groupId ?? null,
+        })
 
         return reply.send(oncallShiftSchema.parse(await requireShift(database, offered.id)))
       },
@@ -813,6 +833,20 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const claimed = await claimShift(database, shiftId, request.user?.id ?? '')
 
         return reply.send(oncallShiftSchema.parse(await requireShift(database, claimed.id)))
+      },
+    )
+
+    // The user groups an offer may go to (WP-M50-08): the names only.
+    app.get(
+      '/api/v1/oncall/offer-groups',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (_request, reply) => {
+        const rows = await database
+          .select({ id: groups.id, name: groups.name })
+          .from(groups)
+          .orderBy(groups.name)
+
+        return reply.send(oncallOfferGroupListResponseSchema.parse({ groups: rows }))
       },
     )
 

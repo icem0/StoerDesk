@@ -82,7 +82,11 @@
       "locked": "A shift that has already started and is confirmed, in a swap or published stays in the history. A shift that has not started yet can be deleted.",
       "summary": "{{total}} shifts in this week, {{declined}} declined and {{unfilled}} unstaffed.",
       "reassignHint": "The shift was declined — assign another technician.",
-      "planningLink": "To the shift planning"
+      "planningLink": "To the shift planning",
+      "offerGroup": "Offer instead of assigning",
+      "offerToPool": "Offer to the pool “{{pool}}”",
+      "offerToGroup": "Offer to the group “{{group}}”",
+      "details": "Details & comments"
     },
     "warnings": {
       "title": "Warnings",
@@ -265,9 +269,12 @@
         "shift_offered": "Offered to the pool",
         "shift_claimed": "Taken from the pool"
       },
-      "offer": "Offer to the pool",
-      "offerHint": "The shift is offered without a technician to every member of the pool; whoever takes it first holds it.",
-      "offered": "Offered to the pool"
+      "offer": "Offer",
+      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it.",
+      "offered": "Offered to the pool",
+      "offerTarget": "Offer to",
+      "offerTargetPool": "the pool of the shift",
+      "offeredToGroup": "Offered to the group “{{group}}”"
     }
   },
   "contacts": {

@@ -1387,6 +1387,10 @@ export const oncallShifts = pgTable(
     offeredByUserId: uuid('offered_by_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
+    /** The user group the shift is offered to; null: the pool (WP-M50-08). */
+    offeredGroupId: uuid('offered_group_id').references(() => groups.id, {
+      onDelete: 'set null',
+    }),
     confirmedAt: timestamp('confirmed_at', timestampOptions),
     declinedAt: timestamp('declined_at', timestampOptions),
     createdByUserId: uuid('created_by_user_id').references(() => users.id, {

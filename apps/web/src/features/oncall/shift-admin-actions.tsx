@@ -165,9 +165,27 @@ export function ShiftAdminActions(props: {
 
   // The offer to the pool (ADR-0072, WP-M50-02): the shift goes back to the
   // pool and the first member who claims it holds it.
+  // The target of the offer (WP-M50-08): '' is the pool, else a user group.
+  const [offerTarget, setOfferTarget] = useState('')
+  const offerGroups = useQuery({
+    queryKey: ['oncall', 'offer-groups'],
+    queryFn: async () => {
+      const answer = await apiFetch<{ groups?: { id: string; name: string }[] }>(
+        '/v1/oncall/offer-groups',
+      )
+
+      return Array.isArray(answer.groups) ? answer.groups : []
+    },
+    retry: false,
+    enabled: mayAdmin,
+  })
   const offer = useMutation({
     mutationFn: () =>
-      apiFetch<OnCallShift>(`/v1/oncall/shifts/${props.shift.id}/offer`, { method: 'POST' }),
+      apiFetch<OnCallShift>(`/v1/oncall/shifts/${props.shift.id}/offer`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ groupId: offerTarget === '' ? null : offerTarget }),
+      }),
     onSuccess: () => {
       setError(null)
       refresh()
@@ -207,7 +225,6 @@ export function ShiftAdminActions(props: {
   // an offered shift waits for a member (§4a.11.1).
   const offered = props.shift.offeredAt !== null && props.shift.offeredAt !== undefined
   const offerable =
-    !offered &&
     ['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'].includes(props.shift.state) &&
     new Date(props.shift.startsAt).getTime() > now
   // A confirmed or swapped shift that started stays locked for the delete
@@ -292,19 +309,41 @@ export function ShiftAdminActions(props: {
           </button>
         ) : null}
         {offerable ? (
-          <button
-            className="rounded border border-amber-600 px-3 py-1 text-amber-200 hover:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
-            disabled={busy}
-            onClick={() => offer.mutate()}
-            title={t('admin.shiftDetail.offerHint')}
-            type="button"
-          >
-            {t('admin.shiftDetail.offer')}
-          </button>
+          <span className="flex items-center gap-2">
+            <select
+              aria-label={t('admin.shiftDetail.offerTarget')}
+              className="rounded bg-slate-900 p-1 text-slate-100"
+              disabled={busy}
+              onChange={(event) => setOfferTarget(event.target.value)}
+              value={offerTarget}
+            >
+              <option value="">{t('admin.shiftDetail.offerTargetPool')}</option>
+              {(offerGroups.data ?? []).map((group) => (
+                <option key={group.id} value={group.id}>
+                  {t('admin.grid.offerToGroup', { group: group.name })}
+                </option>
+              ))}
+            </select>
+            <button
+              className="rounded border border-amber-600 px-3 py-1 text-amber-200 hover:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => offer.mutate()}
+              title={t('admin.shiftDetail.offerHint')}
+              type="button"
+            >
+              {t('admin.shiftDetail.offer')}
+            </button>
+          </span>
         ) : null}
         {offered ? (
           <span className="rounded bg-amber-900/40 px-2 py-1 text-xs text-amber-200">
-            {t('admin.shiftDetail.offered')}
+            {props.shift.offeredGroupId
+              ? t('admin.shiftDetail.offeredToGroup', {
+                  group:
+                    offerGroups.data?.find((group) => group.id === props.shift.offeredGroupId)
+                      ?.name ?? '—',
+                })
+              : t('admin.shiftDetail.offered')}
           </span>
         ) : null}
         <button

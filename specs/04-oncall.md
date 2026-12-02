@@ -527,8 +527,16 @@ of cooperation (phase 50).
   `409 oncall_shift_already_taken`, a non-member `403 forbidden`. The shift is
   `CONFIRMED` with the claimer and `confirmed_at`, `offered_at` is cleared and
   `shift_claimed` is written.
-- An assignment (`PATCH`) clears `offered_at`; the delete ends the offer with
-  the shift.
+- The body of the offer may name a user group (`{ groupId }`, WP-M50-08): the
+  members of the group receive the offer and only they may claim it; without a
+  group the members of the pool. The shift stores `offered_group_id`; another
+  target offers an offered shift anew, an unknown group answers
+  `400 invalid_target`. `GET /api/v1/oncall/offer-groups` (`oncall.admin`)
+  answers the groups by name. The weekly plan offers „Pool … anbieten“ and
+  „Gruppe … anbieten“ in the technician choice of every row and opens the
+  dialog of a shift with its comments („Details & Kommentare“).
+- An assignment (`PATCH`) clears `offered_at` and `offered_group_id`; the
+  delete ends the offer with the shift.
 - `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts that have not
   started in the pools the caller is a member of.
 - The shift row answers `offeredAt` (nullable).

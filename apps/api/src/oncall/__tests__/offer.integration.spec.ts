@@ -321,5 +321,87 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(claimed.statusCode).toBe(409)
     })
+
+    it('offers a shift to a user group: its members claim, a pool member outside it does not', async () => {
+      // The group of the electrical service holds the stranger only — he is no
+      // member of the pool, the technician is no member of the group.
+      const [electric] = await db
+        .insert(groups)
+        .values({ name: 'Elektro-Notdienst Angebot' })
+        .returning({ id: groups.id })
+
+      await db.insert(userGroups).values({ userId: strangerId, groupId: electric!.id })
+
+      const shiftId = await shiftAt(11)
+
+      const offered = await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`, {
+        groupId: electric!.id,
+      })
+
+      expect(offered.statusCode).toBe(200)
+      expect(offered.json<{ offeredGroupId: string | null }>().offeredGroupId).toBe(electric!.id)
+
+      const addressees = new Set(
+        (await offeredRowsOf(shiftId))
+          .filter((target) => target['poolName'] === 'Angebotspool')
+          .map((target) => target['assignedTo']),
+      )
+
+      expect(addressees).toEqual(new Set([strangerId]))
+
+      const offersOfStranger = await app.inject({
+        method: 'GET',
+        url: '/api/v1/oncall/offers',
+        headers: { cookie: cookies['stranger'] },
+      })
+
+      expect(offersOfStranger.json<{ shifts: { id: string }[] }>().shifts.map((s) => s.id)).toContain(
+        shiftId,
+      )
+
+      expect((await post(cookies['tech'], `/api/v1/oncall/shifts/${shiftId}/claim`)).statusCode).toBe(403)
+
+      const claimed = await post(cookies['stranger'], `/api/v1/oncall/shifts/${shiftId}/claim`)
+
+      expect(claimed.statusCode).toBe(200)
+      expect(claimed.json<{ userId: string; offeredGroupId: string | null }>()).toMatchObject({
+        userId: strangerId,
+        offeredGroupId: null,
+      })
+    })
+
+    it('re-offers an offered shift to another target and refuses an unknown group', async () => {
+      const shiftId = await shiftAt(12)
+
+      await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`)
+
+      const toGroup = await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`, { groupId })
+
+      expect(toGroup.json<{ offeredGroupId: string | null }>().offeredGroupId).toBe(groupId)
+
+      const unknown = await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`, {
+        groupId: '00000000-0000-4000-8000-000000000000',
+      })
+
+      expect(unknown.statusCode).toBe(400)
+    })
+
+    it('lists the user groups for the choice of the offer', async () => {
+      const listed = await app.inject({
+        method: 'GET',
+        url: '/api/v1/oncall/offer-groups',
+        headers: { cookie: cookies['admin'] },
+      })
+      const refused = await app.inject({
+        method: 'GET',
+        url: '/api/v1/oncall/offer-groups',
+        headers: { cookie: cookies['tech'] },
+      })
+
+      expect(listed.json<{ groups: { name: string }[] }>().groups.map((g) => g.name)).toContain(
+        'Sicherheitstechnik Angebot',
+      )
+      expect(refused.statusCode).toBe(403)
+    })
   },
 )

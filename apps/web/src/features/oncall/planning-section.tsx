@@ -8,6 +8,8 @@ import { ONCALL_TIMEZONE, type OnCallSettingsResponse, type OnCallShift } from '
 import { ApiError, apiFetch } from '../../lib/api'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
+import { usePermission } from '../../auth/usePermission'
+import { ShiftDetailDialog } from './shift-detail-dialog'
 
 /**
  * The weekly planning tool of the readiness (`specs/04-oncall.md` §4a.3,
@@ -125,6 +127,34 @@ function usePlanningSettings() {
   })
 }
 
+/** The user groups an admin may offer a shift to (WP-M50-08). */
+function useOfferGroups(enabled: boolean) {
+  return useQuery({
+    queryKey: ['oncall', 'offer-groups'],
+    queryFn: async () => {
+      const answer = await apiFetch<{ groups?: { id: string; name: string }[] }>(
+        '/v1/oncall/offer-groups',
+      )
+
+      return Array.isArray(answer.groups) ? answer.groups : []
+    },
+    retry: false,
+    enabled,
+  })
+}
+
+/** The states a shift may be offered from (§4a.11.1): every state without a duty. */
+const OFFERABLE = new Set(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
+
+/** The value of the technician choice of a row: a user id, or the offer. */
+function choiceOf(shift: OnCallShift): string {
+  if (shift.offeredAt !== null && shift.offeredAt !== undefined && shift.userId === null) {
+    return shift.offeredGroupId ? `offer:group:${shift.offeredGroupId}` : 'offer:pool'
+  }
+
+  return shift.userId ?? ''
+}
+
 function useMembers(poolId: string) {
   return useQuery({
     queryKey: ['oncall', 'members', poolId],
@@ -188,6 +218,8 @@ export function PlanningSection({
   const activePool = pools.find((pool) => pool.id === poolId)
 
   const invalidate = () => {
+    // The offers of the own pools and the dialog read the plan as well.
+    void queryClient.invalidateQueries({ queryKey: ['oncall'] })
     void queryClient.invalidateQueries({ queryKey: ['oncall', 'shifts'] })
     void queryClient.invalidateQueries({ queryKey: ['oncall', 'warnings'] })
     void queryClient.invalidateQueries({ queryKey: ['oncall', 'pools'] })
@@ -225,7 +257,22 @@ export function PlanningSection({
     onSuccess: invalidate,
   })
 
-  const mutationError = generate.error ?? update.error ?? remove.error
+  // The offer to the pool or to a user group (ADR-0072, WP-M50-08): the
+  // members receive it and the first one who takes it holds the shift.
+  const offerGroups = useOfferGroups(mayAdmin)
+  const offer = useMutation({
+    mutationFn: (input: { id: string; groupId: string | null }) =>
+      apiFetch<OnCallShift>(`/v1/oncall/shifts/${input.id}/offer`, {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ groupId: input.groupId }),
+      }),
+    onSuccess: invalidate,
+  })
+  const showNames = usePermission('oncall.read_names')
+  const [detailShift, setDetailShift] = useState<OnCallShift | null>(null)
+
+  const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error
   const rows = shifts.data?.shifts ?? []
   const started = (shift: OnCallShift) => new Date(shift.startsAt) <= new Date()
   /**
@@ -372,12 +419,26 @@ export function PlanningSection({
                           title={
                             shift.state === 'DECLINED' ? t('admin.grid.reassignHint') : undefined
                           }
-                          value={shift.userId ?? ''}
-                          onChange={(event) =>
+                          value={choiceOf(shift)}
+                          onChange={(event) => {
+                            const value = event.target.value
+
+                            // The offer: to the pool, or to a user group.
+                            if (value.startsWith('offer:')) {
+                              offer.mutate({
+                                id: shift.id,
+                                groupId: value.startsWith('offer:group:')
+                                  ? value.slice('offer:group:'.length)
+                                  : null,
+                              })
+
+                              return
+                            }
+
                             update.mutate({
                               id: shift.id,
                               body: {
-                                userId: event.target.value === '' ? null : event.target.value,
+                                userId: value === '' ? null : value,
                                 // The handover of a confirmed or swapped shift
                                 // stays published (WP-M23-10); every other
                                 // assignment waits for the publication.
@@ -387,8 +448,8 @@ export function PlanningSection({
                                   : {}),
                               },
                             })
-                          }
-                          disabled={!mayAdmin || update.isPending}
+                          }}
+                          disabled={!mayAdmin || update.isPending || offer.isPending}
                         >
                           <option value="">{t('admin.grid.unassigned')}</option>
                           {candidates.map((member) => (
@@ -399,10 +460,29 @@ export function PlanningSection({
                           {shift.userId !== null && !inMembers ? (
                             <option value={shift.userId}>{technicianName(shift)}</option>
                           ) : null}
+                          {mayAdmin && (OFFERABLE.has(shift.state) || choiceOf(shift).startsWith('offer:')) && !started(shift) ? (
+                            <optgroup label={t('admin.grid.offerGroup')}>
+                              <option value="offer:pool">
+                                {t('admin.grid.offerToPool', { pool: pool?.name ?? '—' })}
+                              </option>
+                              {(offerGroups.data ?? []).map((group) => (
+                                <option key={group.id} value={`offer:group:${group.id}`}>
+                                  {t('admin.grid.offerToGroup', { group: group.name })}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null}
                         </select>
                       </td>
                       <td className="py-2">
                         <div className="flex flex-wrap gap-2">
+                          <button
+                            className="rounded border border-slate-600 px-3 py-1 text-slate-200 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                            onClick={() => setDetailShift(shift)}
+                            type="button"
+                          >
+                            {t('admin.grid.details')}
+                          </button>
                           {shift.state === 'DRAFT' ? (
                             <button
                               className="rounded bg-accent-600 px-3 py-1 text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
@@ -440,6 +520,15 @@ export function PlanningSection({
           </div>
         </>
       )}
+      {detailShift !== null ? (
+        <ShiftDetailDialog
+          onChanged={invalidate}
+          onClose={() => setDetailShift(null)}
+          poolName={pools.find((row) => row.id === detailShift.poolId)?.name ?? null}
+          shift={rows.find((row) => row.id === detailShift.id) ?? detailShift}
+          showNames={showNames}
+        />
+      ) : null}
     </section>
   )
 }

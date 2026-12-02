@@ -533,6 +533,13 @@
       "when": 1796695600006,
       "tag": "0075_oncall_personal_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796695600007,
+      "tag": "0076_oncall_offer_group",
+      "breakpoints": true
     }
   ]
 }

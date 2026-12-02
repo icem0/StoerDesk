@@ -147,6 +147,18 @@ export const oncallShiftSchema = z.object({
   technician: memberRow.nullable().optional(),
   /** The offer of the shift to its pool (§4a.11.1, ADR-0072). */
   offeredAt: z.date().nullable().optional(),
+  /** The user group of the offer; null: the pool (WP-M50-08). */
+  offeredGroupId: z.uuid().nullable().optional(),
+})
+
+/** The target of an offer: a user group, or the pool without one (WP-M50-08). */
+export const offerShiftRequestSchema = z.object({
+  groupId: z.uuid().nullable().optional(),
+})
+
+/** The user groups an admin of the readiness may offer a shift to (WP-M50-08). */
+export const oncallOfferGroupListResponseSchema = z.object({
+  groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
 })
 
 export const createShiftRequestSchema = z.object({
