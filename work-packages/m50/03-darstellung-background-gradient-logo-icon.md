@@ -1,7 +1,7 @@
 # WP-M50-03: Darstellung — background, gradient, logo and app icon
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M50-02
 phase: 50
 milestone: m50
@@ -55,4 +55,4 @@ npm run wp:check
 
 ## Handoff
 
-- Open.
+- Verified: `npm run check:static`, the web tests and the branding integration test. The PWA manifest icons stay the product icons; the uploaded icon replaces favicon and apple touch icon at runtime.

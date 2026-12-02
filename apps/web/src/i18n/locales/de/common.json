@@ -74,7 +74,7 @@
     "inbox": "Benachrichtigungen"
   },
   "branding": {
-    "title": "GUI anpassen",
+    "title": "Darstellung",
     "hint": "Firmenname, der neben dem Logo im Header angezeigt wird. Leer zeigt nur „StörDesk“.",
     "back": "Zurück zu den Einstellungen",
     "hintTitleEnabled": "Ob das Meldeformular auch einen kurzen Ticket-Titel erfasst: Das Feld wird nur angeboten, solange die Checkbox eingeschaltet ist.",
@@ -83,18 +83,24 @@
       "titleEnabled": "Titel bei Ticket erfassen",
       "logo": "Firmenlogo",
       "internalCommentColor": "Farbe des internen Kommentars",
-      "accentColor": "Akzentcolor",
-      "historySortDirection": "Verlauf: Neuestes zuerst"
+      "accentColor": "Akzentfarbe",
+      "historySortDirection": "Verlauf: Neuestes zuerst",
+      "backgroundColor": "Hintergrundfarbe",
+      "backgroundGradient": "Farbverlauf im Hintergrund",
+      "gradientColor": "Farbe des Verlaufs",
+      "icon": "App-Symbol"
     },
-    "hintLogo": "PNG oder JPEG, höchstens 500 kB. Wird im Header, in PDFs und E-Mails verwendet.",
+    "hintLogo": "PNG oder JPEG, höchstens 500 kB. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
     "hintInternalCommentColor": "Der Hintergrund des Feldes und des Eintrags im Verlauf der Ticketansicht. Ein Hex-Wert wie #7f1d1d; Standard ist ein dunkles Rot.",
-    "hintAccentColor": "Das Akzentcolor der Interface: Menu, Links, Focus. Standard: #0ea5e9.",
+    "hintAccentColor": "Die Akzentfarbe der Oberfläche: aktiver Menüeintrag, Links, Fokusrahmen, Zähler ungelesener Nachrichten und Speichern-Knöpfe. Standard: #0ea5e9.",
     "hintHistorySortDirection": "Der Schalter gilt für die Ereignisse im Verlauf der Ticketansicht. Eingeschaltet steht das neueste Ereignis oben, ausgeschaltet das älteste.",
     "picker": {
       "internalCommentColor": "Picker (internen Kommentar)",
-      "accentColor": "Picker (Interface)"
+      "accentColor": "Picker (Interface)",
+      "backgroundColor": "Farbwähler (Hintergrund)",
+      "gradientColor": "Farbwähler (Verlauf)"
     },
-    "hintPicker": "Open the picker to choose a tone visually; the field beside it stays available for the exact Hex value (like #0ea5e9).",
+    "hintPicker": "Der Farbwähler wählt einen Ton per Auge; das Feld daneben nimmt den genauen Hex-Wert (z. B. #0ea5e9).",
     "logoRemove": "Logo entfernen",
     "save": "Speichern",
     "saved": "Gespeichert.",
@@ -104,7 +110,29 @@
       "invalid_request": "Der Firmenname ist ungültig.",
       "logoInvalid": "Das Logo ist ungültig (PNG/JPEG, maximal 500 kB).",
       "colorInvalid": "Die Farbe muss ein Hex-Wert sein, zum Beispiel #7f1d1d.",
-      "unknown": "Ein unerwarteter Fehler ist aufgetreten."
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten.",
+      "iconInvalid": "Das App-Symbol ist ungültig (PNG, höchstens 200 kB)."
+    },
+    "hintIcon": "Ein quadratisches PNG, höchstens 200 kB, am besten 512 × 512 px. Erscheint im Browser-Tab und als Symbol, wenn StörDesk auf dem Startbildschirm eines Handys abgelegt wird.",
+    "hintBackgroundColor": "Die Farbe wird als Tönung in den hellen und den dunklen Hintergrund gemischt, damit die Schrift lesbar bleibt. Leer: der neutrale Hintergrund.",
+    "hintBackgroundGradient": "Ein sanfter Farbverlauf über dem Hintergrund: linear von oben links nach unten rechts oder kreisförmig vom oberen Rand.",
+    "hintGradientColor": "Die Farbe, zu der der Verlauf läuft. Leer: die Akzentfarbe.",
+    "iconRemove": "App-Symbol entfernen",
+    "reset": "Zurücksetzen",
+    "preview": "Vorschau",
+    "section": {
+      "brand": "Marke",
+      "colors": "Farben",
+      "ticket": "Ticketansicht"
+    },
+    "gradient": {
+      "none": "Kein Verlauf",
+      "linear": "Linear",
+      "radial": "Kreisförmig"
+    },
+    "previewTheme": {
+      "dark": "Dunkel",
+      "light": "Hell"
     }
   },
   "auth": {

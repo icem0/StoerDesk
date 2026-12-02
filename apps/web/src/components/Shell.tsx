@@ -47,6 +47,33 @@ function useSystemTheme(): 'light' | 'dark' {
 }
 
 /**
+ * The app icon of the instance (WP-M50-03): the uploaded PNG replaces the
+ * favicon of the tab and the icon a phone puts on its home screen. Without an
+ * upload the product icons of `index.html` stay.
+ */
+function useAppIcon(icon: string): void {
+  useEffect(() => {
+    if (icon === '' || typeof document === 'undefined') {
+      return
+    }
+
+    const links = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]'),
+    )
+    const previous = links.map((link) => link.href)
+    links.forEach((link) => {
+      link.href = icon
+    })
+
+    return () => {
+      links.forEach((link, index) => {
+        link.href = previous[index] ?? link.href
+      })
+    }
+  }, [icon])
+}
+
+/**
  * Top-level entries of the header nav (WP-M2-28, WP-M10-35): the three pages the
  * internal user needs without opening the settings page. The start page is the
  * ticket list; the statistics took the place of the retired dashboard. `/tickets`
@@ -120,10 +147,24 @@ export function Shell() {
   // already carries it, so this needs no request of its own.
   const accent = branding?.accentColor ?? DEFAULT_ACCENT_COLOR
 
+  // The look of the instance (WP-M50-03): the background tint and the gradient
+  // travel as custom properties, `styles.css` mixes them into the page of the
+  // theme so the text keeps its contrast in the dark and the light mode.
+  const look: Record<string, string> = { '--brand-accent': accent }
+  if (branding?.backgroundColor) {
+    look['--brand-bg'] = branding.backgroundColor
+  }
+  if (branding?.gradientColor) {
+    look['--brand-gradient'] = branding.gradientColor
+  }
+  const gradient = branding?.backgroundGradient ?? 'none'
+  const logo = branding?.logo ? branding.logo : '/logo.png'
+  useAppIcon(branding?.icon ?? '')
+
   return (
     <div
-      className={`theme-${effectiveTheme} flex min-h-dvh flex-col bg-slate-950 text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
-      style={{ '--brand-accent': accent } as CSSProperties}
+      className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+      style={look as CSSProperties}
     >
 
       {/* The safe area on top (WP-M50-01): as an installed app on iOS the status
@@ -137,7 +178,7 @@ export function Shell() {
               className="h-7 w-auto shrink-0 rounded-lg sm:h-9"
               decoding="async"
               height="120"
-              src="/logo.png"
+              src={logo}
               width="128"
             />
             <span className="hidden min-w-0 truncate font-semibold tracking-tight text-sm sm:block sm:text-base">
