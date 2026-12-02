@@ -172,7 +172,7 @@ export async function buildServer() {
   await app.register(ticketStatusRoutes, { database })
   await app.register(objectRoutes, { database })
   await app.register(objectAssignmentRoutes, { database })
-  await app.register(objectContactRoutes, { database })
+  await app.register(objectContactRoutes, { database, env })
   await app.register(customerPublicRoutes, { database, env })
   await app.register(customerRoutes, { database })
   await app.register(externalObjectRoutes, { database })

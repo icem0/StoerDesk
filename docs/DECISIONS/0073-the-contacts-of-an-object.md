@@ -1,6 +1,6 @@
 # ADR-0073: The contacts of an object and the landing page as the front door
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-02
 - Stakeholders: administration, office, customer
 
@@ -38,17 +38,19 @@ contact PII from BMAcloud and the client is read-only.
 5. **Administration** `/admin/contacts`: list and search with `object.read`,
    add, edit and delete with `object.write` — the rights of the object the
    contact belongs to, no new key. Deleting an object deletes its contacts.
-6. **BMAcloud** stays read-only until the API is verified (open question below).
+6. **BMAcloud** mirrors its two contact slots in both directions (below).
 
-## Open question
+## BMAcloud (answered 2026-12-02)
 
-Open question: does the BMAcloud API v2 offer write access to the
-Betreiber/Ansprechpartner of an Anlage (create, update, delete) and a change
-marker (`updated_at`, since-filter)? The spec at
-`https://www.bmacloud.de/api-spec/docs/` was not reachable from the development
-container on 2026-12-02. The known pull fields are `ansprechpVN`, `ansprechpNN`,
-`mail`, `tel`, `telAG` (specs/17 §17.3). WP-M50-04 decides it.
+The spec `https://www.bmacloud.de/api-spec/v2/api.yaml` was read: one
+Ansprechpartner and one Auftraggeber per Anlage, both writable with
+`PUT /anlagen/{id}`, no change time and no webhook. The sync is therefore
+**bidirectional per slot**: the pull mirrors both slots (BMAcloud wins), the
+edit of a mirrored contact in StörDesk writes it into BMAcloud first — only
+with the switch `bma.contacts.push` (off by default). See
+`specs/17-bmacloud-sync.md` §17.8.
 
 ## Consequences
 
-ADR-0003 is amended once WP-M50-04 decides: contact PII then enters the sync.
+ADR-0003 is amended: the contact fields enter the sync, and the contact slot is
+the only write into BMAcloud.

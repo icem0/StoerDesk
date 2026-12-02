@@ -14,7 +14,15 @@ import {
 import { z } from 'zod'
 
 import { requirePermission } from '../auth/requirePermission'
+import type { Env } from '../config/env'
 import type { Database } from '../db/client'
+import { BmaCloudError, createBmaCloudClient } from '../integrations/bmacloud/client'
+import {
+  parseBmaContactKey,
+  pushBmaContact,
+  readBmaContactsPush,
+} from '../integrations/bmacloud/contacts-sync'
+import { readBmaApiKey } from '../integrations/bmacloud/routes'
 import { loadEffectivePermissions } from '../auth/requirePermission'
 import { objectAssignments, objectContacts, objects } from '../db/schema'
 
@@ -212,12 +220,24 @@ export async function searchObjectContacts(
 
 export type ObjectContactRouteOptions = {
   database: Db
+  env: Pick<Env, 'BMA_API_BASE_URL' | 'BMA_API_KEY'>
+}
+
+/** The BMAcloud link of a contact row, read before an edit or a delete. */
+async function bmaLinkOf(database: Db, id: string) {
+  const [row] = await database
+    .select({ source: objectContacts.source, externalId: objectContacts.externalId })
+    .from(objectContacts)
+    .where(eq(objectContacts.id, id))
+    .limit(1)
+
+  return row?.source === 'bma' ? parseBmaContactKey(row.externalId) : undefined
 }
 
 const idSchema = z.uuid()
 
 export const objectContactRoutes = fp<ObjectContactRouteOptions>(
-  async (app, { database }) => {
+  async (app, { database, env }) => {
     app.get<{ Params: { objectNo: string } }>(
       '/api/v1/objects/:objectNo/contacts',
       { preHandler: requirePermission(database, PERMISSIONS.object.read) },
@@ -344,6 +364,36 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
 
         await contactById(database, id.data)
 
+        // ADR-0073 §6, WP-M50-04: a contact of BMAcloud is written there first;
+        // without the switch `bma.contacts.push` it is changed in BMAcloud only.
+        const link = await bmaLinkOf(database, id.data)
+
+        if (link !== undefined) {
+          if (!(await readBmaContactsPush(database))) {
+            throw new ContactRouteError(409, 'object_contact_managed_by_bma', {})
+          }
+
+          const client = createBmaCloudClient({
+            baseUrl: env.BMA_API_BASE_URL,
+            apiKey: await readBmaApiKey(database, env),
+          })
+
+          try {
+            await pushBmaContact(client, link.aid, {
+              slot: link.slot,
+              name: body.data.name,
+              email: body.data.email ?? null,
+              phone: body.data.phone ?? null,
+            })
+          } catch (error) {
+            if (error instanceof BmaCloudError) {
+              throw new ContactRouteError(502, error.code, {})
+            }
+
+            throw error
+          }
+        }
+
         try {
           await database
             .update(objectContacts)
@@ -377,6 +427,12 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
 
         if (!id.success) {
           return reply.code(400).send(invalidRequest(id.error))
+        }
+
+        // A contact of BMAcloud comes back with the next pull: it is removed
+        // in BMAcloud, never here (ADR-0073 §6).
+        if ((await bmaLinkOf(database, id.data)) !== undefined) {
+          throw new ContactRouteError(409, 'object_contact_managed_by_bma', {})
         }
 
         const deleted = await database

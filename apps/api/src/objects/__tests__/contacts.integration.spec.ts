@@ -248,5 +248,38 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect((assigned.json() as { contacts: ContactBody[] }).contacts).toHaveLength(1)
     })
+
+    it('keeps a contact of BMAcloud unchanged without the push switch (WP-M50-04)', async () => {
+      const [object] = await db
+        .insert(objects)
+        .values({ objectNo: `B${Date.now().toString().slice(-6)}`, name: 'BMA EG' })
+        .returning({ id: objects.id })
+      const [row] = await db
+        .insert(schema.objectContacts)
+        .values({
+          objectId: object?.id ?? '',
+          name: 'Aus BMA',
+          email: 'bma@example.org',
+          source: 'bma',
+          externalId: '42:ansprechp',
+        })
+        .returning({ id: schema.objectContacts.id })
+
+      const edited = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/object-contacts/${row?.id ?? ''}`,
+        headers: { cookie: adminCookie, ...json },
+        payload: { name: 'Neu', email: 'bma@example.org' },
+      })
+      const deleted = await app.inject({
+        method: 'DELETE',
+        url: `/api/v1/object-contacts/${row?.id ?? ''}`,
+        headers: { cookie: adminCookie },
+      })
+
+      expect(edited.statusCode).toBe(409)
+      expect((edited.json() as { code: string }).code).toBe('object_contact_managed_by_bma')
+      expect(deleted.statusCode).toBe(409)
+    })
   },
 )

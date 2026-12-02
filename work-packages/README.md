@@ -1957,7 +1957,8 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M50-02 | the object keeps its contacts — `object_contacts`, CRUD, ADR-0073 | done | yes |
 | WP-M50-02b | the page of the contacts — `/admin/contacts`: search, add, edit, delete | done | yes |
 | WP-M50-03 | the report offers and saves the contact of the object — staff and customer form, opt-in | done | yes |
-| WP-M50-04 | the contacts sync with BMAcloud — evaluation of write access, then bidirectional or pull only | blocked (API spec unreachable) | yes |
+| WP-M50-04 | the contacts sync with BMAcloud in both directions — pull of Ansprechpartner and Auftraggeber, push behind `bma.contacts.push` | done | yes |
+| WP-M50-04b | the BMAcloud page switches the contact push — switch on `/admin/bma-sync`, error text on `/admin/contacts` | planned | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

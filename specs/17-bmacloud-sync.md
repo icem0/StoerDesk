@@ -25,25 +25,26 @@ Read-only endpoints used:
 - `GET /anlagengruppen`, `GET /anlagentypen`, `GET /schnittstellen`: reference
   data (groups, BMA types, interfaces) — informational only in v1.
 
-Not used (write endpoints): `POST /anlagen`, `PUT /anlagen/{id}`,
-`PUT /anlagen/{id}/melder`, `PUT /anlagen/{id}/status`. The client hard-codes
-method `GET`.
+Not used (write endpoints): `POST /anlagen`, `PUT /anlagen/{id}/melder`,
+`PUT /anlagen/{id}/status`. `PUT /anlagen/{id}` is used for the contact fields
+only (§17.8, WP-M50-04); every other call is a `GET`.
 
 ## 17.3 Mapping (one Anlage = one object)
 
-| StörDesk field | Source | Rule |
-|---|---|---|
-| object_no | nr | verbatim (dots allowed, e.g. `10297_02.11`); a value with whitespace is a conflict |
-| name | firma + anlagenort | `firma`; append ` – ` + `anlagenort` when present and different |
-| street | str | verbatim (house number included); `house_number` stays null |
-| postal_code | plz | trimmed |
-| city | ort | verbatim |
-| active | status | `true` iff `status === 'active'` (`sleep` → inactive) |
-| external_id | aid | stable system key |
-| qr_token | — | generated on insert (WP-M2-02), never rotated by sync |
+| StörDesk field | Source             | Rule                                                                               |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| object_no      | nr                 | verbatim (dots allowed, e.g. `10297_02.11`); a value with whitespace is a conflict |
+| name           | firma + anlagenort | `firma`; append `–` + `anlagenort` when present and different                      |
+| street         | str                | verbatim (house number included); `house_number` stays null                        |
+| postal_code    | plz                | trimmed                                                                            |
+| city           | ort                | verbatim                                                                           |
+| active         | status             | `true` iff `status === 'active'` (`sleep` → inactive)                              |
+| external_id    | aid                | stable system key                                                                  |
+| qr_token       | —                  | generated on insert (WP-M2-02), never rotated by sync                              |
 
-Not imported: `ppmail`, `mail`, `tel`, `telAG`, `ansprechpVN/NN`, `notizen`,
-`bemerkung`, `assetnr` (PII or locally maintained). `notes` is never touched
+Not imported into the object: `ppmail`, `notizen`, `bemerkung`, `assetnr`.
+The contact fields `ansprechpVN/NN`, `mail`, `tel`, `ansprechpAGVN/NN`,
+`mailAG`, `telAG` go into `object_contacts` (§17.8). `notes` is never touched
 by the sync.
 
 ## 17.4 Sync behaviour
@@ -95,8 +96,34 @@ called in v1 — 478 calls would exceed the limit.
 
 ## 17.7 Non-goals
 
-- No write into BMAcloud (POST/PUT/PATCH unreachable by the client).
+- No write into BMAcloud beyond the contact fields of §17.8.
 - No automatic ticket creation from Mängel.
 - No seeding of `systems` from `anlagentypen`.
-- No import of contact PII.
 - No hard delete of disappeared objects.
+
+## 17.8 Contacts in both directions (WP-M50-04, ADR-0073)
+
+Verified against `https://www.bmacloud.de/api-spec/v2/api.yaml` on 2026-12-02:
+BMAcloud keeps **one** Ansprechpartner (`ansprechpVN`, `ansprechpNN`, `mail`,
+`tel`) and **one** Auftraggeber (`ansprechpAGVN`, `ansprechpAGNN`, `mailAG`,
+`telAG`) per Anlage, both writable with `PUT /anlagen/{id}` (the whole
+`Anlagendaten` body). There is no contact endpoint, no change time, no
+since-filter and no webhook.
+
+- **Pull.** Every run mirrors both slots into `object_contacts` with
+  `source = 'bma'`, `external_id = <aid>:ansprechp` / `<aid>:auftraggeber` and
+  the role „Ansprechpartner (BMAcloud)“ / „Auftraggeber (BMAcloud)“. A slot
+  without a name, or without mail and phone, removes its row. A slot whose
+  address is already stored for the object (from a report) takes that row
+  over. BMAcloud wins on the pull.
+- **Push.** The edit of a mirrored row writes the slot into BMAcloud first
+  (`GET /anlagen/{id}`, contact fields replaced, read-only fields dropped,
+  `PUT /anlagen/{id}`), then the local row. The name is split at the last
+  space into first names and last name. A failed write leaves the local row
+  unchanged (`502 bma_request_failed`).
+- **Switch.** The push needs the setting `bma.contacts.push = true` (off by
+  default); without it a mirrored row answers `409
+object_contact_managed_by_bma` and is changed in BMAcloud. A mirrored row is
+  never deleted in StörDesk (`409`): the next pull would bring it back.
+- Contacts from reports or from the office stay local; BMAcloud has no slot
+  for them.

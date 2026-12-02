@@ -29,6 +29,18 @@ export const bmaAnlageSchema = z.object({
   status: z.string().nullish(),
   /** `Anlage-Typ` id of the wire format; resolved through `/anlagentypen` (§17.2). */
   typ: z.number().int().nullish(),
+  /**
+   * The Ansprechpartner and the Auftraggeber of the Anlage (ADR-0073,
+   * WP-M50-04) — one slot each in BMAcloud, mirrored into `object_contacts`.
+   */
+  ansprechpVN: z.string().nullish(),
+  ansprechpNN: z.string().nullish(),
+  mail: z.string().nullish(),
+  tel: z.string().nullish(),
+  ansprechpAGVN: z.string().nullish(),
+  ansprechpAGNN: z.string().nullish(),
+  mailAG: z.string().nullish(),
+  telAG: z.string().nullish(),
 })
 
 export type BmaAnlagePayload = z.infer<typeof bmaAnlageSchema>

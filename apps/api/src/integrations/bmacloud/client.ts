@@ -2,10 +2,11 @@
  * Read-only client of the BMAcloud API v2 (`specs/17-bmacloud-sync.md` §17.2,
  * ADR-0003).
  *
- * Every call is a `GET`: the private request helper hard-codes the method, so
- * the write endpoints of BMAcloud (`POST /anlagen`, `PUT /anlagen/{id}`,
- * `PUT /anlagen/{id}/melder`) are unreachable from here. The bearer key never
- * appears in an error message, an error param or a log line.
+ * Every read is a `GET`. The one write is `updateAnlageContacts` (ADR-0073,
+ * WP-M50-04): it reads the full Anlage, replaces only the contact fields and
+ * sends it back with `PUT /anlagen/{id}` — the other write endpoints
+ * (`POST /anlagen`, `PUT /anlagen/{id}/melder`) stay unreachable. The bearer
+ * key never appears in an error message, an error param or a log line.
  */
 
 /**
@@ -40,7 +41,39 @@ export interface BmaAnlage {
   status?: string | null
   /** `Anlage-Typ` id; resolved through `anlagentypen()` (WP-M2-65). */
   typ?: number | null
+  ansprechpVN?: string | null
+  ansprechpNN?: string | null
+  mail?: string | null
+  tel?: string | null
+  ansprechpAGVN?: string | null
+  ansprechpAGNN?: string | null
+  mailAG?: string | null
+  telAG?: string | null
 }
+
+/** The contact fields of an Anlage that StörDesk may write (ADR-0073). */
+export const BMA_CONTACT_FIELDS = [
+  'ansprechpVN',
+  'ansprechpNN',
+  'mail',
+  'tel',
+  'ansprechpAGVN',
+  'ansprechpAGNN',
+  'mailAG',
+  'telAG',
+] as const
+
+export type BmaContactPatch = Partial<Record<(typeof BMA_CONTACT_FIELDS)[number], string>>
+
+/** Fields of the answer the `PUT` must not echo back (read-only in the spec). */
+const READ_ONLY_FIELDS = [
+  'aid',
+  'status',
+  'notizen_vor_beginn_wartung',
+  'notizen_bei_abschluss_wartung',
+  'notizen_vor_beginn_vollprufung',
+  'notizen_bei_abschluss_vollprufung',
+]
 
 export type BmaCloudErrorCode = 'bma_not_configured' | 'bma_request_failed' | 'bma_bad_response'
 
@@ -61,6 +94,12 @@ export interface BmaCloudClient {
   anlage(aid: string): Promise<BmaAnlage | null>
   /** Reference list of the Anlage types of the tenant — one `GET /anlagentypen` call. */
   anlagentypen(): Promise<BmaAnlagentyp[]>
+  /**
+   * Writes the contact fields of one Anlage (ADR-0073): `GET` of the full
+   * Anlage, the patch merged into it, `PUT /anlagen/{id}`. Only the keys of
+   * `BMA_CONTACT_FIELDS` are taken from the patch.
+   */
+  updateAnlageContacts(aid: string, patch: BmaContactPatch): Promise<void>
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,17 +114,23 @@ export function createBmaCloudClient(
   const apiKey = config.apiKey.trim()
 
   async function get(path: string): Promise<Response> {
+    return request(path, 'GET')
+  }
+
+  async function request(path: string, method: 'GET' | 'PUT', body?: unknown): Promise<Response> {
     if (apiKey === '') {
       throw new BmaCloudError('bma_not_configured', 'BMA_API_KEY is not set')
     }
 
     try {
       return await fetchImpl(`${baseUrl}${path}`, {
-        method: 'GET',
+        method,
         headers: {
           accept: 'application/json',
           authorization: `Bearer ${apiKey}`,
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
     } catch {
       // The cause may carry the URL but never the key; keep the message generic.
@@ -152,6 +197,41 @@ export function createBmaCloudClient(
       }
 
       return body as BmaAnlagentyp[]
+    },
+
+    async updateAnlageContacts(aid: string, patch: BmaContactPatch): Promise<void> {
+      const path = `/anlagen/${encodeURIComponent(aid)}`
+      const current = await get(path)
+
+      if (!current.ok) {
+        throw new BmaCloudError('bma_request_failed', `BMAcloud answered ${current.status}`)
+      }
+
+      const body = await json(current)
+
+      if (!isRecord(body)) {
+        throw new BmaCloudError('bma_bad_response', 'BMAcloud /anlagen/{aid} is not an object')
+      }
+
+      const next: Record<string, unknown> = { ...body }
+
+      for (const field of READ_ONLY_FIELDS) {
+        delete next[field]
+      }
+
+      for (const field of BMA_CONTACT_FIELDS) {
+        const value = patch[field]
+
+        if (value !== undefined) {
+          next[field] = value
+        }
+      }
+
+      const written = await request(path, 'PUT', next)
+
+      if (!written.ok) {
+        throw new BmaCloudError('bma_request_failed', `BMAcloud answered ${written.status}`)
+      }
     },
   }
 }
