@@ -136,7 +136,7 @@ export function ApiKeysPage() {
               {t('apiKeys.readOnly')}
             </p>
           )}
-          <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="panel p-4">
             <h2 className="text-lg font-semibold">{t('apiKeys.listTitle')}</h2>
             {query.isPending ? (
               <p className="mt-2 text-sm text-slate-400">{t('apiKeys.loading')}</p>

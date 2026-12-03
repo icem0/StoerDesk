@@ -95,9 +95,68 @@
   );
 }
 
+/*
+ * The frames of the interface (WP-M55-01). Every internal page stands in one
+ * `page-panel`, every section of a page in a `panel`, so the whole interface
+ * has one look instead of a page here and a bare text there. Both are drawn
+ * from the slate variables of the theme, which the light theme flips, so one
+ * rule serves both modes. The administration may pick a frame colour under
+ * „Darstellung“: the shell writes it into `--brand-panel` together with the
+ * tints `--panel-tint` and `--panel-border-tint`; without a pick both tints are
+ * 0 % and the frame is the neutral slate it always was.
+ */
+.page-panel,
+.panel {
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 0.75rem;
+  border-color: color-mix(
+    in oklab,
+    var(--brand-panel, #000) var(--panel-border-tint, 0%),
+    var(--panel-border, var(--color-slate-700))
+  );
+  background-color: color-mix(
+    in oklab,
+    var(--brand-panel, #000) var(--panel-tint, 0%),
+    color-mix(in oklab, var(--color-slate-900) var(--panel-fill, 60%), transparent)
+  );
+}
+
+.page-panel {
+  --panel-border: var(--color-slate-800);
+  --panel-fill: 45%;
+  padding: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .page-panel {
+    padding: 1.5rem;
+  }
+}
+
+/*
+ * On a phone the frame of a page runs edge to edge as a sheet: no side border,
+ * no corners, and the negative margin cancels the padding of the `<main>`, so
+ * the frame costs no width (§14, the phone has priority).
+ */
+@media (max-width: 639px) {
+  .page-panel {
+    margin-inline: -0.75rem;
+    border-inline-width: 0;
+    border-radius: 0;
+  }
+}
+
 @media print {
   .shell-bg {
     background: #ffffff;
+  }
+
+  .page-panel,
+  .panel {
+    border: 0;
+    background: none;
+    padding: 0;
   }
 }
 

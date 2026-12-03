@@ -110,7 +110,7 @@ export function DashboardDisplay(props: { snapshot: DashboardSnapshot }) {
       <RecentTickets rows={recentTickets} />
 
       <div className="flex flex-col gap-6">
-        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-5">
+        <div className="panel p-5">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
             {t('dashboard.faultFree.title')}
           </p>
@@ -150,7 +150,7 @@ export function DashboardDisplay(props: { snapshot: DashboardSnapshot }) {
         </div>
 
         {evaluations !== undefined ? (
-          <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <div className="panel p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               {t('dashboard.evaluations.title', { count: evaluations.tickets })}
             </p>
@@ -172,7 +172,7 @@ export function DashboardDisplay(props: { snapshot: DashboardSnapshot }) {
         ) : null}
 
         {topFault !== undefined && topFault !== null ? (
-          <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <div className="panel p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               {t('dashboard.topFault.title')}
             </p>

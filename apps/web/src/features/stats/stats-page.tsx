@@ -359,7 +359,7 @@ export function StatsPage() {
       </div>
 
       <form
-        className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+        className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
@@ -529,7 +529,7 @@ export function StatsPage() {
         </p>
       ) : null}
 
-      <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+      <div className="panel p-4">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('reaction.title')}</h2>
           <HelpPopover
@@ -630,7 +630,7 @@ export function StatsPage() {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+      <div className="panel p-4">
         <h2 className="text-lg font-semibold">{t('frequency.title')}</h2>
         {frequency.data === undefined ? (
           <p className="mt-2 text-sm text-slate-500">{t('loading')}</p>
@@ -677,7 +677,7 @@ export function StatsPage() {
         ) : null}
       </div>
 
-      <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+      <div className="panel p-4">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('trend.processingTitle')}</h2>
           <HelpPopover
@@ -711,7 +711,7 @@ export function StatsPage() {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+      <div className="panel p-4">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('objects.title')}</h2>
           <HelpPopover
@@ -786,7 +786,7 @@ export function StatsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <div className="panel p-4">
           <h2 className="text-lg font-semibold">{t('compliance.title')}</h2>
           {compliance.data === undefined ? (
             <p className="mt-2 text-sm text-slate-500">{t('loading')}</p>
@@ -814,7 +814,7 @@ export function StatsPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <div className="panel p-4">
           <h2 className="text-lg font-semibold">{t('declines.title')}</h2>
           {declines.data === undefined ? (
             <p className="mt-2 text-sm text-slate-500">{t('loading')}</p>

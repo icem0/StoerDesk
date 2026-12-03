@@ -223,7 +223,7 @@ export function ObjectImportPage() {
       <p className="text-xs text-slate-400">{t('import.fileHint')}</p>
 
       {columns.length === 0 ? null : (
-        <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <section className="panel p-4">
           <h2 className="text-lg font-semibold">{t('import.mapTitle')}</h2>
           <ul className="mt-2 grid gap-2 sm:grid-cols-3">
             {columns.map((label) => (
@@ -276,7 +276,7 @@ export function ObjectImportPage() {
       {busy ? <p className="text-sm text-slate-400">{t('import.working')}</p> : null}
 
       {rows.length === 0 ? null : (
-        <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <section className="panel p-4">
           <h2 className="text-lg font-semibold">{t('import.previewTitle')}</h2>
           <div className="overflow-x-auto mt-2">
             <table className="w-full text-left border-collapse">
@@ -328,7 +328,7 @@ export function ObjectImportPage() {
       )}
 
       {summary === null ? null : (
-        <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <section className="panel p-4">
           <h2 className="text-lg font-semibold">{t('import.summaryTitle')}</h2>
           <ul className="mt-2 grid gap-2 sm:grid-cols-4">
             {(

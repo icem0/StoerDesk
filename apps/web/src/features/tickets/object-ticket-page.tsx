@@ -104,7 +104,7 @@ export function ObjectTicketPage() {
 
         {data ? (
           <>
-            <section className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+            <section className="flex flex-col gap-3 panel p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-semibold">
                   {t('status.ticketNo', { ticketNo: data.ticketNo })}
@@ -164,7 +164,7 @@ export function ObjectTicketPage() {
               </div>
             </section>
 
-            <section className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+            <section className="flex flex-col gap-3 panel p-4">
               <h2 className="text-base font-semibold">{t('report.object.commentTitle')}</h2>
               <textarea
                 className="min-h-24 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"

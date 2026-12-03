@@ -149,7 +149,7 @@ export function SettingsPage() {
       />
 
       {alarmQuery.isSuccess && alarmQuery.data.toneEnabled && !toneUnlocked ? (
-        <section className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <section className="flex flex-col gap-2 panel p-4">
           <div className="flex items-center gap-1">
             <h2 className="text-sm font-semibold">{t('alarm.settings.heading')}</h2>
             <HelpPopover
@@ -176,7 +176,7 @@ export function SettingsPage() {
         <h2 className="text-xs font-medium uppercase tracking-wide text-slate-300">
           {t('app.settingsGroups.account')}
         </h2>
-        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-2 [&>button]:min-h-11 [&>button]:w-full">
+        <div className="panel p-2 [&>button]:min-h-11 [&>button]:w-full">
           <LogoutButton />
         </div>
       </section>

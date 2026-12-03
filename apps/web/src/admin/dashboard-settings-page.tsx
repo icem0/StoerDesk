@@ -113,7 +113,7 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
         </p>
       ) : null}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+      <section className="flex flex-col gap-3 panel p-4">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('dashboardSettings.tvToken')}</h2>
           <HelpPopover
@@ -182,7 +182,7 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
       </section>
 
       <form
-        className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+        className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
           setThresholdError(null)

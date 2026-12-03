@@ -226,7 +226,7 @@ export function TicketListPage() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <h1 className="text-xl font-semibold">{t('list.title')}</h1>
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 panel px-3 py-2">
           <button
             aria-expanded={filtersOpen}
             className="min-h-11 rounded border border-slate-600 bg-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
@@ -246,7 +246,7 @@ export function TicketListPage() {
       </div>
 
       {filtersOpen ? (
-        <div className="flex flex-col gap-3 rounded border border-slate-700 bg-slate-900/60 px-3 py-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-3 panel px-3 py-3 sm:flex-row sm:items-end">
           <label className="flex flex-col gap-1 text-sm">
             {t('list.search')}
             <input
@@ -317,7 +317,7 @@ export function TicketListPage() {
       ) : filtered.length === 0 ? (
         <p className="text-slate-400">{t('list.noTickets')}</p>
       ) : (
-        <ul className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-700 bg-slate-900/40">
+        <ul className="divide-y divide-slate-800 overflow-hidden panel">
           {filtered.map((ticket) => (
             <TicketRow key={ticket.ticketNo} ticket={ticket} />
           ))}
