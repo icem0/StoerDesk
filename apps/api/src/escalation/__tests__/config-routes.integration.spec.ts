@@ -377,6 +377,35 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.params?.fields).toEqual(['rules.0.actions.0.toStatus'])
     })
 
+    it('keeps a status_change to a workflow stage and refuses a stage without an event (WP-M52-02)', async () => {
+      const rule = (toStage: string) => ({
+        rules: [
+          {
+            key: 'review#1',
+            stageKey: 'review',
+            condition: { all: [] },
+            actions: [{ key: 'to_stage', type: 'status_change', toStage, condition: { all: [] } }],
+            active: true,
+          },
+        ],
+      })
+
+      const kept = await putConfig(cookies['admin'], rule('work_order'))
+
+      expect(kept.statusCode).toBe(200)
+      expect(
+        kept.json<{ rules: { actions: unknown[] }[] }>().rules[0]?.actions[0],
+      ).toMatchObject({ type: 'status_change', toStage: 'work_order' })
+
+      const refused = await putConfig(cookies['admin'], rule('new'))
+
+      expect(refused.statusCode).toBe(400)
+      expect(refused.json<ErrorResponseBody>().code).toBe('invalid_status_key')
+      expect(refused.json<ErrorResponseBody>().params?.fields).toEqual([
+        'rules.0.actions.0.toStage',
+      ])
+    })
+
     it('keeps the target of an offer and of an assign action', async () => {
       const suffix = Date.now().toString(36)
 

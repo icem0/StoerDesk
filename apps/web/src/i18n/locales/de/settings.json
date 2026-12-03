@@ -358,12 +358,18 @@
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
-        "removeCancel": "Abbrechen"
+        "removeCancel": "Abbrechen",
+        "startBadge": "Start",
+        "after": "nach „{{name}}“"
       },
       "rule": {
         "key": "Schlüssel",
         "actions": "Aktionen",
-        "displayCondition": "Anzeigebedingung"
+        "displayCondition": "Anzeigebedingung",
+        "title": "Regel {{number}}",
+        "active": "Aktiv",
+        "remove": "Regel {{number}} entfernen",
+        "add": "Regel hinzufügen"
       },
       "condition": {
         "modeLabel": "Bedingung",
@@ -467,7 +473,7 @@
           "notify": "Benachrichtigung",
           "webhook": "Webhook",
           "history": "Notiz",
-          "status_change": "Status change",
+          "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder"
@@ -484,7 +490,7 @@
         },
         "endpoints": "Webhook-Endpunkte",
         "text": "Text",
-        "statusTarget": "Ziel-Status",
+        "statusTarget": "Ziel-Stufe",
         "targetKind": "Ziel-Form",
         "targetKinds": {
           "user": "Benutzer",
@@ -508,7 +514,11 @@
         },
         "assignAcceptance": "Annahme erforderlich",
         "add": "Aktion hinzufügen",
-        "remove": "Aktion #{{number}} entfernen"
+        "remove": "Aktion #{{number}} entfernen",
+        "visibility": "Sichtbarkeit",
+        "visibilityNormal": "Normal (Kunde sieht sie)",
+        "visibilityInternal": "Intern",
+        "stageTargetNone": "Stufe wählen …"
       },
       "errors": {
         "session_invalid": "Die Anmeldung ist abgelaufen.",
