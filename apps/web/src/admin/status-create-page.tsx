@@ -2,10 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type {
-  TicketStatusCreateRequest,
-  TicketStatusResponse,
-} from '@stoerdesk/shared'
+import type { TicketStatusCreateRequest, TicketStatusResponse } from '@stoerdesk/shared'
 
 import { useMe, usePermission } from '../auth/usePermission'
 import { apiFetch } from '../lib/api'
@@ -71,7 +68,11 @@ export function StatusCreatePage() {
         {t('admin.status.title')}
       </Link>
       {saved ? <p className="mt-2 text-sm text-emerald-300">{t('admin.status.saved')}</p> : null}
-      <StatusForm status={null} canWrite onSave={(body) => void mutation.mutate(body as TicketStatusCreateRequest)} />
+      <StatusForm
+        status={null}
+        canWrite
+        onSave={(body) => void mutation.mutate(body as TicketStatusCreateRequest)}
+      />
     </AdminLayout>
   )
 }

@@ -4,7 +4,6 @@ import {
   ESCALATION_NOTIFY_PRIORITIES,
   evaluateEscalationCondition,
   escalationNotifyTargetSchema,
-  escalationTargetSchema,
   NTFY_PRIORITY_NUMBERS,
   type EscalationCondition,
   type EscalationFacts,
@@ -33,7 +32,7 @@ import { enqueuePersonalDeliveries, installationEnv } from '../notifications/out
 import { resolvePoolMemberIds } from '../oncall/members'
 import { buildReadinessReport } from '../oncall/readiness-report'
 import { WORKFLOW_EVENT_STATUS, isWorkflowEvent } from '../tickets/workflow'
-import { assignTicketByEscalation, distributeTicket } from './distribution'
+import { distributeTicket } from './distribution'
 
 /**
  * The actions of a fired rule (`specs/07-escalation.md` §7.5, ADR-0017,
@@ -72,9 +71,7 @@ export type EscalationActionResult = {
   notes: number
   /** The ticket status the `status_change` actions moved (WP-M14-40b). */
   statusChanged: number
-  /** The tickets the `offer` actions distributed (WP-M14-82). */
-  offered: number
-  /** The tickets the `assign` actions distributed (WP-M14-82). */
+  /** The tickets the `assign` actions distributed (WP-M14-82, WP-M52-05). */
   assigned: number
 }
 
@@ -242,7 +239,6 @@ export async function dispatchEscalationActions(
     webhooks: 0,
     notes: 0,
     statusChanged: 0,
-    offered: 0,
     assigned: 0,
   }
 
@@ -596,57 +592,30 @@ export async function dispatchEscalationActions(
       continue
     }
 
-    if (row.type === 'offer') {
-      const parsed = escalationTargetSchema.safeParse(config.target)
+    if (row.type === 'assign' || row.type === 'offer') {
+      // One action distributes the ticket (WP-M52-05, §7.14): every technician
+      // of the target — one technician, a user group or a readiness pool — is
+      // asked, and the first who accepts is the technician of the ticket. The
+      // technician always has to accept.
+      const target = assignTargetOf(config)
 
-      if (!parsed.success || ticket === undefined) {
+      if (target === null || ticket === undefined) {
+        // A stored action of the former shape (ADR-0039, decision 3) carries
+        // no target — the migration of WP-M32-05 removes those actions.
         continue
       }
 
       const outcome = await distributeTicket(database, {
         ticketId: firing.ticketId,
-        target: parsed.data,
-        kind: 'offer',
+        target,
         ruleKey: firing.ruleKey,
         stageKey: firing.stageKey,
       })
 
       if (outcome.changed) {
-        result.offered += 1
+        result.assigned += 1
       }
 
-      continue
-    }
-
-    if (row.type === 'assign') {
-      // The assignment hands the ticket to **one** technician (§7.14, ADR-0039,
-      // ADR-0057): the first member of the target — a readiness pool, a user
-      // group or one technician.
-      const acceptance = config.acceptance !== false
-      const target = assignTargetOf(config)
-
-      if (target !== null) {
-        if (ticket === undefined) {
-          continue
-        }
-
-        const outcome = await assignTicketByEscalation(database, {
-          ticketId: firing.ticketId,
-          target,
-          acceptance,
-          ruleKey: firing.ruleKey,
-          stageKey: firing.stageKey,
-        })
-
-        if (outcome.changed) {
-          result.assigned += 1
-        }
-
-        continue
-      }
-
-      // A stored action of the former shape (ADR-0039, decision 3) carries no
-      // target — the migration of WP-M32-05 removes those actions.
       continue
     }
   }

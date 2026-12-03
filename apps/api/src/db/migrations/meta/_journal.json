@@ -596,6 +596,27 @@
       "when": 1797127601006,
       "tag": "0084_oncall_shift_pattern_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797127601007,
+      "tag": "0085_one_rule_per_stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797127601008,
+      "tag": "0086_one_assign_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797127601009,
+      "tag": "0087_one_event_per_stage",
+      "breakpoints": true
     }
   ]
 }

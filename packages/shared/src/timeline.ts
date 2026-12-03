@@ -119,8 +119,7 @@ export function computeTicketTimeline(input: TicketTimelineInput): TicketTimelin
   const pausedMs = Math.min(rawPaused, totalMs)
   const elapsedMs = Math.max(0, end - reported - pausedMs)
   const remainingMs = Math.max(0, totalMs - elapsedMs)
-  const percent =
-    totalMs === 0 ? 100 : Math.min(100, Math.max(0, (elapsedMs / totalMs) * 100))
+  const percent = totalMs === 0 ? 100 : Math.min(100, Math.max(0, (elapsedMs / totalMs) * 100))
 
   let state: TimelineState
 

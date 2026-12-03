@@ -50,8 +50,7 @@ export function StatusForm({
   const body: TicketStatusCreateRequest | TicketStatusUpdateRequest =
     status === null ? { key: values.key, ...editBody } : editBody
 
-  const schema =
-    status === null ? ticketStatusCreateRequestSchema : ticketStatusUpdateRequestSchema
+  const schema = status === null ? ticketStatusCreateRequestSchema : ticketStatusUpdateRequestSchema
   const valid = schema.safeParse(body).success
 
   return (
@@ -82,9 +81,7 @@ export function StatusForm({
             required
             type="text"
             value={values.key}
-            onChange={(event) =>
-              setValues((current) => ({ ...current, key: event.target.value }))
-            }
+            onChange={(event) => setValues((current) => ({ ...current, key: event.target.value }))}
           />
         </label>
       ) : (

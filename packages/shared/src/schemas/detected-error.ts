@@ -9,8 +9,7 @@ import { z } from 'zod'
  * never translated text; `label_de`/`label_en` are the user-facing labels.
  */
 
-const trimmedText = (max: number) =>
-  z.string().trim().min(1).max(max)
+const trimmedText = (max: number) => z.string().trim().min(1).max(max)
 
 export const detectedErrorSchema = z.object({
   key: trimmedText(100),
@@ -27,9 +26,7 @@ export const detectedErrorCreateRequestSchema = z.object({
   labelEn: trimmedText(200),
 })
 
-export type DetectedErrorCreateRequest = z.infer<
-  typeof detectedErrorCreateRequestSchema
->
+export type DetectedErrorCreateRequest = z.infer<typeof detectedErrorCreateRequestSchema>
 
 export const detectedErrorUpdateRequestSchema = z.object({
   key: trimmedText(100).optional(),
@@ -38,9 +35,7 @@ export const detectedErrorUpdateRequestSchema = z.object({
   archivedAt: z.iso.datetime().nullable().optional(),
 })
 
-export type DetectedErrorUpdateRequest = z.infer<
-  typeof detectedErrorUpdateRequestSchema
->
+export type DetectedErrorUpdateRequest = z.infer<typeof detectedErrorUpdateRequestSchema>
 
 export const detectedErrorResponseSchema = z.object({
   key: z.string(),
@@ -51,17 +46,13 @@ export const detectedErrorResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 })
 
-export type DetectedErrorResponse = z.infer<
-  typeof detectedErrorResponseSchema
->
+export type DetectedErrorResponse = z.infer<typeof detectedErrorResponseSchema>
 
 export const detectedErrorListResponseSchema = z.object({
   detectedErrors: z.array(detectedErrorResponseSchema),
 })
 
-export type DetectedErrorListResponse = z.infer<
-  typeof detectedErrorListResponseSchema
->
+export type DetectedErrorListResponse = z.infer<typeof detectedErrorListResponseSchema>
 
 export const detectedErrorInUseCode = 'detected_error_in_use'
 export const detectedErrorKeyTakenCode = 'detected_error_key_taken'

@@ -39,10 +39,9 @@ export const updateTextTemplateRequestSchema = z
     translations: textTemplateTranslationsSchema.optional(),
     archived: z.boolean().optional(),
   })
-  .refine(
-    (value) => value.translations !== undefined || value.archived !== undefined,
-    { message: 'translations or archived is required' },
-  )
+  .refine((value) => value.translations !== undefined || value.archived !== undefined, {
+    message: 'translations or archived is required',
+  })
 
 export const publicTextTemplateSummarySchema = z.object({
   key: textTemplateKeySchema,

@@ -8,33 +8,26 @@ import { personalRecipients } from '../notifications/receivers'
 import { resolveOnCallPerson } from '../oncall/coupling'
 import { resolveGroupMemberIds, resolvePoolMemberIds } from '../oncall/members'
 import { readOncallSettings } from '../oncall/settings'
-import { assignTicket, resolveTargetMembers, type AssignResult } from '../tickets/assignment'
+import { resolveTargetMembers } from '../tickets/assignment'
 import { TicketTransitionError, transitionTicket } from '../tickets/workflow'
 
 /**
  * The distribution of a ticket by the escalation (`specs/07-escalation.md`
  * §7.14, ADR-0026, WP-M14-82).
  *
-  * The `offer` and the `assign` action of a fired rule hand the ticket to the
- * technicians of a target — a readiness pool or a user group. Both set their
- * workflow status through the event (`offered` or `assigned`, ADR-0027): the
- * offer sets `OFFERED`, the assignment sets `ASSIGNED`. A ticket whose
- * technicians are missing keeps its status and the action changes nothing.
-
- *
- * The assignment records the technicians in `ticket_assignees`
- * (`specs/02-data-model.md` §4.13); the offer names the on-call person of a
- * pool in `offered_to_user_id` and sets the offer timeout (WP-M14-82b), a user
- * target names that technician (ADR-0033). Every
- * distribution writes one append-only `escalation_note` event and queues one
+ * The `assign` action of a fired rule (WP-M52-05) offers the ticket to the
+ * technicians of a target — a readiness pool, a user group or one technician —
+ * through the `offered` event (ADR-0027): the status becomes `OFFERED`, the
+ * first technician who accepts becomes the assigned technician. A target
+ * without a technician changes nothing. A pool names its on-call person in
+ * `offered_to_user_id` and sets the offer timeout (WP-M14-82b), a user target
+ * names that technician (ADR-0033). Every distribution writes one append-only
+ * `escalation_note` event and queues one
  * outbox row per technician over the way the technician chose for the event
  * (ADR-0037).
  */
 
 type Db = Database['database']
-
-/** The two distributions of §7.14. */
-export type DistributionKind = 'offer' | 'assign'
 
 export type DistributionResult = {
   /** False when the ticket was not changed (no technician, or the ticket is gone). */
@@ -70,7 +63,7 @@ export async function resolveTargetTechnicians(
 }
 
 /**
-  * The offer names the on-call person of a pool and sets the offer timeout
+ * The offer names the on-call person of a pool and sets the offer timeout
  * (§7.14, WP-M14-82b): the payload for the `offered` event. A group target and a pool without a covering shift offer without a
  * person and without a timeout — the whole group receives the offer. A user
  * target names that technician (§7.14, ADR-0033).
@@ -116,43 +109,26 @@ export async function resolveAssignee(
 }
 
 /**
-  * Hands the ticket to the technicians of the target: the step of the
-  * transition table, the assignees of the assignment, one `escalation_note`
-  * event with `{ rule, stage, target }` and one outbox row per technician over
-  * the way the technician chose (ADR-0037).
-  *
-  * The `offer` hands the ticket to the on-call person of its target; the
-  * `assign` hands it to **one** technician (§7.14, ADR-0039) and writes no
-  * assignee row any more.
-  */
+ * Hands the ticket to the technicians of the target: the step of the
+ * transition table, the assignees of the assignment, one `escalation_note`
+ * event with `{ rule, stage, target }` and one outbox row per technician over
+ * the way the technician chose (ADR-0037).
+ *
+ * The `offer` hands the ticket to the on-call person of its target; the
+ * `assign` hands it to **one** technician (§7.14, ADR-0039) and writes no
+ * assignee row any more.
+ */
 export async function distributeTicket(
   database: Db,
   input: {
     ticketId: string
     target: EscalationTarget
-    kind: DistributionKind
     ruleKey: string
     stageKey: string | null
     /** The payload of the workflow step (the offer names the on-call person). */
     payload?: Record<string, unknown>
   },
 ): Promise<DistributionResult> {
-  if (input.kind === 'assign') {
-    const technician = await resolveAssignee(database, input.target)
-
-    if (technician === null) {
-      return { changed: false, technicians: 0, notified: 0 }
-    }
-
-    return assignTicketByEscalation(database, {
-      ticketId: input.ticketId,
-      target: input.target,
-      acceptance: true,
-      ruleKey: input.ruleKey,
-      stageKey: input.stageKey,
-    })
-  }
-
   const technicians = await resolveTargetTechnicians(database, input.target)
 
   if (technicians.length === 0) {
@@ -199,63 +175,6 @@ export async function distributeTicket(
   })
 
   return { changed: true, technicians: technicians.length, notified }
-}
-
-/**
- * The assignment of the escalation (`specs/07-escalation.md` §7.14, ADR-0039,
- * ADR-0057): the ticket goes to the first member of the target, the
- * assignment waits for the technician (`offered`) and the technician is
- * notified. The rule of the escalation is recorded in the history beside the
- * step of the workflow.
- */
-export async function assignTicketByEscalation(
-  database: Db,
-  input: {
-    ticketId: string
-    /** The target of the assignment — a readiness pool, a user group or one technician. */
-    target: EscalationTarget
-    acceptance: boolean
-    ruleKey: string
-    stageKey: string | null
-  },
-): Promise<DistributionResult> {
-  let result: AssignResult
-
-  try {
-    result = await assignTicket(database, {
-      ticketId: input.ticketId,
-      target: input.target,
-      acceptance: input.acceptance,
-      assignedBy: null,
-      // The notice of the assignment names the rule of the escalation.
-      rule: { ruleKey: input.ruleKey, stageKey: input.stageKey },
-    })
-  } catch (error) {
-    // A ticket that is gone changes nothing; any other error is a failure.
-    if (error instanceof TicketTransitionError) {
-      return { changed: false, technicians: 0, notified: 0 }
-    }
-
-    throw error
-  }
-
-  if (!result.changed) {
-    return { changed: false, technicians: 0, notified: 0 }
-  }
-
-  await database.insert(ticketEvents).values({
-    ticketId: input.ticketId,
-    type: 'escalation_note',
-    actorKind: 'system',
-    payload: {
-      rule: input.ruleKey,
-      stage: input.stageKey,
-      assignee: result.assignedUserId,
-    },
-  })
-
-  // The technician is notified by the service of the assignment (§7.14).
-  return { changed: true, technicians: 1, notified: 0 }
 }
 
 /**

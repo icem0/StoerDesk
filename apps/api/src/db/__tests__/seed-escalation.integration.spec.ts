@@ -94,7 +94,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('the escalation seed (int
     expect(conditionOf('acceptance#1')).toEqual(
       timerOf('offered', { low: 20, normal: 20, high: 20, critical: 10 }),
     )
-    expect(conditionOf('acceptance#2')).toEqual(timerOf('assigned', even(15)))
     expect(conditionOf('acknowledgement#1')).toEqual(timerOf('accepted', even(60)))
     expect(conditionOf('deadline#1')).toEqual({
       all: [{ field: 'timer_expired', operator: 'expired', value: { percent: 80 } }],

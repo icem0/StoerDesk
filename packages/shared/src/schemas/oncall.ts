@@ -52,10 +52,13 @@ export const oncallBlockSchema = z
     message: 'The end of a duty block is later than its start.',
     path: ['end'],
   })
-  .refine((block) => oncallWeekdayOrder(block.to_weekday) >= oncallWeekdayOrder(block.from_weekday), {
-    message: 'The last weekday of a duty block is not before its first weekday.',
-    path: ['to_weekday'],
-  })
+  .refine(
+    (block) => oncallWeekdayOrder(block.to_weekday) >= oncallWeekdayOrder(block.from_weekday),
+    {
+      message: 'The last weekday of a duty block is not before its first weekday.',
+      path: ['to_weekday'],
+    },
+  )
 
 /** The duty blocks of a pool (`specs/04-oncall.md` §4a.3.3). */
 export const oncallBlocksSchema = z.array(oncallBlockSchema).max(14)

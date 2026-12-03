@@ -138,8 +138,6 @@ describe('UserCreatePage', () => {
 
     renderPage()
 
-    expect(
-      await screen.findByText('Keine Berechtigung für die Benutzerverwaltung.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Keine Berechtigung für die Benutzerverwaltung.')).toBeTruthy()
   })
 })

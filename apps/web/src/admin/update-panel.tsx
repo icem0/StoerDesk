@@ -207,7 +207,9 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
         {startable && !started ? (
           confirming ? (
             <div className="mt-3 flex flex-col gap-2">
-              <p>{notComparable ? t('admin.update.confirmNotComparable') : t('admin.update.confirm')}</p>
+              <p>
+                {notComparable ? t('admin.update.confirmNotComparable') : t('admin.update.confirm')}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <button
                   className="rounded bg-accent-600 px-3 py-2 font-medium text-white hover:bg-accent-700 disabled:opacity-50"

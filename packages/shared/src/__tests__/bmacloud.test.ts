@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  bmaAnlageSchema,
-  bmaAnlagentypSchema,
-  externalTypeCategory,
-} from '../schemas/bmacloud.js'
+import { bmaAnlageSchema, bmaAnlagentypSchema, externalTypeCategory } from '../schemas/bmacloud.js'
 
 const anlage = {
   aid: 1,

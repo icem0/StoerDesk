@@ -2,10 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import {
-  type ApiKeyListResponse,
-  type ApiKeySummary,
-} from '@stoerdesk/shared'
+import { type ApiKeyListResponse, type ApiKeySummary } from '@stoerdesk/shared'
 
 import { usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
@@ -21,7 +18,11 @@ import { helpTriggerClass } from '../components/help-trigger'
  * (ADR-0043).
  */
 
-function KeyRow(props: { entry: ApiKeySummary; mayWrite: boolean; onRevoke: (id: string) => void }) {
+function KeyRow(props: {
+  entry: ApiKeySummary
+  mayWrite: boolean
+  onRevoke: (id: string) => void
+}) {
   const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
   const revoked = props.entry.revokedAt !== null

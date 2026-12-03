@@ -19,7 +19,9 @@ describe('update schemas', () => {
   })
 
   it('rejects a commit without a sha', () => {
-    expect(() => updateCommitSchema.parse({ message: 'fix', date: '2026-11-04T10:00:00.000Z' })).toThrow()
+    expect(() =>
+      updateCommitSchema.parse({ message: 'fix', date: '2026-11-04T10:00:00.000Z' }),
+    ).toThrow()
   })
 
   it('answers the check of the admin route', () => {

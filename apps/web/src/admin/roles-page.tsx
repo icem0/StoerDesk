@@ -2,21 +2,12 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import type {
-  RoleListResponse,
-  RoleSummary,
-  UpdateRoleRequest,
-} from '@stoerdesk/shared'
+import type { RoleListResponse, RoleSummary, UpdateRoleRequest } from '@stoerdesk/shared'
 
 import { useMe, usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
 import { apiFetch } from '../lib/api'
-import {
-  PermissionCheckboxes,
-  errorMessage,
-  jsonHeaders,
-  toggleKey,
-} from './role-form-parts'
+import { PermissionCheckboxes, errorMessage, jsonHeaders, toggleKey } from './role-form-parts'
 import { AdminLayout } from '../components/admin-layout'
 import { HelpPopover } from '../components/help-popover'
 import { helpTriggerClass } from '../components/help-trigger'
