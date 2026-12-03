@@ -97,7 +97,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     async function roleIdFor(key: string): Promise<string> {
       return onlyRow(
-        await db.select({ id: schema.roles.id }).from(schema.roles).where(eq(schema.roles.key, key)),
+        await db
+          .select({ id: schema.roles.id })
+          .from(schema.roles)
+          .where(eq(schema.roles.key, key)),
         key,
       ).id
     }
@@ -125,7 +128,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
-    function pressStage(path: string, payload: Record<string, unknown> = {}, no: string = ticketNo) {
+    function pressStage(
+      path: string,
+      payload: Record<string, unknown> = {},
+      no: string = ticketNo,
+    ) {
       return app.inject({
         method: 'POST',
         url: `/api/v1/tickets/${no}/${path}`,
@@ -353,7 +360,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(
         after.events.filter(
-          (event) => event.type === 'comment' && event.payload.text === 'Die Nachtprüfung wurde gesetzt.',
+          (event) =>
+            event.type === 'comment' && event.payload.text === 'Die Nachtprüfung wurde gesetzt.',
         ),
       ).toHaveLength(1)
     })
@@ -459,7 +467,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const removed = await putStages({ stages: defaultStages })
 
       expect(removed.statusCode).toBe(200)
-      expect(removed.json<ConfigBody>().stages.map((stage) => stage.key)).not.toContain('extra_root')
+      expect(removed.json<ConfigBody>().stages.map((stage) => stage.key)).not.toContain(
+        'extra_root',
+      )
     })
 
     it('refuses to delete or demote the first stage', async () => {
@@ -504,7 +514,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       )
       // The predecessors are untouched: the order is only the view.
       expect(
-        Object.fromEntries(response.json<ConfigBody>().stages.map((stage) => [stage.key, stage.predecessor])),
+        Object.fromEntries(
+          response.json<ConfigBody>().stages.map((stage) => [stage.key, stage.predecessor]),
+        ),
       ).toEqual(Object.fromEntries(current.map((stage) => [stage.key, stage.predecessor])))
     })
 

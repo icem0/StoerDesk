@@ -98,13 +98,8 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         ...(action.toStatus === undefined ? {} : { toStatus: action.toStatus }),
         ...(action.toStage === undefined ? {} : { toStage: action.toStage }),
       }
-    case 'offer':
-      return { target: { kind: action.target.kind, id: action.target.id } }
     case 'assign':
-      return {
-        target: { kind: action.target.kind, id: action.target.id },
-        acceptance: action.acceptance,
-      }
+      return { target: { kind: action.target.kind, id: action.target.id } }
     default:
       return {}
   }
@@ -344,11 +339,12 @@ function normalizeEscalationAction(
     condition: conditionOfRuleRow(action.condition),
   }
 
-  if ('acceptance' in normalized) {
-    normalized.acceptance = normalized.acceptance !== false && normalized.acceptance !== 'false'
-  }
+  // The `offer` action is the `assign` action (WP-M52-05), and the flag
+  // `acceptance` is gone: an assignment is always answered by the technician.
+  delete normalized.acceptance
 
-  if (type === 'assign') {
+  if (type === 'assign' || type === 'offer') {
+    normalized.type = 'assign'
     const target = normalized.target as { kind?: string; id?: string } | undefined
     const knownTarget =
       target !== undefined &&
@@ -555,7 +551,7 @@ export async function writeEscalationConfig(
     throw new EscalationConfigError(400, 'invalid_status_key', { fields: unknownStatusFields })
   }
 
-  // The target of an `offer` or an `assign` action names a row of `oncall_pools`
+  // The target of an `assign` action names a row of `oncall_pools`
   // (kind `pool`), of `groups` (kind `group`) or of `users` (kind `user`,
   // ADR-0033): the jsonb of the action carries no foreign key, so the service
   // checks it and answers `400 invalid_target` with the field path — the rule
@@ -589,7 +585,7 @@ export async function writeEscalationConfig(
       if (action.type === 'assign') {
         // The target of the assignment names a row of `oncall_pools` (kind
         // `pool`), of `groups` (kind `group`) or of `users` (kind `user`,
-        // ADR-0057) — the rule of the target of an `offer` action above.
+        // ADR-0057) — the rule of the target of the `status_change` action above.
         const known =
           action.target.kind === 'pool'
             ? poolIds
@@ -602,17 +598,6 @@ export async function writeEscalationConfig(
         }
 
         continue
-      }
-
-      if (action.type !== 'offer') {
-        continue
-      }
-
-      const known =
-        action.target.kind === 'pool' ? poolIds : action.target.kind === 'user' ? userIds : groupIds
-
-      if (!known.has(action.target.id)) {
-        unknownTargetFields.push(`rules.${ruleIndex}.actions.${actionIndex}.target.id`)
       }
     }
   }

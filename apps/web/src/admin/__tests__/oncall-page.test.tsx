@@ -137,7 +137,9 @@ describe('OncallPage', () => {
     expect((await screen.findByLabelText('Dienstblock 1 Ende')) as HTMLInputElement).toBeTruthy()
 
     // The rule of the duty block stands in the panel of the ⓘ of the schedule.
-    fireEvent.click(await screen.findByRole('button', { name: 'Erklärung zu Dienstzeiten je Pool' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Erklärung zu Dienstzeiten je Pool' }),
+    )
     expect(screen.getByRole('note').textContent).toContain(
       'Aufeinanderfolgende Tage mit derselben Dienstzeit bilden einen Dienstblock: Die Woche hält dann eine Schicht statt einer Schicht je Tag.',
     )

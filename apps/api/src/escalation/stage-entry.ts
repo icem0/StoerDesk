@@ -85,7 +85,11 @@ async function readStageRules(database: Db, stageKeys: readonly string[]) {
 }
 
 /** The facts of one ticket as it stands now — the facts of the escalation scan. */
-async function readFacts(database: Db, ticketId: string, now: Date): Promise<EscalationFacts | null> {
+async function readFacts(
+  database: Db,
+  ticketId: string,
+  now: Date,
+): Promise<EscalationFacts | null> {
   const [ticket] = await database.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1)
 
   if (ticket === undefined) {

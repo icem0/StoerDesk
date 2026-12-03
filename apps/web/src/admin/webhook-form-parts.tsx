@@ -1,8 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import {
-  WEBHOOK_EVENT_TYPES,
-  type WebhookEventType,
-} from '@stoerdesk/shared'
+import { WEBHOOK_EVENT_TYPES, type WebhookEventType } from '@stoerdesk/shared'
 
 import { ApiError } from '../lib/api'
 

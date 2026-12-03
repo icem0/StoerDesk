@@ -471,7 +471,6 @@
           "webhook": "Webhook",
           "history": "Note",
           "status_change": "Status change",
-          "offer": "Offer ticket",
           "assign": "Assign ticket",
           "notify_reporter": "Report to the reporter"
         },
@@ -509,7 +508,6 @@
           "high": "High",
           "urgent": "Urgent"
         },
-        "assignAcceptance": "Acceptance required",
         "add": "Add action",
         "remove": "Remove action #{{number}}",
         "visibility": "Visibility",

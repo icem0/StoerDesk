@@ -127,7 +127,7 @@ function referencesOf(rule: EscalationRuleConfig) {
       found.push({ kind: 'status', id: action.toStatus })
     }
 
-    if (action.type === 'offer' || action.type === 'assign') {
+    if (action.type === 'assign') {
       found.push({ kind: action.target.kind, id: action.target.id })
     }
 

@@ -53,7 +53,11 @@ function renderPage() {
 
     if (path.includes('/v1/me')) {
       return Response.json({
-        user: { id: 'u1', email: 'admin@example.invalid', permissions: ['settings.read', 'settings.write'] },
+        user: {
+          id: 'u1',
+          email: 'admin@example.invalid',
+          permissions: ['settings.read', 'settings.write'],
+        },
       })
     }
 
@@ -123,7 +127,10 @@ describe('the stage tab of the escalation administration', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
 
     expect(within(items[1] as HTMLElement).queryByLabelText('Vorgänger')).toBeNull()
-    expect(within(items[1] as HTMLElement).getByLabelText('ID')).toHaveProperty('value', 'night_shift')
+    expect(within(items[1] as HTMLElement).getByLabelText('ID')).toHaveProperty(
+      'value',
+      'night_shift',
+    )
 
     const first = items[0] as HTMLElement
 
@@ -141,7 +148,9 @@ describe('the stage tab of the escalation administration', () => {
 
     const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
 
-    expect(within(items[1] as HTMLElement).getAllByTestId('escalation-rules-night_shift')).toHaveLength(1)
+    expect(
+      within(items[1] as HTMLElement).getAllByTestId('escalation-rules-night_shift'),
+    ).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Regel hinzufügen' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Regel .* entfernen/ })).toBeNull()
     expect(screen.queryByText(/^Regel \d/)).toBeNull()
@@ -161,8 +170,9 @@ describe('the stage tab of the escalation administration', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1))
 
-    const stages = (writes[0]?.body as { stages: { key: string; position: number; predecessor: string | null }[] })
-      .stages
+    const stages = (
+      writes[0]?.body as { stages: { key: string; position: number; predecessor: string | null }[] }
+    ).stages
 
     expect(stages.map((stage) => [stage.key, stage.position])).toEqual([
       ['review', 1],
@@ -225,7 +235,9 @@ describe('the stage tab of the escalation administration', () => {
 
     expect(screen.getByRole('link', { name: 'Stufe hinzufügen' })).toBeTruthy()
 
-    const nightShift = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')[1] as HTMLElement
+    const nightShift = within(screen.getByTestId('escalation-stage-list')).getAllByRole(
+      'listitem',
+    )[1] as HTMLElement
 
     fireEvent.click(within(nightShift).getByRole('button', { name: 'Aktionen' }))
     // The menu hangs in the body of the document, not in the row (WP-M16-22).
@@ -242,7 +254,9 @@ describe('the stage tab of the escalation administration', () => {
   it('names the stage texts in German and English', async () => {
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.key')).toBe('ID')
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.add')).toBe('Stufe hinzufügen')
-    expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.remove')).toBe('Stufe entfernen')
+    expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.remove')).toBe(
+      'Stufe entfernen',
+    )
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.errors.stageChainInvalid')).toBe(
       'Die Stufen sind ungültig: die IDs prüfen.',
     )

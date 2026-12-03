@@ -6,7 +6,11 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { DEFAULT_WORKFLOW_ESCALATION_RULES, escalationTimerLeaves, type EscalationFacts } from '@stoerdesk/shared'
+import {
+  DEFAULT_WORKFLOW_ESCALATION_RULES,
+  escalationTimerLeaves,
+  type EscalationFacts,
+} from '@stoerdesk/shared'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
@@ -27,7 +31,6 @@ if (testDatabase.status === 'unavailable') {
 
 const {
   escalationActions,
-  escalationRules,
   groups,
   notificationAccounts,
   objects,
@@ -121,28 +124,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       return ticket
     }
 
-    async function action(
-      type: 'offer' | 'assign',
+    /** The `assign` action with a target (§7.14, WP-M52-05). */
+    async function assignAction(
       target: { kind: string; id: string },
-      key: string,
-      ruleKey: string,
-    ) {
-      await db.insert(escalationActions).values({
-        key,
-        ruleKey,
-        type,
-        config: { target },
-        condition: { all: [] },
-        position: 0,
-        active: true,
-      })
-    }
-
-
-    /** The `assign` action with a target (§7.14, ADR-0057). */
-    async function assignTargetAction(
-      target: { kind: string; id: string },
-      acceptance: boolean,
       key: string,
       ruleKey: string,
     ) {
@@ -150,7 +134,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         key,
         ruleKey,
         type: 'assign',
-        config: { target, acceptance },
+        config: { target },
         condition: { all: [] },
         position: 0,
         active: true,
@@ -163,11 +147,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       stageKey: string | null,
       eventId: string,
     ) {
-      return dispatchEscalationActions(
-        db,
-        { ticketId, ruleKey, stageKey, eventId },
-        facts,
-      )
+      return dispatchEscalationActions(db, { ticketId, ruleKey, stageKey, eventId }, facts)
+    }
+
+    async function readTicket(ticketId: string) {
+      const [row] = await db
+        .select({
+          status: tickets.status,
+          assignedUserId: tickets.assignedUserId,
+          offeredToUserId: tickets.offeredToUserId,
+          offerEscalatedAt: tickets.offerEscalatedAt,
+        })
+        .from(tickets)
+        .where(eq(tickets.id, ticketId))
+        .limit(1)
+
+      return row
     }
 
     beforeAll(async () => {
@@ -221,9 +216,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('assigns the ticket to the first member of the group', async () => {
-      await action(
-        'assign',
+    it('offers the ticket to the technicians of a group', async () => {
+      await assignAction(
         { kind: 'group', id: groupId },
         'assign_group',
         seededRuleKey('assignment'),
@@ -244,137 +238,41 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(result.assigned).toBe(1)
 
-      const [moved] = await db
-        .select({
-          status: tickets.status,
-          assignedUserId: tickets.assignedUserId,
-          assignmentStatus: tickets.assignmentStatus,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
+      const moved = await readTicket(ticket.id)
 
-      expect(moved?.status).toBe('ASSIGNED')
-      expect(moved?.assignedUserId).toBe(technicianIds[0])
-      expect(moved?.assignmentStatus).toBe('offered')
+      // Everybody of the group is asked; the first to accept gets the ticket.
+      expect(moved?.status).toBe('OFFERED')
+      expect(moved?.offeredToUserId).toBeNull()
 
-      const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
-
+      const events = await db
+        .select()
+        .from(ticketEvents)
+        .where(eq(ticketEvents.ticketId, ticket.id))
       const note = events.find((event) => event.type === 'escalation_note')
 
       expect(note?.payload).toMatchObject({
         rule: seededRuleKey('assignment'),
         stage: 'assignment',
-        assignee: technicianIds[0],
+        target: { kind: 'group', id: groupId },
       })
 
       const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
 
-      expect(rows).toHaveLength(1)
+      expect(rows).toHaveLength(2)
       expect(rows.every((row) => row.channel === 'ntfy')).toBe(true)
-      expect(rows.every((row) => row.eventType === 'ticket.assigned')).toBe(true)
-      expect((rows.map((row) => row.target as { ntfyTopic: string }).map((t) => t.ntfyTopic)).sort())
-        .toStrictEqual(['topic-0'])
+      expect(rows.every((row) => row.eventType === 'ticket.escalated')).toBe(true)
+      expect(
+        rows
+          .map((row) => row.target as { ntfyTopic: string })
+          .map((t) => t.ntfyTopic)
+          .sort(),
+      ).toStrictEqual(['topic-0', 'topic-1'])
     })
 
-    it('assigns the ticket to the first member of the readiness pool', async () => {
-      await assignTargetAction(
-        { kind: 'pool', id: poolId },
-        true,
-        'assign_target_pool',
-        seededRuleKey('review'),
-      )
-
-      const ticket = await createTicket('WORK_ORDER_CREATED')
-
-      const result = await fire(ticket.id, seededRuleKey('review'), 'assignment', 'e8')
-
-      expect(result.assigned).toBe(1)
-
-      const [moved] = await db
-        .select({
-          assignedUserId: tickets.assignedUserId,
-          assignmentStatus: tickets.assignmentStatus,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
-
-      expect(moved?.assignedUserId).toBe(technicianIds[0])
-      expect(moved?.assignmentStatus).toBe('offered')
-    })
-
-    it('assigns the ticket to the named technician', async () => {
-      await assignTargetAction(
-        { kind: 'user', id: technicianIds[0] ?? '' },
-        false,
-        'assign_target_user',
-        seededRuleKey('work_order'),
-      )
-
-      const ticket = await createTicket('WORK_ORDER_CREATED')
-
-      const result = await fire(ticket.id, seededRuleKey('work_order'), null, 'e9')
-
-      expect(result.assigned).toBe(1)
-
-      const [moved] = await db
-        .select({
-          assignedUserId: tickets.assignedUserId,
-          assignmentStatus: tickets.assignmentStatus,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
-
-      expect(moved?.assignedUserId).toBe(technicianIds[0])
-      // Without the acceptance the assignment is accepted at once.
-      expect(moved?.assignmentStatus).toBe('accepted')
-    })
-
-
-    it('assigns the ticket to the first member of the target', async () => {
-      const ruleKey = `assign_target_${randomUUID().slice(0, 6)}`
-
-      await db.insert(escalationRules).values({
-        key: ruleKey,
-        stageKey: null,
-        condition: {
-          all: [{ field: 'timer_expired', operator: 'expired', value: { percent: 50 } }],
-        },
-        position: 900,
-        active: true,
-      })
-      await assignTargetAction({ kind: 'group', id: groupId }, true, 'assign_target_group', ruleKey)
-
-      const ticket = await createTicket('WORK_ORDER_CREATED')
-
-      const result = await fire(ticket.id, ruleKey, null, 'e-target')
-
-      expect(result.assigned).toBe(1)
-
-      const [moved] = await db
-        .select({
-          assignedUserId: tickets.assignedUserId,
-          assignmentStatus: tickets.assignmentStatus,
-          assignmentTargetKind: tickets.assignmentTargetKind,
-          assignmentTargetId: tickets.assignmentTargetId,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
-
-      // The members of the group are ordered by name — Alpha before Beta.
-      expect(moved?.assignedUserId).toBe(technicianIds[0])
-      expect(moved?.assignmentStatus).toBe('offered')
-      expect(moved?.assignmentTargetKind).toBe('group')
-      expect(moved?.assignmentTargetId).toBe(groupId)
-    })
-
-    it('offers the ticket to the technicians of a readiness pool', async () => {
+    it('offers the ticket to the on-call person of a readiness pool', async () => {
       const onCallUserId = technicianIds[0] ?? ''
 
-      await action('offer', { kind: 'pool', id: poolId }, 'offer_pool', seededRuleKey('acceptance', 'offered'))
+      await assignAction({ kind: 'pool', id: poolId }, 'assign_pool', seededRuleKey('review'))
 
       await db.insert(oncallShifts).values({
         poolId,
@@ -386,31 +284,23 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const ticket = await createTicket('WORK_ORDER_CREATED')
 
-      const result = await fire(ticket.id, seededRuleKey('acceptance', 'offered'), 'acceptance', 'e2')
+      const result = await fire(ticket.id, seededRuleKey('review'), 'review', 'e2')
 
-      expect(result.offered).toBe(1)
+      expect(result.assigned).toBe(1)
 
-      const [moved] = await db
-        .select({
-          status: tickets.status,
-          offeredToUserId: tickets.offeredToUserId,
-          offerEscalatedAt: tickets.offerEscalatedAt,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
+      const moved = await readTicket(ticket.id)
 
       expect(moved?.status).toBe('OFFERED')
       expect(moved?.offeredToUserId).toBe(onCallUserId)
       expect(moved?.offerEscalatedAt).toBeInstanceOf(Date)
 
-      const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
-
+      const events = await db
+        .select()
+        .from(ticketEvents)
+        .where(eq(ticketEvents.ticketId, ticket.id))
       const note = events.find((event) => event.type === 'escalation_note')
 
-      expect(note?.payload).toMatchObject({
-        target: { kind: 'pool', id: poolId },
-      })
+      expect(note?.payload).toMatchObject({ target: { kind: 'pool', id: poolId } })
     })
 
     it('offers a pool without a covering shift without a person and notifies the technicians', async () => {
@@ -419,23 +309,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .values({ name: `Nacht ${randomUUID().slice(0, 6)}`, groupId })
         .returning({ id: oncallPools.id })
 
-      await action('offer', { kind: 'pool', id: nightPool?.id ?? '' }, 'offer_night', seededPercentRuleKey(80))
+      await assignAction(
+        { kind: 'pool', id: nightPool?.id ?? '' },
+        'assign_night',
+        seededPercentRuleKey(80),
+      )
 
       const ticket = await createTicket('WORK_ORDER_CREATED')
 
       const result = await fire(ticket.id, seededPercentRuleKey(80), null, 'e5')
 
-      expect(result.offered).toBe(1)
+      expect(result.assigned).toBe(1)
 
-      const [moved] = await db
-        .select({
-          status: tickets.status,
-          offeredToUserId: tickets.offeredToUserId,
-          offerEscalatedAt: tickets.offerEscalatedAt,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
+      const moved = await readTicket(ticket.id)
 
       expect(moved?.status).toBe('OFFERED')
       expect(moved?.offeredToUserId).toBeNull()
@@ -443,80 +329,31 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const rows = await db.select().from(outbox).where(eq(outbox.ticketId, ticket.id))
 
-      // Both technicians of the pool are notified: the one who selected ntfy
-      // for the escalation and the one without a selection, who keeps their
-      // own ntfy topic (ADR-0037).
       expect(rows).toHaveLength(2)
-      expect(rows.every((row) => row.channel === 'ntfy')).toBe(true)
       expect(rows.every((row) => row.eventType === 'ticket.escalated')).toBe(true)
-      expect((rows.map((row) => row.target as { ntfyTopic: string }).map((t) => t.ntfyTopic)).sort())
-        .toStrictEqual(['topic-0', 'topic-1'])
     })
 
-    it('assigns the ticket to one named technician', async () => {
-      const technicianId = technicianIds[0] ?? ''
-
-      await assignTargetAction(
-        { kind: 'user', id: technicianId },
-        true,
-        'assign_target_named',
-        seededRuleKey('new'),
-      )
-
-      const ticket = await createTicket('WORK_ORDER_CREATED')
-
-      const result = await fire(ticket.id, seededRuleKey('new'), 'new', 'e6')
-
-      expect(result.assigned).toBe(1)
-
-      const [moved] = await db
-        .select({
-          status: tickets.status,
-          assignedUserId: tickets.assignedUserId,
-          assignmentStatus: tickets.assignmentStatus,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
-
-      expect(moved?.status).toBe('ASSIGNED')
-      expect(moved?.assignedUserId).toBe(technicianId)
-      expect(moved?.assignmentStatus).toBe('offered')
-
-      const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
-
-      const note = events.find((event) => event.type === 'escalation_note')
-
-      expect(note?.payload).toMatchObject({
-        assignee: technicianId,
-      })
-    })
-
-    it('offers the ticket to one named technician and names him', async () => {
+    it('asks one named technician directly and names them', async () => {
       const technicianId = technicianIds[1] ?? ''
 
-      await action(
-        'offer',
+      await assignAction(
         { kind: 'user', id: technicianId },
-        'offer_user',
+        'assign_user',
         seededRuleKey('acknowledgement'),
       )
 
       const ticket = await createTicket('WORK_ORDER_CREATED')
 
-      const result = await fire(ticket.id, seededRuleKey('acknowledgement'), 'acknowledgement', 'e7')
+      const result = await fire(
+        ticket.id,
+        seededRuleKey('acknowledgement'),
+        'acknowledgement',
+        'e7',
+      )
 
-      expect(result.offered).toBe(1)
+      expect(result.assigned).toBe(1)
 
-      const [moved] = await db
-        .select({
-          status: tickets.status,
-          offeredToUserId: tickets.offeredToUserId,
-          offerEscalatedAt: tickets.offerEscalatedAt,
-        })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
+      const moved = await readTicket(ticket.id)
 
       expect(moved?.status).toBe('OFFERED')
       expect(moved?.offeredToUserId).toBe(technicianId)
@@ -530,7 +367,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .returning({ id: groups.id })
 
       // An empty group has nobody (§7.14, ADR-0057).
-      await action('assign', { kind: 'group', id: emptyGroup?.id ?? '' }, 'assign_empty', seededPercentRuleKey(100))
+      await assignAction(
+        { kind: 'group', id: emptyGroup?.id ?? '' },
+        'assign_empty',
+        seededPercentRuleKey(100),
+      )
 
       const ticket = await createTicket('WORK_ORDER_CREATED')
 
@@ -538,11 +379,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(result.assigned).toBe(0)
 
-      const [unchanged] = await db
-        .select({ status: tickets.status })
-        .from(tickets)
-        .where(eq(tickets.id, ticket.id))
-        .limit(1)
+      const unchanged = await readTicket(ticket.id)
 
       expect(unchanged?.status).toBe('WORK_ORDER_CREATED')
     })

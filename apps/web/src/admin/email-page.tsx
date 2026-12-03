@@ -153,7 +153,8 @@ export function EmailPage() {
   const [secret, setSecret] = useState('')
 
   const config = values ?? configOf(channels.data?.channels ?? [])
-  const secretSet = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
+  const secretSet =
+    (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
   const isM365 = config.transport === 'm365'
   const isDelegated = isM365 && config.authMode === 'delegated'
   /** Signed in once the stored way is the delegated one and a token is stored. */
@@ -168,7 +169,10 @@ export function EmailPage() {
       apiFetch<M365LoginStartResponse>('/v1/admin/channels/email/m365/login', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ tenantId: config.tenantId.trim(), clientId: config.clientId.trim() }),
+        body: JSON.stringify({
+          tenantId: config.tenantId.trim(),
+          clientId: config.clientId.trim(),
+        }),
       }),
     onSuccess: (started) => {
       setLoginResult(null)
@@ -182,31 +186,34 @@ export function EmailPage() {
       return undefined
     }
 
-    const timer = window.setTimeout(() => {
-      apiFetch<M365LoginPollResponse>('/v1/admin/channels/email/m365/login/poll', {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: '{}',
-      })
-        .then((result) => {
-          if (result.state === 'pending') {
-            setLogin({ ...login })
-            return
-          }
-
-          setLogin(null)
-          setLoginResult(result)
-
-          if (result.state === 'done') {
-            setValues(null)
-            void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
-          }
+    const timer = window.setTimeout(
+      () => {
+        apiFetch<M365LoginPollResponse>('/v1/admin/channels/email/m365/login/poll', {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: '{}',
         })
-        .catch(() => {
-          setLogin(null)
-          setLoginResult({ state: 'failed', code: 'm365_login_failed' })
-        })
-    }, Math.max(1, login.interval) * 1000)
+          .then((result) => {
+            if (result.state === 'pending') {
+              setLogin({ ...login })
+              return
+            }
+
+            setLogin(null)
+            setLoginResult(result)
+
+            if (result.state === 'done') {
+              setValues(null)
+              void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+            }
+          })
+          .catch(() => {
+            setLogin(null)
+            setLoginResult({ state: 'failed', code: 'm365_login_failed' })
+          })
+      },
+      Math.max(1, login.interval) * 1000,
+    )
 
     return () => window.clearTimeout(timer)
   }, [login, queryClient])
@@ -256,7 +263,10 @@ export function EmailPage() {
       }),
   })
 
-  function update(field: Exclude<keyof MailConfig, 'templates' | 'transport' | 'authMode'>, value: string): void {
+  function update(
+    field: Exclude<keyof MailConfig, 'templates' | 'transport' | 'authMode'>,
+    value: string,
+  ): void {
     setValues({ ...config, [field]: value })
   }
 
@@ -334,221 +344,236 @@ export function EmailPage() {
 
             {isM365 ? (
               <>
-              <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
-                <legend className="mb-1 flex items-center gap-1">
-                  {st('admin.email.authMode')}
+                <fieldset className="flex flex-col gap-1 text-sm" disabled={!mayWrite}>
+                  <legend className="mb-1 flex items-center gap-1">
+                    {st('admin.email.authMode')}
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={st('help:triggerFor', { name: st('admin.email.authMode') })}
+                      text={st('admin.email.authModeHint')}
+                    />
+                  </legend>
+                  <label className="flex items-center gap-2" htmlFor="email-auth-app">
+                    <input
+                      checked={!isDelegated}
+                      id="email-auth-app"
+                      name="email-auth-mode"
+                      onChange={() => setValues({ ...config, authMode: 'app' })}
+                      type="radio"
+                    />
+                    {st('admin.email.authModeApp')}
+                  </label>
+                  <label className="flex items-center gap-2" htmlFor="email-auth-delegated">
+                    <input
+                      checked={isDelegated}
+                      id="email-auth-delegated"
+                      name="email-auth-mode"
+                      onChange={() => setValues({ ...config, authMode: 'delegated' })}
+                      type="radio"
+                    />
+                    {st('admin.email.authModeDelegated')}
+                  </label>
+                </fieldset>
+
+                <div className="flex items-end gap-1">
+                  <label
+                    className="flex min-w-0 flex-1 flex-col gap-1 text-sm"
+                    htmlFor="email-tenant-id"
+                  >
+                    {st('admin.email.tenantId')}
+                    <input
+                      className="rounded bg-slate-950 p-2"
+                      disabled={!mayWrite}
+                      id="email-tenant-id"
+                      onChange={(event) => update('tenantId', event.target.value)}
+                      value={config.tenantId}
+                    />
+                  </label>
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={st('help:triggerFor', { name: st('admin.email.authMode') })}
-                    text={st('admin.email.authModeHint')}
+                    label={st('help:triggerFor', { name: st('admin.email.tenantId') })}
+                    text={st('admin.email.tenantIdHelp')}
                   />
-                </legend>
-                <label className="flex items-center gap-2" htmlFor="email-auth-app">
-                  <input
-                    checked={!isDelegated}
-                    id="email-auth-app"
-                    name="email-auth-mode"
-                    onChange={() => setValues({ ...config, authMode: 'app' })}
-                    type="radio"
-                  />
-                  {st('admin.email.authModeApp')}
-                </label>
-                <label className="flex items-center gap-2" htmlFor="email-auth-delegated">
-                  <input
-                    checked={isDelegated}
-                    id="email-auth-delegated"
-                    name="email-auth-mode"
-                    onChange={() => setValues({ ...config, authMode: 'delegated' })}
-                    type="radio"
-                  />
-                  {st('admin.email.authModeDelegated')}
-                </label>
-              </fieldset>
+                </div>
 
-              <div className="flex items-end gap-1">
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-tenant-id">
-                  {st('admin.email.tenantId')}
-                  <input
-                    className="rounded bg-slate-950 p-2"
-                    disabled={!mayWrite}
-                    id="email-tenant-id"
-                    onChange={(event) => update('tenantId', event.target.value)}
-                    value={config.tenantId}
+                <div className="flex items-end gap-1">
+                  <label
+                    className="flex min-w-0 flex-1 flex-col gap-1 text-sm"
+                    htmlFor="email-client-id"
+                  >
+                    {st('admin.email.clientId')}
+                    <input
+                      className="rounded bg-slate-950 p-2"
+                      disabled={!mayWrite}
+                      id="email-client-id"
+                      onChange={(event) => update('clientId', event.target.value)}
+                      value={config.clientId}
+                    />
+                  </label>
+                  <HelpPopover
+                    className={helpTriggerClass}
+                    label={st('help:triggerFor', { name: st('admin.email.clientId') })}
+                    text={st('admin.email.clientIdHelp')}
                   />
-                </label>
-                <HelpPopover
-                  className={helpTriggerClass}
-                  label={st('help:triggerFor', { name: st('admin.email.tenantId') })}
-                  text={st('admin.email.tenantIdHelp')}
-                />
-              </div>
+                </div>
 
-              <div className="flex items-end gap-1">
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-id">
-                  {st('admin.email.clientId')}
-                  <input
-                    className="rounded bg-slate-950 p-2"
-                    disabled={!mayWrite}
-                    id="email-client-id"
-                    onChange={(event) => update('clientId', event.target.value)}
-                    value={config.clientId}
-                  />
-                </label>
-                <HelpPopover
-                  className={helpTriggerClass}
-                  label={st('help:triggerFor', { name: st('admin.email.clientId') })}
-                  text={st('admin.email.clientIdHelp')}
-                />
-              </div>
-
-              {isDelegated ? (
-              <div className="flex flex-col gap-2 text-sm">
-                <p>
-                  {storedDelegated && config.from !== ''
-                    ? st('admin.email.loginAs', { account: config.from })
-                    : st('admin.email.loginNone')}
-                </p>
-                <button
-                  className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
-                  disabled={
-                    !mayWrite ||
-                    startLogin.isPending ||
-                    login !== null ||
-                    config.tenantId.trim() === '' ||
-                    config.clientId.trim() === ''
-                  }
-                  id="email-login"
-                  onClick={() => startLogin.mutate()}
-                  type="button"
-                >
-                  {storedDelegated ? st('admin.email.loginAgain') : st('admin.email.login')}
-                </button>
-
-                {login !== null ? (
-                  <p className="rounded bg-slate-950 p-3" role="status">
-                    {st('admin.email.loginWaiting', {
-                      uri: login.verificationUri,
-                      code: login.userCode,
-                    })}{' '}
-                    <a
-                      className="text-sky-300 underline"
-                      href={login.verificationUri}
-                      rel="noreferrer"
-                      target="_blank"
+                {isDelegated ? (
+                  <div className="flex flex-col gap-2 text-sm">
+                    <p>
+                      {storedDelegated && config.from !== ''
+                        ? st('admin.email.loginAs', { account: config.from })
+                        : st('admin.email.loginNone')}
+                    </p>
+                    <button
+                      className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+                      disabled={
+                        !mayWrite ||
+                        startLogin.isPending ||
+                        login !== null ||
+                        config.tenantId.trim() === '' ||
+                        config.clientId.trim() === ''
+                      }
+                      id="email-login"
+                      onClick={() => startLogin.mutate()}
+                      type="button"
                     >
-                      {login.verificationUri}
-                    </a>
-                    <strong className="ml-2 font-mono text-base" id="email-login-code">
-                      {login.userCode}
-                    </strong>
-                  </p>
-                ) : null}
+                      {storedDelegated ? st('admin.email.loginAgain') : st('admin.email.login')}
+                    </button>
 
-                {loginResult?.state === 'done' ? (
-                  <p className="text-emerald-400" role="status">
-                    {st('admin.email.loginDone', { account: loginResult.account ?? '' })}
-                  </p>
-                ) : null}
+                    {login !== null ? (
+                      <p className="rounded bg-slate-950 p-3" role="status">
+                        {st('admin.email.loginWaiting', {
+                          uri: login.verificationUri,
+                          code: login.userCode,
+                        })}{' '}
+                        <a
+                          className="text-sky-300 underline"
+                          href={login.verificationUri}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {login.verificationUri}
+                        </a>
+                        <strong className="ml-2 font-mono text-base" id="email-login-code">
+                          {login.userCode}
+                        </strong>
+                      </p>
+                    ) : null}
 
-                {loginResult?.state === 'failed' ? (
-                  <p className="text-rose-400" role="alert">
-                    {reasonOf(loginResult.code ?? '', 'email')}
-                    {loginResult.detail === undefined
-                      ? null
-                      : ` ${st('admin.email.loginDetail', { detail: loginResult.detail })}`}
-                  </p>
-                ) : null}
+                    {loginResult?.state === 'done' ? (
+                      <p className="text-emerald-400" role="status">
+                        {st('admin.email.loginDone', { account: loginResult.account ?? '' })}
+                      </p>
+                    ) : null}
 
-                {startLogin.isError ? (
-                  <p className="text-rose-400" role="alert">
-                    {testErrorText(startLogin.error, st)}
-                  </p>
-                ) : null}
-              </div>
-              ) : (
-              <div className="flex items-end gap-1">
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-client-secret">
-                  {st('admin.email.clientSecret')}
+                    {loginResult?.state === 'failed' ? (
+                      <p className="text-rose-400" role="alert">
+                        {reasonOf(loginResult.code ?? '', 'email')}
+                        {loginResult.detail === undefined
+                          ? null
+                          : ` ${st('admin.email.loginDetail', { detail: loginResult.detail })}`}
+                      </p>
+                    ) : null}
+
+                    {startLogin.isError ? (
+                      <p className="text-rose-400" role="alert">
+                        {testErrorText(startLogin.error, st)}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="flex items-end gap-1">
+                    <label
+                      className="flex min-w-0 flex-1 flex-col gap-1 text-sm"
+                      htmlFor="email-client-secret"
+                    >
+                      {st('admin.email.clientSecret')}
+                      <input
+                        autoComplete="new-password"
+                        className="rounded bg-slate-950 p-2"
+                        disabled={!mayWrite}
+                        id="email-client-secret"
+                        onChange={(event) => setSecret(event.target.value)}
+                        placeholder={
+                          secretSet
+                            ? st('admin.channels.secretSet')
+                            : st('admin.channels.secretUnset')
+                        }
+                        type="password"
+                        value={secret}
+                      />
+                    </label>
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={st('help:triggerFor', { name: st('admin.email.clientSecret') })}
+                      text={st('admin.email.clientSecretHelp')}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1 text-sm" htmlFor="email-host">
+                  {st('admin.channels.fields.host')}
+                  <input
+                    className="rounded bg-slate-950 p-2"
+                    disabled={!mayWrite}
+                    id="email-host"
+                    onChange={(event) => update('host', event.target.value)}
+                    value={config.host}
+                  />
+                </label>
+
+                <div className="flex flex-wrap gap-3">
+                  <label className="flex flex-col gap-1 text-sm" htmlFor="email-port">
+                    {st('admin.channels.fields.port')}
+                    <input
+                      className="rounded bg-slate-950 p-2"
+                      disabled={!mayWrite}
+                      id="email-port"
+                      onChange={(event) => update('port', event.target.value)}
+                      value={config.port}
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-sm" htmlFor="email-secure">
+                    {st('admin.channels.fields.secure')}
+                    <input
+                      className="rounded bg-slate-950 p-2"
+                      disabled={!mayWrite}
+                      id="email-secure"
+                      onChange={(event) => update('secure', event.target.value)}
+                      value={config.secure}
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-sm" htmlFor="email-user">
+                    {st('admin.channels.fields.user')}
+                    <input
+                      className="rounded bg-slate-950 p-2"
+                      disabled={!mayWrite}
+                      id="email-user"
+                      onChange={(event) => update('user', event.target.value)}
+                      value={config.user}
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1 text-sm" htmlFor="email-password">
+                  {st('admin.channels.secret')}
                   <input
                     autoComplete="new-password"
                     className="rounded bg-slate-950 p-2"
                     disabled={!mayWrite}
-                    id="email-client-secret"
+                    id="email-password"
                     onChange={(event) => setSecret(event.target.value)}
-                    placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
+                    placeholder={
+                      secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')
+                    }
                     type="password"
                     value={secret}
                   />
                 </label>
-                <HelpPopover
-                  className={helpTriggerClass}
-                  label={st('help:triggerFor', { name: st('admin.email.clientSecret') })}
-                  text={st('admin.email.clientSecretHelp')}
-                />
-              </div>
-              )}
-              </>
-            ) : (
-              <>
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-host">
-                {st('admin.channels.fields.host')}
-                <input
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-host"
-                  onChange={(event) => update('host', event.target.value)}
-                  value={config.host}
-                />
-              </label>
-
-              <div className="flex flex-wrap gap-3">
-                <label className="flex flex-col gap-1 text-sm" htmlFor="email-port">
-                  {st('admin.channels.fields.port')}
-                  <input
-                    className="rounded bg-slate-950 p-2"
-                    disabled={!mayWrite}
-                    id="email-port"
-                    onChange={(event) => update('port', event.target.value)}
-                    value={config.port}
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1 text-sm" htmlFor="email-secure">
-                  {st('admin.channels.fields.secure')}
-                  <input
-                    className="rounded bg-slate-950 p-2"
-                    disabled={!mayWrite}
-                    id="email-secure"
-                    onChange={(event) => update('secure', event.target.value)}
-                    value={config.secure}
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1 text-sm" htmlFor="email-user">
-                  {st('admin.channels.fields.user')}
-                  <input
-                    className="rounded bg-slate-950 p-2"
-                    disabled={!mayWrite}
-                    id="email-user"
-                    onChange={(event) => update('user', event.target.value)}
-                    value={config.user}
-                  />
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1 text-sm" htmlFor="email-password">
-                {st('admin.channels.secret')}
-                <input
-                  autoComplete="new-password"
-                  className="rounded bg-slate-950 p-2"
-                  disabled={!mayWrite}
-                  id="email-password"
-                  onChange={(event) => setSecret(event.target.value)}
-                  placeholder={secretSet ? st('admin.channels.secretSet') : st('admin.channels.secretUnset')}
-                  type="password"
-                  value={secret}
-                />
-              </label>
               </>
             )}
           </section>
@@ -578,7 +603,10 @@ export function EmailPage() {
             </div>
 
             <div className="flex items-end gap-1">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm" htmlFor="email-display-name">
+              <label
+                className="flex min-w-0 flex-1 flex-col gap-1 text-sm"
+                htmlFor="email-display-name"
+              >
                 {st('admin.email.displayName')}
                 <input
                   className="rounded bg-slate-950 p-2"
@@ -689,7 +717,9 @@ export function EmailPage() {
             <button
               className="min-h-9 self-start rounded bg-slate-800 px-2 text-xs font-medium text-slate-300 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-50"
               disabled={!mayWrite}
-              onClick={() => updateTemplate('passwordReset', st('admin.email.standardPasswordReset'))}
+              onClick={() =>
+                updateTemplate('passwordReset', st('admin.email.standardPasswordReset'))
+              }
               type="button"
             >
               {st('admin.email.standardReset')}
@@ -709,7 +739,9 @@ export function EmailPage() {
             <button
               className="min-h-9 self-start rounded bg-slate-800 px-2 text-xs font-medium text-slate-300 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-50"
               disabled={!mayWrite}
-              onClick={() => updateTemplate('customerTicket', st('admin.email.standardCustomerTicket'))}
+              onClick={() =>
+                updateTemplate('customerTicket', st('admin.email.standardCustomerTicket'))
+              }
               type="button"
             >
               {st('admin.email.standardReset')}

@@ -617,7 +617,10 @@ describe('isCoveredByPattern', () => {
   it('covers the whole span of a shift without a pattern', () => {
     expect(
       isCoveredByPattern(
-        { startsAt: new Date('2026-11-02T06:00:00.000Z'), endsAt: new Date('2026-11-03T06:00:00.000Z') },
+        {
+          startsAt: new Date('2026-11-02T06:00:00.000Z'),
+          endsAt: new Date('2026-11-03T06:00:00.000Z'),
+        },
         new Date('2026-11-02T23:00:00.000Z'),
       ),
     ).toBe(true)

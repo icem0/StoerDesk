@@ -2,11 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import {
-  API_KEY_SCOPES,
-  type ApiKeyScope,
-  type CreateApiKeyResponse,
-} from '@stoerdesk/shared'
+import { API_KEY_SCOPES, type ApiKeyScope, type CreateApiKeyResponse } from '@stoerdesk/shared'
 
 import { usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
@@ -31,7 +27,9 @@ function TokenPanel(props: { token: string; name: string; onClose: () => void })
   return (
     <section className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
       <h2 className="text-lg font-semibold text-emerald-200">{t('apiKeys.tokenTitle')}</h2>
-      <p className="mt-1 text-sm text-emerald-100/80">{t('apiKeys.tokenHint', { name: props.name })}</p>
+      <p className="mt-1 text-sm text-emerald-100/80">
+        {t('apiKeys.tokenHint', { name: props.name })}
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <code className="min-w-0 flex-1 break-all rounded bg-slate-950 p-2 text-sm text-slate-100">
           {props.token}
@@ -136,7 +134,11 @@ export function ApiKeyCreatePage() {
           <legend className="text-sm text-slate-300">{t('apiKeys.scopes')}</legend>
           {API_KEY_SCOPES.map((scope) => (
             <label className="flex items-center gap-2 text-sm" key={scope}>
-              <input checked={scopes.includes(scope)} onChange={() => toggle(scope)} type="checkbox" />
+              <input
+                checked={scopes.includes(scope)}
+                onChange={() => toggle(scope)}
+                type="checkbox"
+              />
               {t(`apiKeys.scopeLabels.${scope}`)}
             </label>
           ))}

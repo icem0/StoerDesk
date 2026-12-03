@@ -245,7 +245,11 @@ export function mergeOncallBlocks(blocks: OncallBlock[]): OncallBlock[] {
       // belongs to another window and separates the two blocks.
       let separated = false
 
-      for (let order = oncallWeekdayOrder(to) + 1; order < oncallWeekdayOrder(weekday); order += 1) {
+      for (
+        let order = oncallWeekdayOrder(to) + 1;
+        order < oncallWeekdayOrder(weekday);
+        order += 1
+      ) {
         if (windowOf.has((order + 1) % 7)) {
           separated = true
           break
@@ -378,9 +382,7 @@ export function resolveOncallSettings(values: Record<string, unknown>): OncallSe
       : ONCALL_SETTINGS_DEFAULTS.reminderUnconfirmedH
 
   const reminderRepeatH =
-    isInteger(values.reminderRepeatH) &&
-    values.reminderRepeatH >= 1 &&
-    values.reminderRepeatH <= 72
+    isInteger(values.reminderRepeatH) && values.reminderRepeatH >= 1 && values.reminderRepeatH <= 72
       ? values.reminderRepeatH
       : ONCALL_SETTINGS_DEFAULTS.reminderRepeatH
 

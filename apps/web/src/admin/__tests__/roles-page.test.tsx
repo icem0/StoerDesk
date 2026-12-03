@@ -109,7 +109,9 @@ function editorOf(key: string) {
 }
 
 function checkboxOf(roleKey: string, permissionKey: string) {
-  return within(editorOf(roleKey)).getByRole('checkbox', { name: permissionKey }) as HTMLInputElement
+  return within(editorOf(roleKey)).getByRole('checkbox', {
+    name: permissionKey,
+  }) as HTMLInputElement
 }
 
 describe('RolesPage', () => {

@@ -471,7 +471,6 @@
           "webhook": "Webhook",
           "history": "Notiz",
           "status_change": "Statuswechsel",
-          "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder"
         },
@@ -509,7 +508,6 @@
           "high": "Hoch",
           "urgent": "Dringend"
         },
-        "assignAcceptance": "Annahme erforderlich",
         "add": "Aktion hinzufügen",
         "remove": "Aktion #{{number}} entfernen",
         "visibility": "Sichtbarkeit",

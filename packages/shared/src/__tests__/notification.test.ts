@@ -67,7 +67,9 @@ describe('the task of a user', () => {
   })
 
   it('filters by kind and user group (ADR-0068)', () => {
-    expect(notificationItemFilterSchema.parse({ category: 'oncall' })).toEqual({ category: 'oncall' })
+    expect(notificationItemFilterSchema.parse({ category: 'oncall' })).toEqual({
+      category: 'oncall',
+    })
     expect(notificationItemFilterSchema.safeParse({ category: 'log' }).success).toBe(false)
   })
 })
@@ -137,8 +139,10 @@ describe('the rule of the administration', () => {
 
   it('rejects an unknown channel, a negative number and a count above hundred', () => {
     expect(
-      channelPolicySchema.safeParse({ requiredChannels: ['carrier-pigeon'], minimumChannelCount: 0 })
-        .success,
+      channelPolicySchema.safeParse({
+        requiredChannels: ['carrier-pigeon'],
+        minimumChannelCount: 0,
+      }).success,
     ).toBe(false)
     expect(
       channelPolicySchema.safeParse({ requiredChannels: [], minimumChannelCount: -1 }).success,
@@ -211,7 +215,9 @@ describe('the confirmation of a channel', () => {
   })
 
   it('refuses an empty code', () => {
-    expect(confirmNotificationVerificationRequestSchema.safeParse({ code: '  ' }).success).toBe(false)
+    expect(confirmNotificationVerificationRequestSchema.safeParse({ code: '  ' }).success).toBe(
+      false,
+    )
   })
 })
 
@@ -240,9 +246,9 @@ describe('the alarm of the instance', () => {
   })
 
   it('accepts the end of the silence and the empty silence', () => {
-    expect(notificationMuteSchema.parse({ mutedUntil: '2026-11-24T12:00:00.000Z' }).mutedUntil).toBe(
-      '2026-11-24T12:00:00.000Z',
-    )
+    expect(
+      notificationMuteSchema.parse({ mutedUntil: '2026-11-24T12:00:00.000Z' }).mutedUntil,
+    ).toBe('2026-11-24T12:00:00.000Z')
     expect(notificationMuteSchema.parse({ mutedUntil: null }).mutedUntil).toBeNull()
   })
 })

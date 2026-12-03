@@ -31,15 +31,15 @@ describe('the catalog of the sheets', () => {
 
 describe('stickerGeometryOverflow', () => {
   it('names the columns when the grid is too wide', () => {
-    expect(
-      stickerGeometryOverflow({ ...DEFAULT_STICKER_TEMPLATE.geometry, columns: 8 }),
-    ).toEqual(['geometry.columns'])
+    expect(stickerGeometryOverflow({ ...DEFAULT_STICKER_TEMPLATE.geometry, columns: 8 })).toEqual([
+      'geometry.columns',
+    ])
   })
 
   it('names the rows when the grid is too tall', () => {
-    expect(
-      stickerGeometryOverflow({ ...DEFAULT_STICKER_TEMPLATE.geometry, rows: 4 }),
-    ).toEqual(['geometry.rows'])
+    expect(stickerGeometryOverflow({ ...DEFAULT_STICKER_TEMPLATE.geometry, rows: 4 })).toEqual([
+      'geometry.rows',
+    ])
   })
 
   it('accepts a grid that fits exactly', () => {
@@ -61,9 +61,9 @@ describe('stickerPresetKeyOf', () => {
   })
 
   it('names the free grid when no preset matches', () => {
-    expect(
-      stickerPresetKeyOf({ ...DEFAULT_STICKER_TEMPLATE.geometry, labelWidthMm: 63.5 }),
-    ).toBe('custom')
+    expect(stickerPresetKeyOf({ ...DEFAULT_STICKER_TEMPLATE.geometry, labelWidthMm: 63.5 })).toBe(
+      'custom',
+    )
   })
 })
 

@@ -198,7 +198,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.json<{ channels: string[] }>().channels).toContain('email')
     })
 
-    it('answers the stages and the rules of the seed', async () => {      const response = await getConfig(cookies['admin'])
+    it('answers the stages and the rules of the seed', async () => {
+      const response = await getConfig(cookies['admin'])
 
       expect(response.statusCode).toBe(200)
 
@@ -221,7 +222,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
             reference: 'received_at',
             minutes: { low: 20, normal: 20, high: 20, critical: 8 },
             percent: null,
-            condition: { all: [{ field: 'priority', operator: 'in', value: ['high', 'critical'] }] },
+            condition: {
+              all: [{ field: 'priority', operator: 'in', value: ['high', 'critical'] }],
+            },
             actions: [
               {
                 key: 'office_webhook',
@@ -395,9 +398,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const kept = await putConfig(cookies['admin'], rule('work_order'))
 
       expect(kept.statusCode).toBe(200)
-      expect(
-        kept.json<{ rules: { actions: unknown[] }[] }>().rules[0]?.actions[0],
-      ).toMatchObject({ type: 'status_change', toStage: 'work_order' })
+      expect(kept.json<{ rules: { actions: unknown[] }[] }>().rules[0]?.actions[0]).toMatchObject({
+        type: 'status_change',
+        toStage: 'work_order',
+      })
 
       const refused = await putConfig(cookies['admin'], rule('new'))
 
@@ -408,7 +412,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
-    it('keeps the target of an offer and of an assign action', async () => {
+    it('keeps the target of an assign action and reads an offer action as an assign action (WP-M52-05)', async () => {
       const suffix = Date.now().toString(36)
 
       const [group] = await db
@@ -458,7 +462,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(body.rules[0]?.actions[0]?.target).toEqual({ kind: 'pool', id: poolId })
       expect(body.rules[0]?.actions[1]?.target).toEqual({ kind: 'user', id: officeUserId })
-      expect(body.rules[0]?.actions[1]?.acceptance).toBe(true)
+      // The `offer` action is the `assign` action; the flag `acceptance` is gone.
+      expect(body.rules[0]?.actions.map((action) => action.type)).toEqual(['assign', 'assign'])
+      expect(body.rules[0]?.actions[1]).not.toHaveProperty('acceptance')
     })
 
     it('refuses a target of an unknown pool and an unknown technician with 400 invalid_target', async () => {
@@ -502,7 +508,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
-
     it('writes and reads an assign action with a target and refuses an unknown target', async () => {
       const suffix = Date.now().toString(36)
 
@@ -540,7 +545,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const body = written.json<ConfigBody>()
 
       expect(body.rules[0]?.actions[0]?.target).toEqual({ kind: 'pool', id: poolId })
-      expect(body.rules[0]?.actions[0]?.acceptance).toBe(true)
+      expect(body.rules[0]?.actions[0]).not.toHaveProperty('acceptance')
 
       const refused = await putConfig(cookies['admin'], {
         rules: [
@@ -608,7 +613,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
             minutes: { low: 10, normal: 10, high: 10, critical: 10 },
             percent: null,
             condition: {
-              all: [{ field: 'shift', operator: 'eq', value: '33333333-3333-4333-8333-333333333333' }],
+              all: [
+                { field: 'shift', operator: 'eq', value: '33333333-3333-4333-8333-333333333333' },
+              ],
             },
             actions: [],
             active: true,
@@ -708,9 +715,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const body = response.json<ConfigBody>()
 
-      expect(body.stages.map((stage) => stage.key)).toEqual(
-        DEFAULT_CHAIN.map((stage) => stage.key),
-      )
+      expect(body.stages.map((stage) => stage.key)).toEqual(DEFAULT_CHAIN.map((stage) => stage.key))
       // The rule of the removed stage is gone, every other stage keeps its one rule.
       const remaining = await db.select().from(schema.escalationRules)
 

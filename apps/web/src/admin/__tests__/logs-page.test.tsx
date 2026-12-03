@@ -26,7 +26,13 @@ const entry = {
 
 function meResponse(permissions: string[]) {
   return {
-    user: { id: entry.actorId, email: 'admin@example.com', locale: 'de', roles: ['admin'], permissions },
+    user: {
+      id: entry.actorId,
+      email: 'admin@example.com',
+      locale: 'de',
+      roles: ['admin'],
+      permissions,
+    },
   }
 }
 
@@ -90,7 +96,9 @@ describe('LogsPage', () => {
     stub(['log.read'])
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Eintrag in die Zwischenablage kopieren' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Eintrag in die Zwischenablage kopieren' }),
+    )
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     expect(JSON.parse(String((writeText.mock.calls as unknown[][])[0]?.[0]))).toMatchObject({
@@ -106,7 +114,9 @@ describe('LogsPage', () => {
     stub(['log.read'])
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Eintrag in die Zwischenablage kopieren' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Eintrag in die Zwischenablage kopieren' }),
+    )
 
     await waitFor(() => expect(exec).toHaveBeenCalledWith('copy'))
     expect(await screen.findByText('Kopiert')).toBeTruthy()

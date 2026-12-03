@@ -41,8 +41,6 @@ type ActionShape = {
   toStage?: string
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
-  /** The flag _Annahme erforderlich_ of an `assign` action. */
-  acceptance?: boolean
   priority?: string
   condition: unknown
 }
@@ -86,7 +84,6 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
       'target' in action && action.target !== undefined && 'id' in action.target
         ? action.target.id
         : '',
-    acceptance: 'acceptance' in action ? action.acceptance !== false : true,
     priority: 'priority' in action ? action.priority : '',
     condition: action.condition,
   }
@@ -140,24 +137,14 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     } as unknown as EscalationActionConfig
   }
 
-  if (shape.type === 'offer') {
-    return {
-      key: shape.key,
-      type: shape.type,
-      target: { kind: shape.targetKind ?? 'pool', id: shape.targetId ?? '' },
-      condition,
-    } as unknown as EscalationActionConfig
-  }
-
   if (shape.type === 'assign') {
     // The assignment names a target of the installation (§7.14, ADR-0057): a
-    // readiness pool, a user group or one technician. The first member of the
-    // target gets the ticket.
+    // readiness pool, a user group or one technician. Every technician of the
+    // target is asked; the first who accepts gets the ticket (WP-M52-05).
     return {
       key: shape.key,
       type: shape.type,
       target: { kind: shape.targetKind ?? 'pool', id: shape.targetId ?? '' },
-      acceptance: shape.acceptance !== false,
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -549,68 +536,6 @@ export function EscalationActionEditor({
                 </label>
               ) : null}
 
-              {action.type === 'offer' ? (
-                <>
-                  <label className="text-xs text-slate-400">
-                    {t('admin.escalation.action.targetKind')}
-                    <select
-                      data-testid="escalation-action-target-kind"
-                      className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                      disabled={!canWrite}
-                      value={action.targetKind ?? 'pool'}
-                      onChange={(event) => {
-                        const kind =
-                          event.target.value === 'group'
-                            ? 'group'
-                            : event.target.value === 'user'
-                              ? 'user'
-                              : 'pool'
-
-                        publish(
-                          actions.map((entry, position) =>
-                            position === index
-                              ? { ...entry, targetKind: kind, targetId: '' }
-                              : entry,
-                          ),
-                        )
-                      }}
-                    >
-                      <option value="pool">{t('admin.escalation.action.targetKinds.pool')}</option>
-                      <option value="group">
-                        {t('admin.escalation.action.targetKinds.group')}
-                      </option>
-                      <option value="user">{t('admin.escalation.action.targetKinds.user')}</option>
-                    </select>
-                  </label>
-
-                  <label className="text-xs text-slate-400">
-                    {t('admin.escalation.action.target')}
-                    <select
-                      data-testid="escalation-action-target"
-                      className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                      disabled={!canWrite}
-                      value={action.targetId ?? ''}
-                      onChange={(event) => {
-                        const targetId = event.target.value
-
-                        publish(
-                          actions.map((entry, position) =>
-                            position === index ? { ...entry, targetId } : entry,
-                          ),
-                        )
-                      }}
-                    >
-                      <option value="">{t('admin.escalation.action.targetEmpty')}</option>
-                      {targetsOf(action).map((target) => (
-                        <option key={target.id} value={target.id}>
-                          {target.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </>
-              ) : null}
-
               {action.type === 'assign' ? (
                 <>
                   <label className="text-xs text-slate-400">
@@ -669,26 +594,6 @@ export function EscalationActionEditor({
                         </option>
                       ))}
                     </select>
-                  </label>
-
-                  <label className="flex items-center gap-2 text-xs text-slate-400">
-                    <input
-                      data-testid="escalation-assign-acceptance"
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-slate-600 bg-slate-950"
-                      disabled={!canWrite}
-                      checked={action.acceptance !== false}
-                      onChange={(event) => {
-                        const acceptance = event.target.checked
-
-                        publish(
-                          actions.map((entry, position) =>
-                            position === index ? { ...entry, acceptance } : entry,
-                          ),
-                        )
-                      }}
-                    />
-                    {t('admin.escalation.action.assignAcceptance')}
                   </label>
                 </>
               ) : null}

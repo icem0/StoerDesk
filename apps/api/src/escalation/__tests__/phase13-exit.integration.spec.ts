@@ -70,8 +70,7 @@ function escalatedEvents(
   ruleKey: string,
 ): unknown[] {
   return events.filter(
-    (event) =>
-      event.type === 'escalated' && (event.payload as { rule?: string }).rule === ruleKey,
+    (event) => event.type === 'escalated' && (event.payload as { rule?: string }).rule === ruleKey,
   )
 }
 
@@ -97,7 +96,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     }
 
     async function roleIdFor(key: string): Promise<string> {
-      return onlyRow(await db.select({ id: roles.id }).from(roles).where(eq(roles.key, key)), key).id
+      return onlyRow(await db.select({ id: roles.id }).from(roles).where(eq(roles.key, key)), key)
+        .id
     }
 
     async function sessionCookieFor(userId: string): Promise<string> {
@@ -220,7 +220,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(outboxRows).toHaveLength(1)
       expect(outboxRows[0]?.channel).toBe('ntfy')
 
-      const deliveries = await db.select({ id: schema.webhookDeliveries.id }).from(schema.webhookDeliveries)
+      const deliveries = await db
+        .select({ id: schema.webhookDeliveries.id })
+        .from(schema.webhookDeliveries)
 
       expect(deliveries).toHaveLength(1)
 
@@ -267,7 +269,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     it('fires the deadline rules at 80 percent and at the deadline', async () => {
       const ticketId = await createTicket('normal')
-      const [row] = await db.select({ deadlineAt: tickets.deadlineAt }).from(tickets).where(eq(tickets.id, ticketId)).limit(1)
+      const [row] = await db
+        .select({ deadlineAt: tickets.deadlineAt })
+        .from(tickets)
+        .where(eq(tickets.id, ticketId))
+        .limit(1)
 
       const deadlineAt = row?.deadlineAt ?? NOW
 

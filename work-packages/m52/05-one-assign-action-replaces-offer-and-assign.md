@@ -1,7 +1,7 @@
 # WP-M52-05: one action „Zuweisen“ replaces „Anbieten“ and „Zuweisen“ (api + web + shared)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M52-04
 phase: 52
 milestone: m52
@@ -82,7 +82,7 @@ is refused; a stored `offer` action is an `assign` action after the migration.
 
 ## Handoff
 
-- Verified: nothing yet — the WP is planned, not started.
-- Open question: the offer timeout of the pool (`offerEscalatedAt`) — keep it as
-  the answer time of a group assignment or drop it; decided in this WP before
-  the code is written.
+- Verified: `npm run check` and the full test run; shared schema reads a stored `offer` action and the flag `acceptance` as `assign`; migration `0083` converts the rows and renames the default stage only while it still carries the old names.
+- Decision: the offer timeout (`offerEscalatedAt`) stays as the answer time of a pool with a covering shift; a group and a pool without a shift ask everybody without a timeout.
+- Correction to the plan: the events `assigned` and `offered` both stay on the stage until WP-M52-06; the migration converts only the action types and the stage name.
+- Not touched: the manual dialog of the ticket view (`/assign`, `/offer`).

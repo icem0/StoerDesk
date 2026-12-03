@@ -56,15 +56,16 @@ export type EscalationReferenceEvent = (typeof ESCALATION_REFERENCE_EVENTS)[numb
 /**
  * The actions of a rule (§7.5); only a `status_change` action moves the status
  * and sets it directly (§7.13, ADR-0027).
- * The `offer` and the `assign` action distribute a ticket — they carry the
- * target of the distribution (ADR-0026, §7.14).
+ * The `assign` action distributes a ticket — it carries the target of the
+ * distribution (ADR-0026, §7.14). Since WP-M52-05 there is one such action:
+ * the former `offer` action is the `assign` action (a stored or imported
+ * `offer` action is read as `assign`).
  */
 export const ESCALATION_ACTION_TYPES = [
   'notify',
   'webhook',
   'history',
   'status_change',
-  'offer',
   'assign',
   /**
    * The report of the reporter (`specs/19-customer-portal.md` §19.8, ADR-0056):
@@ -77,7 +78,7 @@ export const ESCALATION_ACTION_TYPES = [
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
 
 /**
- * The target of an `offer` or an `assign` action (§7.14, ADR-0026, ADR-0033):
+ * The target of an `assign` action (§7.14, ADR-0026, ADR-0033):
  * a readiness pool of the on-call calendar (`pool`), a user group of the
  * administration (`group`) or one technician of the installation (`user`). The
  * jsonb of the action carries no foreign key, so the configuration service
@@ -556,16 +557,6 @@ const escalationActionUnion = z.discriminatedUnion('type', [
   }),
   z.object({
     key: z.string().regex(escalationActionKeyPattern),
-    type: z.literal('offer'),
-    /**
-     * The pool of technicians the ticket is offered to (§7.14, ADR-0026) — a
-     * readiness pool or a user group. The offer sets the `OFFERED` status.
-     */
-    target: escalationTargetSchema,
-    condition: escalationConditionSchema,
-  }),
-  z.object({
-    key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('notify_reporter'),
     /**
      * The action writes the ticket to the address of the reporter (§19.8). The
@@ -578,16 +569,12 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('assign'),
     /**
-     * The target of the assignment (§7.14, ADR-0057): a readiness pool, a
-     * user group or one technician. The first member of the target gets the
-     * ticket; a refusal passes it to the next member.
+     * The target of the assignment (§7.14, ADR-0026, ADR-0057): one
+     * technician, a user group or a readiness pool. Every technician of the
+     * target is asked; the first who accepts is the technician of the ticket.
+     * The technician always has to accept (WP-M52-05).
      */
     target: escalationTargetSchema,
-    /**
-     * `true` — the technician has to answer the assignment (`offered`);
-     * `false` — the assignment is accepted at once.
-     */
-    acceptance: z.boolean().default(true),
     condition: escalationConditionSchema,
   }),
 ])
@@ -597,7 +584,7 @@ const escalationActionUnion = z.discriminatedUnion('type', [
  * The union carries the common shape; this rule keeps the old channel-only
  * actions valid while a new action may name a user or a readiness pool instead.
  */
-export const escalationActionConfigSchema = escalationActionUnion.superRefine((action, context) => {
+const escalationActionChecked = escalationActionUnion.superRefine((action, context) => {
   if (
     action.type === 'status_change' &&
     action.toStatus === undefined &&
@@ -622,6 +609,32 @@ export const escalationActionConfigSchema = escalationActionUnion.superRefine((a
     })
   }
 })
+
+/**
+ * Reads a stored or imported action of the former shape (WP-M52-05): the
+ * `offer` action is the `assign` action, and the field `acceptance` of the
+ * former `assign` action is gone — an assignment is always answered.
+ */
+function legacyAssignAction(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !('type' in raw)) {
+    return raw
+  }
+
+  if (raw.type !== 'offer' && raw.type !== 'assign') {
+    return raw
+  }
+
+  const rest: Record<string, unknown> = { ...(raw as Record<string, unknown>), type: 'assign' }
+
+  delete rest.acceptance
+
+  return rest
+}
+
+export const escalationActionConfigSchema = z.preprocess(
+  legacyAssignAction,
+  escalationActionChecked,
+)
 
 export type EscalationActionConfig = z.infer<typeof escalationActionConfigSchema>
 
@@ -977,7 +990,7 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
   },
   {
     key: 'assignment',
-    names: { de: 'Zuweisen oder Anbieten', en: 'Assign or offer' },
+    names: { de: 'Zuweisen', en: 'Assign' },
     position: 4,
     active: true,
     predecessor: 'work_order',

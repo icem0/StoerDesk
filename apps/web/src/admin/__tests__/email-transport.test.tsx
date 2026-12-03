@@ -174,7 +174,9 @@ describe('EmailPage — delegated Microsoft 365 (ADR-0072)', () => {
     fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
 
     expect((await screen.findByText('ABCD-EFGH')).textContent).toBe('ABCD-EFGH')
-    expect(await screen.findByText('Angemeldet als office@example.org.', {}, { timeout: 4000 })).toBeTruthy()
+    expect(
+      await screen.findByText('Angemeldet als office@example.org.', {}, { timeout: 4000 }),
+    ).toBeTruthy()
   })
 
   it('names why a sign-in failed', async () => {
@@ -190,7 +192,9 @@ describe('EmailPage — delegated Microsoft 365 (ADR-0072)', () => {
     )
     fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
 
-    expect(await screen.findByText('Die Anmeldung wurde abgelehnt.', {}, { timeout: 4000 })).toBeTruthy()
+    expect(
+      await screen.findByText('Die Anmeldung wurde abgelehnt.', {}, { timeout: 4000 }),
+    ).toBeTruthy()
   })
 
   it('names the AADSTS number of Microsoft beside the reason', async () => {
@@ -207,7 +211,11 @@ describe('EmailPage — delegated Microsoft 365 (ADR-0072)', () => {
     fireEvent.click(document.getElementById('email-login') as HTMLButtonElement)
 
     expect(
-      await screen.findByText(/Öffentliche Clientflows zulassen.*AADSTS7000218/, {}, { timeout: 4000 }),
+      await screen.findByText(
+        /Öffentliche Clientflows zulassen.*AADSTS7000218/,
+        {},
+        { timeout: 4000 },
+      ),
     ).toBeTruthy()
   })
 })

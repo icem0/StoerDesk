@@ -79,7 +79,8 @@ describe('the read of an escalation configuration of an older installation', () 
     const action = actions[0]
 
     expect(action?.target).toEqual({ kind: 'user', id: '11111111-1111-4111-8111-111111111111' })
-    expect(action?.acceptance).toBe(true)
+    // The flag `acceptance` is gone: an assignment is always answered (WP-M52-05).
+    expect(action).not.toHaveProperty('acceptance')
     expect(action?.condition).toEqual({ all: [] })
   })
 

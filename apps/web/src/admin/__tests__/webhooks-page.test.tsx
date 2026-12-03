@@ -7,7 +7,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { i18n } from '../../i18n'
 import { WebhooksPage } from '../webhooks-page'
 
-
 const summary = {
   id: '11111111-1111-4111-8111-111111111111',
   url: 'https://example.org/hook',
@@ -19,7 +18,13 @@ const summary = {
 
 function meResponse(permissions: string[]) {
   return {
-    user: { id: summary.id, email: 'admin@example.com', locale: 'de', roles: ['admin'], permissions },
+    user: {
+      id: summary.id,
+      email: 'admin@example.com',
+      locale: 'de',
+      roles: ['admin'],
+      permissions,
+    },
   }
 }
 
@@ -73,9 +78,7 @@ describe('WebhooksPage', () => {
     stub({ me: meResponse(['settings.read', 'settings.write']), list: { webhooks: [] } })
     renderPage()
 
-    expect(
-      await screen.findByRole('link', { name: 'Neuen Endpunkt anlegen' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Neuen Endpunkt anlegen' })).toBeTruthy()
   })
 
   it('shows the forbidden notice without settings.read', async () => {
