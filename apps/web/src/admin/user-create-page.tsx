@@ -110,9 +110,7 @@ export function UserCreatePage() {
             type="text"
             maxLength={64}
             value={values.givenName}
-            onChange={(event) =>
-              setValues({ ...values, givenName: event.target.value.trim() })
-            }
+            onChange={(event) => setValues({ ...values, givenName: event.target.value.trim() })}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -122,9 +120,7 @@ export function UserCreatePage() {
             type="text"
             maxLength={64}
             value={values.familyName}
-            onChange={(event) =>
-              setValues({ ...values, familyName: event.target.value.trim() })
-            }
+            onChange={(event) => setValues({ ...values, familyName: event.target.value.trim() })}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -143,9 +139,7 @@ export function UserCreatePage() {
           <select
             className="rounded bg-slate-900 p-2 text-slate-100"
             value={values.locale}
-            onChange={(event) =>
-              setValues({ ...values, locale: event.target.value as UserLocale })
-            }
+            onChange={(event) => setValues({ ...values, locale: event.target.value as UserLocale })}
           >
             <option value="de">{t('admin.users.locales.de')}</option>
             <option value="en">{t('admin.users.locales.en')}</option>
@@ -157,9 +151,7 @@ export function UserCreatePage() {
             className="rounded bg-slate-900 p-2 text-slate-100"
             name="theme"
             value={values.theme}
-            onChange={(event) =>
-              setValues({ ...values, theme: event.target.value as UserTheme })
-            }
+            onChange={(event) => setValues({ ...values, theme: event.target.value as UserTheme })}
           >
             <option value="auto">{t('admin.users.themeValues.auto')}</option>
             <option value="light">{t('admin.users.themeValues.light')}</option>

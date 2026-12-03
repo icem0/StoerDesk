@@ -112,7 +112,9 @@ describe('EscalationStageCreatePage', () => {
     const add = await screen.findByTestId('escalation-stage-add')
     const id = within(add).getByLabelText('ID') as HTMLInputElement
 
-    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), { target: { value: 'Prüfung Büro' } })
+    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), {
+      target: { value: 'Prüfung Büro' },
+    })
     expect(id.value).toBe('pruefung_buero')
 
     fireEvent.change(id, { target: { value: 'office' } })

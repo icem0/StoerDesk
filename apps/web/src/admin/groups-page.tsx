@@ -22,11 +22,7 @@ interface GroupFormValues {
   name: string
 }
 
-const memberErrorCodes = [
-  'user_not_found',
-  'membership_exists',
-  'membership_not_found',
-] as const
+const memberErrorCodes = ['user_not_found', 'membership_exists', 'membership_not_found'] as const
 
 function memberErrorMessage(t: TFunction<'settings'>, error: unknown): string {
   if (

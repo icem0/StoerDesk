@@ -735,14 +735,14 @@ export const ticketDetailResponseSchema = z.object({
   pauses: z.array(ticketPauseSchema),
   /**
    * The stages the ticket can still reach (`specs/07-escalation.md` §7.10).
-   * The view offers them instead of one button per workflow step; `events`
-   * names the workflow events that reach the stage.
+   * The view offers them instead of one button per workflow step; `event`
+   * names the workflow event that reaches the stage (one per stage, WP-M52-06).
    */
   availableStages: z.array(
     z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
-      events: z.array(z.string()),
+      event: z.string(),
     }),
   ),
 })

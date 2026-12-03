@@ -17,10 +17,7 @@ export type WebhookEventType = z.infer<typeof webhookEventTypeSchema>
  * that the rule of the ticket selected (`specs/07-escalation.md` §7.5,
  * ADR-0017) — the subscription list of an endpoint stays untouched.
  */
-export const WEBHOOK_DELIVERY_EVENT_TYPES = [
-  ...WEBHOOK_EVENT_TYPES,
-  'ticket.escalated',
-] as const
+export const WEBHOOK_DELIVERY_EVENT_TYPES = [...WEBHOOK_EVENT_TYPES, 'ticket.escalated'] as const
 
 export type WebhookDeliveryEventType = (typeof WEBHOOK_DELIVERY_EVENT_TYPES)[number]
 

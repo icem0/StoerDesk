@@ -23,11 +23,7 @@ export const objectNoSchema = z
   .min(1)
   .max(32)
   .transform((value) => value.toUpperCase())
-  .pipe(
-    z
-      .string()
-      .regex(/^[A-Z0-9][A-Z0-9_-]{0,31}$/)
-  )
+  .pipe(z.string().regex(/^[A-Z0-9][A-Z0-9_-]{0,31}$/))
 
 const optionalText = (max: number) =>
   z
@@ -170,9 +166,7 @@ export const objectBulkRequestSchema = z.object({
 export const objectBulkResultSchema = z.object({
   objectNo: z.string(),
   action: z.enum(['created', 'updated', 'error']),
-  error: z
-    .object({ code: z.string(), params: z.record(z.string(), z.unknown()) })
-    .nullable(),
+  error: z.object({ code: z.string(), params: z.record(z.string(), z.unknown()) }).nullable(),
 })
 
 export const objectBulkResponseSchema = z.object({

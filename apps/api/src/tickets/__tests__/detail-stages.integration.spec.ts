@@ -48,15 +48,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const stages = await readReachableStages(db)
       const review = stages.find((stage) => stage.key === 'review')
 
-      expect(review?.events).toEqual(['review_started'])
+      expect(review?.event).toBe('review_started')
       expect(review?.names.de).toBe('Prüfung')
     })
 
-    it('offers the stage Zuweisen oder Anbieten with its two events', async () => {
+    it('offers the stage Zuweisen with its one event', async () => {
       const stages = await readReachableStages(db)
       const assignment = stages.find((stage) => stage.key === 'assignment')
 
-      expect(assignment?.events).toEqual(['assigned', 'offered'])
+      expect(assignment?.event).toBe('assigned')
     })
 
     it('does not depend on the status of a ticket', async () => {
@@ -94,7 +94,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       )
     })
 
-    it('offers a stage with the workflow events the administration added to it', async () => {
+    it('offers the first workflow event of a stage that still names several', async () => {
       await db
         .update(schema.escalationStages)
         .set({ reachedBy: ['assigned', 'offered', 'claimed'] })
@@ -102,11 +102,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const stages = await readReachableStages(db)
 
-      expect(stages.find((stage) => stage.key === 'assignment')?.events).toEqual([
-        'assigned',
-        'offered',
-        'claimed',
-      ])
+      expect(stages.find((stage) => stage.key === 'assignment')?.event).toBe('assigned')
     })
   },
 )

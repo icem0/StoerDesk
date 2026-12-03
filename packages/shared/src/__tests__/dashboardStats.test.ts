@@ -209,13 +209,25 @@ describe('dashboardSettingsSchema', () => {
 
   it('rejects a non-base64url tvToken and out-of-range thresholds', () => {
     expect(() =>
-      dashboardSettingsSchema.parse({ tvToken: 'short', tvAnonymize: false, conspicuousThreshold: 3 }),
+      dashboardSettingsSchema.parse({
+        tvToken: 'short',
+        tvAnonymize: false,
+        conspicuousThreshold: 3,
+      }),
     ).toThrow()
     expect(() =>
-      dashboardSettingsSchema.parse({ tvToken: validTvToken, tvAnonymize: false, conspicuousThreshold: 0 }),
+      dashboardSettingsSchema.parse({
+        tvToken: validTvToken,
+        tvAnonymize: false,
+        conspicuousThreshold: 0,
+      }),
     ).toThrow()
     expect(() =>
-      dashboardSettingsSchema.parse({ tvToken: validTvToken, tvAnonymize: false, conspicuousThreshold: 101 }),
+      dashboardSettingsSchema.parse({
+        tvToken: validTvToken,
+        tvAnonymize: false,
+        conspicuousThreshold: 101,
+      }),
     ).toThrow()
   })
 })
@@ -223,9 +235,9 @@ describe('dashboardSettingsSchema', () => {
 describe('updateDashboardSettingsRequestSchema', () => {
   it('accepts a partial and an empty update request', () => {
     expect(updateDashboardSettingsRequestSchema.parse({})).toEqual({})
-    expect(
-      updateDashboardSettingsRequestSchema.parse({ tvAnonymize: true }),
-    ).toEqual({ tvAnonymize: true })
+    expect(updateDashboardSettingsRequestSchema.parse({ tvAnonymize: true })).toEqual({
+      tvAnonymize: true,
+    })
   })
 })
 
@@ -279,14 +291,18 @@ describe('statistics response schemas', () => {
       frequencyResponseSchema.parse({
         series: [{ bucketStart: '2026-01-05T00:00:00Z', total: 7 }],
         bySystemType: [{ key: 'BMA', count: 5 }],
-        byFaultTemplate: [{ key: 'bma_alarm', labelDe: 'Störung Alarm', labelEn: 'Alarm fault', count: 3 }],
+        byFaultTemplate: [
+          { key: 'bma_alarm', labelDe: 'Störung Alarm', labelEn: 'Alarm fault', count: 3 },
+        ],
         bySource: [{ key: 'QR', count: 2 }],
         byDetectedError: [{ key: 'verkabelung_defekt', count: 1 }],
       }),
     ).toEqual({
       series: [{ bucketStart: '2026-01-05T00:00:00Z', total: 7 }],
       bySystemType: [{ key: 'BMA', count: 5 }],
-      byFaultTemplate: [{ key: 'bma_alarm', labelDe: 'Störung Alarm', labelEn: 'Alarm fault', count: 3 }],
+      byFaultTemplate: [
+        { key: 'bma_alarm', labelDe: 'Störung Alarm', labelEn: 'Alarm fault', count: 3 },
+      ],
       bySource: [{ key: 'QR', count: 2 }],
       byDetectedError: [{ key: 'verkabelung_defekt', count: 1 }],
     })

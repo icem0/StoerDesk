@@ -19,14 +19,14 @@ workflow (`review`, `work_order`, `assignment`, `acceptance`,
 `acknowledgement`); §7.11 makes the set itself configurable. The display names
 are maintained in the administration.
 
-| Key               | Stage                                    | Waiting state         | Reference of the clock |
-| ----------------- | ---------------------------------------- | --------------------- | ---------------------- |
-| `new`             | Neu / New                                | `NEW`                 | `received_at`          |
-| `review`          | Prüfung / Review                         | `NEW`                 | `received_at`          |
-| `work_order`      | Auftrag angelegt / Work order created    | `IN_REVIEW`           | `review_started`       |
-| `assignment`      | Zuweisen oder Anbieten / Assign or offer | `WORK_ORDER_CREATED`  | `work_order_set`       |
-| `acceptance`      | Angenommen / Accepted                    | `OFFERED`, `ASSIGNED` | `offered`, `assigned`  |
-| `acknowledgement` | Quittiert / Acknowledged                 | `ACCEPTED`            | `accepted`             |
+| Key               | Stage                                 | Waiting state         | Reference of the clock |
+| ----------------- | ------------------------------------- | --------------------- | ---------------------- |
+| `new`             | Neu / New                             | `NEW`                 | `received_at`          |
+| `review`          | Prüfung / Review                      | `NEW`                 | `received_at`          |
+| `work_order`      | Auftrag angelegt / Work order created | `IN_REVIEW`           | `review_started`       |
+| `assignment`      | Zuweisen / Assign                     | `WORK_ORDER_CREATED`  | `work_order_set`       |
+| `acceptance`      | Angenommen / Accepted                 | `OFFERED`, `ASSIGNED` | `offered`, `assigned`  |
+| `acknowledgement` | Quittiert / Acknowledged              | `ACCEPTED`            | `accepted`             |
 
 A stage is **reached** when the ticket enters the workflow state that follows
 the milestone: `review_started`, `work_order_set`, `assigned`/`offered`,
@@ -174,14 +174,13 @@ An action is what happens when a rule fires. Every action carries its own
 condition, so one rule can notify the office always and the management only in
 the night.
 
-| Type            | Configuration                                                                                                                                                                                     | Effect                                                                                                                                                                                                                                                                                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notify`        | `target` (one user, a readiness pool **or** the assignees of the ticket) **or** `channels` (a subset of the configured channels); optional `priority` (`min`, `low`, `default`, `high`, `urgent`) | with a target: one outbox row per addressee of the target and per channel the addressee selected for `ticket.escalated` (§11.4, ADR-0037); without a target: one outbox row per channel, delivered by the outbox worker with its retry and fallback chain                                                                                                           |
-| `webhook`       | `endpointIds` (webhook endpoints of the administration)                                                                                                                                           | one delivery row per endpoint, sent with the HMAC signature and the backoff of the webhook worker                                                                                                                                                                                                                                                                   |
-| `history`       | `text` (optional, 1–500 characters), no key in the administration                                                                                                                                 | one normal `comment` event in the ticket history with `{ text }` and `actor_kind = 'system'`; the server assigns the action key                                                                                                                                                                                                                                     |
-| `status_change` | `toStatus` (the key of a row of `ticket_statuses`)                                                                                                                                                | the dispatcher sets the ticket status to that target directly (§7.13, ADR-0041); one append-only `escalation_note` event records the change with `{ rule, stage, from, to }`                                                                                                                                                                                        |
-| `offer`         | `target` (a readiness pool, a user group or one technician, §7.14)                                                                                                                                | the dispatcher runs the `offered` step of `ticket_transitions`; a pool target names the on-call person of the pool in `offered_to_user_id` and sets the offer timeout, a group target notifies the whole group at once, a user target names that technician in `offered_to_user_id`; every technician of the target is notified (§7.14)                             |
-| `assign`        | `target` (a readiness pool, a user group or one technician, §7.14), `acceptance` (boolean, _Annahme erforderlich_)                                                                                | the dispatcher runs the `assigned` step of `ticket_transitions` for the first member of the target, sets `assigned_user_id`, `assignment_status` (`offered` or `accepted`), `assigned_by_user_id` (NULL for the system) and the target of the assignment (`assignment_target_kind`, `assignment_target_id`); the technician is notified (§7.14, ADR-0039, ADR-0057) |
+| Type            | Configuration                                                                                                                                                                                     | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notify`        | `target` (one user, a readiness pool **or** the assignees of the ticket) **or** `channels` (a subset of the configured channels); optional `priority` (`min`, `low`, `default`, `high`, `urgent`) | with a target: one outbox row per addressee of the target and per channel the addressee selected for `ticket.escalated` (§11.4, ADR-0037); without a target: one outbox row per channel, delivered by the outbox worker with its retry and fallback chain                                                                                                                                                                                          |
+| `webhook`       | `endpointIds` (webhook endpoints of the administration)                                                                                                                                           | one delivery row per endpoint, sent with the HMAC signature and the backoff of the webhook worker                                                                                                                                                                                                                                                                                                                                                  |
+| `history`       | `text` (optional, 1–500 characters), no key in the administration                                                                                                                                 | one normal `comment` event in the ticket history with `{ text }` and `actor_kind = 'system'`; the server assigns the action key                                                                                                                                                                                                                                                                                                                    |
+| `status_change` | `toStatus` (the key of a row of `ticket_statuses`)                                                                                                                                                | the dispatcher sets the ticket status to that target directly (§7.13, ADR-0041); one append-only `escalation_note` event records the change with `{ rule, stage, from, to }`                                                                                                                                                                                                                                                                       |
+| `assign`        | `target` (a readiness pool, a user group or one technician, §7.14)                                                                                                                                | the one distributing action (WP-M52-05): the dispatcher runs the `offered` step of `ticket_transitions`; a pool target names the on-call person of the pool in `offered_to_user_id` and sets the offer timeout, a group target asks every technician of the group, a user target names that technician; every technician asked is notified and the technician always has to accept — the first who accepts becomes the assigned technician (§7.14) |
 
 A `notify` action with a `target` replaces the channel broadcast of the action:
 the selected user, every member of the selected readiness pool (ADR-0067), or
@@ -347,6 +346,16 @@ place; the start stage stays on top. A new stage asks for its ID and its names
 only — it is placed at the end and hangs at the start stage; a stage whose
 predecessor is removed hangs at the start stage as well.
 
+**One rule per stage (WP-M52-04).** A stage has exactly one rule: its condition is
+the display condition of the button, its actions run on the click. The service
+creates the rule with the stage (empty condition, no actions, inactive, key
+`<stage>#1`) and refuses a body with two rules of one stage
+(`400 invalid_request`, field `rules.N.stageKey`); a unique index on
+`escalation_rules.stage_key` holds it. A deadline rule has no stage and is free.
+Migration `0082` merges an older installation: the first rule stays, the actions
+of the further active rules move into it with the rule condition joined to the
+condition of each action, inactive further rules are dropped.
+
 The predecessor starts the wait: a rule of a stage **without a timer** waits
 with zero delay from the moment its stage's predecessor was reached, which is
 the latest event of that predecessor's `reached_by`, or from `received_at` when
@@ -434,7 +443,9 @@ renamed and deactivated in the administration. The table `ticket_transitions`
 of the earlier design (ADR-0025, migrations `0041`/`0042`) is removed by migration
 `0053`; its administration page and its API are gone.
 
-## 7.14 The offer and the assign action (ADR-0026, ADR-0033, ADR-0039, ADR-0057)
+## 7.14 The assign action (ADR-0026, ADR-0033, ADR-0039, ADR-0057, WP-M52-05)
+
+**One action „Zuweisen“ (WP-M52-05).** The former actions `offer` and `assign` are one action `assign` with a `target`: a readiness pool, a user group or one technician. A technician always has to accept, so the action offers: the status becomes `OFFERED`; a group or a pool without a covering shift asks every technician, a pool with a covering shift names the on-call person and sets the offer timeout, a user target asks that technician. The first technician who accepts becomes the assigned technician. A stored `offer` action and the flag `acceptance` of the older `assign` action are read as `assign` (migration `0083`). The two sections below describe the older split and stay as history, wherever they name `offer` or `acceptance`, read `assign`.
 
 Two actions distribute a ticket. `offer` (ADR-0026) hands it to the on-call person
 of a pool with the offer timeout chain; that behaviour is unchanged. `assign`
@@ -534,3 +545,5 @@ of the installation are the lists of the assignment. The setting is dropped
 with the migration `0066`; the stored rules of the escalation that assigned
 from the pool of the office lose that action — the office sets a target in the
 administration.
+
+**One event per stage (WP-M52-06).** A stage is reached by at most one workflow event (`reached_by` holds zero or one key) and the ticket view shows one button per reachable stage, labelled with the stage name — no label comes from the code of the web view. A stage that still names two events keeps the first (migration `0084`); a file with a two-event stage is refused on import.

@@ -38,7 +38,10 @@ const apiKeyExpiry = z.iso.datetime().nullable().optional()
 
 export const createApiKeyRequestSchema = z.object({
   name: apiKeyName,
-  scopes: z.array(apiKeyScopeSchema).min(1).refine((scopes) => new Set(scopes).size === scopes.length),
+  scopes: z
+    .array(apiKeyScopeSchema)
+    .min(1)
+    .refine((scopes) => new Set(scopes).size === scopes.length),
   expiresAt: apiKeyExpiry,
 })
 

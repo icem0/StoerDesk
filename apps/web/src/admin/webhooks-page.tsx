@@ -12,12 +12,7 @@ import {
 import { usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
 import { apiFetch } from '../lib/api'
-import {
-  EventFields,
-  errorCode,
-  jsonHeaders,
-  toggleEvent,
-} from './webhook-form-parts'
+import { EventFields, errorCode, jsonHeaders, toggleEvent } from './webhook-form-parts'
 import { HelpPopover } from '../components/help-popover'
 import { helpTriggerClass } from '../components/help-trigger'
 
@@ -63,9 +58,16 @@ function EditForm(props: { entry: WebhookSummary; onSaved: () => void; onCancel:
           value={url}
         />
       </label>
-      <EventFields events={events} onToggle={(event) => setEvents((current) => toggleEvent(current, event))} />
+      <EventFields
+        events={events}
+        onToggle={(event) => setEvents((current) => toggleEvent(current, event))}
+      />
       <label className="flex items-center gap-2 text-sm">
-        <input checked={active} onChange={(event) => setActive(event.target.checked)} type="checkbox" />
+        <input
+          checked={active}
+          onChange={(event) => setActive(event.target.checked)}
+          type="checkbox"
+        />
         {t('webhooks.activeLabel')}
       </label>
       {mutation.isError ? (

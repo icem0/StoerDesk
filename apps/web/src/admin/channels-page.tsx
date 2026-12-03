@@ -35,8 +35,7 @@ import { errorCode, makeReasonOf } from './channel-form-parts'
 
 const jsonHeaders = { 'content-type': 'application/json' }
 
-const sectionClass =
-  'flex flex-col gap-4 rounded-xl border border-slate-700 bg-slate-900/60 p-4'
+const sectionClass = 'flex flex-col gap-4 rounded-xl border border-slate-700 bg-slate-900/60 p-4'
 
 /** The page of a channel: the mailbox has its own page. */
 const channelConfigPath = (kind: string): string =>
@@ -341,9 +340,7 @@ export function ChannelsPage() {
 
                 return (
                   <li className="flex flex-wrap items-center gap-3 py-3" key={kind}>
-                    <span
-                      className={`min-w-28 font-medium ${comingSoon ? 'text-slate-500' : ''}`}
-                    >
+                    <span className={`min-w-28 font-medium ${comingSoon ? 'text-slate-500' : ''}`}>
                       {t(`admin.channels.kinds.${kind}`)}
                     </span>
                     {comingSoon ? (
@@ -470,7 +467,8 @@ export function ChannelsPage() {
                     saveAlarm.mutate({
                       toneEnabled: event.target.checked,
                       repeatSeconds: alarmQuery.data?.repeatSeconds ?? 60,
-                    })}
+                    })
+                  }
                   type="checkbox"
                 />
                 {t('admin.channels.alarm.tone')}
@@ -488,7 +486,8 @@ export function ChannelsPage() {
                       saveAlarm.mutate({
                         toneEnabled: alarmQuery.data?.toneEnabled ?? true,
                         repeatSeconds: Number(event.target.value) || 60,
-                      })}
+                      })
+                    }
                     type="number"
                     value={alarmQuery.data?.repeatSeconds ?? 60}
                   />

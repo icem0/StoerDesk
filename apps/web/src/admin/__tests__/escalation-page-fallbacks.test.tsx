@@ -123,5 +123,4 @@ describe('the fallbacks of the escalation page', () => {
     expect((within(timer).getByLabelText('Hoch (Min.)') as HTMLInputElement).value).toBe('15')
     expect((within(timer).getByLabelText('Kritisch (Min.)') as HTMLInputElement).value).toBe('5')
   })
-
 })

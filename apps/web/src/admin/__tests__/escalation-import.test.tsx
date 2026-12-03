@@ -7,7 +7,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { i18n } from '../../i18n'
 import { EscalationPage } from '../escalation-page'
 
-const STAGE = { key: 'new', names: { de: 'Neu', en: 'New' }, position: 1, active: true, predecessor: null, reachedBy: [] }
+const STAGE = {
+  key: 'new',
+  names: { de: 'Neu', en: 'New' },
+  position: 1,
+  active: true,
+  predecessor: null,
+  reachedBy: [],
+}
 const CONDITION = { field: 'status', operator: 'eq', value: 'NEW' }
 const RULE = (key: string, stageKey: string, text: string) => ({
   key,
@@ -32,7 +39,11 @@ function renderPage() {
 
       if (path.includes('/v1/me')) {
         return Response.json({
-          user: { id: 'u1', email: 'a@example.invalid', permissions: ['settings.read', 'settings.write'] },
+          user: {
+            id: 'u1',
+            email: 'a@example.invalid',
+            permissions: ['settings.read', 'settings.write'],
+          },
         })
       }
 
@@ -51,7 +62,9 @@ function renderPage() {
   )
 
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <I18nextProvider i18n={i18n}>
         <MemoryRouter initialEntries={['/admin/workflow']}>
           <Routes>
@@ -69,7 +82,12 @@ function upload(body: unknown) {
   fireEvent.change(screen.getByTestId('escalation-import-file'), { target: { files: [file] } })
 }
 
-const file = (rules: unknown[]) => ({ format: 'stoerdesk-escalation', version: 1, stages: [STAGE], rules })
+const file = (rules: unknown[]) => ({
+  format: 'stoerdesk-escalation',
+  version: 1,
+  stages: [STAGE],
+  rules,
+})
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -86,7 +104,9 @@ describe('the import of the escalation configuration', () => {
     const preview = await screen.findByTestId('escalation-import-preview')
 
     expect(preview.textContent).toContain('Stufe „ghost“ gibt es nicht.')
-    expect((screen.getByRole('button', { name: 'Import übernehmen' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: 'Import übernehmen' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
     expect(calls).toEqual([])
   })
 
@@ -94,11 +114,41 @@ describe('the import of the escalation configuration', () => {
     void i18n.changeLanguage('de')
     renderPage()
     await screen.findByTestId('escalation-stage-list')
+    // The stage `new` has its rule already (a stage has exactly one rule,
+    // WP-M52-04): its second rule is skipped, the rule of a new stage is added.
     upload(file([RULE('n#1', 'new', 'a'), RULE('n#2', 'new', 'b')]))
 
     const preview = await screen.findByTestId('escalation-import-preview')
 
-    expect(preview.textContent).toContain('1 neue Regel(n), 1 Regel(n) bereits vorhanden')
+    expect(preview.textContent).toContain('0 neue Regel(n), 2 Regel(n) bereits vorhanden')
+    expect(screen.getByRole('button', { name: 'Import übernehmen' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+  })
+
+  it('merges the rule of a new stage after the confirmation: stages first, then rules', async () => {
+    void i18n.changeLanguage('de')
+    renderPage()
+    await screen.findByTestId('escalation-stage-list')
+    upload({
+      format: 'stoerdesk-escalation',
+      version: 1,
+      stages: [
+        {
+          ...STAGE,
+          key: 'night',
+          names: { de: 'Nacht', en: 'Night' },
+          position: 2,
+          predecessor: 'new',
+        },
+      ],
+      rules: [RULE('night#1', 'night', 'n')],
+    })
+
+    const preview = await screen.findByTestId('escalation-import-preview')
+
+    expect(preview.textContent).toContain('1 neue Regel(n), 0 Regel(n) bereits vorhanden')
     fireEvent.click(screen.getByRole('button', { name: 'Import übernehmen' }))
     await waitFor(() => expect(calls).toHaveLength(2))
     expect(calls[0]).toContain('/escalation/stages')

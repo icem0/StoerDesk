@@ -56,15 +56,16 @@ export type EscalationReferenceEvent = (typeof ESCALATION_REFERENCE_EVENTS)[numb
 /**
  * The actions of a rule (§7.5); only a `status_change` action moves the status
  * and sets it directly (§7.13, ADR-0027).
- * The `offer` and the `assign` action distribute a ticket — they carry the
- * target of the distribution (ADR-0026, §7.14).
+ * The `assign` action distributes a ticket — it carries the target of the
+ * distribution (ADR-0026, §7.14). Since WP-M52-05 there is one such action:
+ * the former `offer` action is the `assign` action (a stored or imported
+ * `offer` action is read as `assign`).
  */
 export const ESCALATION_ACTION_TYPES = [
   'notify',
   'webhook',
   'history',
   'status_change',
-  'offer',
   'assign',
   /**
    * The report of the reporter (`specs/19-customer-portal.md` §19.8, ADR-0056):
@@ -83,7 +84,7 @@ export const ESCALATION_ACTION_TYPES = [
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
 
 /**
- * The target of an `offer` or an `assign` action (§7.14, ADR-0026, ADR-0033):
+ * The target of an `assign` action (§7.14, ADR-0026, ADR-0033):
  * a readiness pool of the on-call calendar (`pool`), a user group of the
  * administration (`group`) or one technician of the installation (`user`). The
  * jsonb of the action carries no foreign key, so the configuration service
@@ -169,6 +170,32 @@ export function escalationRuleKey(stageKey: string | null, number: number): stri
   return `${stageKey ?? ESCALATION_DEADLINE_ROOT}#${number}`
 }
 
+/**
+ * The indexes of the rules that name a stage another rule already names
+ * (WP-M52-04): a stage has exactly one rule — its display condition and the
+ * actions of its button. A rule without a stage (a deadline rule) is free.
+ */
+export function escalationDuplicateStageRules(
+  rules: readonly { stageKey: string | null }[],
+): number[] {
+  const seen = new Set<string>()
+  const duplicates: number[] = []
+
+  rules.forEach((rule, index) => {
+    if (rule.stageKey === null) {
+      return
+    }
+
+    if (seen.has(rule.stageKey)) {
+      duplicates.push(index)
+    }
+
+    seen.add(rule.stageKey)
+  })
+
+  return duplicates
+}
+
 /** The key of the action with the number `number` of a rule (§7.5). */
 export function escalationActionKey(ruleKey: string, number: number): string {
   return `${ruleKey}#${number}`
@@ -192,8 +219,8 @@ export const escalationStageConfigSchema = z.object({
   active: z.boolean(),
   /** The stage whose completion starts this stage's clock; `null` is the report. */
   predecessor: z.string().regex(keyPattern).nullable().default(null),
-  /** The workflow event keys that reach this stage; empty means never reached. */
-  reachedBy: z.array(z.string().regex(keyPattern)).max(6).default([]),
+  /** The workflow event that reaches this stage (at most one, WP-M52-06); empty means never reached. */
+  reachedBy: z.array(z.string().regex(keyPattern)).max(1).default([]),
   /** The colour of the stage (WP-M54-05): `#rrggbb`; absent or `null`: none. */
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
 })
@@ -538,16 +565,6 @@ const escalationActionUnion = z.discriminatedUnion('type', [
   }),
   z.object({
     key: z.string().regex(escalationActionKeyPattern),
-    type: z.literal('offer'),
-    /**
-     * The pool of technicians the ticket is offered to (§7.14, ADR-0026) — a
-     * readiness pool or a user group. The offer sets the `OFFERED` status.
-     */
-    target: escalationTargetSchema,
-    condition: escalationConditionSchema,
-  }),
-  z.object({
-    key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('notify_reporter'),
     /**
      * The action writes the ticket to the address of the reporter (§19.8). The
@@ -570,16 +587,12 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('assign'),
     /**
-     * The target of the assignment (§7.14, ADR-0057): a readiness pool, a
-     * user group or one technician. The first member of the target gets the
-     * ticket; a refusal passes it to the next member.
+     * The target of the assignment (§7.14, ADR-0026, ADR-0057): one
+     * technician, a user group or a readiness pool. Every technician of the
+     * target is asked; the first who accepts is the technician of the ticket.
+     * The technician always has to accept (WP-M52-05).
      */
     target: escalationTargetSchema,
-    /**
-     * `true` — the technician has to answer the assignment (`offered`);
-     * `false` — the assignment is accepted at once.
-     */
-    acceptance: z.boolean().default(true),
     condition: escalationConditionSchema,
   }),
 ])
@@ -589,7 +602,7 @@ const escalationActionUnion = z.discriminatedUnion('type', [
  * The union carries the common shape; this rule keeps the old channel-only
  * actions valid while a new action may name a user or a readiness pool instead.
  */
-export const escalationActionConfigSchema = escalationActionUnion.superRefine((action, context) => {
+const escalationActionChecked = escalationActionUnion.superRefine((action, context) => {
   if (
     action.type === 'status_change' &&
     action.toStatus === undefined &&
@@ -614,6 +627,32 @@ export const escalationActionConfigSchema = escalationActionUnion.superRefine((a
     })
   }
 })
+
+/**
+ * Reads a stored or imported action of the former shape (WP-M52-05): the
+ * `offer` action is the `assign` action, and the field `acceptance` of the
+ * former `assign` action is gone — an assignment is always answered.
+ */
+function legacyAssignAction(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !('type' in raw)) {
+    return raw
+  }
+
+  if (raw.type !== 'offer' && raw.type !== 'assign') {
+    return raw
+  }
+
+  const rest: Record<string, unknown> = { ...(raw as Record<string, unknown>), type: 'assign' }
+
+  delete rest.acceptance
+
+  return rest
+}
+
+export const escalationActionConfigSchema = z.preprocess(
+  legacyAssignAction,
+  escalationActionChecked,
+)
 
 export type EscalationActionConfig = z.infer<typeof escalationActionConfigSchema>
 
@@ -685,6 +724,14 @@ export const escalationConfigSchema = z
         })
       }
     })
+
+    for (const index of escalationDuplicateStageRules(config.rules)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['rules', index, 'stageKey'],
+        message: 'one_rule_per_stage',
+      })
+    }
 
     const checkCondition = (condition: EscalationCondition, path: (string | number)[]) => {
       if (escalationConditionDepth(condition) > 2) {
@@ -962,11 +1009,11 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
   },
   {
     key: 'assignment',
-    names: { de: 'Zuweisen oder Anbieten', en: 'Assign or offer' },
+    names: { de: 'Zuweisen', en: 'Assign' },
     position: 4,
     active: true,
     predecessor: 'work_order',
-    reachedBy: ['assigned', 'offered'],
+    reachedBy: ['assigned'],
   },
   {
     key: 'acceptance',
@@ -1038,7 +1085,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_RULES: readonly EscalationRuleConfig[] 
     reference: 'offered',
     minutes: { low: 20, normal: 20, high: 20, critical: 10 },
   }),
-  defaultRule('acceptance#2', 'acceptance', { reference: 'assigned', minutes: evenMinutes(15) }),
   defaultRule('acknowledgement#1', 'acknowledgement', {
     reference: 'accepted',
     minutes: evenMinutes(60),

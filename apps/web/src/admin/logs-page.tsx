@@ -94,7 +94,11 @@ function CopyButton(props: { entry: LogEntry }) {
       onClick={() => void copy()}
       type="button"
     >
-      {state === 'copied' ? t('logs.copied') : state === 'failed' ? t('logs.copyFailed') : t('logs.copy')}
+      {state === 'copied'
+        ? t('logs.copied')
+        : state === 'failed'
+          ? t('logs.copyFailed')
+          : t('logs.copy')}
     </button>
   )
 }
@@ -103,8 +107,7 @@ function Entry(props: { entry: LogEntry }) {
   const { t } = useTranslation('settings')
   const { entry } = props
   const viaApiKey = entry.details.viaApiKey === true
-  const actor =
-    entry.actorName ?? (viaApiKey ? t('logs.entry.apiKey') : t('logs.entry.anonymous'))
+  const actor = entry.actorName ?? (viaApiKey ? t('logs.entry.apiKey') : t('logs.entry.anonymous'))
   const hasDetails = Object.keys(entry.details).length > 0
 
   return (
@@ -150,7 +153,10 @@ function Entry(props: { entry: LogEntry }) {
         ) : null}
       </p>
       {hasDetails ? (
-        <pre className="overflow-x-auto text-xs text-slate-500" aria-label={t('logs.entry.details')}>
+        <pre
+          className="overflow-x-auto text-xs text-slate-500"
+          aria-label={t('logs.entry.details')}
+        >
           {JSON.stringify(entry.details)}
         </pre>
       ) : null}

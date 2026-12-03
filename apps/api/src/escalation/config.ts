@@ -6,6 +6,7 @@ import {
   escalationActionKey,
   escalationConditionLeaves,
   escalationConfigSchema,
+  escalationDuplicateStageRules,
   escalationFirstStageKey,
   escalationRuleConfigSchema,
   escalationRuleKey,
@@ -97,13 +98,8 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         ...(action.toStatus === undefined ? {} : { toStatus: action.toStatus }),
         ...(action.toStage === undefined ? {} : { toStage: action.toStage }),
       }
-    case 'offer':
-      return { target: { kind: action.target.kind, id: action.target.id } }
     case 'assign':
-      return {
-        target: { kind: action.target.kind, id: action.target.id },
-        acceptance: action.acceptance,
-      }
+      return { target: { kind: action.target.kind, id: action.target.id } }
     default:
       return {}
   }
@@ -154,7 +150,7 @@ function readTransitionEventKeys(): string[] {
  */
 export async function readReachableStages(
   database: Db,
-): Promise<{ key: string; names: Record<string, string>; events: string[] }[]> {
+): Promise<{ key: string; names: Record<string, string>; event: string }[]> {
   const stages = await readEscalationStages(database)
 
   return stages.flatMap((stage) => {
@@ -162,9 +158,9 @@ export async function readReachableStages(
       return []
     }
 
-    const events = stage.reachedBy.filter((event) => event in WORKFLOW_EVENT_STATUS)
+    const event = stage.reachedBy.find((type) => type in WORKFLOW_EVENT_STATUS)
 
-    return events.length === 0 ? [] : [{ key: stage.key, names: stage.names, events }]
+    return event === undefined ? [] : [{ key: stage.key, names: stage.names, event }]
   })
 }
 
@@ -210,9 +206,12 @@ export function normalizeEscalationRows(
     }
 
     const position = Number(stage.position ?? 0)
+    // A stage reaches one event (WP-M52-06): an older stage keeps its first.
+    const reachedBy = Array.isArray(stage.reachedBy) ? stage.reachedBy.slice(0, 1) : stage.reachedBy
 
     return {
       ...stage,
+      ...(reachedBy === undefined ? {} : { reachedBy }),
       names,
       position: Number.isInteger(position) && position >= 1 ? position : index + 1,
     }
@@ -346,11 +345,12 @@ function normalizeEscalationAction(
     condition: conditionOfRuleRow(action.condition),
   }
 
-  if ('acceptance' in normalized) {
-    normalized.acceptance = normalized.acceptance !== false && normalized.acceptance !== 'false'
-  }
+  // The `offer` action is the `assign` action (WP-M52-05), and the flag
+  // `acceptance` is gone: an assignment is always answered by the technician.
+  delete normalized.acceptance
 
-  if (type === 'assign') {
+  if (type === 'assign' || type === 'offer') {
+    normalized.type = 'assign'
     const target = normalized.target as { kind?: string; id?: string } | undefined
     const knownTarget =
       target !== undefined &&
@@ -504,7 +504,9 @@ export async function writeEscalationConfig(
 
   const stageByKey = new Map(stageRows.map((row) => [row.key, row]))
 
-  const invalidFields: string[] = []
+  const invalidFields: string[] = escalationDuplicateStageRules(parsed.data.rules).map(
+    (index) => `rules.${index}.stageKey`,
+  )
 
   for (const [index, rule] of parsed.data.rules.entries()) {
     if (rule.stageKey === null) {
@@ -557,7 +559,7 @@ export async function writeEscalationConfig(
     throw new EscalationConfigError(400, 'invalid_status_key', { fields: unknownStatusFields })
   }
 
-  // The target of an `offer` or an `assign` action names a row of `oncall_pools`
+  // The target of an `assign` action names a row of `oncall_pools`
   // (kind `pool`), of `groups` (kind `group`) or of `users` (kind `user`,
   // ADR-0033): the jsonb of the action carries no foreign key, so the service
   // checks it and answers `400 invalid_target` with the field path — the rule
@@ -591,7 +593,7 @@ export async function writeEscalationConfig(
       if (action.type === 'assign') {
         // The target of the assignment names a row of `oncall_pools` (kind
         // `pool`), of `groups` (kind `group`) or of `users` (kind `user`,
-        // ADR-0057) — the rule of the target of an `offer` action above.
+        // ADR-0057) — the rule of the target of the `status_change` action above.
         const known =
           action.target.kind === 'pool'
             ? poolIds
@@ -604,17 +606,6 @@ export async function writeEscalationConfig(
         }
 
         continue
-      }
-
-      if (action.type !== 'offer') {
-        continue
-      }
-
-      const known =
-        action.target.kind === 'pool' ? poolIds : action.target.kind === 'user' ? userIds : groupIds
-
-      if (!known.has(action.target.id)) {
-        unknownTargetFields.push(`rules.${ruleIndex}.actions.${actionIndex}.target.id`)
       }
     }
   }
@@ -693,9 +684,44 @@ export async function writeEscalationConfig(
         })
       }
     }
+
+    await ensureStageRules(tx)
   })
 
   return readEscalationConfig(database)
+}
+
+/**
+ * Gives every stage its one rule (WP-M52-04): a stage without a rule gets an
+ * empty, inactive rule — no display condition, no actions — so a new stage can
+ * be configured at once and the office never adds a rule by hand. A rule never
+ * fires before the office has switched it on.
+ */
+export async function ensureStageRules(database: Pick<Db, 'select' | 'insert'>): Promise<void> {
+  const stageRows = await database
+    .select({ key: escalationStages.key })
+    .from(escalationStages)
+    .orderBy(asc(escalationStages.position))
+  const ruleRows = await database
+    .select({ stageKey: escalationRules.stageKey, position: escalationRules.position })
+    .from(escalationRules)
+  const withRule = new Set(ruleRows.map((row) => row.stageKey))
+  let position = Math.max(-1, ...ruleRows.map((row) => row.position)) + 1
+
+  for (const stage of stageRows) {
+    if (withRule.has(stage.key)) {
+      continue
+    }
+
+    await database.insert(escalationRules).values({
+      key: escalationRuleKey(stage.key, 1),
+      stageKey: stage.key,
+      condition: { all: [] },
+      position,
+      active: false,
+    })
+    position += 1
+  }
 }
 
 /**
@@ -777,6 +803,8 @@ export async function writeEscalationStages(
     } else {
       await tx.delete(escalationStages).where(notInArray(escalationStages.key, keys))
     }
+
+    await ensureStageRules(tx)
   })
 
   return readEscalationConfig(database)

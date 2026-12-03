@@ -36,7 +36,11 @@ const channels = [
   {
     kind: 'signal',
     label: 'Signal',
-    config: { cliUrl: 'https://signal.example.org', sourceNumber: '+49123456789', recipients: ['+49987654321'] },
+    config: {
+      cliUrl: 'https://signal.example.org',
+      sourceNumber: '+49123456789',
+      recipients: ['+49987654321'],
+    },
     enabled: true,
     secretSet: false,
     verified: true,

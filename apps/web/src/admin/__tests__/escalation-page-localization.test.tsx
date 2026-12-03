@@ -13,36 +13,23 @@ const RULE = {
   reference: 'work_order_set',
   minutes: { low: 15, normal: 15, high: 15, critical: 5 },
   percent: null,
-  condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
-  actions: [{ key: 'notify_office', type: 'notify', channels: ['ntfy', 'email'], condition: { all: [] } }],
-  active: true,
-}
-
-const STATUS_RULE = {
-  key: 'status_rule',
-  stageKey: 'review',
-  reference: null,
-  minutes: { low: 15, normal: 15, high: 15, critical: 5 },
-  percent: null,
-  condition: { field: 'status', operator: 'eq', value: 'NEW' },
-  actions: [],
-  active: true,
-}
-
-const STAGE_REACHED_RULE = {
-  key: 'stage_rule',
-  stageKey: 'review',
-  reference: null,
-  minutes: { low: 15, normal: 15, high: 15, critical: 5 },
-  percent: null,
-  condition: { field: 'stageReached', operator: 'eq', value: 'review' },
-  actions: [],
+  // A stage has exactly one rule (WP-M52-04): one condition carries every leaf.
+  condition: {
+    all: [
+      { field: 'priority', operator: 'eq', value: 'critical' },
+      { field: 'status', operator: 'eq', value: 'NEW' },
+      { field: 'stageReached', operator: 'eq', value: 'review' },
+    ],
+  },
+  actions: [
+    { key: 'notify_office', type: 'notify', channels: ['ntfy', 'email'], condition: { all: [] } },
+  ],
   active: true,
 }
 
 const CONFIG = {
   stages: [{ key: 'review', names: { de: 'Prüfung', en: 'Review' }, position: 1, active: true }],
-  rules: [RULE, STATUS_RULE, STAGE_REACHED_RULE],
+  rules: [RULE],
 }
 
 function fetchMock() {
@@ -86,7 +73,6 @@ async function renderPage(language: string) {
   )
 
   await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
-
 }
 
 function helpText(key: string): string {
@@ -108,7 +94,9 @@ function panelText(name: string): string {
 function optionTexts(): string[] {
   const page = screen.getByTestId('escalation-tabs').parentElement
 
-  return page === null ? [] : [...page.querySelectorAll('option')].map((option) => option.textContent ?? '')
+  return page === null
+    ? []
+    : [...page.querySelectorAll('option')].map((option) => option.textContent ?? '')
 }
 
 describe('the escalation administration speaks the language of the interface', () => {
@@ -118,15 +106,25 @@ describe('the escalation administration speaks the language of the interface', (
 
     expect(screen.queryByRole('note')).toBeNull()
 
-    expect(panelText(triggerName(i18n.t('admin.escalation.tabs.stages', { ns: 'settings' })))).toContain(
-      helpText('stages'),
-    )
+    expect(
+      panelText(triggerName(i18n.t('admin.escalation.tabs.stages', { ns: 'settings' }))),
+    ).toContain(helpText('stages'))
 
     const options = optionTexts()
 
     expect(screen.getByTestId('escalation-stage-list').textContent).toContain('Prüfung')
 
-    for (const expected of ['Auftrag angelegt', 'Priorität', 'Status', 'gleich', 'Benachrichtigung', 'E-Mail', 'Kritisch', 'Neu', 'Prüfung']) {
+    for (const expected of [
+      'Auftrag angelegt',
+      'Priorität',
+      'Status',
+      'gleich',
+      'Benachrichtigung',
+      'E-Mail',
+      'Kritisch',
+      'Neu',
+      'Prüfung',
+    ]) {
       expect(options).toContain(expected)
     }
 
@@ -141,15 +139,25 @@ describe('the escalation administration speaks the language of the interface', (
 
     expect(screen.queryByRole('note')).toBeNull()
 
-    expect(panelText(triggerName(i18n.t('admin.escalation.tabs.stages', { ns: 'settings' })))).toContain(
-      helpText('stages'),
-    )
+    expect(
+      panelText(triggerName(i18n.t('admin.escalation.tabs.stages', { ns: 'settings' }))),
+    ).toContain(helpText('stages'))
 
     const options = optionTexts()
 
     expect(screen.getByTestId('escalation-stage-list').textContent).toContain('Review')
 
-    for (const expected of ['Work order created', 'Priority', 'Status', 'equals', 'Notification', 'Email', 'Critical', 'New', 'Review']) {
+    for (const expected of [
+      'Work order created',
+      'Priority',
+      'Status',
+      'equals',
+      'Notification',
+      'Email',
+      'Critical',
+      'New',
+      'Review',
+    ]) {
       expect(options).toContain(expected)
     }
 
@@ -157,5 +165,4 @@ describe('the escalation administration speaks the language of the interface', (
       expect(options.some((text) => text === raw)).toBe(false)
     }
   })
-
 })

@@ -112,9 +112,7 @@ describe('TicketDefaultsPage', () => {
     fireEvent.change(select, { target: { value: 'high' } })
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
 
-    await waitFor(() =>
-      expect(calls.some((call) => call.method === 'PUT')).toBe(true),
-    )
+    await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true))
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ priority: 'high' })
   })
 

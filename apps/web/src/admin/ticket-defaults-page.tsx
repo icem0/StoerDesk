@@ -111,9 +111,7 @@ export function TicketDefaultsPage() {
         <h1 className="text-xl font-semibold">{t('admin.defaults.title')}</h1>
       </div>
 
-      {!canWrite ? (
-        <p className="text-sm text-slate-400">{t('admin.defaults.readOnly')}</p>
-      ) : null}
+      {!canWrite ? <p className="text-sm text-slate-400">{t('admin.defaults.readOnly')}</p> : null}
 
       <div className="flex flex-col gap-2 sm:max-w-xs">
         <div className="flex items-center gap-1">
@@ -151,7 +149,9 @@ export function TicketDefaultsPage() {
           >
             {save.isPending ? t('admin.defaults.saving') : t('admin.defaults.save')}
           </button>
-          {saved ? <span className="text-sm text-emerald-400">{t('admin.defaults.saved')}</span> : null}
+          {saved ? (
+            <span className="text-sm text-emerald-400">{t('admin.defaults.saved')}</span>
+          ) : null}
         </div>
 
         {save.isError ? (
