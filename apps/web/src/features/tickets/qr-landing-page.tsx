@@ -46,6 +46,16 @@ function useOpenTickets(qrToken: string | undefined) {
   })
 }
 
+/** Whether the portal offers sign-in and registration (ADR-0062). */
+function useRegistrationAvailable(enabled: boolean) {
+  return useQuery({
+    queryKey: ['customer', 'registration'],
+    queryFn: () => apiFetch<{ available: boolean }>('/v1/public/auth/registration'),
+    enabled,
+    retry: false,
+  })
+}
+
 function addressLine(object: PublicQrObject): string {
   const street = [object.street ?? '', object.houseNumber ?? ''].join(' ').trim()
   const place = [object.postalCode ?? '', object.city ?? ''].join(', ').trim()
@@ -60,6 +70,7 @@ export function QrLandingPage() {
   const tokenIsValid = qrTokenSchema.safeParse(token).success
   const qr = usePublicQr(token)
   const open = useOpenTickets(tokenIsValid ? token : undefined)
+  const registration = useRegistrationAvailable(tokenIsValid)
   const locale = i18n.language === 'en' ? 'en' : 'de'
 
   const object = qr.data?.object
@@ -151,6 +162,36 @@ export function QrLandingPage() {
         >
           {tickets.length > 0 ? t('report.landing.newReport') : t('report.landing.report')}
         </Link>
+
+        {object ? (
+          <Link
+            className="min-h-11 rounded border border-slate-700 px-3 py-2 text-center text-slate-100"
+            data-testid="landing-history-link"
+            to={`/m/${token}/historie`}
+          >
+            {t('report.landing.history')}
+          </Link>
+        ) : null}
+
+        {registration.data?.available === true ? (
+          <section className="flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
+            <p className="text-sm text-slate-300">{t('report.landing.account')}</p>
+            <div className="flex gap-2">
+              <Link
+                className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
+                to="/portal/auth"
+              >
+                {t('report.landing.login')}
+              </Link>
+              <Link
+                className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
+                to="/portal/auth?tab=register"
+              >
+                {t('report.landing.register')}
+              </Link>
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   )

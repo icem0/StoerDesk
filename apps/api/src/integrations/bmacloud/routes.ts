@@ -3,6 +3,7 @@ import fp from 'fastify-plugin'
 import { z } from 'zod'
 
 import {
+  bmaContactsPushSchema,
   bmaApiKeyRequestSchema,
   bmaCredentialsResponseSchema,
   bmaSyncCronSchema,
@@ -22,6 +23,7 @@ import type { Env } from '../../config/env'
 import type { Database } from '../../db/client'
 import { bmaSyncRuns, settings } from '../../db/schema'
 import { createBmaCloudClient, BmaCloudError } from './client'
+import { BMA_CONTACTS_PUSH_SETTING, readBmaContactsPush } from './contacts-sync'
 import { syncBmaAnlagen } from './sync'
 
 /**
@@ -278,6 +280,32 @@ export const bmaSyncRoutes = fp<BmaSyncRouteOptions>(
         await storeSetting(database, BMA_SYNC_CRON_SETTING, parsed.data.cron)
 
         return bmaSyncScheduleResponseSchema.parse(await readBmaSyncSchedule(database, env))
+      },
+    )
+
+    // WP-M51-04b: the switch of the contact push (§17.8). Like the key, it
+    // decides what StörDesk writes into BMAcloud, so it needs `object.import`.
+    app.get(
+      '/api/v1/admin/bma-sync/contacts-push',
+      { preHandler: requirePermission(database, PERMISSIONS.object.import) },
+      async () => bmaContactsPushSchema.parse({ enabled: await readBmaContactsPush(database) }),
+    )
+
+    app.put(
+      '/api/v1/admin/bma-sync/contacts-push',
+      { preHandler: requirePermission(database, PERMISSIONS.object.import) },
+      async (request, reply) => {
+        const parsed = bmaContactsPushSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          return reply
+            .code(400)
+            .send({ code: 'invalid_request', params: { fields: fieldPaths(parsed.error) } })
+        }
+
+        await storeSetting(database, BMA_CONTACTS_PUSH_SETTING, parsed.data.enabled)
+
+        return bmaContactsPushSchema.parse({ enabled: await readBmaContactsPush(database) })
       },
     )
 

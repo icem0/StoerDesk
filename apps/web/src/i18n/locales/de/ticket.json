@@ -104,7 +104,11 @@
       "name": "Name",
       "phone": "Telefon",
       "email": "E-Mail",
-      "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht."
+      "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht.",
+      "stored": "Gespeicherter Ansprechpartner",
+      "storedPlaceholder": "Ansprechpartner übernehmen …",
+      "save": "Diesen Ansprechpartner für die Anlage speichern, damit er bei der nächsten Meldung angeboten wird.",
+      "loginHint": "Schon ein Kundenkonto? Mit der Anmeldung werden die gespeicherten Ansprechpartner angeboten – freiwillig."
     },
     "spam": {
       "captcha": "Spam-Schutz: Bitte bestätigen, dass Sie kein Roboter sind."
@@ -170,13 +174,23 @@
       "emailNotificationsHint": "Für die Meldungen per E-Mail wird eine E-Mail-Adresse gebraucht."
     },
     "landing": {
-      "title": "Offene Meldung",
+      "title": "Anlage",
       "openHint": "Zu diesem Objekt ist bereits eine Meldung offen.",
       "ticket": "{{ticketNo}} · gemeldet am {{reportedAt}}",
       "open": "Meldung ansehen",
       "newReport": "Trotzdem eine neue Meldung melden",
       "report": "Störung melden",
-      "noOpenTicket": "Zu diesem Objekt ist keine Meldung offen."
+      "noOpenTicket": "Zu diesem Objekt ist keine Meldung offen.",
+      "history": "Historie – alle Meldungen",
+      "historyTitle": "Alle Meldungen zu dieser Anlage",
+      "historyEmpty": "Zu dieser Anlage gibt es noch keine Meldung.",
+      "closedAt": "abgeschlossen am {{closedAt}}",
+      "back": "Zurück zur Anlage",
+      "previous": "Neuere",
+      "next": "Ältere",
+      "account": "Mit einem Kundenkonto sehen Sie Ihre Meldungen jederzeit – freiwillig, nicht nötig zum Melden.",
+      "login": "Anmelden",
+      "register": "Registrieren"
     }
   },
   "internal": {
@@ -218,7 +232,8 @@
         "channelEmail": "E-Mail",
         "channelMessenger": "Messenger",
         "customer": "Kunde (eingewiesene Person)",
-        "customerPlaceholder": "Kein Kunde"
+        "customerPlaceholder": "Kein Kunde",
+        "saveContact": "Ansprechpartner für das Objekt speichern"
       },
       "priority": {
         "low": "Niedrig",
