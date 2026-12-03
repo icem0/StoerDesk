@@ -265,6 +265,24 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(JSON.stringify(workOrder?.condition)).toContain('review_started')
     })
 
+    it('creates the one empty inactive rule of a new stage (WP-M52-04)', async () => {
+      const response = await getConfig()
+      const body = response.json<ConfigBody>()
+      const rules = body.rules.filter((rule) => rule.stageKey === 'night_review')
+
+      expect(rules).toHaveLength(1)
+      expect(rules[0]).toMatchObject({
+        key: 'night_review#1',
+        condition: { all: [] },
+        actions: [],
+        active: false,
+      })
+      // Every stage has exactly one rule.
+      for (const stage of body.stages) {
+        expect(body.rules.filter((rule) => rule.stageKey === stage.key)).toHaveLength(1)
+      }
+    })
+
     it('writes the rule of the new stage', async () => {
       const response = await putRules({
         rules: [
@@ -285,7 +303,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const body = response.json<ConfigBody>()
 
-      expect(body.rules.map((rule) => rule.key)).toEqual(['night_review#1'])
+      // The stage keeps its one rule; every other stage has its empty rule (WP-M52-04).
+      expect(body.rules.filter((rule) => rule.stageKey === 'night_review')).toHaveLength(1)
+      expect(body.rules.map((rule) => rule.key)).toContain('night_review#1')
     })
 
     it('runs the rule of the stage once on the press of its button and offers the stages of the chain (ADR-0073)', async () => {

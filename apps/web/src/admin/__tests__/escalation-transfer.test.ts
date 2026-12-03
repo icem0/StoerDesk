@@ -61,9 +61,22 @@ describe('escalation export and import', () => {
       ['review', 2],
       ['night', 3],
     ])
+    // `review` has no rule yet, `new` has its one rule already (WP-M52-04).
     expect(plan.rulesSkipped).toBe(1)
     expect(plan.rulesAdded).toBe(2)
     expect(plan.config.rules.map((entry) => entry.key)).toEqual(['new#1', 'review#1', 'night#1'])
+  })
+
+  it('skips the second rule of a stage — a stage has exactly one rule (WP-M52-04)', () => {
+    const plan = planImport(
+      current,
+      { stages: [], rules: [rule('x#1', 'new', 'b'), rule('y#1', 'review', 'c'), rule('y#2', 'review', 'd')] },
+      refs,
+    )
+
+    expect(plan.rulesAdded).toBe(1)
+    expect(plan.rulesSkipped).toBe(2)
+    expect(plan.config.rules.map((entry) => entry.key)).toEqual(['new#1', 'review#1'])
   })
 
   it('blocks a rule that names a stage the instance does not have', () => {
@@ -78,11 +91,14 @@ describe('escalation export and import', () => {
       actions: [{ key: 'r#1#1', type: 'webhook', endpointIds: ['22222222-2222-4222-8222-222222222222'], condition }],
     } as EscalationRuleConfig
 
-    expect(planImport(current, { stages: [], rules: [webhookRule] }, refs).problems).toEqual([
+    // The rule of the stage `review` — the stage `new` has its one rule already.
+    const reviewRule = { ...webhookRule, stageKey: 'review' } as EscalationRuleConfig
+
+    expect(planImport(current, { stages: [], rules: [reviewRule] }, refs).problems).toEqual([
       { code: 'unknown_webhook', subject: '22222222-2222-4222-8222-222222222222' },
     ])
     expect(
-      planImport(current, { stages: [], rules: [webhookRule] }, { ...refs, webhooks: null }).problems,
+      planImport(current, { stages: [], rules: [reviewRule] }, { ...refs, webhooks: null }).problems,
     ).toEqual([{ code: 'unverifiable', subject: 'webhook' }])
   })
 })

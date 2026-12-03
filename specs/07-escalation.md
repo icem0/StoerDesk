@@ -333,6 +333,16 @@ place; the start stage stays on top. A new stage asks for its ID and its names
 only — it is placed at the end and hangs at the start stage; a stage whose
 predecessor is removed hangs at the start stage as well.
 
+**One rule per stage (WP-M52-04).** A stage has exactly one rule: its condition is
+the display condition of the button, its actions run on the click. The service
+creates the rule with the stage (empty condition, no actions, inactive, key
+`<stage>#1`) and refuses a body with two rules of one stage
+(`400 invalid_request`, field `rules.N.stageKey`); a unique index on
+`escalation_rules.stage_key` holds it. A deadline rule has no stage and is free.
+Migration `0082` merges an older installation: the first rule stays, the actions
+of the further active rules move into it with the rule condition joined to the
+condition of each action, inactive further rules are dropped.
+
 The predecessor starts the wait: a rule of a stage **without a timer** waits
 with zero delay from the moment its stage's predecessor was reached, which is
 the latest event of that predecessor's `reached_by`, or from `received_at` when

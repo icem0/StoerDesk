@@ -1,7 +1,7 @@
 # WP-M52-04: a stage has exactly one rule, created with the stage (api + web + shared)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M52-03
 phase: 52
 milestone: m52
@@ -18,7 +18,7 @@ files-read:
 - apps/api/src/escalation/config.ts
 - apps/api/src/db/schema.ts
 - apps/web/src/admin/escalation-page.tsx
-- apps/web/src/admin/escalation-stage-create-page.tsx
+- apps/web/src/admin/escalation-transfer.ts
 
 files-write:
 
@@ -27,7 +27,7 @@ files-write:
 - apps/api/src/db/schema.ts
 - apps/api/src/db/migrations/0082_one_rule_per_stage.sql
 - apps/web/src/admin/escalation-page.tsx
-- apps/web/src/admin/escalation-stage-create-page.tsx
+- apps/web/src/admin/escalation-transfer.ts
 - apps/web/src/i18n/locales/de/settings.json
 - apps/web/src/i18n/locales/en/settings.json
 
@@ -82,6 +82,8 @@ actions) and the unique index.
 
 ## Handoff
 
-- Verified: nothing yet — the WP is planned, not started.
+- Verified: typecheck, lint, i18n, wp check; the web tests of `src/admin`, the shared tests, the escalation integration specs and `escalation-one-rule-per-stage.integration.spec.ts` (the migration on a prepared state) against a local PostgreSQL 16.
+- Default workflow: the second rule of the stage `acceptance` (`acceptance#2`) is gone; an installation that has it is merged by `0082`.
+- A timer leaf in the condition of a merged further rule becomes a leaf of the action condition; it is read as a condition of the click, not as a display condition — a rare case, noted here.
 - Open question: a stage whose rules are all inactive keeps its one (inactive)
   rule; the migration never activates a rule.

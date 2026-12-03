@@ -419,11 +419,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .values({ name: `Nacht ${randomUUID().slice(0, 6)}`, groupId })
         .returning({ id: oncallPools.id })
 
-      await action('offer', { kind: 'pool', id: nightPool?.id ?? '' }, 'offer_night', seededRuleKey('acceptance', 'assigned'))
+      await action('offer', { kind: 'pool', id: nightPool?.id ?? '' }, 'offer_night', seededPercentRuleKey(80))
 
       const ticket = await createTicket('WORK_ORDER_CREATED')
 
-      const result = await fire(ticket.id, seededRuleKey('acceptance', 'assigned'), null, 'e5')
+      const result = await fire(ticket.id, seededPercentRuleKey(80), null, 'e5')
 
       expect(result.offered).toBe(1)
 

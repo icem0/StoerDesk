@@ -365,10 +365,7 @@
         "key": "Key",
         "actions": "Actions",
         "displayCondition": "Display condition",
-        "title": "Rule {{number}}",
-        "active": "Active",
-        "remove": "Remove rule {{number}}",
-        "add": "Add rule"
+        "active": "Active"
       },
       "condition": {
         "modeLabel": "Condition",

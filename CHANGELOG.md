@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **A stage has exactly one rule (WP-M52-04).** The rule is the display condition of the stage button plus the actions of its click, so „Regel hinzufügen“, „Regel entfernen“ and „Regel n“ are gone from `/admin/workflow`. A new stage gets its empty, inactive rule at once and can be configured; the import adds the rule of a new stage and skips a second rule of a stage. Older installations are merged by a migration: the actions of further active rules move into the first rule with their condition joined to the condition of each action. The default workflow no longer has a second rule on the stage „Angenommen“.
 - **The readiness works together is on main (phase 53, ADR-0078).** The merge of the branch brings the offer to a pool or group, the mobile numbers and contacts, shift comments with mentions, the personal reminder, the year report as a PDF and parallel shifts. The version of the merge is the next free number.
 
 ### Added

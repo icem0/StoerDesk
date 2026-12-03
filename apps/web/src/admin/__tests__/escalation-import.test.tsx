@@ -94,11 +94,30 @@ describe('the import of the escalation configuration', () => {
     void i18n.changeLanguage('de')
     renderPage()
     await screen.findByTestId('escalation-stage-list')
+    // The stage `new` has its rule already (a stage has exactly one rule,
+    // WP-M52-04): its second rule is skipped, the rule of a new stage is added.
     upload(file([RULE('n#1', 'new', 'a'), RULE('n#2', 'new', 'b')]))
 
     const preview = await screen.findByTestId('escalation-import-preview')
 
-    expect(preview.textContent).toContain('1 neue Regel(n), 1 Regel(n) bereits vorhanden')
+    expect(preview.textContent).toContain('0 neue Regel(n), 2 Regel(n) bereits vorhanden')
+    expect(screen.getByRole('button', { name: 'Import übernehmen' })).toHaveProperty('disabled', true)
+  })
+
+  it('merges the rule of a new stage after the confirmation: stages first, then rules', async () => {
+    void i18n.changeLanguage('de')
+    renderPage()
+    await screen.findByTestId('escalation-stage-list')
+    upload({
+      format: 'stoerdesk-escalation',
+      version: 1,
+      stages: [{ ...STAGE, key: 'night', names: { de: 'Nacht', en: 'Night' }, position: 2, predecessor: 'new' }],
+      rules: [RULE('night#1', 'night', 'n')],
+    })
+
+    const preview = await screen.findByTestId('escalation-import-preview')
+
+    expect(preview.textContent).toContain('1 neue Regel(n), 0 Regel(n) bereits vorhanden')
     fireEvent.click(screen.getByRole('button', { name: 'Import übernehmen' }))
     await waitFor(() => expect(calls).toHaveLength(2))
     expect(calls[0]).toContain('/escalation/stages')

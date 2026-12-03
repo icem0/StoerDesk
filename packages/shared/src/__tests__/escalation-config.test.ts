@@ -7,6 +7,7 @@ import {
   ESCALATION_STAGE_KEYS,
   escalationActionKey,
   escalationConfigSchema,
+  escalationDuplicateStageRules,
   escalationFirstStageKey,
   escalationConditionDepth,
   escalationConditionLeafCount,
@@ -226,6 +227,45 @@ describe('the stage chain validator', () => {
   })
 })
 
+describe('a stage has exactly one rule (WP-M52-04)', () => {
+  const rule = (key: string, stageKey: string | null) => ({
+    key,
+    stageKey,
+    condition: { all: [] },
+    actions: [],
+    active: true,
+  })
+
+  it('names the rules that repeat a stage and frees the rules without a stage', () => {
+    expect(
+      escalationDuplicateStageRules([
+        rule('review#1', 'review'),
+        rule('review#2', 'review'),
+        rule('deadline#1', null),
+        rule('deadline#2', null),
+      ]),
+    ).toEqual([1])
+  })
+
+  it('refuses two rules of one stage in the configuration', () => {
+    const result = escalationConfigSchema.safeParse({
+      stages: DEFAULT_WORKFLOW_ESCALATION_STAGES,
+      rules: [rule('review#1', 'review'), rule('review#2', 'review')],
+    })
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.message)).toContain('one_rule_per_stage')
+  })
+
+  it('has one default rule per stage', () => {
+    const stageKeys = DEFAULT_WORKFLOW_ESCALATION_RULES.flatMap((entry) =>
+      entry.stageKey === null ? [] : [entry.stageKey],
+    )
+
+    expect(new Set(stageKeys).size).toBe(stageKeys.length)
+  })
+})
+
 describe('the default rules', () => {
   it('cover the rule of the stage NEW, the former status rules and the deadline rules', () => {
     const keys = DEFAULT_WORKFLOW_ESCALATION_RULES.map((rule) => rule.key)
@@ -236,7 +276,6 @@ describe('the default rules', () => {
       'work_order#1',
       'assignment#1',
       'acceptance#1',
-      'acceptance#2',
       'acknowledgement#1',
       'deadline#1',
       'deadline#2',
@@ -260,7 +299,6 @@ describe('the default rules', () => {
       'work_order#1': [{ reference: 'review_started', minutes: even(30) }],
       'assignment#1': [{ reference: 'work_order_set', minutes: even(30) }],
       'acceptance#1': [{ reference: 'offered', minutes: { low: 20, normal: 20, high: 20, critical: 10 } }],
-      'acceptance#2': [{ reference: 'assigned', minutes: even(15) }],
       'acknowledgement#1': [{ reference: 'accepted', minutes: even(60) }],
       'deadline#1': [{ percent: 80 }],
       'deadline#2': [{ percent: 100 }],

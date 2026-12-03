@@ -6,6 +6,7 @@ import {
   escalationActionKey,
   escalationConditionLeaves,
   escalationConfigSchema,
+  escalationDuplicateStageRules,
   escalationFirstStageKey,
   escalationRuleConfigSchema,
   escalationRuleKey,
@@ -499,7 +500,9 @@ export async function writeEscalationConfig(
 
   const stageByKey = new Map(stageRows.map((row) => [row.key, row]))
 
-  const invalidFields: string[] = []
+  const invalidFields: string[] = escalationDuplicateStageRules(parsed.data.rules).map(
+    (index) => `rules.${index}.stageKey`,
+  )
 
   for (const [index, rule] of parsed.data.rules.entries()) {
     if (rule.stageKey === null) {
@@ -688,9 +691,44 @@ export async function writeEscalationConfig(
         })
       }
     }
+
+    await ensureStageRules(tx)
   })
 
   return readEscalationConfig(database)
+}
+
+/**
+ * Gives every stage its one rule (WP-M52-04): a stage without a rule gets an
+ * empty, inactive rule — no display condition, no actions — so a new stage can
+ * be configured at once and the office never adds a rule by hand. A rule never
+ * fires before the office has switched it on.
+ */
+export async function ensureStageRules(database: Pick<Db, 'select' | 'insert'>): Promise<void> {
+  const stageRows = await database
+    .select({ key: escalationStages.key })
+    .from(escalationStages)
+    .orderBy(asc(escalationStages.position))
+  const ruleRows = await database
+    .select({ stageKey: escalationRules.stageKey, position: escalationRules.position })
+    .from(escalationRules)
+  const withRule = new Set(ruleRows.map((row) => row.stageKey))
+  let position = Math.max(-1, ...ruleRows.map((row) => row.position)) + 1
+
+  for (const stage of stageRows) {
+    if (withRule.has(stage.key)) {
+      continue
+    }
+
+    await database.insert(escalationRules).values({
+      key: escalationRuleKey(stage.key, 1),
+      stageKey: stage.key,
+      condition: { all: [] },
+      position,
+      active: false,
+    })
+    position += 1
+  }
 }
 
 /**
@@ -770,6 +808,8 @@ export async function writeEscalationStages(
     } else {
       await tx.delete(escalationStages).where(notInArray(escalationStages.key, keys))
     }
+
+    await ensureStageRules(tx)
   })
 
   return readEscalationConfig(database)

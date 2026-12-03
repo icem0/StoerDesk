@@ -105,6 +105,8 @@ one start stage, no cycle and the event allowlist stay, and the start stage
 still cannot be removed or demoted. The page renders the stage ID as text.
 No new finding.
 
+One-rule pass: 2026-12-03, diff `be746e08..` (WP-M52-04) — areas A and B re-checked in full: no route added or removed, `PUT /api/v1/escalation/config` and `PUT /api/v1/escalation/stages` keep `settings.write`. C: `0082_one_rule_per_stage.sql` is literal DDL/DML without input; `escalation/config.ts` refuses a second rule of a stage before anything is written (`ensureStageRules` inserts only constants and stage keys already stored), the rule key is derived by the server. No new finding.
+
 ## Run procedure
 Comment pass: 2026-11-10, diff `979f19e..` (WP-M5-17, WP-M5-18, the two web modules
 and the two locale files) — areas A and B re-checked in full (still 95 routes: the

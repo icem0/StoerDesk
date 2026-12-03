@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
   escalationFirstStageKey,
-  escalationRuleKey,
   escalationRuleConfigSchema,
   type EscalationConfig,
   type EscalationRuleConfig,
@@ -470,6 +469,8 @@ export function EscalationPage() {
             const previous = config.stages[stageIndex - 1]
             const next = config.stages[stageIndex + 1]
             const stageRules = rulesOfStage(key)
+            // A stage has exactly one rule (WP-M52-04): its display condition and its actions.
+            const stageRule = stageRules[0]
 
             return (
               <li
@@ -676,12 +677,10 @@ export function EscalationPage() {
                       </div>
                     ) : null}
 
-                    <div className="flex flex-col gap-3" data-testid={`escalation-rules-${key}`}>
-                      {stageRules.map((rule, ruleIndex) => (
+                    {stageRule === undefined ? null : (
+                      <div data-testid={`escalation-rules-${key}`}>
                         <RuleForm
-                          key={rule.key}
-                          number={ruleIndex + 1}
-                          rule={rule}
+                          rule={stageRule}
                           canWrite={canWrite}
                           channels={channelsQuery.data?.channels ?? []}
                           endpointIds={(webhooksQuery.data?.webhooks ?? []).map(
@@ -695,33 +694,13 @@ export function EscalationPage() {
                           onSave={(next) =>
                             void saveRules.mutate({
                               rules: config.rules.map((entry) =>
-                                entry.key === rule.key ? next : entry,
+                                entry.key === stageRule.key ? next : entry,
                               ),
                             })
                           }
-                          onRemove={() =>
-                            void saveRules.mutate({
-                              rules: config.rules.filter((entry) => entry.key !== rule.key),
-                            })
-                          }
                         />
-                      ))}
-                    </div>
-
-                    {canWrite ? (
-                      <button
-                        className="min-h-11 self-start rounded border border-dashed border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-slate-400 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                        data-testid={`escalation-rule-add-${key}`}
-                        onClick={() =>
-                          void saveRules.mutate({
-                            rules: [...config.rules, newRule(key, config.rules)],
-                          })
-                        }
-                        type="button"
-                      >
-                        {t('admin.escalation.rule.add')}
-                      </button>
-                    ) : null}
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>
@@ -760,31 +739,6 @@ export function EscalationPage() {
 }
 
 const stageKeyPattern = /^[a-z][a-z0-9_]{0,39}$/
-
-/**
- * A new rule of a stage (WP-M52-01): the next free number of the stage, an
- * empty trigger condition, no actions — and inactive, so it never fires before
- * the office has configured and switched it on.
- */
-export function newRule(
-  stageKey: string,
-  rules: readonly EscalationRuleConfig[],
-): EscalationRuleConfig {
-  const taken = new Set(rules.map((rule) => rule.key))
-  let number = 1
-
-  while (taken.has(escalationRuleKey(stageKey, number))) {
-    number += 1
-  }
-
-  return {
-    key: escalationRuleKey(stageKey, number),
-    stageKey,
-    condition: { all: [] },
-    actions: [],
-    active: false,
-  }
-}
 
 /**
  * The stages in a new arrangement (WP-M52-03): `fromKey` takes the place of
@@ -979,7 +933,6 @@ export function AddStageForm({
  * time.
  */
 function RuleForm({
-  number,
   rule,
   canWrite,
   channels,
@@ -990,9 +943,7 @@ function RuleForm({
   users,
   stageNames,
   onSave,
-  onRemove,
 }: {
-  number: number
   rule: EscalationRuleConfig
   canWrite: boolean
   channels: string[]
@@ -1003,7 +954,6 @@ function RuleForm({
   users: { id: string; name: string }[]
   stageNames: Record<string, string>
   onSave: (next: EscalationRuleConfig) => void
-  onRemove: () => void
 }) {
   const { t } = useTranslation('settings')
   function apply(next: EscalationRuleConfig) {
@@ -1019,30 +969,16 @@ function RuleForm({
       }`}
       data-testid={`escalation-rule-${rule.key}`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1">
-        <h3 className="text-sm font-medium text-slate-200">
-          {t('admin.escalation.rule.title', { number })}
-        </h3>
-        <div className="flex items-center gap-2">
-          <label className="flex min-h-11 items-center gap-2 text-xs text-slate-300">
-            <input
-              checked={rule.active}
-              disabled={!canWrite}
-              type="checkbox"
-              onChange={(event) => apply({ ...rule, active: event.target.checked })}
-            />
-            {t('admin.escalation.rule.active')}
-          </label>
-          {canWrite ? (
-            <button
-              className="min-h-11 rounded px-2 text-xs text-rose-300 hover:bg-rose-950/40 hover:text-rose-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-              onClick={onRemove}
-              type="button"
-            >
-              {t('admin.escalation.rule.remove', { number })}
-            </button>
-          ) : null}
-        </div>
+      <header className="flex items-center justify-end border-b border-slate-800 px-3 py-1">
+        <label className="flex min-h-11 items-center gap-2 text-xs text-slate-300">
+          <input
+            checked={rule.active}
+            disabled={!canWrite}
+            type="checkbox"
+            onChange={(event) => apply({ ...rule, active: event.target.checked })}
+          />
+          {t('admin.escalation.rule.active')}
+        </label>
       </header>
       <div className="p-3">
         <section className="flex flex-col gap-2">

@@ -186,10 +186,23 @@ export function planImport(
   let rulesAdded = 0
   let rulesSkipped = 0
 
+  // A stage has exactly one rule (WP-M52-04): the rule of a stage that already
+  // has one is skipped, the first rule of a new stage becomes its rule.
+  const stagesWithRule = new Set(
+    current.rules.flatMap((rule) => (rule.stageKey === null ? [] : [rule.stageKey])),
+  )
+
   for (const rule of imported.rules) {
-    if (existing.has(fingerprint(rule))) {
+    if (
+      existing.has(fingerprint(rule)) ||
+      (rule.stageKey !== null && stagesWithRule.has(rule.stageKey))
+    ) {
       rulesSkipped += 1
       continue
+    }
+
+    if (rule.stageKey !== null) {
+      stagesWithRule.add(rule.stageKey)
     }
 
     if (rule.stageKey !== null && !known.has(rule.stageKey)) {

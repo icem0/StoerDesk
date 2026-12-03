@@ -1689,7 +1689,10 @@ export const escalationRules = pgTable(
   },
   (table) => [
     uniqueIndex('escalation_rules_key_key').on(table.key),
-    index('escalation_rules_stage_key_idx').on(table.stageKey),
+    // A stage has exactly one rule (WP-M52-04); a deadline rule has no stage.
+    uniqueIndex('escalation_rules_stage_key_unique')
+      .on(table.stageKey)
+      .where(sql`${table.stageKey} is not null`),
   ],
 )
 

@@ -134,6 +134,19 @@ describe('the stage tab of the escalation administration', () => {
     expect(screen.queryByRole('menuitem', { name: 'Nach unten verschieben' })).toBeNull()
   })
 
+  it('shows the one rule of a stage and no way to add or remove rules (WP-M52-04)', async () => {
+    void i18n.changeLanguage('de')
+    renderPage()
+    await openStagesTab()
+
+    const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
+
+    expect(within(items[1] as HTMLElement).getAllByTestId('escalation-rules-night_shift')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Regel hinzufügen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Regel .* entfernen/ })).toBeNull()
+    expect(screen.queryByText(/^Regel \d/)).toBeNull()
+  })
+
   it('moves a stage through its menu and keeps the start stage on top', async () => {
     void i18n.changeLanguage('de')
     const writes = renderPage()

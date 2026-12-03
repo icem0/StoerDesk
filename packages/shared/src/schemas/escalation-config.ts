@@ -163,6 +163,32 @@ export function escalationRuleKey(stageKey: string | null, number: number): stri
   return `${stageKey ?? ESCALATION_DEADLINE_ROOT}#${number}`
 }
 
+/**
+ * The indexes of the rules that name a stage another rule already names
+ * (WP-M52-04): a stage has exactly one rule — its display condition and the
+ * actions of its button. A rule without a stage (a deadline rule) is free.
+ */
+export function escalationDuplicateStageRules(
+  rules: readonly { stageKey: string | null }[],
+): number[] {
+  const seen = new Set<string>()
+  const duplicates: number[] = []
+
+  rules.forEach((rule, index) => {
+    if (rule.stageKey === null) {
+      return
+    }
+
+    if (seen.has(rule.stageKey)) {
+      duplicates.push(index)
+    }
+
+    seen.add(rule.stageKey)
+  })
+
+  return duplicates
+}
+
 /** The key of the action with the number `number` of a rule (§7.5). */
 export function escalationActionKey(ruleKey: string, number: number): string {
   return `${ruleKey}#${number}`
@@ -668,6 +694,14 @@ export const escalationConfigSchema = z
       }
     })
 
+    for (const index of escalationDuplicateStageRules(config.rules)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['rules', index, 'stageKey'],
+        message: 'one_rule_per_stage',
+      })
+    }
+
     const checkCondition = (condition: EscalationCondition, path: (string | number)[]) => {
       if (escalationConditionDepth(condition) > 2) {
         context.addIssue({ code: 'custom', path, message: 'condition_too_deep' })
@@ -1019,7 +1053,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_RULES: readonly EscalationRuleConfig[] 
     reference: 'offered',
     minutes: { low: 20, normal: 20, high: 20, critical: 10 },
   }),
-  defaultRule('acceptance#2', 'acceptance', { reference: 'assigned', minutes: evenMinutes(15) }),
   defaultRule('acknowledgement#1', 'acknowledgement', {
     reference: 'accepted',
     minutes: evenMinutes(60),

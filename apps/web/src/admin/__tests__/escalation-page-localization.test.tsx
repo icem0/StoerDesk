@@ -13,36 +13,21 @@ const RULE = {
   reference: 'work_order_set',
   minutes: { low: 15, normal: 15, high: 15, critical: 5 },
   percent: null,
-  condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] },
+  // A stage has exactly one rule (WP-M52-04): one condition carries every leaf.
+  condition: {
+    all: [
+      { field: 'priority', operator: 'eq', value: 'critical' },
+      { field: 'status', operator: 'eq', value: 'NEW' },
+      { field: 'stageReached', operator: 'eq', value: 'review' },
+    ],
+  },
   actions: [{ key: 'notify_office', type: 'notify', channels: ['ntfy', 'email'], condition: { all: [] } }],
-  active: true,
-}
-
-const STATUS_RULE = {
-  key: 'status_rule',
-  stageKey: 'review',
-  reference: null,
-  minutes: { low: 15, normal: 15, high: 15, critical: 5 },
-  percent: null,
-  condition: { field: 'status', operator: 'eq', value: 'NEW' },
-  actions: [],
-  active: true,
-}
-
-const STAGE_REACHED_RULE = {
-  key: 'stage_rule',
-  stageKey: 'review',
-  reference: null,
-  minutes: { low: 15, normal: 15, high: 15, critical: 5 },
-  percent: null,
-  condition: { field: 'stageReached', operator: 'eq', value: 'review' },
-  actions: [],
   active: true,
 }
 
 const CONFIG = {
   stages: [{ key: 'review', names: { de: 'Prüfung', en: 'Review' }, position: 1, active: true }],
-  rules: [RULE, STATUS_RULE, STAGE_REACHED_RULE],
+  rules: [RULE],
 }
 
 function fetchMock() {
