@@ -341,6 +341,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.swap_requested',
   'oncall.unconfirmed_reminder',
   'oncall.released',
+  // ADR-0078 (migration `0076`): the offer to the pool, the mention in a
+  // comment of a shift and the personal reminder before a shift.
+  'oncall.offered',
+  'oncall.mentioned',
+  'oncall.shift_reminder',
 ] as const
 
 export const notificationEventTypeSchema = z.enum(NOTIFICATION_EVENT_TYPES)

@@ -196,6 +196,18 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
+**Note visibility and the stage target (WP-M52-02).** A `history` action carries
+`internal` (boolean, default `false`): `true` writes an `internal_comment` the
+customer never sees instead of a `comment`. A `status_change` action names a
+workflow stage in `toStage` — the administration offers the active stages that a
+workflow event reaches, never the status keys. The dispatcher writes the first
+event of the stage's `reached_by` with `actor_kind = 'system'` and the payload
+`{ rule, stage, toStage, from, to }` and sets the status that event sets
+(`WORKFLOW_EVENT_STATUS`), so the stage counts as reached. The configuration
+service answers a stage without such an event with `400 invalid_status_key` on
+`…toStage`. An action of an older configuration keeps its `toStatus` and the
+behaviour of the table above.
+
 A `history` action writes a normal ticket comment, not an `escalation_note`; the
 ticket history renders it like every other comment. The key of every action is
 internal: the administration sends none and the server assigns one (§7.5).
@@ -310,10 +322,16 @@ key that was not used before is created. At most 20 stages exist at a time.
 
 The chain is validated by the pure function `validateEscalationStageChain` in
 `packages/shared`: unique keys, a predecessor that exists and is not the stage
-itself, no cycle, the position of a stage greater than the position of its
-predecessor, and every `reached_by` entry being a workflow event key of the code map
+itself, no cycle, and every `reached_by` entry being a workflow event key of the code map
 map of `apps/api/src/tickets/workflow.ts`. A violation answers
 `400 invalid_request` with the field paths and writes nothing.
+
+The stages have **no hierarchy** (WP-M52-03): a stage is entered through its
+button, so the `position` only arranges the view of `/admin/workflow`. The
+administration renumbers the positions 1…n when a stage is dragged to another
+place; the start stage stays on top. A new stage asks for its ID and its names
+only — it is placed at the end and hangs at the start stage; a stage whose
+predecessor is removed hangs at the start stage as well.
 
 The predecessor starts the wait: a rule of a stage **without a timer** waits
 with zero delay from the moment its stage's predecessor was reached, which is

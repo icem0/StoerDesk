@@ -27,12 +27,70 @@
     "oncall_release_deleted_by": "deleted by {{actor}}",
     "oncall_release_reassigned_to": "handed over to {{name}}",
     "oncall_release_to_pool": "released back to the pool",
-    "oncall_release_actor": "{{cause}} (by {{actor}})"
+    "oncall_release_actor": "{{cause}} (by {{actor}})",
+    "oncall_offered_title": "Shift offered: {{pool}}",
+    "oncall_offered_body": "The shift {{period}} in the pool {{pool}} is open. Whoever takes it first holds it.",
+    "oncall_mentioned_title": "Mention in the readiness: {{pool}}",
+    "oncall_mentioned_body": "{{author}} mentioned you in the shift {{period}}: {{excerpt}}",
+    "oncall_shift_reminder_title": "Reminder: readiness {{pool}}",
+    "oncall_shift_reminder_body": "Your readiness in the pool {{pool}} starts on {{start}} ({{period}})."
   },
   "oncall": {
     "ical": {
       "summary": "On-call: {{pool}}",
       "description": "On-call shift in pool {{pool}}."
+    },
+    "report": {
+      "title": "Readiness plan {{year}}",
+      "printed": "Printed on {{date}}",
+      "version": "StörDesk version {{version}}",
+      "printedBy": "Printed by {{name}}",
+      "page": "Page {{page}} of {{pages}}",
+      "purpose": "Year overview of every readiness shift with its history and comments — evidence for the audit.",
+      "summary": "{{count}} shifts in {{year}}",
+      "none": "There is no shift in {{year}}.",
+      "pool": "Pool",
+      "period": "Period",
+      "pattern": "Pattern",
+      "state": "State",
+      "technician": "Technician",
+      "phone": "Mobile",
+      "confirmedAt": "Confirmed on",
+      "offeredAt": "Offered to the pool on",
+      "history": "History",
+      "comments": "Comments",
+      "noComments": "none",
+      "unassigned": "not staffed",
+      "noPhone": "no number",
+      "by": "by {{name}}",
+      "for": "for {{name}}",
+      "reason": "Reason: {{reason}}",
+      "unknownVersion": "unknown",
+      "states": {
+        "UNFILLED": "Unfilled",
+        "DRAFT": "Draft",
+        "PLANNED": "Planned",
+        "CONFIRMED": "Confirmed",
+        "DECLINED": "Declined",
+        "SWAP_REQUESTED": "Swap requested"
+      },
+      "steps": {
+        "shift_created": "Created",
+        "shift_updated": "Changed",
+        "confirmed": "Confirmed",
+        "declined": "Declined",
+        "swap_requested": "Swap requested",
+        "swap_accepted": "Swap accepted",
+        "swap_approved": "Swap approved",
+        "swap_rejected": "Swap rejected",
+        "swap_cancelled": "Swap withdrawn",
+        "shift_deleted": "Deleted",
+        "offered": "Ticket offered",
+        "offer_escalated": "Offer to the group",
+        "shift_offered": "Offered to the pool",
+        "shift_claimed": "Taken from the pool",
+        "unknown": "Step"
+      }
     }
   }
 }

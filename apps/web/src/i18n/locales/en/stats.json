@@ -110,7 +110,9 @@
     "hint": "Per {{bucket}} the average of the tickets that were reported in this period.",
     "processing": "Processing time",
     "empty": "No tickets in the period.",
-    "aria": "The {{metric}} over the {{bucket}}"
+    "aria": "The {{metric}} over the {{bucket}}",
+    "period": "Period",
+    "valuesCaption": "Values per {{bucket}}, only periods with tickets"
   },
   "chart": {
     "summary": "Total {{total}} · average per bucket {{average}} · maximum {{max}}",

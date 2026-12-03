@@ -110,7 +110,9 @@
     "hint": "Je {{bucket}} der Durchschnitt der Meldungen, die in diesem Zeitraum gemeldet wurden.",
     "processing": "Bearbeitungszeit",
     "empty": "Keine Meldungen im Zeitraum.",
-    "aria": "Verlauf der {{metric}} je {{bucket}}"
+    "aria": "Verlauf der {{metric}} je {{bucket}}",
+    "period": "Zeitraum",
+    "valuesCaption": "Werte je {{bucket}}, nur Zeiträume mit Meldungen"
   },
   "chart": {
     "summary": "Gesamt {{total}} · Ø je Bucket {{average}} · Maximum {{max}}",

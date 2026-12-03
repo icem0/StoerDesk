@@ -420,6 +420,10 @@ Ticket coupling:
   a ring and a semibold date number; today without a shift stays ringed, so the
   office reads gaps and shifts against the wall clock without counting weeks.
 
+- **Working together (ADR-0078, phase 53)**: offer to the pool and claim,
+  mobile numbers and the contacts of a shift, shift comments with `@` mentions,
+  the personal reminder and the year report (`specs/04-oncall.md` §4a.11).
+
 ## 9. Timeline and escalation
 
 Every ticket shows a horizontal bar from `reported_at` to `deadline_at`
@@ -4548,6 +4552,20 @@ and an ADR that consciously reverses the decision of WP-M14-01 (the administrati
 home is gone): a flat list of 30 entries under one another is not operable — but a
 sorted list keeps every path.
 
+**The readiness works together (WP-M53-01 … WP-M53-07, ADR-0078, done).**
+The office runs overlapping duties — administration, security technology and a
+downstream electrical emergency service. The admin of the readiness offers a
+shift to its pool instead of assigning it, and the first member who takes it
+holds it confirmed; every user stores his mobile number in `/settings/me`, and
+an open shift names its technician and the technicians of the overlapping
+shifts of the other pools with their numbers (guarded by `oncall.read_names` on
+the server); a shift carries append-only comments from its planning on, and a
+comment notifies nobody but the users named with `@`; every user sets his own
+reminder — hours or days before his shifts, with his own priority; and the
+year of the readiness prints as a PDF for the audit with the date of the print,
+the version of the tool and every shift with its history and comments
+(`specs/04-oncall.md` §4a.11).
+
 ## 17. Work package rules
 
 **The comment of the office (WP-M5-17, WP-M5-18, out of band in phase 5).** The
@@ -4762,6 +4780,13 @@ goes through the optional override `docker-compose.debug.yml`.
   newest version that was really published. The promotions of one image are serialised
   (concurrency group `latest-<image>`), so the read of the registry and the write of
   `latest` never interleave with another promotion and `latest` can only move forward.
+- **What a run and a release say.** The check run of a tag push keeps the bare version
+  as its title (the push payload has no usable one-line subject). The check run that
+  `tag-main.yml` dispatches for a GitHub merge hands the commit subject over as the
+  `notes` input, so its title reads `v0.0.NN · <subject>`. Each published version gets
+  a GitHub **release** from the `release` job of `build.yml`: its title is
+  `v0.0.NN · <subject>`, its notes carry the full commit message, the commits since the
+  previous version tag, the images and the publish run. An existing release is updated.
 - Publish runs do **not** share one concurrency group. GitHub keeps only one
   pending run per group and cancels the previous pending one when a new run is
   queued, so a shared group made a queued publish run disappear without publishing

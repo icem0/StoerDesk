@@ -24,7 +24,15 @@ const TIMER = {
 
 const TIMED_RULE = { ...RULE, key: 'review#1', condition: { all: [TIMER] } }
 
-const STAGES = [{ key: 'review', names: { de: 'Prüfung', en: 'Review' }, position: 1, active: true }]
+const STAGES = [
+  {
+    key: 'review',
+    names: { de: 'Prüfung', en: 'Review' },
+    position: 1,
+    active: true,
+    predecessor: null,
+  },
+]
 
 function writes(): { url: string; body: unknown }[] {
   return []
@@ -77,7 +85,7 @@ function renderPage(
   render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={ ['/admin/workflow'] }>
+        <MemoryRouter initialEntries={['/admin/workflow']}>
           <Routes>
             <Route path="/admin/workflow" element={<EscalationPage />} />
           </Routes>
@@ -89,8 +97,7 @@ function renderPage(
   return saved
 }
 
-function openStagesTab() {
-}
+function openStagesTab() {}
 
 describe('the rule editor of the escalation page', () => {
   it('edits the minutes of the timer of a rule and saves with one request', async () => {
@@ -103,9 +110,7 @@ describe('the rule editor of the escalation page', () => {
     const minutesInput = screen.getByLabelText('Niedrig (Min.)') as HTMLInputElement
     fireEvent.change(minutesInput, { target: { value: '20' } })
 
-    await waitFor(() =>
-      expect(saved).toHaveLength(1)
-    )
+    await waitFor(() => expect(saved).toHaveLength(1))
     const first = saved[0] ?? { url: '', body: {} as unknown }
 
     expect(first.url).toBe('/v1/escalation/config')
@@ -113,7 +118,9 @@ describe('the rule editor of the escalation page', () => {
       {
         ...TIMED_RULE,
         condition: {
-          all: [{ ...TIMER, value: { ...TIMER.value, minutes: { ...TIMER.value.minutes, low: 20 } } }],
+          all: [
+            { ...TIMER, value: { ...TIMER.value, minutes: { ...TIMER.value.minutes, low: 20 } } },
+          ],
         },
       },
     ])
@@ -149,9 +156,7 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bedingung hinzufügen' }))
 
-    await waitFor(() =>
-      expect(saved).toHaveLength(1)
-    )
+    await waitFor(() => expect(saved).toHaveLength(1))
     const firstBody = (saved[0] ?? { body: {} as unknown }).body as Record<string, unknown>
     const condition = firstBody.rules as unknown[]
     const edited = condition[0] as Record<string, unknown>
@@ -165,7 +170,7 @@ describe('the rule editor of the escalation page', () => {
     fireEvent.change(screen.getByLabelText('Feld'), { target: { value: 'timer_expired' } })
 
     await waitFor(() => expect(saved).toHaveLength(2))
-    expect(((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0])?.condition).toEqual({
+    expect((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
       all: [TIMER],
     })
 
@@ -189,14 +194,14 @@ describe('the rule editor of the escalation page', () => {
     fireEvent.change(screen.getByLabelText('Prozent der Frist'), { target: { value: '80' } })
 
     await waitFor(() => expect(saved).toHaveLength(2))
-    expect(((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0])?.condition).toEqual({
+    expect((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
       all: [{ field: 'timer_expired', operator: 'expired', value: { percent: 80 } }],
     })
 
     fireEvent.change(screen.getByLabelText('Operator'), { target: { value: 'notExpired' } })
 
     await waitFor(() => expect(saved).toHaveLength(3))
-    expect(((saved[2]?.body as { rules: { condition: unknown }[] }).rules[0])?.condition).toEqual({
+    expect((saved[2]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
       all: [{ field: 'timer_expired', operator: 'notExpired', value: { percent: 80 } }],
     })
   })
@@ -215,7 +220,7 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.change(field, { target: { value: 'shift' } })
 
-    const value = await screen.findByLabelText('Wert') as HTMLSelectElement
+    const value = (await screen.findByLabelText('Wert')) as HTMLSelectElement
 
     expect(within(value).getByText('Bereitschaft Haustechnik')).toBeTruthy()
 
@@ -232,14 +237,16 @@ describe('the rule editor of the escalation page', () => {
     })
   })
 
-  it('shows the key of a stage before its names and its predecessor', async () => {
+  it('shows the ID of a stage before its names, without a predecessor', async () => {
     renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-stage-list')).toBeTruthy())
 
-    const stage = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')[0] as HTMLElement
+    const stage = within(screen.getByTestId('escalation-stage-list')).getAllByRole(
+      'listitem',
+    )[0] as HTMLElement
 
     // The editor of a stage opens with „Bearbeiten“ (WP-M16-19).
     fireEvent.click(within(stage).getByRole('button', { name: 'Aktionen' }))
@@ -247,15 +254,9 @@ describe('the rule editor of the escalation page', () => {
 
     const labels = [...stage.querySelectorAll('label')].map((label) => label.textContent)
 
-    expect(labels.slice(0, 3)).toEqual([
-      'Schlüssel',
-      'Name (Deutsch)',
-      'Name (Englisch)',
-    ])
-    expect(labels[3]).toContain('Vorgänger')
-    expect(labels[4]).toBe('Aktiv')
+    expect(labels.slice(0, 4)).toEqual(['ID', 'Name (Deutsch)', 'Name (Englisch)', 'Aktiv'])
 
-    const key = within(stage).getAllByLabelText('Schlüssel')[0] as HTMLInputElement
+    const key = within(stage).getAllByLabelText('ID')[0] as HTMLInputElement
 
     expect(key.value).toBe('review')
     expect(key.readOnly).toBe(true)
@@ -270,12 +271,14 @@ describe('the rule editor of the escalation page', () => {
 
     expect(screen.queryByLabelText('Regel')).toBeNull()
 
-    const stage = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')[0] as HTMLElement
+    const stage = within(screen.getByTestId('escalation-stage-list')).getAllByRole(
+      'listitem',
+    )[0] as HTMLElement
 
     fireEvent.click(within(stage).getByRole('button', { name: 'Aktionen' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
 
-    expect(screen.getAllByLabelText('Schlüssel')).toHaveLength(1)
+    expect(screen.getAllByLabelText('ID')).toHaveLength(1)
   })
 
   it('shows the mode of the conditions below them and only with a condition', async () => {

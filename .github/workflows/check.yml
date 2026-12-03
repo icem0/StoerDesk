@@ -10,14 +10,22 @@ name: check
 # title of the calling run, so it could never say more than `publish v0.0.NN`. This run
 # dispatches `build.yml` itself and hands the version plus one line of "what is new" over
 # as `workflow_dispatch` inputs - the only payload that carries usable free text (WP-M1-10i).
-run-name: ${{ github.event_name == 'pull_request' && format('check · {0} · pull_request', github.head_ref) || github.ref_name }}
+run-name: ${{ github.event_name == 'pull_request' && format('check · {0} · pull_request', github.head_ref) || (github.event_name == 'workflow_dispatch' && github.event.inputs.notes != '' && format('{0} · {1}', github.ref_name, github.event.inputs.notes)) || github.ref_name }}
 
 on:
   push:
     tags:
       - 'v[0-9]*'
   pull_request:
+  # A check run that tag-main.yml dispatches for a GitHub merge hands over the commit
+  # subject as `notes`, so its title says what was merged. A tag push carries no such
+  # input and keeps the bare version as its title (the run title is fixed at start).
   workflow_dispatch:
+    inputs:
+      notes:
+        description: One line about what is new - only used for the run label
+        required: false
+        default: ''
 
 permissions:
   contents: read

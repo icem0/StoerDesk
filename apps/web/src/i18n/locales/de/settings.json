@@ -347,23 +347,28 @@
         "active": "Aktiv",
         "on": "aktiv",
         "off": "inaktiv",
-        "position": "Position",
-        "key": "Schlüssel",
-        "predecessor": "Vorgänger",
-        "predecessorNone": "Kein Vorgänger",
+        "key": "ID",
         "add": "Stufe hinzufügen",
         "addConfirm": "Stufe anlegen",
-        "addInvalid": "Schlüssel, beide Namen und eine Position zwischen 1 und 20 sind erforderlich.",
+        "addInvalid": "Eine ID (Kleinbuchstaben, Ziffern, _) und beide Namen sind erforderlich.",
         "remove": "Stufe entfernen",
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
-        "removeCancel": "Abbrechen"
+        "removeCancel": "Abbrechen",
+        "startBadge": "Start",
+        "moveUp": "Nach oben verschieben",
+        "moveDown": "Nach unten verschieben",
+        "drag": "Stufe „{{name}}“ verschieben"
       },
       "rule": {
         "key": "Schlüssel",
         "actions": "Aktionen",
-        "displayCondition": "Anzeigebedingung"
+        "displayCondition": "Anzeigebedingung",
+        "title": "Regel {{number}}",
+        "active": "Aktiv",
+        "remove": "Regel {{number}} entfernen",
+        "add": "Regel hinzufügen"
       },
       "condition": {
         "modeLabel": "Bedingung",
@@ -459,7 +464,8 @@
             "high": "Hoch (Min.)",
             "critical": "Kritisch (Min.)"
           }
-        }
+        },
+        "number": "Bedingung #{{number}}"
       },
       "action": {
         "type": "Typ",
@@ -467,7 +473,7 @@
           "notify": "Benachrichtigung",
           "webhook": "Webhook",
           "history": "Notiz",
-          "status_change": "Status change",
+          "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder"
@@ -484,7 +490,7 @@
         },
         "endpoints": "Webhook-Endpunkte",
         "text": "Text",
-        "statusTarget": "Ziel-Status",
+        "statusTarget": "Ziel-Stufe",
         "targetKind": "Ziel-Form",
         "targetKinds": {
           "user": "Benutzer",
@@ -508,7 +514,11 @@
         },
         "assignAcceptance": "Annahme erforderlich",
         "add": "Aktion hinzufügen",
-        "remove": "Aktion #{{number}} entfernen"
+        "remove": "Aktion #{{number}} entfernen",
+        "visibility": "Sichtbarkeit",
+        "visibilityNormal": "Normal (Kunde sieht sie)",
+        "visibilityInternal": "Intern",
+        "stageTargetNone": "Stufe wählen …"
       },
       "errors": {
         "session_invalid": "Die Anmeldung ist abgelaufen.",
@@ -516,7 +526,7 @@
         "invalid_request": "Mindestens ein Wert ist ungültig: Fristen 1 bis 8760 Stunden.",
         "config_invalid": "Der Workflow ist ungültig: Stufen, Regeln oder Aktionen sind ungültig.",
         "load": "Der Workflow konnte nicht gelesen werden.",
-        "stageChainInvalid": "Die Stufenkette ist ungültig: Schlüssel, Vorgänger und Position prüfen.",
+        "stageChainInvalid": "Die Stufen sind ungültig: die IDs prüfen.",
         "unknown": "Speichern fehlgeschlagen."
       }
     },

@@ -13,6 +13,7 @@ import { configuredChannels, emailEnvironment } from '../index'
  */
 
 const mailbox = (values: Partial<EmailChannelConfiguration> = {}): EmailChannelConfiguration => ({
+  verified: true,
   config: {
     host: 'smtp.office365.com',
     port: '587',

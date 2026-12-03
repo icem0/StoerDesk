@@ -141,8 +141,9 @@ describe('the statistics page', () => {
     renderStats()
 
     // The name of a phase stands in the card and in the legend of the diagram.
-    expect(await screen.findAllByText('Beginn der Prüfung')).toHaveLength(2)
-    expect(screen.getAllByText('Bestätigung an den Melder')).toHaveLength(2)
+    // The card, the legend and the column header of the values table.
+    expect(await screen.findAllByText('Beginn der Prüfung')).toHaveLength(3)
+    expect(screen.getAllByText('Bestätigung an den Melder')).toHaveLength(3)
     expect(screen.queryByText('Erste Rückmeldung')).toBeNull()
   })
 })
