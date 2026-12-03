@@ -377,7 +377,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.params?.fields).toEqual(['rules.0.actions.0.toStatus'])
     })
 
-    it('keeps a status_change to a workflow stage and refuses a stage without an event (WP-M51-02)', async () => {
+    it('keeps a status_change to a workflow stage and refuses a stage without an event (WP-M52-02)', async () => {
       const rule = (toStage: string) => ({
         rules: [
           {

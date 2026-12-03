@@ -31,6 +31,7 @@ import { GroupsPage } from '../admin/groups-page'
 import { GroupCreatePage } from '../admin/group-create-page'
 import { RouteErrorPage } from '../components/route-error-page'
 import { DeadlinesPage } from '../admin/deadlines-page'
+import { ContactsPage } from '../admin/contacts-page'
 import { EscalationPage } from '../admin/escalation-page'
 import { EscalationStageCreatePage } from '../admin/escalation-stage-create-page'
 import { TicketDefaultsPage } from '../admin/ticket-defaults-page'
@@ -60,6 +61,7 @@ import { TicketSendPage } from '../features/tickets/ticket-send-page'
 import { ReportFormPage } from '../features/tickets/report-form-page'
 import { ObjectTicketPage } from '../features/tickets/object-ticket-page'
 import { QrLandingPage } from '../features/tickets/qr-landing-page'
+import { QrHistoryPage } from '../features/tickets/qr-history-page'
 import { StatusPage } from '../features/tickets/status-page'
 
 /**
@@ -212,6 +214,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <ChannelPage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The contacts of the objects (ADR-0076, WP-M51-02).
+        path: '/admin/contacts',
+        element: (
+          <RequireSession>
+            <ContactsPage />
           </RequireSession>
         ),
       },
@@ -571,6 +582,11 @@ export const routes: RouteObject[] = [
   {
     path: '/m/:token',
     element: <QrLandingPage />,
+  },
+  // The history of the object (WP-M51-01, ADR-0076 §4).
+  {
+    path: '/m/:token/historie',
+    element: <QrHistoryPage />,
   },
   {
     path: '/m/:token/neu',

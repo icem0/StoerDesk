@@ -190,7 +190,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('changes an action to a status_change action and saves it with its target stage (WP-M51-02)', async () => {
+  it('changes an action to a status_change action and saves it with its target stage (WP-M52-02)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -225,7 +225,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('saves a note action as internal or normal (WP-M51-02)', async () => {
+  it('saves a note action as internal or normal (WP-M52-02)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())

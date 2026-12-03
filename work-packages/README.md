@@ -60,7 +60,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m47](m47/) | Phase 47: the inbox is a notification system — one entry per user, event and subject, a repeated message updates and counts the entry, the entry carries ticket, stage, reason, group and the way, a terminal status finishes it, opening reads, „mark all as read“, sections, filters by kind and group, „load more“ (WP-M47-01, WP-M47-02, ADR-0068) | 2 |
 | [m48](m48/) | Phase 48: the mailbox sends over SMTP or Microsoft 365 — basic auth of Exchange Online ends in December 2026, Graph `sendMail` with client credentials as a second way (WP-M48-01 … WP-M48-06, ADR-0069, ADR-0072, ADR-0075) | 7 |
 | [m49](m49/) | Phase 49: the protocol of the instance „Protokoll (Log)“ — `audit_events` records every change of the administration with the values before and after, sign-in and sign-out with the IP address, append-only for 365 days; `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket, readiness, purge, escalation, sync and update histories, guarded by `audit.read` (WP-M49-01 … WP-M49-03, ADR-0071) | 3 |
-| [m51](m51/) | Phase 51: the polish of the workflow page — the display condition of a stage decides its button on the ticket (ADR-0073), rules are added, switched and removed per stage, a note action chooses internal or normal and a status change names a workflow stage (WP-M51-01, WP-M51-02) | 2 |
+| [m52](m52/) | Phase 52: the polish of the workflow page — the display condition of a stage decides its button on the ticket (ADR-0073), rules are added, switched and removed per stage, a note action chooses internal or normal and a status change names a workflow stage (WP-M52-01, WP-M52-02) | 2 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -1952,11 +1952,17 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M47-02 | the inbox page is a notification system — entry with priority, object, short text, status, stage, reason, group and way, opening reads, „Alle als gelesen“, sections by day, filters by kind and group, „Mehr laden“ | done | yes |
 | WP-M48-01 | the mailbox sends over SMTP or Microsoft 365 — `transport` `smtp`/`m365`, Graph `sendMail` with client credentials, one send function for the adapter and the portal, `M365_*` fallback, ADR-0069 | done | yes |
 | WP-M48-02 | the mailbox page offers both ways to send — choice „Versandart“, fields and help per way, error texts | done | yes |
-| WP-M51-01 | the workflow page reads as a numbered chain — rules are added, activated and removed per stage, the rule condition is named the display condition (ADR-0073), the trigger help texts | done | yes |
-| WP-M51-02 | a note chooses its visibility and a status change names a stage — `history.internal`, `status_change.toStage` (the event of the stage sets the status), the stage list in the action editor, „Statuswechsel“ | done | yes |
+| WP-M52-01 | the workflow page reads as a numbered chain — rules are added, activated and removed per stage, the rule condition is named the display condition (ADR-0073), the trigger help texts | done | yes |
+| WP-M52-02 | a note chooses its visibility and a status change names a stage — `history.internal`, `status_change.toStage` (the event of the stage sets the status), the stage list in the action editor, „Statuswechsel“ | done | yes |
 | WP-M50-01 | the audit log of the installation — migration `0072`, the `onResponse` recorder, four levels, `log.read`/`log.write`, `/api/v1/admin/logs`, the page `/admin/logs` with filter, level selector and copy button | done | yes |
 | WP-M50-02 | the log records everything — the Pino capture stream (application and jobs), `auth.*` events, migration `0073` triggers for ticket, on-call and data changes, the source filter | done | yes |
 | WP-M50-03 | nothing escapes the log — migration `0074` puts the trigger on every table (changed columns), `POST /api/v1/client-logs` and the browser reports, `system.*` events of the process | done | yes |
+| WP-M51-01 | the landing page shows the object and its history — object data, „Historie“ of all tickets, optional sign-in/registration | done | yes |
+| WP-M51-02 | the object keeps its contacts — `object_contacts`, CRUD, ADR-0074 | done | yes |
+| WP-M51-02b | the page of the contacts — `/admin/contacts`: search, add, edit, delete | done | yes |
+| WP-M51-03 | the report offers and saves the contact of the object — staff and customer form, opt-in | done | yes |
+| WP-M51-04 | the contacts sync with BMAcloud in both directions — pull of Ansprechpartner and Auftraggeber, push behind `bma.contacts.push` | done | yes |
+| WP-M51-04b | the BMAcloud page switches the contact push — switch on `/admin/bma-sync`, error text on `/admin/contacts` | done | yes |
 | WP-M48-03 | the Microsoft 365 mailbox can sign in as a user (API) — delegated `Mail.Send` over the device code, refresh token as the secret, `/me/sendMail`, ADR-0072 | done | yes |
 | WP-M48-03b | the mailbox page signs in as a user — choice „Anmeldung bei Microsoft“, code and account, error texts | done | yes |
 | WP-M48-04 | the channel overview shows the users, the channels and the rule — user × channel table, configure button per channel, rule with every channel, Signal/Telegram/Matrix/WhatsApp „coming soon“, no channel form on the overview | done | yes |

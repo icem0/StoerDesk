@@ -234,7 +234,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stillInReview?.status).toBe('IN_REVIEW')
     })
 
-    it('moves a ticket into a workflow stage and writes an internal note (WP-M51-02)', async () => {
+    it('moves a ticket into a workflow stage and writes an internal note (WP-M52-02)', async () => {
       await db
         .delete(schema.escalationActions)
         .where(eq(schema.escalationActions.key, 'status_to_review'))

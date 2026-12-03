@@ -1,10 +1,10 @@
-# WP-M51-01: the workflow page reads as a chain and rules are editable per stage (web)
+# WP-M52-01: the workflow page reads as a chain and rules are editable per stage (web)
 
 format: ctx-256k
 status: done
 depends-on: WP-M45-04
-phase: 51
-milestone: m51
+phase: 52
+milestone: m52
 context-budget: 60k tokens
 spec: specs/07-escalation.md §7.2, §7.3, §7.10; ADR-0073
 spec-lines: 40

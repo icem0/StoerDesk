@@ -535,7 +535,7 @@ export async function writeEscalationConfig(
         unknownStatusFields.push(`rules.${ruleIndex}.actions.${actionIndex}.toStatus`)
       }
 
-      // The target stage of a `status_change` action (WP-M51-02) is a stage of
+      // The target stage of a `status_change` action (WP-M52-02) is a stage of
       // the chain that a workflow event reaches — the event the dispatcher writes.
       if (action.type === 'status_change' && action.toStage !== undefined) {
         const stage = stageByKey.get(action.toStage)

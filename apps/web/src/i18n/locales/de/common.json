@@ -54,7 +54,8 @@
       "apiKeys": "API-Schlüssel",
       "logs": "System-Log",
       "bmaSync": "BMAcloud-Abgleich",
-      "customers": "Kundenportal"
+      "customers": "Kundenportal",
+      "contacts": "Ansprechpartner"
     },
     "notFound": {
       "title": "Seite nicht gefunden",

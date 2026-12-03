@@ -505,7 +505,7 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     text: z.string().trim().min(1).max(500).optional(),
     /**
      * `true` — an internal note the customer never sees (`internal_comment`);
-     * absent or `false` — a normal comment (WP-M51-02).
+     * absent or `false` — a normal comment (WP-M52-02).
      */
     internal: z.boolean().optional(),
     condition: escalationConditionSchema,
@@ -520,7 +520,7 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      */
     toStatus: ticketStatusKeySchema.optional(),
     /**
-     * The workflow stage the action moves the ticket to (WP-M51-02): the
+     * The workflow stage the action moves the ticket to (WP-M52-02): the
      * dispatcher writes the first event that reaches the stage and sets the
      * status that event sets. A new action names a stage; `toStatus` stays for
      * the actions of an older configuration.
