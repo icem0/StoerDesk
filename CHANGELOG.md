@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **The copy button is on every entry of the protocol too (`/admin/protocol`).** The protocol „Protokoll (Log)“ gets the same button top right, sharing the copy function with the system log.
 - **The copy button of a log entry works over plain HTTP.** Without the clipboard API of a secure context the button falls back to the selection of a hidden field.
 - **The audit log of the installation (ADR-0075).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
 - **The log sees every table, the browser and the process (ADR-0075).** A trigger on every table writes table, operation, row id and the changed columns; the browser reports script errors, failed routes and every navigation; the server writes its start, its stop and every crash.
