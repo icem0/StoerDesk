@@ -66,7 +66,7 @@ export const updateUserRequestSchema = z.object({
 })
 
 /**
- * The mobile number of a user (`specs/04-oncall.md` §4a.11.2, ADR-0076):
+ * The mobile number of a user (`specs/04-oncall.md` §4a.11.2, ADR-0077):
  * 3–32 characters of digits, spaces and `+ ( ) / -`. An empty string clears
  * the number, like `null`.
  */

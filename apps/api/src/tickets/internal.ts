@@ -18,6 +18,7 @@ import type { Database } from '../db/client'
 import { objectAssignments, objects, ticketEvents, tickets, users } from '../db/schema'
 import { enqueueOutbox } from '../notifications/outbox'
 import { effectiveNtfyConfig } from '../notifications/verification'
+import { upsertObjectContact } from '../objects/contacts'
 import { readObjectPriority } from '../objects/priority'
 import { readTitleEnabled } from '../settings/branding-state'
 import { deadlineAtForPriority } from './deadline'
@@ -195,6 +196,16 @@ export async function createInternalTicket(
       throw new InternalTicketRouteError(500, 'ticket_create_failed', {})
     }
 
+    // ADR-0076 §2: the office keeps the contact of the report for the object.
+    if (input.saveContact === true && input.contact?.name !== undefined) {
+      await upsertObjectContact(
+        tx,
+        object.id,
+        { name: input.contact.name, email: input.contact.email, phone: input.contact.phone },
+        'staff',
+      )
+    }
+
     await tx.insert(ticketEvents).values({
       ticketId: ticket.id,
       type: 'created',
@@ -273,12 +284,10 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
           const external = externalTicketCreateRequestSchema.safeParse(request.body)
 
           if (!external.success) {
-            return reply
-              .code(400)
-              .send({
-                code: 'invalid_request',
-                params: { fields: externalFieldPaths(external.error) },
-              })
+            return reply.code(400).send({
+              code: 'invalid_request',
+              params: { fields: externalFieldPaths(external.error) },
+            })
           }
 
           try {

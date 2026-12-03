@@ -6,7 +6,7 @@ import { OncallServiceError } from './service'
 
 type Db = Database['database']
 
-/** A person of the readiness with the way to reach him (ADR-0076). */
+/** A person of the readiness with the way to reach him (ADR-0077). */
 export type ShiftContact = {
   id: string
   givenName: string
@@ -42,7 +42,7 @@ const contactColumns = {
 }
 
 /**
- * The contacts of one shift (`specs/04-oncall.md` §4a.11.2, ADR-0076): its
+ * The contacts of one shift (`specs/04-oncall.md` §4a.11.2, ADR-0077): its
  * technician and the technicians of every other shift whose span overlaps it —
  * the administration, the security technology and the electrical emergency
  * service of the same hours reach each other. Each person carries the mobile

@@ -229,40 +229,72 @@ export function LineChart(props: {
 }
 
 /**
- * The legend of a diagram: the name of every series with its colour. The
- * colour is never the only sign — the name carries it.
- */
-/**
  * The values of a diagram in the text of the page (WP-M36-07, ADR-0060):
  * on a phone there is no hover, so the tooltip of a point is no content
  * carrier — the page names the values of the diagram below it.
+ *
+ * The values are a table: one row per period with a value, one column per
+ * series. A period without any value has nothing to say and is left out.
  */
-export function ChartValues(props: { labels: string[]; series: ChartSeries[]; formatValue: (value: number) => string }) {
-  const { labels, series, formatValue } = props
+export function ChartValues(props: {
+  /** The caption of the table — names the unit of the periods. */
+  caption: string
+  /** The header of the period column. */
+  periodHeader: string
+  /** The text of every period, in the order of the series values. */
+  labels: string[]
+  series: ChartSeries[]
+  formatValue: (value: number) => string
+}) {
+  const { caption, periodHeader, labels, series, formatValue } = props
+  const rows = labels
+    .map((label, index) => ({ label, index }))
+    .filter(({ index }) => series.some((entry) => entry.values[index] !== null))
 
   return (
-    <div className="mt-2 flex flex-col gap-1 text-xs text-slate-400">
-      {labels.map((label, index) => (
-        <div
-          className="flex flex-wrap gap-x-2"
-          key={`values-${label}-${index}`}
-        >
-          <span className="font-medium text-slate-300">{label}</span>
-          {series.map((entry) =>
-            entry.values[index] === null
-              ? null
-              : (
-                <span className="text-slate-300" key={`${entry.label}-${index}`}>
-                  {entry.label}: {formatValue(entry.values[index] as number)}
-                </span>
-              ),
-          )}
-        </div>
-      ))}
-    </div>
+    <table className="mt-3 w-full border-collapse text-sm">
+      <caption className="pb-1 text-left text-xs text-slate-500">{caption}</caption>
+      <thead>
+        <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
+          <th className="py-1 pr-2 font-medium" scope="col">
+            {periodHeader}
+          </th>
+          {series.map((entry) => (
+            <th className="py-1 pl-2 text-right font-medium" key={entry.label} scope="col">
+              {entry.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ label, index }) => (
+          <tr className="border-b border-slate-800" key={`values-${index}`}>
+            <th className="py-1 pr-2 text-left font-normal text-slate-200" scope="row">
+              {label}
+            </th>
+            {series.map((entry) => {
+              const value = entry.values[index]
+
+              return (
+                <td
+                  className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-slate-300"
+                  key={entry.label}
+                >
+                  {value === null || value === undefined ? '—' : formatValue(value)}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
+/**
+ * The legend of a diagram: the name of every series with its colour. The
+ * colour is never the only sign — the name carries it.
+ */
 export function ChartLegend(props: { series: ChartSeries[] }) {
   return (
     <ul className="mt-1 flex flex-wrap gap-4 text-xs text-slate-400">

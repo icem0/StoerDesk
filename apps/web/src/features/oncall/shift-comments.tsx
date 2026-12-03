@@ -7,8 +7,8 @@ import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 
 /**
- * The comments of one shift (`specs/04-oncall.md` §4a.11.3, ADR-0076,
- * WP-M51-05).
+ * The comments of one shift (`specs/04-oncall.md` §4a.11.3, ADR-0077,
+ * WP-M53-05).
  *
  * The parties of a shift talk from the moment it is planned — an unstaffed
  * and a drafted shift take comments as well. A comment notifies nobody: only a

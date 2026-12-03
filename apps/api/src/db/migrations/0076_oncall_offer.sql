@@ -1,4 +1,4 @@
--- The readiness works together (ADR-0072, `specs/04-oncall.md` §4a.11).
+-- The readiness works together (ADR-0077, `specs/04-oncall.md` §4a.11).
 --
 -- A shift without a technician is offered to its pool: the shift stores when
 -- and by whom. The first member who claims it holds it.
@@ -8,7 +8,7 @@ ALTER TABLE "oncall_shifts" ADD COLUMN "offered_by_user_id" uuid;
 --> statement-breakpoint
 ALTER TABLE "oncall_shifts" ADD CONSTRAINT "oncall_shifts_offered_by_user_id_users_id_fk" FOREIGN KEY ("offered_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
--- The three readiness events of ADR-0072 join the readiness events of the
+-- The three readiness events of ADR-0077 join the readiness events of the
 -- outbox: the offer to the pool, the mention in a comment and the personal
 -- reminder before a shift.
 ALTER TABLE "outbox" DROP CONSTRAINT "outbox_event_type_check";

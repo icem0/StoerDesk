@@ -400,7 +400,7 @@ const releaseMessageOf = (target: Record<string, unknown>): MessagePriority => {
   }
 }
 
-/** The ntfy level and the browser urgency of a row that names them (ADR-0076). */
+/** The ntfy level and the browser urgency of a row that names them (ADR-0077). */
 const loudnessOf = (target: Record<string, unknown>): Partial<MessagePriority> => ({
   ...(typeof target.ntfyPriority === 'number' ? { ntfyPriority: target.ntfyPriority } : {}),
   ...(target.urgency === 'high' ? { urgency: 'high' as const } : {}),
@@ -408,7 +408,7 @@ const loudnessOf = (target: Record<string, unknown>): Partial<MessagePriority> =
 
 /**
  * The messages of the readiness that work together (`specs/04-oncall.md`
- * §4a.11, ADR-0076): the offer of a shift to its pool, the mention in a
+ * §4a.11, ADR-0077): the offer of a shift to its pool, the mention in a
  * comment of a shift and the personal reminder before a shift. They are
  * translated like the release of a shift — they announce a duty, not a ticket
  * — and carry no contact value.
@@ -1240,11 +1240,11 @@ export async function enqueueOncallOutbox(
     /** Where a handed-over shift went: the new technician, or `null` when it
      * went back to the pool (ADR-0068). */
     successorUserId?: string | null
-    /** Further machine params of the row (ADR-0076): the author and the
+    /** Further machine params of the row (ADR-0077): the author and the
      * excerpt of a mention, the loudness of a personal reminder. */
     extra?: Record<string, unknown>
     /** A row that may repeat while an earlier one is pending — every mention
-     * is a message of its own (ADR-0076). */
+     * is a message of its own (ADR-0077). */
     repeatable?: boolean
   },
   env: Env,

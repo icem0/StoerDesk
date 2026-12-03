@@ -1,10 +1,10 @@
-# WP-M51-09: parallel shifts can be planned and keep their place
+# WP-M53-09: parallel shifts can be planned and keep their place
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-08
-phase: 51
-milestone: m51
+depends-on: WP-M53-08
+phase: 53
+milestone: m53
 context-budget: 70k tokens
 spec: specs/04-oncall.md §4a.3
 spec-lines: 60
@@ -22,7 +22,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0080_oncall_parallel_shifts.sql
+- apps/api/src/db/migrations/0081_oncall_parallel_shifts.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - apps/api/src/oncall/service.ts
 - apps/api/src/oncall/routes.ts
@@ -57,7 +57,7 @@ Elektro) and with two equal blocks in one pool:
 0. The normalisation of the plan (ADR-0044) collapsed two equal blocks of a
    weekday into one: a weekday covered twice — with the same window or another
    one — is parallel duty, and the plan stays as it is.
-1. Migration `0080`: `oncall_shifts.slot` (0 for every row), the key
+1. Migration `0081`: `oncall_shifts.slot` (0 for every row), the key
    `(pool_id, starts_at)` becomes `(pool_id, starts_at, ends_at, slot)`.
 2. The generator numbers equal slots of one run (0, 1, …) and stays
    idempotent on that key; the single create takes the next free slot.

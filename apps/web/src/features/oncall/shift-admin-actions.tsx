@@ -163,9 +163,9 @@ export function ShiftAdminActions(props: {
     },
   })
 
-  // The offer to the pool (ADR-0076, WP-M51-02): the shift goes back to the
+  // The offer to the pool (ADR-0077, WP-M53-02): the shift goes back to the
   // pool and the first member who claims it holds it.
-  // The target of the offer (WP-M51-08): '' is the pool, else a user group.
+  // The target of the offer (WP-M53-08): '' is the pool, else a user group.
   const [offerTarget, setOfferTarget] = useState('')
   const offerGroups = useQuery({
     queryKey: ['oncall', 'offer-groups'],

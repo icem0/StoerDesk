@@ -1,4 +1,4 @@
--- The comments of a readiness shift (ADR-0072, `specs/04-oncall.md` §4a.11.3):
+-- The comments of a readiness shift (ADR-0077, `specs/04-oncall.md` §4a.11.3):
 -- the parties of a shift talk from the moment it is planned. A comment
 -- notifies nobody but the users it mentions with `@`.
 CREATE TABLE "oncall_shift_comments" (

@@ -1,10 +1,10 @@
-# WP-M51-06: the user sets his own reminder
+# WP-M53-06: the user sets his own reminder
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-05
-phase: 51
-milestone: m51
+depends-on: WP-M53-05
+phase: 53
+milestone: m53
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.4
 spec-lines: 60
@@ -20,7 +20,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0078_oncall_personal_reminder.sql
+- apps/api/src/db/migrations/0079_oncall_personal_reminder.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - apps/api/src/oncall/personal-reminder.ts
 - apps/api/src/oncall/routes.ts
@@ -38,7 +38,7 @@ interfaces:
 
 ## Task
 
-1. Migration `0078`: preferences and the sent marker.
+1. Migration `0079`: preferences and the sent marker.
 2. The read, the write and the scan of §4a.11.4 with the priority mapping.
 3. The routes; the escalation scan calls the scan.
 4. The section „Meine Erinnerung“ on `/oncall`, mounted by

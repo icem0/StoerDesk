@@ -9,6 +9,7 @@ import {
   type BmaSyncRunRow,
   type BmaSyncRunSummary,
   type BmaSyncRunsResponse,
+  type BmaContactsPush,
   type BmaSyncSchedule,
 } from '@stoerdesk/shared'
 
@@ -375,6 +376,52 @@ function ConflictTable({ conflicts }: { conflicts: BmaSyncRunSummary['conflicts'
   )
 }
 
+/**
+ * The switch of the contact push (WP-M51-04b, spec §17.8): with it, an edit of
+ * a contact of BMAcloud in StörDesk is written back into BMAcloud.
+ */
+function ContactsPushCard() {
+  const { t } = useTranslation('settings')
+  const queryClient = useQueryClient()
+  const push = useQuery({
+    queryKey: ['bma-sync', 'contacts-push'],
+    queryFn: () => apiFetch<BmaContactsPush>('/v1/admin/bma-sync/contacts-push'),
+    retry: false,
+  })
+  const save = useMutation({
+    mutationFn: (enabled: boolean) =>
+      apiFetch<BmaContactsPush>('/v1/admin/bma-sync/contacts-push', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      }),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ['bma-sync', 'contacts-push'] }),
+  })
+
+  return (
+    <section className="mt-6 flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
+      <h2 className="text-lg font-semibold">{t('admin.bma.contactsPushTitle')}</h2>
+      <p className="text-sm text-slate-400">{t('admin.bma.contactsPushText')}</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          checked={push.data?.enabled === true}
+          data-testid="bma-contacts-push"
+          disabled={push.data === undefined || save.isPending}
+          onChange={(event) => save.mutate(event.target.checked)}
+          type="checkbox"
+        />
+        {t('admin.bma.contactsPush')}
+      </label>
+      {save.isError ? (
+        <p role="alert" className="text-sm text-red-400">
+          {t('admin.bma.contactsPushFailed')}
+        </p>
+      ) : null}
+    </section>
+  )
+}
+
 export function BmaSyncPage() {
   const { t, i18n } = useTranslation('settings')
   const me = useMe()
@@ -445,6 +492,8 @@ export function BmaSyncPage() {
       {credentials.data ? (
         <CredentialsCard credentials={credentials.data} canWrite={mayImport} />
       ) : null}
+
+      {mayImport ? <ContactsPushCard /> : null}
 
       {schedule.data ? (
         <ScheduleForm schedule={schedule.data} canWrite={mayWrite} onSaved={() => setSaved(true)} />

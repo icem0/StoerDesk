@@ -1,10 +1,10 @@
-# WP-M51-05: the shift carries comments with mentions
+# WP-M53-05: the shift carries comments with mentions
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-04
-phase: 51
-milestone: m51
+depends-on: WP-M53-04
+phase: 53
+milestone: m53
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.3
 spec-lines: 60
@@ -20,7 +20,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0080_oncall_shift_comments.sql
+- apps/api/src/db/migrations/0078_oncall_shift_comments.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - packages/shared/src/schemas/oncall.ts
 - apps/api/src/oncall/comments.ts
@@ -38,7 +38,7 @@ interfaces:
 
 ## Task
 
-1. Migration `0080`: the append-only table.
+1. Migration `0078`: the append-only table.
 2. `listComments`, `addComment` (mentions filtered, `oncall.mentioned` per
    mentioned user), `listMentionable`.
 3. The routes.

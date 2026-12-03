@@ -146,7 +146,7 @@ function taskText(
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
-    // The readiness that works together (ADR-0076).
+    // The readiness that works together (ADR-0077).
     case 'oncall.offered':
       return t('inbox.task.oncallOffered', { pool })
     case 'oncall.mentioned':

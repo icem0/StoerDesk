@@ -83,7 +83,9 @@ export function buildExport(config: EscalationConfig): string {
 }
 
 /** Reads the file; `null` when it is not a valid export of this format. */
-export function parseImport(text: string): { stages: EscalationStageConfig[]; rules: EscalationRuleConfig[] } | null {
+export function parseImport(
+  text: string,
+): { stages: EscalationStageConfig[]; rules: EscalationRuleConfig[] } | null {
   let raw: unknown
 
   try {
@@ -121,7 +123,7 @@ function referencesOf(rule: EscalationRuleConfig) {
       for (const id of action.endpointIds) found.push({ kind: 'webhook', id })
     }
 
-    if (action.type === 'status_change') {
+    if (action.type === 'status_change' && action.toStatus !== undefined) {
       found.push({ kind: 'status', id: action.toStatus })
     }
 
@@ -209,7 +211,10 @@ export function planImport(
       if (list === null) {
         problems.push({ code: 'unverifiable', subject: reference.kind })
       } else if (!list.has(reference.id)) {
-        problems.push({ code: `unknown_${reference.kind}` as TransferProblem['code'], subject: reference.id })
+        problems.push({
+          code: `unknown_${reference.kind}` as TransferProblem['code'],
+          subject: reference.id,
+        })
       }
     }
 

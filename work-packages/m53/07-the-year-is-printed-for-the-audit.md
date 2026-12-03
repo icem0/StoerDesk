@@ -1,10 +1,10 @@
-# WP-M51-07: the year of the readiness is printed for the audit
+# WP-M53-07: the year of the readiness is printed for the audit
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-06
-phase: 51
-milestone: m51
+depends-on: WP-M53-06
+phase: 53
+milestone: m53
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.5
 spec-lines: 60

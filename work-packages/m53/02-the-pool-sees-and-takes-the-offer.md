@@ -1,10 +1,10 @@
-# WP-M51-02: the pool sees and takes the offer (web)
+# WP-M53-02: the pool sees and takes the offer (web)
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-01
-phase: 51
-milestone: m51
+depends-on: WP-M53-01
+phase: 53
+milestone: m53
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.1
 spec-lines: 60

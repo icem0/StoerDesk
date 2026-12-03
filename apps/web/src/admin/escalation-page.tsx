@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
   escalationFirstStageKey,
+  escalationRuleKey,
   escalationRuleConfigSchema,
   type EscalationConfig,
   type EscalationRuleConfig,
@@ -265,6 +266,14 @@ export function EscalationPage() {
     .filter((status) => status.active)
     .map((status) => status.key)
 
+  /**
+   * The stages a `status_change` action can name (WP-M52-02): the active
+   * stages that a workflow event reaches — the event the action writes.
+   */
+  const stageTargets = config.stages
+    .filter((stage) => stage.active && (stage.reachedBy ?? []).length > 0)
+    .map((stage) => ({ key: stage.key, name: stageName(stage.key) }))
+
   const poolTargets = (poolsQuery.data?.pools ?? [])
     .filter((pool) => pool.name.trim() !== '')
     .map((pool) => ({ id: pool.id, name: pool.name }))
@@ -325,6 +334,13 @@ export function EscalationPage() {
   }
 
   const rulesOfStage = (key: string) => config.rules.filter((rule) => rule.stageKey === key)
+
+  /** Saves one changed stage: the server keeps the chain as a whole. */
+  function saveStage(key: string, change: Partial<EscalationStageConfig>) {
+    saveStages.mutate({
+      stages: config.stages.map((entry) => (entry.key === key ? { ...entry, ...change } : entry)),
+    })
+  }
 
   return (
     <section className="flex flex-col gap-4">
@@ -435,24 +451,69 @@ export function EscalationPage() {
         </p>
       ) : null}
 
-      {
-        <div className="flex flex-col gap-4">
-          <ol className="flex flex-col gap-4" data-testid="escalation-stage-list">
-            {config.stages.map((stage) => {
-              const key = stage.key
-              const isFirst = stage.key === firstStageKey
-              const otherStages = config.stages.filter((entry) => entry.key !== key)
+      <div className="flex flex-col gap-4">
+        <ol className="flex flex-col" data-testid="escalation-stage-list">
+          {config.stages.map((stage, stageIndex) => {
+            const key = stage.key
+            const isFirst = stage.key === firstStageKey
+            const isLast = stageIndex === config.stages.length - 1
+            const otherStages = config.stages.filter((entry) => entry.key !== key)
+            const stageRules = rulesOfStage(key)
 
-              return (
-                <li key={key} className="rounded border p-3 border-slate-700 bg-slate-900">
-                  <div className="mb-1 flex items-start justify-between gap-2">
-                    <p className="text-sm font-medium text-slate-200">
-                      {stageName(key)}
-                      {' · '}
-                      {stage.active
-                        ? t('admin.escalation.stage.on')
-                        : t('admin.escalation.stage.off')}
-                    </p>
+            return (
+              <li
+                key={key}
+                className="relative flex gap-3 pb-4"
+                data-testid={`escalation-stage-${key}`}
+              >
+                {/* The rail of the chain: the number of the stage and the line to the next one. */}
+                <div className="flex w-8 shrink-0 flex-col items-center">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
+                      stage.active
+                        ? 'bg-accent-600 text-white'
+                        : 'border border-slate-600 bg-slate-900 text-slate-400'
+                    }`}
+                  >
+                    {stageIndex + 1}
+                  </span>
+                  {isLast ? null : (
+                    <span aria-hidden="true" className="mt-1 w-px flex-1 bg-slate-700" />
+                  )}
+                </div>
+
+                <div
+                  className={`min-w-0 flex-1 rounded-lg border bg-slate-900 ${
+                    stage.active ? 'border-slate-700' : 'border-dashed border-slate-700 opacity-80'
+                  }`}
+                >
+                  <header className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-slate-100">{stageName(key)}</h2>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          stage.active
+                            ? 'bg-emerald-900/50 text-emerald-300'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {stage.active
+                          ? t('admin.escalation.stage.on')
+                          : t('admin.escalation.stage.off')}
+                      </span>
+                      {isFirst ? (
+                        <span className="rounded-full bg-sky-900/50 px-2 py-0.5 text-xs text-sky-300">
+                          {t('admin.escalation.stage.startBadge')}
+                        </span>
+                      ) : stage.predecessor !== null ? (
+                        <span className="text-xs text-slate-400">
+                          {t('admin.escalation.stage.after', {
+                            name: stageName(stage.predecessor),
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
                     {canWrite ? (
                       <RowMenu
                         items={[
@@ -475,192 +536,220 @@ export function EscalationPage() {
                         ]}
                       />
                     ) : null}
-                  </div>
-                  {editingStageKey === key ? (
-                    <div className="flex flex-wrap items-end gap-2">
-                      <label className="text-xs text-slate-400">
-                        {t('admin.escalation.stage.key')}
-                        <input
-                          className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 read-only:opacity-60"
-                          readOnly
-                          value={key}
-                        />
-                      </label>
-                      {languagesOf(stage.names).map((locale) => (
-                        <label className="text-xs text-slate-400" key={locale}>
-                          {locale === 'de'
-                            ? t('admin.escalation.stage.nameDe')
-                            : locale === 'en'
-                              ? t('admin.escalation.stage.nameEn')
-                              : locale}
+                  </header>
+
+                  <div className="flex flex-col gap-4 p-3">
+                    {editingStageKey === key ? (
+                      <div className="flex flex-wrap items-end gap-2 rounded border border-slate-700 bg-slate-950/40 p-3">
+                        <label className="text-xs text-slate-400">
+                          {t('admin.escalation.stage.key')}
                           <input
-                            className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                            disabled={!canWrite}
-                            required
-                            value={stage.names[locale] ?? ''}
-                            onChange={(event) =>
-                              void saveStages.mutate({
-                                stages: config.stages.map((entry) =>
-                                  entry.key === key
-                                    ? {
-                                        ...entry,
-                                        names: { ...entry.names, [locale]: event.target.value },
-                                      }
-                                    : entry,
-                                ),
-                              })
-                            }
+                            className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 read-only:opacity-60"
+                            readOnly
+                            value={key}
                           />
                         </label>
-                      ))}
-                      <label className="text-xs text-slate-400">
-                        {t('admin.escalation.stage.predecessor')}
-                        <select
-                          className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                          disabled={!canWrite || isFirst}
-                          value={stage.predecessor ?? ''}
-                          onChange={(event) =>
-                            void saveStages.mutate({
-                              stages: config.stages.map((entry) =>
-                                entry.key === key
-                                  ? {
-                                      ...entry,
-                                      predecessor:
-                                        event.target.value === '' ? null : event.target.value,
-                                    }
-                                  : entry,
+                        {languagesOf(stage.names).map((locale) => (
+                          <label className="text-xs text-slate-400" key={locale}>
+                            {locale === 'de'
+                              ? t('admin.escalation.stage.nameDe')
+                              : locale === 'en'
+                                ? t('admin.escalation.stage.nameEn')
+                                : locale}
+                            <input
+                              className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                              disabled={!canWrite}
+                              required
+                              value={stage.names[locale] ?? ''}
+                              onChange={(event) =>
+                                void saveStage(key, {
+                                  names: { ...stage.names, [locale]: event.target.value },
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
+                        <label className="text-xs text-slate-400">
+                          {t('admin.escalation.stage.predecessor')}
+                          <select
+                            className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                            disabled={!canWrite || isFirst}
+                            value={stage.predecessor ?? ''}
+                            onChange={(event) =>
+                              void saveStage(key, {
+                                predecessor: event.target.value === '' ? null : event.target.value,
+                              })
+                            }
+                          >
+                            <option disabled value="">
+                              {t('admin.escalation.stage.predecessorNone')}
+                            </option>
+                            {otherStages.map((entry) => (
+                              <option key={entry.key} value={entry.key}>
+                                {stageName(entry.key)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <HelpPopover
+                          className={popoverClass}
+                          label={t('help:triggerFor', {
+                            name: t('admin.escalation.stage.predecessor'),
+                          })}
+                          text={t('help:escalation.chainMore')}
+                        />
+                        <label className="flex min-h-11 items-center gap-2 text-xs text-slate-400">
+                          <input
+                            checked={stage.active}
+                            disabled={!canWrite}
+                            type="checkbox"
+                            onChange={(event) =>
+                              void saveStage(key, { active: event.target.checked })
+                            }
+                          />
+                          {t('admin.escalation.stage.active')}
+                        </label>
+                      </div>
+                    ) : null}
+
+                    {removeCandidate === key ? (
+                      <div
+                        className="rounded border border-rose-500/60 bg-rose-950/20 p-3 text-sm text-rose-200"
+                        role="alertdialog"
+                      >
+                        <p>{t('admin.escalation.stage.removeHint')}</p>
+                        <p className="mt-1 text-xs text-rose-300">
+                          {t('admin.escalation.stage.removeRules')}
+                          {': '}
+                          {stageRules.map((rule) => rule.key).join(', ') || '—'}
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            className="min-h-11 rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
+                            onClick={() => {
+                              void saveStages.mutate({
+                                stages: config.stages.filter((entry) => entry.key !== key),
+                              })
+                              setRemoveCandidate(null)
+                            }}
+                            type="button"
+                          >
+                            {t('admin.escalation.stage.removeConfirm')}
+                          </button>
+                          <button
+                            className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-600"
+                            onClick={() => setRemoveCandidate(null)}
+                            type="button"
+                          >
+                            {t('admin.escalation.stage.removeCancel')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
+
+                    <div className="flex flex-col gap-3" data-testid={`escalation-rules-${key}`}>
+                      {stageRules.map((rule, ruleIndex) => (
+                        <RuleForm
+                          key={rule.key}
+                          number={ruleIndex + 1}
+                          rule={rule}
+                          canWrite={canWrite}
+                          channels={channelsQuery.data?.channels ?? []}
+                          endpointIds={(webhooksQuery.data?.webhooks ?? []).map(
+                            (entry) => entry.id,
+                          )}
+                          stages={stageTargets}
+                          pools={poolTargets}
+                          groups={groupTargets}
+                          users={userTargets}
+                          stageNames={stageLabels}
+                          onSave={(next) =>
+                            void saveRules.mutate({
+                              rules: config.rules.map((entry) =>
+                                entry.key === rule.key ? next : entry,
                               ),
                             })
                           }
-                        >
-                          <option disabled value="">
-                            {t('admin.escalation.stage.predecessorNone')}
-                          </option>
-                          {otherStages.map((entry) => (
-                            <option key={entry.key} value={entry.key}>
-                              {stageName(entry.key)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <HelpPopover
-                        className={popoverClass}
-                        label={t('help:triggerFor', {
-                          name: t('admin.escalation.stage.predecessor'),
-                        })}
-                        text={t('help:escalation.chainMore')}
-                      />
-                      <label className="text-xs text-slate-400">
-                        {t('admin.escalation.stage.active')}
-                        <input
-                          className="w-16 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                          checked={stage.active}
-                          disabled={!canWrite}
-                          type="checkbox"
-                          onChange={(event) =>
-                            void saveStages.mutate({
-                              stages: config.stages.map((entry) =>
-                                entry.key === key
-                                  ? { ...entry, active: event.target.checked }
-                                  : entry,
-                              ),
+                          onRemove={() =>
+                            void saveRules.mutate({
+                              rules: config.rules.filter((entry) => entry.key !== rule.key),
                             })
                           }
                         />
-                      </label>
+                      ))}
                     </div>
-                  ) : null}
 
-                  {removeCandidate === key ? (
-                    <div
-                      className="mt-3 rounded border border-rose-500/60 bg-rose-950/20 p-3 text-sm text-rose-200"
-                      role="alertdialog"
-                    >
-                      <p>{t('admin.escalation.stage.removeHint')}</p>
-                      <p className="mt-1 text-xs text-rose-300">
-                        {t('admin.escalation.stage.removeRules')}
-                        {': '}
-                        {rulesOfStage(key)
-                          .map((rule) => rule.key)
-                          .join(', ') || '—'}
-                      </p>
-                      <div className="mt-2 flex gap-2">
-                        <button
-                          className="min-h-11 rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
-                          onClick={() => {
-                            void saveStages.mutate({
-                              stages: config.stages.filter((entry) => entry.key !== key),
-                            })
-                            setRemoveCandidate(null)
-                          }}
-                          type="button"
-                        >
-                          {t('admin.escalation.stage.removeConfirm')}
-                        </button>
-                        <button
-                          className="min-h-11 rounded bg-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-600"
-                          onClick={() => setRemoveCandidate(null)}
-                          type="button"
-                        >
-                          {t('admin.escalation.stage.removeCancel')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <ul className="flex flex-col gap-3" data-testid={`escalation-rules-${key}`}>
-                    {rulesOfStage(key).map((rule) => (
-                      <RuleForm
-                        key={rule.key}
-                        rule={rule}
-                        canWrite={canWrite}
-                        channels={channelsQuery.data?.channels ?? []}
-                        endpointIds={(webhooksQuery.data?.webhooks ?? []).map((entry) => entry.id)}
-                        statuses={statusKeys}
-                        pools={poolTargets}
-                        groups={groupTargets}
-                        users={userTargets}
-                        stageNames={stageLabels}
-                        onSave={(next) =>
+                    {canWrite ? (
+                      <button
+                        className="min-h-11 self-start rounded border border-dashed border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-slate-400 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                        data-testid={`escalation-rule-add-${key}`}
+                        onClick={() =>
                           void saveRules.mutate({
-                            rules: config.rules.map((entry) =>
-                              entry.key === rule.key ? next : entry,
-                            ),
+                            rules: [...config.rules, newRule(key, config.rules)],
                           })
                         }
-                      />
-                    ))}
-                  </ul>
-                </li>
-              )
-            })}
-          </ol>
+                        type="button"
+                      >
+                        {t('admin.escalation.rule.add')}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
 
-          {canWrite ? (
-            <Link
-              className="mt-4 inline-block rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-              to="/admin/workflow/stages/new"
-            >
-              {t('admin.escalation.stage.add')}
-            </Link>
-          ) : null}
+        {canWrite ? (
+          <Link
+            className="inline-block self-start rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+            to="/admin/workflow/stages/new"
+          >
+            {t('admin.escalation.stage.add')}
+          </Link>
+        ) : null}
 
-          {saveStages.isError ? (
-            <p role="alert" className="text-sm text-rose-400">
-              {t('admin.escalation.errors.stageChainInvalid')}
-            </p>
-          ) : null}
+        {saveStages.isError ? (
+          <p role="alert" className="text-sm text-rose-400">
+            {t('admin.escalation.errors.stageChainInvalid')}
+          </p>
+        ) : null}
 
-          {!canWrite ? (
-            <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
-          ) : null}
-        </div>
-      }
+        {!canWrite ? (
+          <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
+        ) : null}
+      </div>
     </section>
   )
 }
 
 const stageKeyPattern = /^[a-z][a-z0-9_]{0,39}$/
+
+/**
+ * A new rule of a stage (WP-M52-01): the next free number of the stage, an
+ * empty trigger condition, no actions — and inactive, so it never fires before
+ * the office has configured and switched it on.
+ */
+export function newRule(
+  stageKey: string,
+  rules: readonly EscalationRuleConfig[],
+): EscalationRuleConfig {
+  const taken = new Set(rules.map((rule) => rule.key))
+  let number = 1
+
+  while (taken.has(escalationRuleKey(stageKey, number))) {
+    number += 1
+  }
+
+  return {
+    key: escalationRuleKey(stageKey, number),
+    stageKey,
+    condition: { all: [] },
+    actions: [],
+    active: false,
+  }
+}
 
 /** The add row of the stage tab: a new stage joins the chain (WP-M14-65). */
 export function AddStageForm({
@@ -812,36 +901,38 @@ export function AddStageForm({
 }
 
 /**
- * The form of one rule: its display condition and its ordered actions
- * (WP-M13-15/16, ADR-0073) — the condition decides whether the button of the
- * stage stands in the ticket view, the click runs the actions.
+ * The form of one rule: its condition and its ordered actions (WP-M13-15/16).
  * The waiting clock of a rule is the timer leaf of its condition (ADR-0064,
  * WP-M45-04) — the frame „Zeitliche Abfolge“ with the start event, the
  * percentage and the minutes is gone: not every stage has or needs a waiting
  * time.
  */
 function RuleForm({
+  number,
   rule,
   canWrite,
   channels,
   endpointIds,
-  statuses,
+  stages,
   pools,
   groups,
   users,
   stageNames,
   onSave,
+  onRemove,
 }: {
+  number: number
   rule: EscalationRuleConfig
   canWrite: boolean
   channels: string[]
   endpointIds: string[]
-  statuses: string[]
+  stages: { key: string; name: string }[]
   pools: { id: string; name: string }[]
   groups: { id: string; name: string }[]
   users: { id: string; name: string }[]
   stageNames: Record<string, string>
   onSave: (next: EscalationRuleConfig) => void
+  onRemove: () => void
 }) {
   const { t } = useTranslation('settings')
   function apply(next: EscalationRuleConfig) {
@@ -851,50 +942,82 @@ function RuleForm({
   }
 
   return (
-    <div className="rounded border p-3 border-slate-700 bg-slate-950/40">
-      <section className="flex flex-col gap-2">
-        <header className="flex items-center gap-1">
-          <h3 className="text-xs font-medium text-slate-300">
-            {t('admin.escalation.rule.displayCondition')}
-          </h3>
-          <HelpPopover
-            className={`${popoverClass} -my-3`}
-            label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
-            text={t('help:escalation.displayConditionMore')}
+    <div
+      className={`rounded border bg-slate-950/40 ${
+        rule.active ? 'border-slate-700' : 'border-dashed border-slate-700'
+      }`}
+      data-testid={`escalation-rule-${rule.key}`}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1">
+        <h3 className="text-sm font-medium text-slate-200">
+          {t('admin.escalation.rule.title', { number })}
+        </h3>
+        <div className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2 text-xs text-slate-300">
+            <input
+              checked={rule.active}
+              disabled={!canWrite}
+              type="checkbox"
+              onChange={(event) => apply({ ...rule, active: event.target.checked })}
+            />
+            {t('admin.escalation.rule.active')}
+          </label>
+          {canWrite ? (
+            <button
+              className="min-h-11 rounded px-2 text-xs text-rose-300 hover:bg-rose-950/40 hover:text-rose-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+              onClick={onRemove}
+              type="button"
+            >
+              {t('admin.escalation.rule.remove', { number })}
+            </button>
+          ) : null}
+        </div>
+      </header>
+      <div className="p-3">
+        <section className="flex flex-col gap-2">
+          <header className="flex items-center gap-1">
+            <h4 className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              {t('admin.escalation.rule.displayCondition')}
+            </h4>
+            <HelpPopover
+              className={`${popoverClass} -my-3`}
+              label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
+              text={t('help:escalation.displayConditionMore')}
+            />
+          </header>
+          <EscalationConditionBuilder
+            initial={rule.condition}
+            canWrite={canWrite}
+            stageNames={stageNames}
+            pools={pools}
+            onCondition={(next) => apply({ ...rule, condition: next })}
           />
-        </header>
-        <EscalationConditionBuilder
-          initial={rule.condition}
-          canWrite={canWrite}
-          stageNames={stageNames}
-          pools={pools}
-          onCondition={(next) => apply({ ...rule, condition: next })}
-        />
-      </section>
+        </section>
 
-      <section className="mt-4 flex flex-col gap-2">
-        <header className="flex items-center gap-1">
-          <h3 className="text-xs font-medium text-slate-300">
-            {t('admin.escalation.rule.actions')}
-          </h3>
-          <HelpPopover
-            className={`${popoverClass} -my-3`}
-            label={t('help:triggerFor', { name: t('admin.escalation.rule.actions') })}
-            text={t('help:escalation.actionsMore')}
+        <section className="mt-4 flex flex-col gap-2">
+          <header className="flex items-center gap-1">
+            <h4 className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              {t('admin.escalation.rule.actions')}
+            </h4>
+            <HelpPopover
+              className={`${popoverClass} -my-3`}
+              label={t('help:triggerFor', { name: t('admin.escalation.rule.actions') })}
+              text={t('help:escalation.actionsMore')}
+            />
+          </header>
+          <EscalationActionEditor
+            initial={rule.actions}
+            channels={channels}
+            endpointIds={endpointIds}
+            stages={stages}
+            pools={pools}
+            groups={groups}
+            users={users}
+            canWrite={canWrite}
+            onActions={(next) => apply({ ...rule, actions: next })}
           />
-        </header>
-        <EscalationActionEditor
-          initial={rule.actions}
-          channels={channels}
-          endpointIds={endpointIds}
-          statuses={statuses}
-          pools={pools}
-          groups={groups}
-          users={users}
-          canWrite={canWrite}
-          onActions={(next) => apply({ ...rule, actions: next })}
-        />
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

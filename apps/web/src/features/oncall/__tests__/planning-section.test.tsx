@@ -107,7 +107,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('PlanningSection — the offer (WP-M51-08)', () => {
+describe('PlanningSection — the offer (WP-M53-08)', () => {
   it('offers a shift of the week to a user group from the technician choice', async () => {
     const calls: { method: string; url: string; body: unknown }[] = []
 

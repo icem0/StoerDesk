@@ -290,7 +290,11 @@
         "bma_request_failed": "Die Anfrage an BMAcloud ist fehlgeschlagen.",
         "bma_bad_response": "BMAcloud hat eine unerwartete Antwort gesendet.",
         "unknown": "Abgleich fehlgeschlagen."
-      }
+      },
+      "contactsPushTitle": "Ansprechpartner zurückschreiben",
+      "contactsPushText": "Jeder Abgleich übernimmt Ansprechpartner und Auftraggeber der Anlagen als Ansprechpartner des Objekts. Mit diesem Schalter wird eine Änderung eines solchen Ansprechpartners in StörDesk sofort in BMAcloud geschrieben – nur die Kontaktfelder der Anlage.",
+      "contactsPush": "Änderungen an Ansprechpartnern nach BMAcloud schreiben",
+      "contactsPushFailed": "Der Schalter konnte nicht gespeichert werden."
     },
     "deadlines": {
       "title": "Fristen",
@@ -354,12 +358,18 @@
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
-        "removeCancel": "Abbrechen"
+        "removeCancel": "Abbrechen",
+        "startBadge": "Start",
+        "after": "nach „{{name}}“"
       },
       "rule": {
         "key": "Schlüssel",
         "actions": "Aktionen",
-        "displayCondition": "Anzeigebedingung"
+        "displayCondition": "Anzeigebedingung",
+        "title": "Regel {{number}}",
+        "active": "Aktiv",
+        "remove": "Regel {{number}} entfernen",
+        "add": "Regel hinzufügen"
       },
       "condition": {
         "modeLabel": "Bedingung",
@@ -463,7 +473,7 @@
           "notify": "Benachrichtigung",
           "webhook": "Webhook",
           "history": "Notiz",
-          "status_change": "Status change",
+          "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder"
@@ -480,7 +490,7 @@
         },
         "endpoints": "Webhook-Endpunkte",
         "text": "Text",
-        "statusTarget": "Ziel-Status",
+        "statusTarget": "Ziel-Stufe",
         "targetKind": "Ziel-Form",
         "targetKinds": {
           "user": "Benutzer",
@@ -504,7 +514,11 @@
         },
         "assignAcceptance": "Annahme erforderlich",
         "add": "Aktion hinzufügen",
-        "remove": "Aktion #{{number}} entfernen"
+        "remove": "Aktion #{{number}} entfernen",
+        "visibility": "Sichtbarkeit",
+        "visibilityNormal": "Normal (Kunde sieht sie)",
+        "visibilityInternal": "Intern",
+        "stageTargetNone": "Stufe wählen …"
       },
       "errors": {
         "session_invalid": "Die Anmeldung ist abgelaufen.",
@@ -1064,6 +1078,42 @@
         "swap_approved": "Tausch genehmigt",
         "swap_rejected": "Tausch abgelehnt",
         "swap_cancelled": "Tausch zurückgezogen"
+      }
+    },
+    "contacts": {
+      "title": "Ansprechpartner",
+      "loading": "Lädt …",
+      "forbiddenNotice": "Keine Berechtigung für die Ansprechpartner.",
+      "readOnly": "Nur lesen: Änderungen brauchen das Recht, Objekte zu bearbeiten.",
+      "search": "Suchen (Objekt, Name, E-Mail, Telefon)",
+      "empty": "Keine Ansprechpartner gefunden.",
+      "add": "Ansprechpartner hinzufügen",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "confirmDelete": "Ansprechpartner „{{name}}“ löschen?",
+      "fields": {
+        "objectNo": "Objektnummer",
+        "name": "Name",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "role": "Funktion"
+      },
+      "sources": {
+        "report": "aus einer Meldung",
+        "staff": "vom Betrieb",
+        "bma": "aus BMAcloud"
+      },
+      "errors": {
+        "invalid_request": "Bitte Name und E-Mail oder Telefon angeben.",
+        "object_not_found": "Diese Objektnummer gibt es nicht.",
+        "object_contact_exists": "Diese E-Mail oder Telefonnummer ist für das Objekt schon gespeichert.",
+        "forbidden": "Keine Berechtigung.",
+        "unknown": "Das hat nicht geklappt. Bitte erneut versuchen.",
+        "object_contact_managed_by_bma": "Dieser Ansprechpartner kommt aus BMAcloud. Ändern Sie ihn dort – oder schalten Sie „Ansprechpartner zurückschreiben“ im BMAcloud-Abgleich ein. Löschen geht nur in BMAcloud.",
+        "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; nichts wurde geändert.",
+        "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt."
       }
     }
   },

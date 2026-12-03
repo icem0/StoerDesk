@@ -1,4 +1,4 @@
-# ADR-0076: The readiness works together — pool offers, contacts, comments, reminders and the year report
+# ADR-0077: The readiness works together — pool offers, contacts, comments, reminders and the year report
 
 - Status: accepted
 - Date: 2026-12-02
@@ -76,7 +76,7 @@ office asked for five things:
    offer, the history and the comments. A server PDF keeps the version of the
    tool and the content in one document that the browser cannot change.
 
-7. **Parallel shifts (WP-M51-09).** Overlapping and parallel shifts are part of
+7. **Parallel shifts (WP-M53-09).** Overlapping and parallel shifts are part of
    the plan — across pools and inside one pool. The key `(pool_id, starts_at)`
    becomes `(pool_id, starts_at, ends_at, slot)`, a weekday covered twice keeps
    its blocks in the normalisation, and every list answers in the fixed order
@@ -84,8 +84,8 @@ office asked for five things:
 
 ## Consequences
 
-- Migrations `0078` (offer and events), `0079` (mobile number), `0080`
-  (comments), `0078` (reminder), `0079` (offer to a group) and `0080`
+- Migrations `0076` (offer and events), `0077` (mobile number), `0078`
+  (comments), `0079` (reminder), `0080` (offer to a group) and `0081`
   (parallel shifts).
 - The API gains the dependency `pdfkit`.
 - The readiness stays no emergency call path (`PLAN.md` §2): no message of it

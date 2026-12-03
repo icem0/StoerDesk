@@ -196,6 +196,18 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
+**Note visibility and the stage target (WP-M52-02).** A `history` action carries
+`internal` (boolean, default `false`): `true` writes an `internal_comment` the
+customer never sees instead of a `comment`. A `status_change` action names a
+workflow stage in `toStage` — the administration offers the active stages that a
+workflow event reaches, never the status keys. The dispatcher writes the first
+event of the stage's `reached_by` with `actor_kind = 'system'` and the payload
+`{ rule, stage, toStage, from, to }` and sets the status that event sets
+(`WORKFLOW_EVENT_STATUS`), so the stage counts as reached. The configuration
+service answers a stage without such an event with `400 invalid_status_key` on
+`…toStage`. An action of an older configuration keeps its `toStatus` and the
+behaviour of the table above.
+
 A `history` action writes a normal ticket comment, not an `escalation_note`; the
 ticket history renders it like every other comment. The key of every action is
 internal: the administration sends none and the server assigns one (§7.5).

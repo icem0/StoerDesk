@@ -18,7 +18,7 @@ type Db = Database['database']
 
 /**
  * The personal reminder before the own shifts (`specs/04-oncall.md` §4a.11.4,
- * ADR-0076): on or off, the lead in hours or days, the priority of the
+ * ADR-0077): on or off, the lead in hours or days, the priority of the
  * message. The contract belongs to this route alone — the web page of the
  * readiness reads and writes it.
  */
@@ -33,7 +33,7 @@ export type OnCallReminder = z.infer<typeof oncallReminderSchema>
 
 /**
  * The personal reminder before a shift (`specs/04-oncall.md` §4a.11.4,
- * ADR-0076, WP-M51-06).
+ * ADR-0077, WP-M53-06).
  *
  * Every user decides for himself whether he is reminded of his own shifts,
  * how long before — a number of hours or days — and how loud. The escalation

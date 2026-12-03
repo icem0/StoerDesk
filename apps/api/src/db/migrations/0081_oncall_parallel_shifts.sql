@@ -1,4 +1,4 @@
--- Parallel shifts in one pool (WP-M50-09, `specs/04-oncall.md` §4a.3): the
+-- Parallel shifts in one pool (WP-M53-09, `specs/04-oncall.md` §4a.3): the
 -- office plans two technicians of the same hours in one pool. The key
 -- `(pool_id, starts_at)` allowed one shift per start only — the generator
 -- skipped the second block and the single create failed. The slot numbers the

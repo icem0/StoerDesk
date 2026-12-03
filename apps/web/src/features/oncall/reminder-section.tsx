@@ -6,7 +6,7 @@ import { apiFetch } from '../../lib/api'
 
 /**
  * The personal reminder before the own shifts (`specs/04-oncall.md` §4a.11.4,
- * ADR-0076, WP-M51-06).
+ * ADR-0077, WP-M53-06).
  *
  * Every user switches it on for himself and says how long before the start
  * of a shift — a number of hours or days — and how loud the message arrives.

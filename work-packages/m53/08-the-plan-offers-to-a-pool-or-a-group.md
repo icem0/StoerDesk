@@ -1,10 +1,10 @@
-# WP-M51-08: the plan offers a shift to a pool or a user group
+# WP-M53-08: the plan offers a shift to a pool or a user group
 
 format: ctx-256k
 status: done
-depends-on: WP-M51-07
-phase: 51
-milestone: m51
+depends-on: WP-M53-07
+phase: 53
+milestone: m53
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.1
 spec-lines: 60
@@ -13,7 +13,7 @@ changed-lines: 560
 files-read:
 
 - PLAN.md §3, §8, §17
-- docs/DECISIONS/0076-the-readiness-works-together.md
+- docs/DECISIONS/0077-the-readiness-works-together.md
 - apps/api/src/oncall/service.ts
 - apps/api/src/oncall/members.ts
 - apps/web/src/features/oncall/planning-section.tsx
@@ -22,7 +22,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0079_oncall_offer_group.sql
+- apps/api/src/db/migrations/0080_oncall_offer_group.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - packages/shared/src/schemas/oncall.ts
 - apps/api/src/oncall/service.ts
@@ -44,11 +44,11 @@ interfaces:
 
 The office reported: „ich kann immer noch keine Schichten einem Pool oder
 einer Nutzergruppe anbieten, nur zuweisen“ and „wo ist die Kommentarfunktion?“.
-The offer of WP-M51-02 lived only in the dialog of a shift, the weekly plan
+The offer of WP-M53-02 lived only in the dialog of a shift, the weekly plan
 where the admin assigns had none, the target was the pool only, and the plan
-opened no dialog — so the comments of WP-M51-05 were out of reach there.
+opened no dialog — so the comments of WP-M53-05 were out of reach there.
 
-1. Migration `0079`: `oncall_shifts.offered_group_id` (set null).
+1. Migration `0080`: `oncall_shifts.offered_group_id` (set null).
 2. The offer takes an optional user group: its members receive the offer and
    may claim it; without a group the members of the pool. A new target
    re-offers an offered shift. The assignment clears both.

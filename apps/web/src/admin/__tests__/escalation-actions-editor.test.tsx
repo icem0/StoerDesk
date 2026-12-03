@@ -39,7 +39,24 @@ const SECOND_ACTION = {
 }
 
 const CONFIG = {
-  stages: [{ key: 'review', names: { de: 'Prüfung', en: 'Review' }, position: 1, active: true }],
+  stages: [
+    {
+      key: 'review',
+      names: { de: 'Prüfung', en: 'Review' },
+      position: 1,
+      active: true,
+      predecessor: null,
+      reachedBy: ['review_started'],
+    },
+    {
+      key: 'night',
+      names: { de: 'Nachtdienst', en: 'Night' },
+      position: 2,
+      active: true,
+      predecessor: 'review',
+      reachedBy: [],
+    },
+  ],
   rules: [RULE],
 }
 
@@ -173,7 +190,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('changes an action to a status_change action and saves it with its target', async () => {
+  it('changes an action to a status_change action and saves it with its target stage (WP-M52-02)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -184,9 +201,16 @@ describe('the action editor of the escalation page', () => {
     fireEvent.change(typeSelect, { target: { value: 'status_change' } })
 
     const targetSelect = screen.getByTestId('escalation-action-status-target') as unknown as HTMLSelectElement
-    const offered = Array.from(targetSelect.options).map((option) => (option as { value: string }).value)
-    expect(offered).toEqual(['NEW', 'IN_REVIEW'])
-    fireEvent.change(targetSelect, { target: { value: 'IN_REVIEW' } })
+    const offered = Array.from(targetSelect.options).map((option) => [
+      (option as { value: string }).value,
+      option.textContent,
+    ])
+    // The workflow stages that an event reaches — never the status keys.
+    expect(offered).toEqual([
+      ['', 'Stufe wählen …'],
+      ['review', 'Prüfung'],
+    ])
+    fireEvent.change(targetSelect, { target: { value: 'review' } })
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
@@ -195,9 +219,37 @@ describe('the action editor of the escalation page', () => {
       {
         key: NOTIFY_ACTION.key,
         type: 'status_change',
-        toStatus: 'IN_REVIEW',
+        toStage: 'review',
         condition: { all: [] },
       },
+    ])
+  })
+
+  it('saves a note action as internal or normal (WP-M52-02)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'history' } })
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Bitte prüfen' } })
+
+    const visibility = screen.getByTestId('escalation-action-note-visibility') as HTMLSelectElement
+
+    expect(visibility.value).toBe('normal')
+    fireEvent.change(visibility, { target: { value: 'internal' } })
+
+    await waitFor(() =>
+      expect(
+        saved.some((body) =>
+          JSON.stringify(body).includes('"internal":true'),
+        ),
+      ).toBe(true),
+    )
+    const last = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
+
+    expect(last.rules?.[0]?.actions).toEqual([
+      { type: 'history', text: 'Bitte prüfen', internal: true, condition: { all: [] } },
     ])
   })
 
@@ -285,6 +337,9 @@ describe('the action editor of the escalation page', () => {
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
       escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', toStatus: '', condition: { all: [] } }).success,
+    ).toBe(false)
+    expect(
+      escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', condition: { all: [] } }).success,
     ).toBe(false)
   })
 
