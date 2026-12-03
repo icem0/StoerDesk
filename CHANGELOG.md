@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The readiness works together is on main (phase 53, ADR-0078).** The merge of the branch brings the offer to a pool or group, the mobile numbers and contacts, shift comments with mentions, the personal reminder, the year report as a PDF and parallel shifts. The version of the merge is the next free number.
+
 ### Added
 - **The copy button of a log entry works over plain HTTP.** Without the clipboard API of a secure context the button falls back to the selection of a hidden field.
 - **The audit log of the installation (ADR-0075).** Every request is written to the table `app_logs` with who, when, route, status and level. The page `/admin/logs` (own entry „Protokoll" in the settings menu, `log.read`) filters by level, period, user, method, result, source, error code and text, chooses the recorded level (`error`, `warn`, `info`, `debug`; `log.write`) and carries a copy button at the top right of every entry. Entries are kept for 90 days. Only the `admin` role holds the two new permissions.
