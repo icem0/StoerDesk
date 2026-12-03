@@ -10,6 +10,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -44,6 +45,11 @@ export const users = pgTable(
      * `qr_registration` from the report form of the QR code.
      */
     createdVia: text('created_via').notNull().default('admin'),
+    /**
+     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0078):
+     * written in the own settings, named to the parties of a readiness shift.
+     */
+    mobilePhone: text('mobile_phone'),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
@@ -55,6 +61,10 @@ export const users = pgTable(
     check(
       'users_created_via_check',
       sql`${table.createdVia} IN ('admin', 'registration', 'qr_registration')`,
+    ),
+    check(
+      'users_mobile_phone_check',
+      sql`${table.mobilePhone} IS NULL OR ${table.mobilePhone} ~ '^[0-9+()/ -]{3,32}$'`,
     ),
     check('users_given_name_length_check', sql`LENGTH(${table.givenName}) <= 64`),
     check('users_family_name_length_check', sql`LENGTH(${table.familyName}) <= 64`),
@@ -913,6 +923,12 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.unconfirmed_reminder',
   /** The release of a shift (§4a.3, ADR-0058) — the duty of the technician is gone. */
   'oncall.released',
+  /** The offer of a shift to its pool (§4a.11.1, ADR-0078). */
+  'oncall.offered',
+  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0078). */
+  'oncall.mentioned',
+  /** The personal reminder before a shift (§4a.11.4, ADR-0078). */
+  'oncall.shift_reminder',
 ] as const
 
 /**
@@ -1393,8 +1409,25 @@ export const oncallShifts = pgTable(
      * the continuous plan of ADR-0011 and the day windows of ADR-0035.
      */
     weekdays: text('weekdays'),
+    /**
+     * The number of the shift among the shifts of its pool with the same start
+     * and end (WP-M53-09): parallel shifts of one pool are 0, 1, ….
+     */
+    slot: smallint('slot').notNull().default(0),
     dailyStart: text('daily_start'),
     dailyEnd: text('daily_end'),
+    /**
+     * The offer of the shift to its pool (`specs/04-oncall.md` §4a.11.1,
+     * ADR-0078): set while the shift waits for a member to claim it.
+     */
+    offeredAt: timestamp('offered_at', timestampOptions),
+    offeredByUserId: uuid('offered_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** The user group the shift is offered to; null: the pool (WP-M53-08). */
+    offeredGroupId: uuid('offered_group_id').references(() => groups.id, {
+      onDelete: 'set null',
+    }),
     confirmedAt: timestamp('confirmed_at', timestampOptions),
     declinedAt: timestamp('declined_at', timestampOptions),
     createdByUserId: uuid('created_by_user_id').references(() => users.id, {
@@ -1409,9 +1442,96 @@ export const oncallShifts = pgTable(
       table.startsAt,
       table.endsAt,
     ),
-    uniqueIndex('oncall_shifts_pool_id_starts_at_key').on(table.poolId, table.startsAt),
+    // Parallel shifts of one pool (WP-M53-09): the slot numbers the shifts of
+    // the same start and end.
+    uniqueIndex('oncall_shifts_pool_id_starts_at_ends_at_slot_key').on(
+      table.poolId,
+      table.startsAt,
+      table.endsAt,
+      table.slot,
+    ),
     check('oncall_shifts_state_check', sql`${table.state} IN (${checkList(ONCALL_SHIFT_STATES)})`),
     check('oncall_shifts_ends_at_after_starts_at_check', sql`${table.endsAt} > ${table.startsAt}`),
+  ],
+)
+
+/**
+ * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0078):
+ * append-only, from the planning on. `mentions` names the users a comment
+ * notifies; without a mention nobody is notified. The trigger of migration
+ * `0078` lets only the cascades of the foreign keys change a row.
+ */
+export const oncallShiftComments = pgTable(
+  'oncall_shift_comments',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    shiftId: uuid('shift_id')
+      .notNull()
+      .references(() => oncallShifts.id, { onDelete: 'cascade' }),
+    authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    body: text('body').notNull(),
+    mentions: uuid('mentions').array().notNull().default(sql`'{}'`),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    index('oncall_shift_comments_shift_id_created_at_idx').on(table.shiftId, table.createdAt),
+    check(
+      'oncall_shift_comments_body_length_check',
+      sql`LENGTH(${table.body}) BETWEEN 1 AND 2000 AND TRIM(${table.body}) = ${table.body}`,
+    ),
+  ],
+)
+
+/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0078). */
+export const ONCALL_REMINDER_UNITS = ['hours', 'days'] as const
+export const ONCALL_REMINDER_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
+
+/**
+ * The personal reminder of a user before his shifts (`specs/04-oncall.md`
+ * §4a.11.4, ADR-0078): on or off, how long before, how loud.
+ */
+export const oncallReminderPreferences = pgTable(
+  'oncall_reminder_preferences',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(false),
+    leadAmount: integer('lead_amount').notNull().default(1),
+    leadUnit: text('lead_unit').notNull().default('days'),
+    priority: text('priority').notNull().default('normal'),
+    updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'oncall_reminder_preferences_lead_amount_check',
+      sql`${table.leadAmount} BETWEEN 1 AND 99`,
+    ),
+    check(
+      'oncall_reminder_preferences_lead_unit_check',
+      sql`${table.leadUnit} IN (${checkList(ONCALL_REMINDER_UNITS)})`,
+    ),
+    check(
+      'oncall_reminder_preferences_priority_check',
+      sql`${table.priority} IN (${checkList(ONCALL_REMINDER_PRIORITIES)})`,
+    ),
+  ],
+)
+
+/** The personal reminders already sent: one per shift and user (§4a.11.4). */
+export const oncallShiftRemindersSent = pgTable(
+  'oncall_shift_reminders_sent',
+  {
+    shiftId: uuid('shift_id')
+      .notNull()
+      .references(() => oncallShifts.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sentAt: timestamp('sent_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'oncall_shift_reminders_sent_pk', columns: [table.shiftId, table.userId] }),
   ],
 )
 

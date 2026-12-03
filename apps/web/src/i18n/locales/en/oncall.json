@@ -17,7 +17,13 @@
     "copy": "Copy",
     "icalTitle": "Calendar URL",
     "icalHint": "The address of your personal calendar feed.",
-    "icalSubscribe": "Enter the address in your calendar app to subscribe to the shifts."
+    "icalSubscribe": "Enter the address in your calendar app to subscribe to the shifts.",
+    "offers": {
+      "title": "Offered shifts",
+      "hint": "These shifts were offered to your pool. Whoever takes a shift first holds it — it counts as confirmed.",
+      "claim": "Take over",
+      "taken": "Someone else has already taken the shift."
+    }
   },
   "admin": {
     "back": "Back to settings",
@@ -76,7 +82,11 @@
       "locked": "A shift that has already started and is confirmed, in a swap or published stays in the history. A shift that has not started yet can be deleted.",
       "summary": "{{total}} shifts in this week, {{declined}} declined and {{unfilled}} unstaffed.",
       "reassignHint": "The shift was declined — assign another technician.",
-      "planningLink": "To the shift planning"
+      "planningLink": "To the shift planning",
+      "offerGroup": "Offer instead of assigning",
+      "offerToPool": "Offer to the pool “{{pool}}”",
+      "offerToGroup": "Offer to the group “{{group}}”",
+      "details": "Details & comments"
     },
     "warnings": {
       "title": "Warnings",
@@ -198,7 +208,10 @@
       "oncall_swap_request_not_found": "The swap request was not found.",
       "oncall_decline_reason_required": "A reason of 5 to 500 characters is required.",
       "swap_already_open": "There is already an open swap request for this shift.",
-      "unknown": "The action failed. Please try again later."
+      "unknown": "The action failed. Please try again later.",
+      "oncall_shift_already_taken": "Someone else has already taken the shift.",
+      "oncall_shift_not_offered": "The shift is not offered (any more).",
+      "oncall_shift_invalid_transition": "The shift cannot be changed in this state."
     },
     "shiftDetail": {
       "title": "Shift details",
@@ -252,8 +265,68 @@
         "swap_cancelled": "Swap cancelled",
         "shift_deleted": "Deleted",
         "offered": "Offered",
-        "offer_escalated": "Offer escalated"
-      }
+        "offer_escalated": "Offer escalated",
+        "shift_offered": "Offered to the pool",
+        "shift_claimed": "Taken from the pool"
+      },
+      "offer": "Offer",
+      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it.",
+      "offered": "Offered to the pool",
+      "offerTarget": "Offer to",
+      "offerTargetPool": "the pool of the shift",
+      "offeredToGroup": "Offered to the group “{{group}}”"
     }
+  },
+  "contacts": {
+    "title": "Contacts",
+    "technician": "Holds the shift",
+    "overlapping": "Overlapping shifts",
+    "noOverlap": "No other shift overlaps this shift.",
+    "noPhone": "no mobile number stored",
+    "error": "The contacts could not be loaded."
+  },
+  "comments": {
+    "title": "Comments",
+    "intro": "Comments notify nobody — except the people you mention with @.",
+    "introWithoutNames": "Comments notify nobody.",
+    "empty": "No comment yet.",
+    "loadError": "The comments could not be loaded.",
+    "someone": "Colleague",
+    "label": "Comment",
+    "placeholder": "Write a comment … mention someone with @",
+    "placeholderWithoutNames": "Write a comment …",
+    "notifies": "Notifies:",
+    "notifiesNobody": "This comment notifies nobody.",
+    "saveError": "The comment could not be saved.",
+    "submit": "Comment"
+  },
+  "reminder": {
+    "title": "My reminder",
+    "intro": "Be reminded before each of your shifts — as long before and as loud as you want. The message arrives over your channels of the notification settings.",
+    "enabled": "Enable the reminder",
+    "lead": "Lead time",
+    "leadAmount": "Amount",
+    "leadUnit": "Unit",
+    "units": {
+      "hours": "hours before",
+      "days": "days before"
+    },
+    "priority": "Priority",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "saveError": "The reminder could not be saved.",
+    "invalidAmount": "Please enter a whole number from 1 to 99.",
+    "summary": "You are reminded {{amount}} {{unit}} with the priority “{{priority}}”."
+  },
+  "yearReport": {
+    "year": "Year of the overview",
+    "download": "Year overview (PDF)",
+    "hint": "Every shift of the year with history, comments, print date and version — as evidence for an audit."
   }
 }

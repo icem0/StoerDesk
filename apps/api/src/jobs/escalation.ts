@@ -4,6 +4,7 @@ import { loadEnv } from '../config/env'
 import { createDatabase } from '../db/client'
 import { evaluateEscalations } from '../tickets/escalation'
 import { enqueueOncallReminders } from '../oncall/coupling'
+import { sendDuePersonalReminders } from '../oncall/personal-reminder'
 import type { QrCleanupLogger } from './qr-cleanup'
 
 /**
@@ -43,6 +44,9 @@ export async function startTicketEscalation(
       // The readiness reminder follows the offer timeout of the same minute
       // (ADR-0021, WP-M14-31); only aggregate counters reach the log.
       const { remindersQueued } = await enqueueOncallReminders(database, loadEnv())
+      // The personal reminders of the users before their own shifts
+      // (§4a.11.4, ADR-0078).
+      const { remindersSent } = await sendDuePersonalReminders(database)
 
       log?.info(
         {
@@ -52,6 +56,7 @@ export async function startTicketEscalation(
           offerScanned,
           offerEscalated,
           remindersQueued,
+          remindersSent,
         },
         'escalation scan finished',
       )

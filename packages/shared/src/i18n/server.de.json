@@ -27,12 +27,70 @@
     "oncall_release_deleted_by": "von {{actor}} gelöscht",
     "oncall_release_reassigned_to": "an {{name}} übergeben",
     "oncall_release_to_pool": "wieder für den Pool freigegeben",
-    "oncall_release_actor": "{{cause}} (durch {{actor}})"
+    "oncall_release_actor": "{{cause}} (durch {{actor}})",
+    "oncall_offered_title": "Schicht angeboten: {{pool}}",
+    "oncall_offered_body": "Im Pool {{pool}} ist die Schicht {{period}} frei. Wer sie zuerst übernimmt, hat sie.",
+    "oncall_mentioned_title": "Erwähnung in der Bereitschaft: {{pool}}",
+    "oncall_mentioned_body": "{{author}} hat dich in der Schicht {{period}} erwähnt: {{excerpt}}",
+    "oncall_shift_reminder_title": "Erinnerung: Bereitschaft {{pool}}",
+    "oncall_shift_reminder_body": "Deine Bereitschaft im Pool {{pool}} beginnt am {{start}} ({{period}})."
   },
   "oncall": {
     "ical": {
       "summary": "Bereitschaft: {{pool}}",
       "description": "Bereitschaftsdienst im Pool {{pool}}."
+    },
+    "report": {
+      "title": "Bereitschaftsplan {{year}}",
+      "printed": "Gedruckt am {{date}}",
+      "version": "StörDesk-Version {{version}}",
+      "printedBy": "Gedruckt von {{name}}",
+      "page": "Seite {{page}} von {{pages}}",
+      "purpose": "Jahresübersicht aller Bereitschaftsschichten mit Verlauf und Kommentaren — Nachweis für das Audit.",
+      "summary": "{{count}} Schichten im Jahr {{year}}",
+      "none": "Im Jahr {{year}} gibt es keine Schicht.",
+      "pool": "Pool",
+      "period": "Zeitraum",
+      "pattern": "Muster",
+      "state": "Status",
+      "technician": "Techniker",
+      "phone": "Mobil",
+      "confirmedAt": "Bestätigt am",
+      "offeredAt": "Dem Pool angeboten am",
+      "history": "Verlauf",
+      "comments": "Kommentare",
+      "noComments": "keine",
+      "unassigned": "nicht besetzt",
+      "noPhone": "keine Nummer",
+      "by": "durch {{name}}",
+      "for": "für {{name}}",
+      "reason": "Grund: {{reason}}",
+      "unknownVersion": "unbekannt",
+      "states": {
+        "UNFILLED": "Unbesetzt",
+        "DRAFT": "Entwurf",
+        "PLANNED": "Geplant",
+        "CONFIRMED": "Bestätigt",
+        "DECLINED": "Abgelehnt",
+        "SWAP_REQUESTED": "Tausch angefragt"
+      },
+      "steps": {
+        "shift_created": "Angelegt",
+        "shift_updated": "Geändert",
+        "confirmed": "Bestätigt",
+        "declined": "Abgelehnt",
+        "swap_requested": "Tausch angefragt",
+        "swap_accepted": "Tausch angenommen",
+        "swap_approved": "Tausch genehmigt",
+        "swap_rejected": "Tausch abgelehnt",
+        "swap_cancelled": "Tausch zurückgezogen",
+        "shift_deleted": "Gelöscht",
+        "offered": "Vorgang angeboten",
+        "offer_escalated": "Angebot an die Gruppe",
+        "shift_offered": "Dem Pool angeboten",
+        "shift_claimed": "Aus dem Pool übernommen",
+        "unknown": "Schritt"
+      }
     }
   }
 }

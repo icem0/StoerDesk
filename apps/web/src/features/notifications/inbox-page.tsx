@@ -146,6 +146,16 @@ function taskText(
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
+    // The readiness that works together (ADR-0078).
+    case 'oncall.offered':
+      return t('inbox.task.oncallOffered', { pool })
+    case 'oncall.mentioned':
+      return t('inbox.task.oncallMentioned', {
+        pool,
+        author: typeof params.authorName === 'string' ? params.authorName : '',
+      })
+    case 'oncall.shift_reminder':
+      return t('inbox.task.oncallShiftReminder', { pool })
     case 'notification.delivery_failed': {
       const channel = typeof params.channel === 'string' ? params.channel : ''
       const code = typeof params.code === 'string' ? params.code : ''
