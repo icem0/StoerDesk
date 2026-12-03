@@ -54,14 +54,18 @@ describe.skipIf(testDatabase.status === 'unavailable')('the escalation seed (int
     expect(result.stages).toBe(DEFAULT_WORKFLOW_ESCALATION_STAGES.length)
     expect(result.rules).toBe(DEFAULT_WORKFLOW_ESCALATION_RULES.length)
 
+    // A select has no order of its own: the stages are compared by key, not by
+    // the position of the row the database happens to return.
     const stages = await db.select().from(escalationStages)
 
-    expect(stages.map((stage) => stage.key)).toEqual(
-      DEFAULT_WORKFLOW_ESCALATION_STAGES.map((stage) => stage.key),
+    expect(stages.map((stage) => stage.key).sort()).toEqual(
+      DEFAULT_WORKFLOW_ESCALATION_STAGES.map((stage) => stage.key).sort(),
     )
-    expect(stages[0]?.names).toMatchObject(DEFAULT_WORKFLOW_ESCALATION_STAGES[0]?.names ?? {})
 
     const byKey = new Map(stages.map((stage) => [stage.key, stage]))
+    const first = DEFAULT_WORKFLOW_ESCALATION_STAGES[0]
+
+    expect(byKey.get(first?.key ?? '')?.names).toMatchObject(first?.names ?? {})
 
     for (const stage of DEFAULT_WORKFLOW_ESCALATION_STAGES) {
       expect(byKey.get(stage.key)?.predecessor).toBe(stage.predecessor)

@@ -98,6 +98,8 @@ export const m365LoginPollResponseSchema = z.object({
   account: z.string().optional(),
   /** The machine code of a failed sign-in. */
   code: z.string().optional(),
+  /** The `AADSTS…` number Microsoft named for a failed sign-in, if any. */
+  detail: z.string().optional(),
 })
 
 export const channelTestRequestSchema = z.object({

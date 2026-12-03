@@ -22,7 +22,7 @@ import {
 import type { QrCleanupLogger } from '../jobs/qr-cleanup'
 import { readAccountSecret } from './accounts'
 import { readEmailChannelConfiguration, readWebPushConfiguration } from './config'
-import { personalRecipients } from './receivers'
+import { hasConfirmedMailAddress, personalRecipients } from './receivers'
 import { itemKeyOf, writeItems } from './items'
 import { effectiveNtfyConfig } from './verification'
 import { CHANNEL_HEALTH_WARNING_EVENT, enqueueChannelHealthWarnings } from './health'
@@ -167,11 +167,17 @@ async function outboxRows(
   const email = await readEmailChannelConfiguration(database, env)
   const effective = await withWebPushKeys(database, effectiveEnv(env, ntfy))
 
-  return configuredChannels(emailEnvironment(effective, email)).map((channel) => ({
-    ticketId: ticket.id,
-    channel: channel.name,
-    target: params,
-  }))
+  // The mail of the installation reaches the confirmed addresses only (ADR-0075):
+  // without one the broadcast writes no e-mail row at all.
+  const mailReachable = await hasConfirmedMailAddress(database)
+
+  return configuredChannels(emailEnvironment(effective, email))
+    .filter((channel) => channel.name !== 'email' || mailReachable)
+    .map((channel) => ({
+      ticketId: ticket.id,
+      channel: channel.name,
+      target: params,
+    }))
 }
 
 type Db = Database['database']
@@ -1302,11 +1308,14 @@ export async function enqueueOncallOutbox(
   const channels =
     personal.length > 0
       ? personal
-      : configuredChannels(emailEnvironment(env, email)).map((channel) => ({
-          userId,
-          channel: channel.name as NotificationChannelKind,
-          target: '',
-        }))
+      : configuredChannels(emailEnvironment(env, email))
+          // Never a mail as a fallback (ADR-0075): see `personalRecipients`.
+          .filter((channel) => channel.name !== 'email')
+          .map((channel) => ({
+            userId,
+            channel: channel.name as NotificationChannelKind,
+            target: '',
+          }))
 
   // The rows of this technician for this shift and event that are still
   // `PENDING` (WP-M23-08): a row of another technician does not block the
