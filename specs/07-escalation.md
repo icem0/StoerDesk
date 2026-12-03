@@ -200,6 +200,16 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
+**The readiness note (ADR-0079, WP-M53-11).** The action `readiness_note`
+(„Bereitschaftslage notieren“) carries no configuration. When it fires, the
+dispatcher writes one `internal_comment` event (`actor_kind = 'system'`) whose
+`text` states the readiness of the moment: every active pool by name; per pool
+every shift that covers the moment (span and pattern) with its period, its
+state and its technician — display name, mobile number and „erreichbar“ when he
+fulfils the channel rule with at least one confirmed channel — or „nicht
+besetzt“, „dem Pool angeboten“; a pool without such a shift reads „keine
+aktive Schicht“. The note names people and numbers, so it is always internal.
+
 **Note visibility and the stage target (WP-M52-02).** A `history` action carries
 `internal` (boolean, default `false`): `true` writes an `internal_comment` the
 customer never sees instead of a `comment`. A `status_change` action names a

@@ -31,6 +31,7 @@ import { writeItems } from '../notifications/items'
 import { personalRecipients } from '../notifications/receivers'
 import { enqueuePersonalDeliveries, installationEnv } from '../notifications/outbox'
 import { resolvePoolMemberIds } from '../oncall/members'
+import { buildReadinessReport } from '../oncall/readiness-report'
 import { WORKFLOW_EVENT_STATUS, isWorkflowEvent } from '../tickets/workflow'
 import { assignTicketByEscalation, distributeTicket } from './distribution'
 
@@ -486,6 +487,24 @@ export async function dispatchEscalationActions(
         .returning({ id: webhookDeliveries.id })
 
       result.webhooks += inserted.length
+      continue
+    }
+
+    if (row.type === 'readiness_note') {
+      // „Bereitschaftslage notieren“ (ADR-0079): the readiness of the moment —
+      // the active shifts, their technicians, mobile numbers and whether they
+      // are reachable — as an internal comment of the system. It carries
+      // personal data, so it is never a normal comment.
+      const text = await buildReadinessReport(database, _at)
+
+      await database.insert(ticketEvents).values({
+        ticketId: firing.ticketId,
+        type: 'internal_comment',
+        actorKind: 'system',
+        payload: { text },
+      })
+
+      result.notes += 1
       continue
     }
 

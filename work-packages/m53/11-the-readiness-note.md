@@ -1,7 +1,7 @@
 # WP-M53-11: the action „Bereitschaftslage notieren“ (API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-10
 phase: 53
 milestone: m53

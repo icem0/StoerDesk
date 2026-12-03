@@ -91,6 +91,18 @@
         "shift_claimed": "Aus dem Pool übernommen",
         "unknown": "Schritt"
       }
+    },
+    "readinessNote": {
+      "title": "Bereitschaftslage am {{time}}:",
+      "noPools": "Es ist kein aktiver Bereitschaftspool angelegt.",
+      "noShift": "{{pool}}: keine aktive Schicht",
+      "shift": "{{pool}}: {{period}} · {{state}} · {{holder}}",
+      "person": "{{name}}, Mobil {{phone}}, {{reach}}",
+      "noPhone": "keine Handynummer hinterlegt",
+      "reachable": "erreichbar",
+      "notReachable": "nicht erreichbar (Kanäle erfüllen die Vorgabe nicht)",
+      "unstaffed": "nicht besetzt",
+      "offered": "dem Pool angeboten, noch nicht übernommen"
     }
   }
 }

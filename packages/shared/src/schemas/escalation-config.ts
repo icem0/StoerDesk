@@ -72,6 +72,12 @@ export const ESCALATION_ACTION_TYPES = [
    * ticket that carries his opt-in.
    */
   'notify_reporter',
+  /**
+   * The readiness note (ADR-0079): the action writes the readiness of the
+   * moment — the active shifts, their technicians, mobile numbers and whether
+   * they are reachable — as an internal comment into the ticket history.
+   */
+  'readiness_note',
 ] as const
 
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
@@ -545,6 +551,16 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * The action writes the ticket to the address of the reporter (§19.8). The
      * opt-in of the reporter decides whether it goes out — the action without
      * the opt-in of the ticket is skipped.
+     */
+    condition: escalationConditionSchema,
+  }),
+  z.object({
+    key: z.string().regex(escalationActionKeyPattern),
+    type: z.literal('readiness_note'),
+    /**
+     * „Bereitschaftslage notieren“ (ADR-0079): the action carries no
+     * configuration — the dispatcher writes the readiness of the moment as an
+     * internal comment of the system.
      */
     condition: escalationConditionSchema,
   }),

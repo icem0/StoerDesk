@@ -1979,7 +1979,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-08 | the plan offers a shift to a pool or a user group, every row of the plan opens the dialog with the comments | done | yes |
 | WP-M53-09 | parallel shifts can be planned and keep their place — slot key instead of `(pool_id, starts_at)`, stable order start/pool/slot | done | yes |
 | WP-M53-10 | the condition „Bereitschafts-Schicht“ means a reachable duty — confirmed, active now, a technician with the required channels (ADR-0079) | done | yes |
-| WP-M53-11 | the action „Bereitschaftslage notieren“ — an internal comment with the active shifts, technicians, mobile numbers and reachability | planned | yes |
+| WP-M53-11 | the action „Bereitschaftslage notieren“ — an internal comment with the active shifts, technicians, mobile numbers and reachability | done | yes |
 | WP-M53-11b | the editor offers „Bereitschaftslage notieren“ in the type choice of an action (web) | planned | yes |
 | WP-M53-12 | the readiness calendar names the mobile number beside the technician | planned | yes |
 
