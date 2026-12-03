@@ -18,6 +18,26 @@ export type IcalShift = {
    * recurring entry; a shift without one keeps its plain entry.
    */
   pattern?: { weekdays: number[]; dailyStart: string; dailyEnd: string } | null
+  /**
+   * Every block of a weekly shift (ADR-0080): one recurring entry per block.
+   * Wins over `pattern` when it is not empty.
+   */
+  patterns?: { weekdays: number[]; dailyStart: string; dailyEnd: string }[]
+}
+
+type IcalPattern = { weekdays: number[]; dailyStart: string; dailyEnd: string }
+
+/** The patterns of a shift as the feed reads them: the list, else the single pattern. */
+function patternsOf(shift: IcalShift): IcalPattern[] {
+  const list = (shift.patterns ?? []).filter((entry) => entry.weekdays.length > 0)
+
+  if (list.length > 0) {
+    return list
+  }
+
+  return shift.pattern !== undefined && shift.pattern !== null && shift.pattern.weekdays.length > 0
+    ? [shift.pattern]
+    : []
 }
 
 const tokenPattern = /^[A-Za-z0-9_-]+$/
@@ -146,22 +166,12 @@ function pad(value: number): string {
   return value.toString().padStart(2, '0')
 }
 
-/** The local wall clock of `Europe/Berlin` as the date and the time of RFC 5545. */
-function formatLocal(date: Date): string {
-  const local = toZonedTime(date, ICAL_TIMEZONE)
-
-  return `${local.getFullYear()}${pad(local.getMonth() + 1)}${pad(local.getDate())}T${pad(
-    local.getHours(),
-  )}${pad(local.getMinutes())}00`
-}
-
 /**
  * The end of the daily window in the local wall clock: the start of the
- * occurrence plus the length of the daily window. The arithmetic runs on the
+ * occurrence (already a wall clock of `Europe/Berlin`) plus the length of the daily window. The arithmetic runs on the
  * wall clock, so a change of the offset does not move the end of the day.
  */
-function formatLocalEnd(startsAt: Date, minutes: number): string {
-  const local = toZonedTime(startsAt, ICAL_TIMEZONE)
+function formatLocalEnd(local: Date, minutes: number): string {
   const total = local.getHours() * 60 + local.getMinutes() + minutes
   const days = Math.floor(total / (24 * 60))
   const rest = total % (24 * 60)
@@ -188,33 +198,70 @@ function minutesOf(time: string): number {
   return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 }
 
+/**
+ * The first occurrence of a block inside a weekly shift: the first day from the
+ * start of the shift whose weekday belongs to the block, at the daily start.
+ */
+function firstOccurrence(startsAt: Date, pattern: IcalPattern): Date {
+  const local = toZonedTime(startsAt, ICAL_TIMEZONE)
+  const startMinutes = minutesOf(pattern.dailyStart)
+
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = new Date(local.getFullYear(), local.getMonth(), local.getDate() + offset)
+
+    if (pattern.weekdays.includes(day.getDay())) {
+      day.setHours(Math.floor(startMinutes / 60), startMinutes % 60, 0, 0)
+
+      return day
+    }
+  }
+
+  return local
+}
+
+function wallClock(date: Date): string {
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}${pad(date.getMinutes())}00`
+}
+
 function eventLines(shift: IcalShift, locale: string): string[] {
   const pool = shift.poolName
   const summary = t(locale, 'oncall.ical.summary', { pool })
   const description = t(locale, 'oncall.ical.description', { pool })
   const stamp = shift.updatedAt ?? shift.startsAt
-  const pattern = shift.pattern
+  const patterns = patternsOf(shift)
 
-  if (pattern !== undefined && pattern !== null && pattern.weekdays.length > 0) {
-    // A duty block is one recurring entry: the daily window with the weekdays
-    // of the block (`specs/04-oncall.md` §4a.3.3, ADR-0040 decision 5).
-    const days = pattern.weekdays
-      .map((day) => WEEKDAY_CODES[day])
-      .filter((code) => code !== undefined)
-      .join(',')
-    const length = minutesOf(pattern.dailyEnd) - minutesOf(pattern.dailyStart)
+  if (patterns.length > 0) {
+    // Every block of the shift is one recurring entry: the daily window with
+    // the weekdays of the block (`specs/04-oncall.md` §4a.3.3, ADR-0040
+    // decision 5, ADR-0080). The first block keeps the UID of the shift.
+    return patterns.flatMap((pattern, index) => {
+      const days = pattern.weekdays
+        .map((day) => WEEKDAY_CODES[day])
+        .filter((code) => code !== undefined)
+        .join(',')
+      const length = minutesOf(pattern.dailyEnd) - minutesOf(pattern.dailyStart)
+      // A shift with a single pattern (an older version) starts its entry at
+      // the start of the shift; a weekly shift starts each block on its own
+      // first day (ADR-0080).
+      const start =
+        (shift.patterns ?? []).length === 0
+          ? toZonedTime(shift.startsAt, ICAL_TIMEZONE)
+          : firstOccurrence(shift.startsAt, pattern)
 
-    return [
-      'BEGIN:VEVENT',
-      `UID:${shift.id}@stoerdesk`,
-      `DTSTAMP:${formatUtc(stamp)}`,
-      `DTSTART;TZID=${ICAL_TIMEZONE}:${formatLocal(shift.startsAt)}`,
-      `DTEND;TZID=${ICAL_TIMEZONE}:${formatLocalEnd(shift.startsAt, length)}`,
-      `RRULE:FREQ=WEEKLY;BYDAY=${days}`,
-      `SUMMARY:${escapeIcalText(summary)}`,
-      `DESCRIPTION:${escapeIcalText(description)}`,
-      'END:VEVENT',
-    ]
+      return [
+        'BEGIN:VEVENT',
+        `UID:${shift.id}${index === 0 ? '' : `-${index}`}@stoerdesk`,
+        `DTSTAMP:${formatUtc(stamp)}`,
+        `DTSTART;TZID=${ICAL_TIMEZONE}:${wallClock(start)}`,
+        `DTEND;TZID=${ICAL_TIMEZONE}:${formatLocalEnd(start, length)}`,
+        `RRULE:FREQ=WEEKLY;BYDAY=${days}`,
+        `SUMMARY:${escapeIcalText(summary)}`,
+        `DESCRIPTION:${escapeIcalText(description)}`,
+        'END:VEVENT',
+      ]
+    })
   }
 
   return [
@@ -231,9 +278,7 @@ function eventLines(shift: IcalShift, locale: string): string[] {
 
 /** Serializes the shifts of one user as a read-only RFC 5545 calendar. */
 export function serializeIcal(shifts: IcalShift[], locale: string): string {
-  const recurring = shifts.some(
-    (shift) => shift.pattern !== undefined && shift.pattern !== null && shift.pattern.weekdays.length > 0,
-  )
+  const recurring = shifts.some((shift) => patternsOf(shift).length > 0)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

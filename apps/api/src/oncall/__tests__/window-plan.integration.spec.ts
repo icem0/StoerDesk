@@ -148,7 +148,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('expresses the office hours of the pool as two shifts of a week', async () => {
+    it('expresses the office hours of the pool as one shift of a week', async () => {
       await patchPool(poolId, { weeklyWindows: OFFICE_WINDOWS })
 
       const generated = await postGenerate({
@@ -158,13 +158,14 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       expect(generated.statusCode).toBe(200)
-      expect(generated.json<{ created: number }>().created).toBe(2)
+      expect(generated.json<{ created: number }>().created).toBe(1)
 
       const shifts = await db
         .select({
           startsAt: oncallShifts.startsAt,
           endsAt: oncallShifts.endsAt,
           weekdays: oncallShifts.weekdays,
+          patternBlocks: oncallShifts.patternBlocks,
         })
         .from(oncallShifts)
         .where(eq(oncallShifts.poolId, poolId))
@@ -175,18 +176,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
             startsAt: shift.startsAt.toISOString(),
             endsAt: shift.endsAt.toISOString(),
             weekdays: shift.weekdays,
+            patternBlocks: shift.patternBlocks,
           }))
           .sort((left, right) => left.startsAt.localeCompare(right.startsAt)),
       ).toEqual([
+        // One shift from Monday 07:30 to Friday 12:00 that carries both blocks.
         {
           startsAt: '2026-11-02T06:30:00.000Z',
-          endsAt: '2026-11-05T16:00:00.000Z',
-          weekdays: '1,2,3,4',
-        },
-        {
-          startsAt: '2026-11-06T06:00:00.000Z',
           endsAt: '2026-11-06T11:00:00.000Z',
-          weekdays: '5',
+          weekdays: '1,2,3,4',
+          patternBlocks: [
+            { weekdays: [1, 2, 3, 4], dailyStart: '07:30', dailyEnd: '17:00' },
+            { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+          ],
         },
       ])
     })
@@ -229,12 +231,20 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         poolId,
       })
 
+      const fridayAfter = await resolveOnCallPerson(db, {
+        at: new Date('2026-11-06T11:30:00.000Z'),
+        poolId,
+      })
+
       expect(inside.kind).toBe('planned')
       expect(inside.userId).toBe(technicianId)
       expect(outside.kind).toBe('unstaffed')
       expect(outside.userId).toBeUndefined()
-      expect(friday.kind).toBe('unstaffed')
-      expect(friday.userId).toBeUndefined()
+      // The Friday block belongs to the same weekly shift (ADR-0080) ...
+      expect(friday.kind).toBe('planned')
+      expect(friday.userId).toBe(technicianId)
+      // ... and the duty ends with the last block.
+      expect(fridayAfter.kind).toBe('unstaffed')
     })
   },
 )

@@ -13,7 +13,7 @@ import { seedEscalation } from '../seed-escalation'
 
 /**
  * A stage has exactly one rule (WP-M52-04, `specs/07-escalation.md` §7.11): the
- * migration `0084_one_rule_per_stage.sql` merges the rules of a stage into the
+ * migration `0085_one_rule_per_stage.sql` merges the rules of a stage into the
  * first one, gives a stage without a rule its empty rule and puts a unique
  * index on `stage_key`. The test builds the state before the migration, runs
  * the statements of the migration and proves the result.
@@ -58,7 +58,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         { key: 'review#4#1', ruleKey: 'review#4', type: 'history', config: { text: 'c' }, condition: { all: [paused] }, position: 0 },
       ])
 
-      const sql = await readFile(path.join(migrationsFolder, '0084_one_rule_per_stage.sql'), 'utf8')
+      const sql = await readFile(path.join(migrationsFolder, '0085_one_rule_per_stage.sql'), 'utf8')
 
       for (const statement of sql.split('--> statement-breakpoint')) {
         await client.unsafe(statement)

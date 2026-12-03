@@ -24,7 +24,7 @@ import {
   oncallMentionableResponseSchema,
   oncallShiftCommentListResponseSchema,
   oncallShiftCommentSchema,
-  parseOncallPattern,
+  parseOncallPatterns,
 } from '@stoerdesk/shared'
 
 import { loadEffectivePermissions, requirePermission } from '../auth/requirePermission'
@@ -176,6 +176,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             weekdays: oncallShifts.weekdays,
             dailyStart: oncallShifts.dailyStart,
             dailyEnd: oncallShifts.dailyEnd,
+            patternBlocks: oncallShifts.patternBlocks,
             poolName: oncallPools.name,
           })
           .from(oncallShifts)
@@ -195,7 +196,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
           .header('cache-control', 'no-store')
           .send(
             serializeIcal(
-              rows.map((row) => ({ ...row, pattern: parseOncallPattern(row) })),
+              rows.map((row) => ({ ...row, patterns: parseOncallPatterns(row) })),
               user.locale,
             ),
           )

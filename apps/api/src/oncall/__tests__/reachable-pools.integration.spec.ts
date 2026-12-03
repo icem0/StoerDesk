@@ -148,6 +148,32 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(await resolveReachablePoolIds(db, at)).not.toContain(id)
     })
 
+    it('counts the Friday block of a weekly shift and not the time between the blocks (ADR-0080)', async () => {
+      const id = await pool('Erreichbar Wochenschicht')
+      // Monday to Thursday 07:00–17:00 and Friday 07:00–12:00 as one shift.
+      const monday = new Date('2031-01-13T06:00:00.000Z')
+
+      await db.insert(oncallShifts).values({
+        poolId: id,
+        userId: withChannel,
+        state: 'CONFIRMED',
+        startsAt: monday,
+        endsAt: new Date('2031-01-17T11:00:00.000Z'),
+        patternBlocks: [
+          { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+          { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+        ],
+      })
+
+      const wednesdayNight = new Date('2031-01-15T20:00:00.000Z')
+      const fridayMorning = new Date('2031-01-17T09:00:00.000Z')
+      const fridayAfternoon = new Date('2031-01-17T11:30:00.000Z')
+
+      expect(await resolveReachablePoolIds(db, fridayMorning)).toContain(id)
+      expect(await resolveReachablePoolIds(db, wednesdayNight)).not.toContain(id)
+      expect(await resolveReachablePoolIds(db, fridayAfternoon)).not.toContain(id)
+    })
+
     it('is enough with one reachable technician of two parallel shifts', async () => {
       const id = await pool('Erreichbar parallel')
 

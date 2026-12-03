@@ -100,6 +100,33 @@ describe('serializeIcal', () => {
     expect(calendar).toContain('DTEND;TZID=Europe/Berlin:20261102T180000\r\n')
   })
 
+  it('writes one recurring entry per block of a weekly shift (ADR-0080)', () => {
+    const calendar = serializeIcal(
+      [
+        {
+          ...shift,
+          startsAt: new Date('2026-11-02T06:00:00.000Z'),
+          endsAt: new Date('2026-11-06T11:00:00.000Z'),
+          patterns: [
+            { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+            { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+          ],
+        },
+      ],
+      'de',
+    )
+
+    expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(2)
+    expect(calendar).toContain('UID:0193a5b2-7c4d-7e8f-9a0b-1c2d3e4f5a70@stoerdesk\r\n')
+    expect(calendar).toContain('UID:0193a5b2-7c4d-7e8f-9a0b-1c2d3e4f5a70-1@stoerdesk\r\n')
+    expect(calendar).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH\r\n')
+    expect(calendar).toContain('RRULE:FREQ=WEEKLY;BYDAY=FR\r\n')
+    // The Friday block starts on its own first day, not on the Monday of the shift.
+    expect(calendar).toContain('DTSTART;TZID=Europe/Berlin:20261102T070000\r\n')
+    expect(calendar).toContain('DTSTART;TZID=Europe/Berlin:20261106T070000\r\n')
+    expect(calendar).toContain('DTEND;TZID=Europe/Berlin:20261106T120000\r\n')
+  })
+
   it('folds long lines at 75 octets', () => {
     const calendar = serializeIcal([{ ...shift, poolName: 'Bereitschaftsgruppe '.repeat(8) }], 'de')
 

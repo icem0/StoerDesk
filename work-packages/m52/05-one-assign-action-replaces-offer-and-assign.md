@@ -26,7 +26,7 @@ files-write:
 - apps/api/src/escalation/actions.ts
 - apps/api/src/escalation/distribution.ts
 - apps/api/src/escalation/config.ts
-- apps/api/src/db/migrations/0085_one_assign_action.sql
+- apps/api/src/db/migrations/0086_one_assign_action.sql
 - apps/web/src/admin/escalation-action-editor.tsx
 - apps/web/src/i18n/locales/de/settings.json
 - apps/web/src/i18n/locales/en/settings.json
@@ -34,7 +34,7 @@ files-write:
 interfaces:
 
 - action `assign` — `target` (one technician, a user group or a readiness pool); the `acceptance` field is removed, an assignment is always answered by the technician
-- action `offer` — removed; stored `offer` actions become `assign` actions (migration `0085`)
+- action `offer` — removed; stored `offer` actions become `assign` actions (migration `0086`)
 - stage `assignment` („Zuweisen oder Anbieten“) — becomes „Zuweisen“ and names the event `assigned` only (default workflow and migration)
 - `distributeTicket` / `assignTicketByEscalation` — one path
 
@@ -54,7 +54,7 @@ in every case, because the accepted ticket names him as its technician.
 3. The status after the action is the status of an assignment that waits for
    the answer; accepting sets the technician and the accepted status as today.
 4. The default workflow loses the stage „Anbieten“; the stage „Zuweisen oder
-   Anbieten“ becomes „Zuweisen“ with the event `assigned`. Migration `0085`
+   Anbieten“ becomes „Zuweisen“ with the event `assigned`. Migration `0086`
    converts stored `offer` actions to `assign` actions (same target), and the
    stage of an installation the same way.
 5. Rules that read `offered` or the event `offered` in a condition keep working:
@@ -82,7 +82,7 @@ is refused; a stored `offer` action is an `assign` action after the migration.
 
 ## Handoff
 
-- Verified: `npm run check` and the full test run; shared schema reads a stored `offer` action and the flag `acceptance` as `assign`; migration `0085` converts the rows and renames the default stage only while it still carries the old names.
+- Verified: `npm run check` and the full test run; shared schema reads a stored `offer` action and the flag `acceptance` as `assign`; migration `0086` converts the rows and renames the default stage only while it still carries the old names.
 - Decision: the offer timeout (`offerEscalatedAt`) stays as the answer time of a pool with a covering shift; a group and a pool without a shift ask everybody without a timeout.
 - Correction to the plan: the events `assigned` and `offered` both stay on the stage until WP-M52-06; the migration converts only the action types and the stage name.
 - Not touched: the manual dialog of the ticket view (`/assign`, `/offer`).

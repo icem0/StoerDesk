@@ -27,7 +27,7 @@ files-write:
 - packages/shared/src/schemas/escalation-config.ts
 - apps/api/src/escalation/config.ts
 - apps/api/src/db/seed-escalation.ts
-- apps/api/src/db/migrations/0086_one_event_per_stage.sql
+- apps/api/src/db/migrations/0087_one_event_per_stage.sql
 - apps/web/src/features/tickets/ticket-detail-page.tsx
 - apps/web/src/admin/escalation-page.tsx
 - apps/web/src/i18n/locales/de/settings.json
@@ -38,7 +38,7 @@ interfaces:
 - `escalationStageConfigSchema.reachedBy` — at most one workflow event per stage
 - `readReachableStages` — one entry per active stage, `event` instead of `events`
 - ticket detail `availableStages[]` — `{ key, names, event }`; the button label is the stage name
-- migration `0086` — a stage that still names two events keeps its first event; the second event is dropped (after WP-M52-05 the stage „Zuweisen“ names `assigned` only)
+- migration `0087` — a stage that still names two events keeps its first event; the second event is dropped (after WP-M52-05 the stage „Zuweisen“ names `assigned` only)
 
 ## Task
 

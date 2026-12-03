@@ -15,7 +15,7 @@ import { readCompliance } from '../notifications/compliance'
 import { readOncallSettings } from './settings'
 import {
   isCoveredByPattern,
-  parseOncallPattern,
+  parseOncallPatterns,
   type NotificationEventType,
 } from '@stoerdesk/shared'
 
@@ -96,6 +96,7 @@ export async function resolveOnCallPerson(
       weekdays: oncallShifts.weekdays,
       dailyStart: oncallShifts.dailyStart,
       dailyEnd: oncallShifts.dailyEnd,
+      patternBlocks: oncallShifts.patternBlocks,
     })
     .from(oncallShifts)
     .where(
@@ -116,7 +117,7 @@ export async function resolveOnCallPerson(
       {
         startsAt: row.startsAt,
         endsAt: row.endsAt,
-        pattern: parseOncallPattern(row),
+        pattern: parseOncallPatterns(row),
       },
       at,
     ),
@@ -169,6 +170,7 @@ export async function resolveReachablePoolIds(
       weekdays: oncallShifts.weekdays,
       dailyStart: oncallShifts.dailyStart,
       dailyEnd: oncallShifts.dailyEnd,
+      patternBlocks: oncallShifts.patternBlocks,
     })
     .from(oncallShifts)
     .where(
@@ -182,7 +184,7 @@ export async function resolveReachablePoolIds(
 
   const active = rows.filter((row) =>
     isCoveredByPattern(
-      { startsAt: row.startsAt, endsAt: row.endsAt, pattern: parseOncallPattern(row) },
+      { startsAt: row.startsAt, endsAt: row.endsAt, pattern: parseOncallPatterns(row) },
       at,
     ),
   )
@@ -229,6 +231,7 @@ export async function resolveOnDutyUserIds(
       weekdays: oncallShifts.weekdays,
       dailyStart: oncallShifts.dailyStart,
       dailyEnd: oncallShifts.dailyEnd,
+      patternBlocks: oncallShifts.patternBlocks,
     })
     .from(oncallShifts)
     .where(
@@ -249,7 +252,7 @@ export async function resolveOnDutyUserIds(
             {
               startsAt: row.startsAt,
               endsAt: row.endsAt,
-              pattern: parseOncallPattern(row),
+              pattern: parseOncallPatterns(row),
             },
             at,
           ),
