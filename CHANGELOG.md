@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Phase 53 continues (ADR-0079).** The condition „Bereitschafts-Schicht“ shall mean a reachable duty, the new action „Bereitschaftslage notieren“ writes the readiness of the moment into the ticket, and the calendar names the mobile numbers — WP-M53-10 … WP-M53-12 in `work-packages/m53/`.
+
 ### Changed
 - **The readiness works together is on main (phase 53, ADR-0078).** The merge of the branch brings the offer to a pool or group, the mobile numbers and contacts, shift comments with mentions, the personal reminder, the year report as a PDF and parallel shifts. The version of the merge is the next free number.
 
