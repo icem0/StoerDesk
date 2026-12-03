@@ -773,7 +773,9 @@
           "m365_login_expired_code": "The code has expired. Start the sign-in again.",
           "m365_login_declined": "The sign-in was declined.",
           "m365_login_failed": "The sign-in failed. Try again.",
-          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented)."
+          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented).",
+          "m365_login_public_client": "Microsoft asks for a client secret. In the app registration under “Authentication”, set “Allow public client flows” to “Yes” and sign in again.",
+          "m365_login_no_account": "The sign-in worked, but Microsoft named no mail address of the account. Check that the account has a mailbox."
         }
       },
       "failures": {
@@ -927,7 +929,8 @@
       "loginNone": "Not signed in yet.",
       "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
       "loginWaiting": "Open this page and enter the code:",
-      "loginDone": "Signed in as {{account}}."
+      "loginDone": "Signed in as {{account}}.",
+      "loginDetail": "(Microsoft says: {{detail}})"
     },
     "customers": {
       "title": "Customer portal",
@@ -1103,6 +1106,59 @@
         "bma_not_configured": "No API key is stored for BMAcloud."
       }
     }
+  },
+  "logs": {
+    "title": "System log",
+    "back": "Back",
+    "forbidden": "You lack the log.read permission.",
+    "level": {
+      "heading": "Log level",
+      "hint": "Entries below the level are no longer written.",
+      "error": "Error (error)",
+      "warn": "Warning (warn)",
+      "info": "Info (info)",
+      "debug": "Debug (debug)",
+      "saved": "The level was saved.",
+      "readOnly": "Read-only: you lack the log.write permission."
+    },
+    "filter": {
+      "heading": "Filter",
+      "level": "From level",
+      "onlyLevel": "Exactly level",
+      "any": "All",
+      "from": "From",
+      "to": "To",
+      "actor": "User",
+      "method": "Method",
+      "statusClass": "Result",
+      "status2": "2xx success",
+      "status3": "3xx redirect",
+      "status4": "4xx rejected",
+      "status5": "5xx error",
+      "source": "Source",
+      "code": "Error code",
+      "search": "Action or path contains",
+      "reset": "Reset filters"
+    },
+    "entry": {
+      "actor": "User",
+      "anonymous": "Anonymous",
+      "apiKey": "API key",
+      "status": "Status",
+      "duration": "Duration",
+      "code": "Code",
+      "request": "Request",
+      "details": "Details",
+      "duration_value": "{{ms}} ms"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy not possible",
+    "copyLabel": "Copy the entry to the clipboard",
+    "loading": "Loading the log …",
+    "empty": "No entries for these filters.",
+    "more": "Load more",
+    "error": "The log could not be loaded."
   },
   "apiKeys": {
     "title": "API keys",

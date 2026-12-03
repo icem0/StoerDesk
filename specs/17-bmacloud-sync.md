@@ -27,7 +27,7 @@ Read-only endpoints used:
 
 Not used (write endpoints): `POST /anlagen`, `PUT /anlagen/{id}/melder`,
 `PUT /anlagen/{id}/status`. `PUT /anlagen/{id}` is used for the contact fields
-only (§17.8, WP-M50-04); every other call is a `GET`.
+only (§17.8, WP-M51-04); every other call is a `GET`.
 
 ## 17.3 Mapping (one Anlage = one object)
 
@@ -101,7 +101,7 @@ called in v1 — 478 calls would exceed the limit.
 - No seeding of `systems` from `anlagentypen`.
 - No hard delete of disappeared objects.
 
-## 17.8 Contacts in both directions (WP-M50-04, ADR-0074)
+## 17.8 Contacts in both directions (WP-M51-04, ADR-0076)
 
 Verified against `https://www.bmacloud.de/api-spec/v2/api.yaml` on 2026-12-02:
 BMAcloud keeps **one** Ansprechpartner (`ansprechpVN`, `ansprechpNN`, `mail`,

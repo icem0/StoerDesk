@@ -201,6 +201,23 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
 
+      // The mail of the installation reaches confirmed addresses only (ADR-0075):
+      // one user of the office confirmed his address with the code.
+      const [office] = await db
+        .insert(users)
+        .values({
+          email: `exit41-office-${randomUUID().slice(0, 8)}@example.invalid`,
+          passwordHash: 'not-a-real-hash',
+        })
+        .returning({ id: users.id })
+      await db.insert(schema.notificationAccounts).values({
+        userId: onlyRow(office === undefined ? [] : [office], 'office user').id,
+        channel: 'email',
+        externalId: 'office@example.invalid',
+        target: 'office@example.invalid',
+        verifiedAt: new Date(),
+      })
+
       const queued = await enqueueOutbox(
         db,
         {

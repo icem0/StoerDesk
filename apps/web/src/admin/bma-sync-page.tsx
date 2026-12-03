@@ -377,7 +377,7 @@ function ConflictTable({ conflicts }: { conflicts: BmaSyncRunSummary['conflicts'
 }
 
 /**
- * The switch of the contact push (WP-M50-04b, spec §17.8): with it, an edit of
+ * The switch of the contact push (WP-M51-04b, spec §17.8): with it, an edit of
  * a contact of BMAcloud in StörDesk is written back into BMAcloud.
  */
 function ContactsPushCard() {

@@ -43,7 +43,9 @@ jobs:
           set -euo pipefail
           committer=$(git log -1 --format=%ce HEAD)
           if [ "$committer" != "noreply@github.com" ]; then
-            echo "HEAD was committed by a developer checkout - its own tag push starts the check."
+            # A developer checkout tags its own commit; the version commit this
+            # workflow pushes carries the bot committer and is tagged below.
+            echo "HEAD was not a GitHub merge - its own tag push starts the check."
             echo "skip=true" >>"$GITHUB_OUTPUT"
             exit 0
           fi
@@ -66,6 +68,32 @@ jobs:
           fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
           echo "skip=false" >>"$GITHUB_OUTPUT"
+          # The merge may carry a VERSION file that no longer names this version
+          # (a browser merge never ran the Husky hooks). The tagged commit then
+          # has to carry the decided version, or every image built from it bakes
+          # the old value in and the update check compares an old tag forever.
+          if [ "$wanted" != "$version" ]; then
+            echo "bump=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "bump=false" >>"$GITHUB_OUTPUT"
+          fi
+
+      # Write the decided version into the commit the tag points at. This is a
+      # second commit on `main`: amending the merge would rewrite its history.
+      # Its own `tag main` run skips on the bot committer, the tag is created
+      # below in this run.
+      - name: Carry the version in the commit
+        if: steps.version.outputs.skip == 'false' && steps.version.outputs.bump == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "$VERSION" >VERSION
+          git add VERSION
+          git commit --no-verify -m "chore(repo): the merge is tagged $VERSION"
+          git push origin HEAD:main
 
       - name: Create and push the tag
         if: steps.version.outputs.skip == 'false'

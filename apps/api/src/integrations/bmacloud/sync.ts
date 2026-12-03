@@ -42,7 +42,7 @@ export interface MappedAnlage {
    * reference list or for a `typ` the reference list does not know.
    */
   externalType: string | null
-  /** The two contact slots of the Anlage (WP-M50-04). */
+  /** The two contact slots of the Anlage (WP-M51-04). */
   contacts: BmaSlotContact[]
 }
 
@@ -191,7 +191,7 @@ export async function syncBmaAnlagen(
             owned.active !== anlage.active ||
             (hasTypeList && (owned.externalType ?? null) !== anlage.externalType)
 
-          // The contacts follow the Anlage on every run (WP-M50-04).
+          // The contacts follow the Anlage on every run (WP-M51-04).
           await pullBmaContacts(tx, owned.id, anlage.externalId, anlage.contacts, now)
 
           if (!differs) {

@@ -121,7 +121,7 @@ export async function findOpenTickets(
 const HISTORY_PAGE_SIZE = 20
 
 /**
- * The history of the object (ADR-0074 §4): every ticket of the object, newest
+ * The history of the object (ADR-0076 §4): every ticket of the object, newest
  * first, with number, status and dates — never description, contact or photos.
  * A suspected spam report never appears.
  */

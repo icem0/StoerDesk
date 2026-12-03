@@ -373,9 +373,9 @@ export const objects = pgTable(
 )
 
 /**
- * The contacts of an object (ADR-0074, WP-M50-02): name plus e-mail or phone,
+ * The contacts of an object (ADR-0076, WP-M51-02): name plus e-mail or phone,
  * unique per object on the lower e-mail and on the phone. `source` names where
- * the contact came from; `external_id` is the key of BMAcloud (WP-M50-04).
+ * the contact came from; `external_id` is the key of BMAcloud (WP-M51-04).
  */
 export const objectContacts = pgTable(
   'object_contacts',
@@ -1668,6 +1668,39 @@ export type NewUser = typeof users.$inferInsert
 export type Session = typeof sessions.$inferSelect
 export type Group = typeof groups.$inferSelect
 export type UserGroup = typeof userGroups.$inferSelect
+/**
+ * The audit log of the installation (ADR-0075): who did what, when. Ids are
+ * UUID v7, so the id order is the time order and doubles as the page cursor.
+ * `actor_id` has no foreign key on purpose: the log outlives a deleted user.
+ */
+export const appLogs = pgTable(
+  'app_logs',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+    level: text('level').notNull(),
+    source: text('source').notNull(),
+    action: text('action').notNull(),
+    method: text('method'),
+    path: text('path'),
+    status: integer('status'),
+    durationMs: integer('duration_ms'),
+    actorId: uuid('actor_id'),
+    code: text('code'),
+    requestId: text('request_id'),
+    details: jsonb('details').notNull().default(sql`'{}'::jsonb`),
+  },
+  (table) => [
+    index('app_logs_created_at_idx').on(table.createdAt),
+    index('app_logs_actor_idx').on(table.actorId, table.createdAt),
+    index('app_logs_level_idx').on(table.level, table.createdAt),
+    check('app_logs_level_check', sql`${table.level} in ('error', 'warn', 'info', 'debug')`),
+  ],
+)
+
+export type AppLog = typeof appLogs.$inferSelect
+export type NewAppLog = typeof appLogs.$inferInsert
+
 export type Setting = typeof settings.$inferSelect
 export type Role = typeof roles.$inferSelect
 export type Permission = typeof permissions.$inferSelect

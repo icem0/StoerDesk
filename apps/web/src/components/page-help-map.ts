@@ -35,6 +35,7 @@ export const pageHelpEntries: PageHelpEntry[] = [
   { path: '/admin/roles', key: 'page.adminRoles' },
   { path: '/admin/groups', key: 'page.adminGroups' },
   { path: '/admin/api-keys', key: 'page.adminApiKeys' },
+  { path: '/admin/logs', key: 'page.adminLogs' },
   { path: '/admin/email', key: 'page.adminEmail' },
   { path: '/admin/channels', key: 'page.adminChannels' },
   { path: '/admin/delivery', key: 'page.adminDelivery' },

@@ -317,7 +317,7 @@ export async function createPublicReport(
     created = await database.transaction(async (tx) => {
       let customerUserId: string | null = null
 
-      // ADR-0074 §2: the contact of the report is kept for the object only
+      // ADR-0076 §2: the contact of the report is kept for the object only
       // with the opt-in of the reporter, and only with a name and a way to
       // reach the contact.
       if (input.saveContact === true && input.contact.name !== undefined) {

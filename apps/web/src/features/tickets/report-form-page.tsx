@@ -557,9 +557,9 @@ export function ReportFormPage() {
   const catalog = usePublicFaultCatalog(locale)
   const [photos, setPhotos] = useState<string[]>([])
   const [contact, setContact] = useState<PublicReportContact>({ name: '', phone: '', email: '' })
-  /** ADR-0074 §2: keep the contact for the object — only with the opt-in. */
+  /** ADR-0076 §2: keep the contact for the object — only with the opt-in. */
   const [saveContact, setSaveContact] = useState(false)
-  /** ADR-0074 §3: the stored contacts, only for a signed-in user of the object. */
+  /** ADR-0076 §3: the stored contacts, only for a signed-in user of the object. */
   const storedContacts = useQuery({
     queryKey: ['object-contacts-by-qr', pathTokenValue],
     queryFn: () =>

@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { App } from '../App'
 import { ApiKeysPage } from '../admin/api-keys-page'
 import { ApiKeyCreatePage } from '../admin/api-key-create-page'
+import { LogsPage } from '../admin/logs-page'
 import { ChannelsPage } from '../admin/channels-page'
 import { ChannelPage } from '../admin/channel-page'
 import { CustomersSettingsPage } from '../admin/customers-settings-page'
@@ -150,6 +151,15 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        // The audit log of the installation (ADR-0075).
+        path: '/admin/logs',
+        element: (
+          <RequireSession>
+            <LogsPage />
+          </RequireSession>
+        ),
+      },
+      {
         path: '/admin/api-keys',
         element: (
           <RequireSession>
@@ -208,7 +218,7 @@ export const routes: RouteObject[] = [
         ),
       },
       {
-        // The contacts of the objects (ADR-0074, WP-M50-02).
+        // The contacts of the objects (ADR-0076, WP-M51-02).
         path: '/admin/contacts',
         element: (
           <RequireSession>
@@ -573,7 +583,7 @@ export const routes: RouteObject[] = [
     path: '/m/:token',
     element: <QrLandingPage />,
   },
-  // The history of the object (WP-M50-01, ADR-0074 §4).
+  // The history of the object (WP-M51-01, ADR-0076 §4).
   {
     path: '/m/:token/historie',
     element: <QrHistoryPage />,

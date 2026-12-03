@@ -81,6 +81,7 @@ const SETTINGS_SECTIONS = [
       { key: 'customers', path: '/admin/customers', icon: 'user' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
       { key: 'apiKeys', path: '/admin/api-keys', icon: 'key' },
+      { key: 'logs', path: '/admin/logs', icon: 'search' },
       { key: 'bmaSync', path: '/admin/bma-sync', icon: 'refresh-cw' },
     ],
   },

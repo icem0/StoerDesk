@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { ObjectContact } from '@stoerdesk/shared'
 
 /**
- * The stored contacts of an object, offered by the report forms (ADR-0074 §3,
- * WP-M50-03). A choice fills the contact fields of the form; the fields stay
+ * The stored contacts of an object, offered by the report forms (ADR-0076 §3,
+ * WP-M51-03). A choice fills the contact fields of the form; the fields stay
  * editable. Without a stored contact the picker renders nothing.
  */
 export function ContactPicker({

@@ -6,7 +6,7 @@ import { objectContacts, settings } from '../../db/schema'
 import type { BmaCloudClient, BmaContactPatch } from './client'
 
 /**
- * The contacts of an Anlage in both directions (ADR-0074, WP-M50-04,
+ * The contacts of an Anlage in both directions (ADR-0076, WP-M51-04,
  * `specs/17-bmacloud-sync.md` §17.8).
  *
  * BMAcloud keeps **one** Ansprechpartner (`ansprechpVN/NN`, `mail`, `tel`) and
@@ -161,7 +161,7 @@ export function splitName(name: string): { first: string; last: string } {
   return { first: parts.join(' '), last }
 }
 
-/** Writes one slot into BMAcloud (ADR-0074). Empty fields clear the slot. */
+/** Writes one slot into BMAcloud (ADR-0076). Empty fields clear the slot. */
 export async function pushBmaContact(
   client: BmaCloudClient,
   aid: string,

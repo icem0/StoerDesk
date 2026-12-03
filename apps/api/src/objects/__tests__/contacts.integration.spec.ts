@@ -189,7 +189,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(customerId).not.toBe('')
     })
 
-    it('keeps the contact of a public report only with the opt-in and offers it by the code (WP-M50-03)', async () => {
+    it('keeps the contact of a public report only with the opt-in and offers it by the code (WP-M51-03)', async () => {
       const qrToken = generateQrToken()
       const [object] = await db
         .insert(objects)
@@ -249,7 +249,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect((assigned.json() as { contacts: ContactBody[] }).contacts).toHaveLength(1)
     })
 
-    it('keeps a contact of BMAcloud unchanged without the push switch (WP-M50-04)', async () => {
+    it('keeps a contact of BMAcloud unchanged without the push switch (WP-M51-04)', async () => {
       const [object] = await db
         .insert(objects)
         .values({ objectNo: `B${Date.now().toString().slice(-6)}`, name: 'BMA EG' })
@@ -281,7 +281,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect((edited.json() as { code: string }).code).toBe('object_contact_managed_by_bma')
       expect(deleted.statusCode).toBe(409)
 
-      // WP-M50-04b: with the switch on, the edit goes to BMAcloud first — here
+      // WP-M51-04b: with the switch on, the edit goes to BMAcloud first — here
       // without a key, so nothing changes and the answer names the reason.
       const switched = await app.inject({
         method: 'PUT',

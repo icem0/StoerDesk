@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { RouterProvider } from 'react-router-dom'
 
 import { i18n } from './i18n'
+import { installClientLog } from './lib/client-log'
 import { router } from './routes'
 import { replayInternalActions, replayOutbox, replayShiftActions } from './lib/outbox'
 import './styles.css'
@@ -59,6 +60,8 @@ if (typeof window.addEventListener === 'function') {
       })
   })
 }
+
+installClientLog(router)
 
 createRoot(container).render(
   <StrictMode>

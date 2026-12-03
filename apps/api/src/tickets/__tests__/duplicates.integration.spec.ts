@@ -349,7 +349,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stored?.parentTicketId).toBeNull()
     })
 
-    it('lists the whole history of the object, newest first, without spam (WP-M50-01)', async () => {
+    it('lists the whole history of the object, newest first, without spam (WP-M51-01)', async () => {
       const object = await createObject('7290_01')
 
       await createTicket(object.id, {

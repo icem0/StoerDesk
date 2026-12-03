@@ -283,7 +283,7 @@ export const bmaSyncRoutes = fp<BmaSyncRouteOptions>(
       },
     )
 
-    // WP-M50-04b: the switch of the contact push (§17.8). Like the key, it
+    // WP-M51-04b: the switch of the contact push (§17.8). Like the key, it
     // decides what StörDesk writes into BMAcloud, so it needs `object.import`.
     app.get(
       '/api/v1/admin/bma-sync/contacts-push',

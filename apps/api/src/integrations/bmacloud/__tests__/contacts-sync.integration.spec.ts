@@ -12,7 +12,7 @@ import { pushBmaContact, splitName } from '../contacts-sync'
 import { syncBmaAnlagen } from '../sync'
 
 /**
- * The contacts of an Anlage in both directions (ADR-0074, WP-M50-04): the pull
+ * The contacts of an Anlage in both directions (ADR-0076, WP-M51-04): the pull
  * mirrors the two slots of BMAcloud, an empty slot removes its row, a report
  * contact with the same address is taken over; the push writes only the
  * contact fields back with the rest of the Anlage untouched.
