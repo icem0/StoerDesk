@@ -237,7 +237,7 @@ describe('the rule editor of the escalation page', () => {
     })
   })
 
-  it('shows the key of a stage before its names and its predecessor', async () => {
+  it('shows the ID of a stage before its names, without a predecessor', async () => {
     renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -254,11 +254,9 @@ describe('the rule editor of the escalation page', () => {
 
     const labels = [...stage.querySelectorAll('label')].map((label) => label.textContent)
 
-    expect(labels.slice(0, 3)).toEqual(['Schlüssel', 'Name (Deutsch)', 'Name (Englisch)'])
-    expect(labels[3]).toContain('Vorgänger')
-    expect(labels[4]).toBe('Aktiv')
+    expect(labels.slice(0, 4)).toEqual(['ID', 'Name (Deutsch)', 'Name (Englisch)', 'Aktiv'])
 
-    const key = within(stage).getAllByLabelText('Schlüssel')[0] as HTMLInputElement
+    const key = within(stage).getAllByLabelText('ID')[0] as HTMLInputElement
 
     expect(key.value).toBe('review')
     expect(key.readOnly).toBe(true)
@@ -280,7 +278,7 @@ describe('the rule editor of the escalation page', () => {
     fireEvent.click(within(stage).getByRole('button', { name: 'Aktionen' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
 
-    expect(screen.getAllByLabelText('Schlüssel')).toHaveLength(1)
+    expect(screen.getAllByLabelText('ID')).toHaveLength(1)
   })
 
   it('shows the mode of the conditions below them and only with a condition', async () => {
