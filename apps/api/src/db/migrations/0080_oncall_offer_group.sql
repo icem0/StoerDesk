@@ -1,4 +1,4 @@
--- The offer of a shift to a user group (ADR-0077, `specs/04-oncall.md`
+-- The offer of a shift to a user group (ADR-0078, `specs/04-oncall.md`
 -- §4a.11.1, WP-M53-08): the admin of the readiness offers a shift to its pool
 -- or to a user group; the members of the group receive it and may claim it.
 ALTER TABLE "oncall_shifts" ADD COLUMN "offered_group_id" uuid;

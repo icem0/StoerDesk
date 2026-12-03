@@ -13,7 +13,7 @@ changed-lines: 560
 files-read:
 
 - PLAN.md §3, §8, §17
-- docs/DECISIONS/0077-the-readiness-works-together.md
+- docs/DECISIONS/0078-the-readiness-works-together.md
 - apps/api/src/oncall/service.ts
 - apps/api/src/oncall/members.ts
 - apps/web/src/features/oncall/planning-section.tsx

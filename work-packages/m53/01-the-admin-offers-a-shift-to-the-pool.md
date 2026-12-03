@@ -13,7 +13,7 @@ changed-lines: 620
 files-read:
 
 - PLAN.md §3, §6, §8, §17
-- docs/DECISIONS/0077-the-readiness-works-together.md
+- docs/DECISIONS/0078-the-readiness-works-together.md
 - apps/api/src/oncall/service.ts
 - apps/api/src/oncall/routes.ts
 - apps/api/src/oncall/members.ts
@@ -44,7 +44,7 @@ interfaces:
 ## Task
 
 1. Migration `0076`: `oncall_shifts.offered_at`, `offered_by_user_id`; the
-   outbox and preference checks gain the three readiness events of ADR-0077.
+   outbox and preference checks gain the three readiness events of ADR-0078.
 2. `offerShift` and `claimShift` in the service (§4a.11.1); `updateShift`
    clears the offer.
 3. The three routes; the shift row answers `offeredAt`.

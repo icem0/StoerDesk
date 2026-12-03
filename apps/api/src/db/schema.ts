@@ -46,7 +46,7 @@ export const users = pgTable(
      */
     createdVia: text('created_via').notNull().default('admin'),
     /**
-     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0077):
+     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0078):
      * written in the own settings, named to the parties of a readiness shift.
      */
     mobilePhone: text('mobile_phone'),
@@ -923,11 +923,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.unconfirmed_reminder',
   /** The release of a shift (§4a.3, ADR-0058) — the duty of the technician is gone. */
   'oncall.released',
-  /** The offer of a shift to its pool (§4a.11.1, ADR-0077). */
+  /** The offer of a shift to its pool (§4a.11.1, ADR-0078). */
   'oncall.offered',
-  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0077). */
+  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0078). */
   'oncall.mentioned',
-  /** The personal reminder before a shift (§4a.11.4, ADR-0077). */
+  /** The personal reminder before a shift (§4a.11.4, ADR-0078). */
   'oncall.shift_reminder',
 ] as const
 
@@ -1418,7 +1418,7 @@ export const oncallShifts = pgTable(
     dailyEnd: text('daily_end'),
     /**
      * The offer of the shift to its pool (`specs/04-oncall.md` §4a.11.1,
-     * ADR-0077): set while the shift waits for a member to claim it.
+     * ADR-0078): set while the shift waits for a member to claim it.
      */
     offeredAt: timestamp('offered_at', timestampOptions),
     offeredByUserId: uuid('offered_by_user_id').references(() => users.id, {
@@ -1456,7 +1456,7 @@ export const oncallShifts = pgTable(
 )
 
 /**
- * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0077):
+ * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0078):
  * append-only, from the planning on. `mentions` names the users a comment
  * notifies; without a mention nobody is notified. The trigger of migration
  * `0078` lets only the cascades of the foreign keys change a row.
@@ -1482,13 +1482,13 @@ export const oncallShiftComments = pgTable(
   ],
 )
 
-/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0077). */
+/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0078). */
 export const ONCALL_REMINDER_UNITS = ['hours', 'days'] as const
 export const ONCALL_REMINDER_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /**
  * The personal reminder of a user before his shifts (`specs/04-oncall.md`
- * §4a.11.4, ADR-0077): on or off, how long before, how loud.
+ * §4a.11.4, ADR-0078): on or off, how long before, how loud.
  */
 export const oncallReminderPreferences = pgTable(
   'oncall_reminder_preferences',

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { verifyMailbox } from './verify-mailbox'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -187,7 +188,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+    it('a ticket of the instance goes out over the mailbox of the administration once a test send verified it (ADR-0075)', async () => {
       const [ticket] = await db
         .insert(tickets)
         .values({
@@ -217,6 +218,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         target: 'office@example.invalid',
         verifiedAt: new Date(),
       })
+
+      // The test send verified the mailbox of the administration (ADR-0077).
+      await verifyMailbox(db, env())
 
       const queued = await enqueueOutbox(
         db,

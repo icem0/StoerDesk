@@ -1,4 +1,4 @@
--- The personal reminder before a shift (ADR-0077, `specs/04-oncall.md`
+-- The personal reminder before a shift (ADR-0078, `specs/04-oncall.md`
 -- §4a.11.4): every user decides for himself whether, how long before and how
 -- loud he is reminded of his own shifts.
 CREATE TABLE "oncall_reminder_preferences" (

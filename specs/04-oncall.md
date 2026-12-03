@@ -504,7 +504,7 @@ the web app gates the names (`WP-M14-131/132`). A click on a shift of the
 readiness calendar or on an own shift opens the dialog with the state, the pool,
 the period, the technician and that history.
 
-## 4a.11 Working together (ADR-0077)
+## 4a.11 Working together (ADR-0078)
 
 The office runs overlapping duties — administration, security technology and a
 downstream electrical emergency service — so the readiness carries five tools

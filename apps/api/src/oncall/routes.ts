@@ -92,7 +92,7 @@ function shiftRow(row: {
     endsAt: row.endsAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    // The offer to the pool (§4a.11.1, ADR-0077).
+    // The offer to the pool (§4a.11.1, ADR-0078).
     ...(row.offeredAt === undefined ? {} : { offeredAt: row.offeredAt }),
     ...(row.offeredGroupId === undefined ? {} : { offeredGroupId: row.offeredGroupId }),
   }
@@ -327,7 +327,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
-    // The contacts of a shift (`specs/04-oncall.md` §4a.11.2, ADR-0077): the
+    // The contacts of a shift (`specs/04-oncall.md` §4a.11.2, ADR-0078): the
     // technician and the technicians of the overlapping shifts with their
     // mobile numbers. A number is personal data, so the server checks the
     // right to the names itself — the gate is not left to the web app.
@@ -353,7 +353,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
-    // The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0077): every
+    // The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0078): every
     // state takes a comment, from the planning on; a comment notifies only the
     // users it mentions.
     app.get<{ Params: { id: string } }>(
@@ -795,7 +795,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
-    // The offer to the pool (`specs/04-oncall.md` §4a.11.1, ADR-0077): the
+    // The offer to the pool (`specs/04-oncall.md` §4a.11.1, ADR-0078): the
     // admin offers a shift without a duty, the first member who claims it
     // holds it confirmed.
     app.post<{ Params: { id: string } }>(
@@ -869,7 +869,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
-    // The year of the readiness as a PDF for the audit (§4a.11.5, ADR-0077):
+    // The year of the readiness as a PDF for the audit (§4a.11.5, ADR-0078):
     // the date of the print, the version of the tool and every shift with its
     // history and comments.
     app.get<{ Params: { year: string } }>(
@@ -913,7 +913,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
     )
 
     await app.register(swapRoutes, { database })
-    // The personal reminder before the own shifts (§4a.11.4, ADR-0077).
+    // The personal reminder before the own shifts (§4a.11.4, ADR-0078).
     await app.register(personalReminderRoutes, { database })
 
     // Personal iCal URL: the caller resolves the relative path against its own

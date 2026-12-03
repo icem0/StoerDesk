@@ -200,7 +200,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
     { preHandler: [requireUser], config: { allowPendingPasswordChange: true } },
     async (request) => {
       const permissions = await effectivePermissions(request, database)
-      // The own mobile number (ADR-0077) is read here and not carried by the
+      // The own mobile number (ADR-0078) is read here and not carried by the
       // session: only the own profile needs it.
       const [own] = await database
         .select({ mobilePhone: users.mobilePhone })
@@ -286,7 +286,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           familyName: familyName ?? target.familyName,
           locale: locale ?? target.locale,
           theme: theme ?? target.theme,
-          // `undefined` keeps the number, `null` clears it (ADR-0077).
+          // `undefined` keeps the number, `null` clears it (ADR-0078).
           ...(mobilePhone === undefined ? {} : { mobilePhone }),
           updatedAt: new Date(),
           ...(passwordHash === undefined ? {} : { passwordHash, mustChangePassword: false }),

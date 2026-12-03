@@ -690,7 +690,7 @@ const shiftColumns = {
 }
 
 /**
- * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0077).
+ * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0078).
  *
  * A shift that holds no duty and has not started goes back to `UNFILLED`
  * without a technician and waits for a member of its pool. A technician who had
@@ -817,7 +817,7 @@ export async function offerShift(
 
 /**
  * A member of the pool takes an offered shift (`specs/04-oncall.md`
- * §4a.11.1, ADR-0077). One conditional update: the first claim wins, a later
+ * §4a.11.1, ADR-0078). One conditional update: the first claim wins, a later
  * one finds the shift taken. Taking an offer is the acceptance — the shift is
  * `CONFIRMED` with the claimer.
  */

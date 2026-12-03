@@ -45,7 +45,7 @@ export async function startTicketEscalation(
       // (ADR-0021, WP-M14-31); only aggregate counters reach the log.
       const { remindersQueued } = await enqueueOncallReminders(database, loadEnv())
       // The personal reminders of the users before their own shifts
-      // (§4a.11.4, ADR-0077).
+      // (§4a.11.4, ADR-0078).
       const { remindersSent } = await sendDuePersonalReminders(database)
 
       log?.info(

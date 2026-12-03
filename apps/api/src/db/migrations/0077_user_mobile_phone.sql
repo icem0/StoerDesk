@@ -1,4 +1,4 @@
--- The mobile number of a user (ADR-0077, `specs/04-oncall.md` §4a.11.2): the
+-- The mobile number of a user (ADR-0078, `specs/04-oncall.md` §4a.11.2): the
 -- parties of overlapping readiness shifts reach each other. The user writes it
 -- in his own settings; the readiness names it to the roles that read the
 -- names of the technicians.

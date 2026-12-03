@@ -257,7 +257,7 @@ export function PlanningSection({
     onSuccess: invalidate,
   })
 
-  // The offer to the pool or to a user group (ADR-0077, WP-M53-08): the
+  // The offer to the pool or to a user group (ADR-0078, WP-M53-08): the
   // members receive it and the first one who takes it holds the shift.
   const offerGroups = useOfferGroups(mayAdmin)
   const offer = useMutation({

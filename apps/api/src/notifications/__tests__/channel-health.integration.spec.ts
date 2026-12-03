@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { eq } from 'drizzle-orm'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
@@ -152,6 +153,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         enabled: true,
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
+      await verifyMailbox(db, loadEnv(process.env))
 
       expect(await warningChannelOf(db, loadEnv({}), broken)).toBe('email')
     })

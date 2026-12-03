@@ -6,7 +6,7 @@ import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 
 /**
- * The contacts of one shift (`specs/04-oncall.md` §4a.11.2, ADR-0077,
+ * The contacts of one shift (`specs/04-oncall.md` §4a.11.2, ADR-0078,
  * WP-M53-04): who has the shift and which mobile number he has, and who has
  * the overlapping shifts — the administration, the security technology and the
  * electrical emergency service of the same hours work together and need each

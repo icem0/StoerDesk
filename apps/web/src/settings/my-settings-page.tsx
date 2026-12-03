@@ -20,7 +20,7 @@ interface MySettingsFormValues {
   familyName: string
   locale: UserLocale
   theme: UserTheme
-  /** The own mobile number (ADR-0077); empty clears it. */
+  /** The own mobile number (ADR-0078); empty clears it. */
   mobilePhone: string
 }
 
