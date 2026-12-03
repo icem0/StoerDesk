@@ -336,10 +336,16 @@ key that was not used before is created. At most 20 stages exist at a time.
 
 The chain is validated by the pure function `validateEscalationStageChain` in
 `packages/shared`: unique keys, a predecessor that exists and is not the stage
-itself, no cycle, the position of a stage greater than the position of its
-predecessor, and every `reached_by` entry being a workflow event key of the code map
+itself, no cycle, and every `reached_by` entry being a workflow event key of the code map
 map of `apps/api/src/tickets/workflow.ts`. A violation answers
 `400 invalid_request` with the field paths and writes nothing.
+
+The stages have **no hierarchy** (WP-M52-03): a stage is entered through its
+button, so the `position` only arranges the view of `/admin/workflow`. The
+administration renumbers the positions 1…n when a stage is dragged to another
+place; the start stage stays on top. A new stage asks for its ID and its names
+only — it is placed at the end and hangs at the start stage; a stage whose
+predecessor is removed hangs at the start stage as well.
 
 The predecessor starts the wait: a rule of a stage **without a timer** waits
 with zero delay from the moment its stage's predecessor was reached, which is

@@ -4780,6 +4780,13 @@ goes through the optional override `docker-compose.debug.yml`.
   newest version that was really published. The promotions of one image are serialised
   (concurrency group `latest-<image>`), so the read of the registry and the write of
   `latest` never interleave with another promotion and `latest` can only move forward.
+- **What a run and a release say.** The check run of a tag push keeps the bare version
+  as its title (the push payload has no usable one-line subject). The check run that
+  `tag-main.yml` dispatches for a GitHub merge hands the commit subject over as the
+  `notes` input, so its title reads `v0.0.NN · <subject>`. Each published version gets
+  a GitHub **release** from the `release` job of `build.yml`: its title is
+  `v0.0.NN · <subject>`, its notes carry the full commit message, the commits since the
+  previous version tag, the images and the publish run. An existing release is updated.
 - Publish runs do **not** share one concurrency group. GitHub keeps only one
   pending run per group and cancels the previous pending one when a new run is
   queued, so a shared group made a queued publish run disappear without publishing

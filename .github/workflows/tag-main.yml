@@ -121,8 +121,11 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          # The subject of the tagged commit is the one line of "what is new": the check run
+          # shows it in its title, because a dispatch (unlike a tag push) carries free text.
+          note=$(git log -1 --format=%s HEAD | tr -d '\r\n' | cut -c1-72)
           for attempt in 1 2 3; do
-            if gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"; then
+            if gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION" -f notes="$note"; then
               {
                 echo "## Version tag created"
                 echo ""

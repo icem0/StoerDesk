@@ -347,20 +347,19 @@
         "active": "Aktiv",
         "on": "aktiv",
         "off": "inaktiv",
-        "position": "Position",
-        "key": "Schlüssel",
-        "predecessor": "Vorgänger",
-        "predecessorNone": "Kein Vorgänger",
+        "key": "ID",
         "add": "Stufe hinzufügen",
         "addConfirm": "Stufe anlegen",
-        "addInvalid": "Schlüssel, beide Namen und eine Position zwischen 1 und 20 sind erforderlich.",
+        "addInvalid": "Eine ID (Kleinbuchstaben, Ziffern, _) und beide Namen sind erforderlich.",
         "remove": "Stufe entfernen",
         "removeHint": "Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.",
         "removeRules": "Betroffene Regeln",
         "removeConfirm": "Stufe entfernen",
         "removeCancel": "Abbrechen",
         "startBadge": "Start",
-        "after": "nach „{{name}}“"
+        "moveUp": "Nach oben verschieben",
+        "moveDown": "Nach unten verschieben",
+        "drag": "Stufe „{{name}}“ verschieben"
       },
       "rule": {
         "key": "Schlüssel",
@@ -465,7 +464,8 @@
             "high": "Hoch (Min.)",
             "critical": "Kritisch (Min.)"
           }
-        }
+        },
+        "number": "Bedingung #{{number}}"
       },
       "action": {
         "type": "Typ",
@@ -527,7 +527,7 @@
         "invalid_request": "Mindestens ein Wert ist ungültig: Fristen 1 bis 8760 Stunden.",
         "config_invalid": "Der Workflow ist ungültig: Stufen, Regeln oder Aktionen sind ungültig.",
         "load": "Der Workflow konnte nicht gelesen werden.",
-        "stageChainInvalid": "Die Stufenkette ist ungültig: Schlüssel, Vorgänger und Position prüfen.",
+        "stageChainInvalid": "Die Stufen sind ungültig: die IDs prüfen.",
         "unknown": "Speichern fehlgeschlagen."
       }
     },

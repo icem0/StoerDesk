@@ -267,6 +267,37 @@ describe('the action editor of the escalation page', () => {
     expect(within(list).queryByLabelText('Aktion')).toBeNull()
   })
 
+  it('numbers the conditions of an action after the action, below a separator line (WP-M52-03)', async () => {
+    const leaf = { field: 'priority', operator: 'eq', value: 'high' }
+    const config = {
+      stages: CONFIG.stages,
+      rules: [
+        {
+          ...RULE,
+          condition: { all: [leaf] },
+          actions: [NOTIFY_ACTION, { ...SECOND_ACTION, condition: { all: [leaf, leaf] } }],
+        },
+      ],
+    }
+
+    renderPage(['settings.read', 'settings.write'], config)
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const numbers = screen.getAllByTestId('escalation-condition-number').map((node) => node.textContent)
+
+    // The display condition of the rule counts on its own, the conditions of an action after it.
+    expect(numbers).toEqual(['Bedingung #1', 'Bedingung #2#1', 'Bedingung #2#2'])
+    expect(screen.getByRole('button', { name: 'Bedingung #2#2 entfernen' })).toBeTruthy()
+
+    const separators = screen.getAllByTestId('escalation-action-conditions')
+
+    expect(separators).toHaveLength(2)
+    expect(separators[0]?.className).toContain('border-dashed')
+  })
+
   it('deletes a chosen action and keeps the other one', async () => {
     const saved = renderPage(['settings.read', 'settings.write'], TWO_ACTIONS_CONFIG)
 

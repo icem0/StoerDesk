@@ -717,18 +717,26 @@ export function EscalationActionEditor({
               ) : null}
             </div>
 
-            <EscalationConditionBuilder
-              initial={action.condition as unknown as EscalationCondition}
-              canWrite={canWrite}
-              pools={pools}
-              onCondition={(next) =>
-                publish(
-                  actions.map((entry, position) =>
-                    position === index ? { ...entry, condition: next ?? { all: [] } } : entry,
-                  ),
-                )
-              }
-            />
+            {/* A light dashed line parts the action from its conditions (WP-M52-03) —
+                lighter than the frame between two actions or two stages. */}
+            <div
+              className="mt-3 border-t border-dashed border-slate-700/70 pt-3"
+              data-testid="escalation-action-conditions"
+            >
+              <EscalationConditionBuilder
+                initial={action.condition as unknown as EscalationCondition}
+                canWrite={canWrite}
+                pools={pools}
+                numberPrefix={String(index + 1)}
+                onCondition={(next) =>
+                  publish(
+                    actions.map((entry, position) =>
+                      position === index ? { ...entry, condition: next ?? { all: [] } } : entry,
+                    ),
+                  )
+                }
+              />
+            </div>
           </li>
         ))}
       </ol>

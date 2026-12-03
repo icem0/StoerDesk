@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The log sees every table, the browser and the process (ADR-0075).** A trigger on every table writes table, operation, row id and the changed columns; the browser reports script errors, failed routes and every navigation; the server writes its start, its stop and every crash.
 - **The log records everything (ADR-0075).** Every log line of the application and of the scheduled jobs, every login, failed login and logout, every ticket and on-call event and every change of the configuration tables (table, operation and row id) is an entry; the filter offers the source.
 ### Changed
+- **The workflow stages have IDs and no hierarchy (WP-M52-03).** `/admin/workflow` drops the numbered rail and the predecessor: a stage shows its ID, a new stage asks only its ID (suggested from the German name) and its names, and the stages are arranged by dragging their handle — the order is only the view, the start stage stays on top. Every condition carries its number („Bedingung #1“, „Bedingung #1#2“ for the second condition of the first action), and a light dashed line parts an action from its conditions.
 - **The settings menu stands in two columns (§14.10).** The administration has grown long enough that the one-column list of `/settings` needed a lot of scrolling. From the width of a tablet on, the entries of every section stand in two columns, filled row by row in the order of the list; on a phone the list stays one column. A long name wraps instead of being cut off.
 
 ### Added
