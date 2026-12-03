@@ -35,7 +35,7 @@ import { helpTriggerClass } from '../../components/help-trigger'
  * §3.7); the gate is in this web app.
  */
 
-type Pool = { id: string; name: string }
+type Pool = { id: string; name: string; color?: string | null }
 type ShiftState =
   | 'UNFILLED'
   | 'DRAFT'
@@ -240,6 +240,13 @@ export function ReadinessCalendar(props: {
 
   const poolNames = useMemo(
     () => new Map(props.pools.map((pool) => [pool.id, pool.name])),
+    [props.pools],
+  )
+
+  // The colour of a pool (WP-M54-04) marks its shifts with a bar on the left;
+  // the state keeps its dot and its word, so no state is told by colour alone.
+  const poolColors = useMemo(
+    () => new Map(props.pools.map((pool) => [pool.id, pool.color ?? null])),
     [props.pools],
   )
 
@@ -489,7 +496,12 @@ export function ReadinessCalendar(props: {
                                     return (
                                       <li className="flex flex-1" key={shift.id}>
                                         <button
-                                          className="flex flex-1 w-full h-full flex-wrap items-center gap-x-1 gap-y-1 text-left text-[10px] leading-tight text-slate-300"
+                                          className={`flex flex-1 w-full h-full flex-wrap items-center gap-x-1 gap-y-1 text-left text-[10px] leading-tight text-slate-300 ${poolColors.get(shift.poolId) ? 'border-l-[3px] pl-1' : ''}`}
+                                          style={
+                                            poolColors.get(shift.poolId)
+                                              ? { borderLeftColor: poolColors.get(shift.poolId) ?? undefined }
+                                              : undefined
+                                          }
                                           onClick={(event) => {
                                             event.stopPropagation()
                                             setSelectedShiftId(shift.id)

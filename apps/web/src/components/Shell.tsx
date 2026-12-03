@@ -47,6 +47,33 @@ function useSystemTheme(): 'light' | 'dark' {
 }
 
 /**
+ * The app icon of the instance (WP-M54-03): the uploaded PNG replaces the
+ * favicon of the tab and the icon a phone puts on its home screen. Without an
+ * upload the product icons of `index.html` stay.
+ */
+function useAppIcon(icon: string): void {
+  useEffect(() => {
+    if (icon === '' || typeof document === 'undefined') {
+      return
+    }
+
+    const links = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]'),
+    )
+    const previous = links.map((link) => link.href)
+    links.forEach((link) => {
+      link.href = icon
+    })
+
+    return () => {
+      links.forEach((link, index) => {
+        link.href = previous[index] ?? link.href
+      })
+    }
+  }, [icon])
+}
+
+/**
  * Top-level entries of the header nav (WP-M2-28, WP-M10-35): the three pages the
  * internal user needs without opening the settings page. The start page is the
  * ticket list; the statistics took the place of the retired dashboard. `/tickets`
@@ -120,13 +147,29 @@ export function Shell() {
   // already carries it, so this needs no request of its own.
   const accent = branding?.accentColor ?? DEFAULT_ACCENT_COLOR
 
+  // The look of the instance (WP-M54-03): the background tint and the gradient
+  // travel as custom properties, `styles.css` mixes them into the page of the
+  // theme so the text keeps its contrast in the dark and the light mode.
+  const look: Record<string, string> = { '--brand-accent': accent }
+  if (branding?.backgroundColor) {
+    look['--brand-bg'] = branding.backgroundColor
+  }
+  if (branding?.gradientColor) {
+    look['--brand-gradient'] = branding.gradientColor
+  }
+  const gradient = branding?.backgroundGradient ?? 'none'
+  const logo = branding?.logo ? branding.logo : '/logo.png'
+  useAppIcon(branding?.icon ?? '')
+
   return (
     <div
-      className={`theme-${effectiveTheme} flex min-h-dvh flex-col bg-slate-950 text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
-      style={{ '--brand-accent': accent } as CSSProperties}
+      className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+      style={look as CSSProperties}
     >
 
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm print:hidden">
+      {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
+          bar is translucent, so the header starts below the notch. */}
+      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
         <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
           {/* Left (desktop): logo sits at the very left edge when there is enough space. */}
           <span className="order-1 flex min-w-0 items-center gap-2">
@@ -135,7 +178,7 @@ export function Shell() {
               className="h-7 w-auto shrink-0 rounded-lg sm:h-9"
               decoding="async"
               height="120"
-              src="/logo.png"
+              src={logo}
               width="128"
             />
             <span className="hidden min-w-0 truncate font-semibold tracking-tight text-sm sm:block sm:text-base">
@@ -191,7 +234,7 @@ export function Shell() {
       {me.data ? <SetupWarningBand /> : null}
       {me.data ? <AlarmBanner /> : null}
 
-      <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[env(safe-area-inset-bottom)] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
+      <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
         {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
         {me.isError ? <LoginForm /> : null}
         {me.data ? <Outlet /> : null}

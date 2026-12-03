@@ -44,6 +44,7 @@ function renderCalendar(
   shifts: Parameters<typeof ReadinessCalendar>[0]['shifts'] = [],
   showNames?: boolean,
   icalUrl?: string,
+  poolColor: string | null = null,
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
@@ -52,7 +53,7 @@ function renderCalendar(
       <I18nextProvider i18n={i18n}>
         <ReadinessCalendar
           icalUrl={icalUrl}
-          pools={[{ id: poolId, name: 'Bereitschaft, Nord' }]}
+          pools={[{ id: poolId, name: 'Bereitschaft, Nord', color: poolColor }]}
           shifts={shifts}
           showNames={showNames}
         />
@@ -66,6 +67,35 @@ afterEach(() => {
 })
 
 describe('ReadinessCalendar', () => {
+  it('marks a shift with the colour of its pool and keeps the state word (WP-M54-04)', () => {
+    const today = localIsoDate(new Date())
+    const startsAt = fromZonedTime(`${today}T08:00:00`, ONCALL_TIMEZONE)
+    const endsAt = new Date(startsAt.getTime() + 8 * 60 * 60 * 1000)
+
+    renderCalendar(
+      [
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          poolId,
+          userId: null,
+          state: 'PLANNED',
+          startsAt,
+          endsAt,
+          createdAt: startsAt,
+          updatedAt: startsAt,
+        },
+      ],
+      undefined,
+      undefined,
+      '#ff0000',
+    )
+
+    const button = screen.getByText('nicht besetzt').closest('button')
+
+    expect(button?.style.borderLeftColor).toBe('rgb(255, 0, 0)')
+    expect(screen.getAllByText('Geplant').length).toBeGreaterThan(0)
+  })
+
   it('names the mobile number of the technician as a tel link (WP-M53-12)', () => {
     const startsAt = new Date()
 

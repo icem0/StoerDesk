@@ -194,6 +194,8 @@ export const escalationStageConfigSchema = z.object({
   predecessor: z.string().regex(keyPattern).nullable().default(null),
   /** The workflow event keys that reach this stage; empty means never reached. */
   reachedBy: z.array(z.string().regex(keyPattern)).max(6).default([]),
+  /** The colour of the stage (WP-M54-05): `#rrggbb`; absent or `null`: none. */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
 })
 
 export type EscalationStageConfig = z.infer<typeof escalationStageConfigSchema>

@@ -359,7 +359,12 @@
         "startBadge": "Start",
         "moveUp": "Move up",
         "moveDown": "Move down",
-        "drag": "Move stage \"{{name}}\""
+        "drag": "Move stage \"{{name}}\"",
+        "position": "Position",
+        "predecessor": "Predecessor",
+        "predecessorNone": "No predecessor",
+        "color": "Colour",
+        "colorNone": "No colour"
       },
       "rule": {
         "key": "Key",
@@ -698,6 +703,13 @@
           "disabled": "set up, switched off",
           "missing": "not set up"
         }
+      },
+      "colors": {
+        "title": "Colours of the notification kinds",
+        "hint": "Every kind of notification gets a colour: the inbox marks each entry on the left with the colour of its kind. The kind stays readable as a word in the filter as well.",
+        "ticket": "Tickets",
+        "oncall": "Readiness",
+        "system": "System"
       }
     },
     "delivery": {

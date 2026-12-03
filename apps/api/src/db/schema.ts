@@ -1365,6 +1365,8 @@ export const oncallPools = pgTable(
     /** NULL: every active `oncall` user is eligible for this pool. */
     groupId: uuid('group_id').references(() => groups.id, { onDelete: 'set null' }),
     active: boolean('active').notNull().default(true),
+    /** The colour of the pool in the readiness calendar, `#rrggbb` (WP-M54-04); NULL: none. */
+    color: text('color'),
     /**
      * The duty plan of this pool (`specs/04-oncall.md` §4a.3.2, §4a.3.3): the
      * duty blocks of ADR-0040 — or the day windows of ADR-0035 for a pool of
@@ -1648,6 +1650,8 @@ export const escalationStages = pgTable(
     names: jsonb('names').notNull().default({}),
     position: integer('position').notNull().default(0),
     active: boolean('active').notNull().default(true),
+    /** The colour of the stage, `#rrggbb` (WP-M54-05); NULL: none. */
+    color: text('color'),
     /** The stage whose completion starts this stage's clock; NULL is the report. */
     predecessor: text('predecessor'),
     /** The workflow event keys that reach this stage. */

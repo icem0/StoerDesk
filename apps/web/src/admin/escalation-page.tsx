@@ -529,6 +529,14 @@ export function EscalationPage() {
                           </svg>
                         </span>
                       ) : null}
+                      {/* The colour of the stage (WP-M54-05): a marker beside its name. */}
+                      {stage.color ? (
+                        <span
+                          aria-hidden="true"
+                          className="h-3 w-3 shrink-0 rounded-full"
+                          style={{ backgroundColor: stage.color }}
+                        />
+                      ) : null}
                       <h2 className="text-base font-semibold text-slate-100">{stageName(key)}</h2>
                       <code
                         className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-400"
@@ -637,6 +645,29 @@ export function EscalationPage() {
                             }
                           />
                           {t('admin.escalation.stage.active')}
+                        </label>
+                        {/* The colour of the stage (WP-M54-05) — a marker beside its name. */}
+                        <label className="flex min-h-11 flex-col text-xs text-slate-400">
+                          {t('admin.escalation.stage.color')}
+                          <span className="flex items-center gap-1">
+                            <input
+                              className="h-11 w-11 cursor-pointer rounded border border-slate-700 bg-transparent disabled:opacity-60"
+                              disabled={!canWrite}
+                              type="color"
+                              value={stage.color ?? '#64748b'}
+                              onChange={(event) => saveStage(key, { color: event.target.value })}
+                            />
+                            {stage.color ? (
+                              <button
+                                className="min-h-11 px-1 underline disabled:opacity-60"
+                                disabled={!canWrite}
+                                onClick={() => saveStage(key, { color: null })}
+                                type="button"
+                              >
+                                {t('admin.escalation.stage.colorNone')}
+                              </button>
+                            ) : null}
+                          </span>
                         </label>
                       </div>
                     ) : null}
