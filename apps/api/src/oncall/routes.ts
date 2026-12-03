@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, lt, lte } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, inArray, lt, lte } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 
@@ -16,21 +16,41 @@ import {
   icalUrlResponseSchema,
   oncallMemberListResponseSchema,
   oncallShiftHistoryResponseSchema,
+  oncallOfferListResponseSchema,
+  offerShiftRequestSchema,
+  oncallOfferGroupListResponseSchema,
+  oncallShiftContactsResponseSchema,
+  createShiftCommentRequestSchema,
+  oncallMentionableResponseSchema,
+  oncallShiftCommentListResponseSchema,
+  oncallShiftCommentSchema,
   parseOncallPattern,
 } from '@stoerdesk/shared'
 
 import { loadEffectivePermissions, requirePermission } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
-import { oncallPools, oncallShifts, users } from '../db/schema'
-import { createShift, deleteShift, generateShifts, updateShift } from './service'
+import { groups, oncallPools, oncallShifts, users } from '../db/schema'
+import {
+  claimShift,
+  createShift,
+  deleteShift,
+  generateShifts,
+  listOffers,
+  offerShift,
+  updateShift,
+} from './service'
 import { confirmShift, declineShift } from './confirm'
 import { readShiftHistory } from './events'
+import { readShiftContacts } from './contacts'
+import { addComment, listComments, listMentionable } from './comments'
 import { enqueueOncallReminder, resolveDefaultPool } from './coupling'
 import { resolvePoolMemberIds } from './members'
 import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
 import { readOncallSettings, writeOncallSettings } from './settings'
 import { swapRoutes } from './swap-routes'
+import { personalReminderRoutes } from './personal-reminder'
+import { renderYearReport, toolVersion } from './year-report'
 
 type Db = Database['database']
 
@@ -60,6 +80,8 @@ function shiftRow(row: {
   endsAt: Date
   createdAt: Date
   updatedAt: Date
+  offeredAt?: Date | null
+  offeredGroupId?: string | null
 }) {
   return {
     id: row.id,
@@ -70,6 +92,9 @@ function shiftRow(row: {
     endsAt: row.endsAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    // The offer to the pool (§4a.11.1, ADR-0078).
+    ...(row.offeredAt === undefined ? {} : { offeredAt: row.offeredAt }),
+    ...(row.offeredGroupId === undefined ? {} : { offeredGroupId: row.offeredGroupId }),
   }
 }
 
@@ -84,6 +109,8 @@ async function requireShift(database: Db, shiftId: string) {
       endsAt: oncallShifts.endsAt,
       createdAt: oncallShifts.createdAt,
       updatedAt: oncallShifts.updatedAt,
+      offeredAt: oncallShifts.offeredAt,
+      offeredGroupId: oncallShifts.offeredGroupId,
     })
     .from(oncallShifts)
     .where(eq(oncallShifts.id, shiftId))
@@ -222,8 +249,11 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             endsAt: oncallShifts.endsAt,
             createdAt: oncallShifts.createdAt,
             updatedAt: oncallShifts.updatedAt,
+            offeredAt: oncallShifts.offeredAt,
+            offeredGroupId: oncallShifts.offeredGroupId,
           })
           .from(oncallShifts)
+          .innerJoin(oncallPools, eq(oncallPools.id, oncallShifts.poolId))
           .where(
             poolId === undefined
               ? and(gte(oncallShifts.startsAt, fromDate), lt(oncallShifts.startsAt, toDate))
@@ -233,7 +263,14 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                   lt(oncallShifts.startsAt, toDate),
                 ),
           )
-          .orderBy(oncallShifts.startsAt)
+          // A fixed order (WP-M53-09): parallel shifts of the same start keep
+          // their place after every write — start, pool name, slot, id.
+          .orderBy(
+            asc(oncallShifts.startsAt),
+            asc(oncallPools.name),
+            asc(oncallShifts.slot),
+            asc(oncallShifts.id),
+          )
 
         // The technician of a shift need not be a member of its pool
         // (`specs/04-oncall.md` §4a.3 allows any user, §4a.2 the pool only names
@@ -287,6 +324,104 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const events = await readShiftHistory(database, shiftId)
 
         return reply.send(oncallShiftHistoryResponseSchema.parse({ events }))
+      },
+    )
+
+    // The contacts of a shift (`specs/04-oncall.md` §4a.11.2, ADR-0078): the
+    // technician and the technicians of the overlapping shifts with their
+    // mobile numbers. A number is personal data, so the server checks the
+    // right to the names itself — the gate is not left to the web app.
+    app.get<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/contacts',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const held = await loadEffectivePermissions(database, request.user?.id ?? '')
+
+        if (!held.includes(PERMISSIONS.oncall.readNames)) {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
+        const contacts = await readShiftContacts(database, shiftId)
+
+        return reply.send(oncallShiftContactsResponseSchema.parse(contacts))
+      },
+    )
+
+    // The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0078): every
+    // state takes a comment, from the planning on; a comment notifies only the
+    // users it mentions.
+    app.get<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/comments',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const comments = await listComments(database, shiftId)
+
+        return reply.send(oncallShiftCommentListResponseSchema.parse({ comments }))
+      },
+    )
+
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/comments',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const parsed = createShiftCommentRequestSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          return reply
+            .code(400)
+            .send(
+              invalidRequest([
+                ...new Set(parsed.error.issues.map((issue) => issue.path.join('.'))),
+              ]),
+            )
+        }
+
+        // A comment has an author: a request without a signed-in user (an API
+        // key) may read the comments, not write one.
+        const authorUserId = request.user?.id
+
+        if (authorUserId === undefined || authorUserId === '') {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
+        const comment = await addComment(database, loadEnv(), {
+          shiftId,
+          authorUserId,
+          body: parsed.data.body,
+          mentions: parsed.data.mentions ?? [],
+        })
+
+        return reply.code(201).send(oncallShiftCommentSchema.parse(comment))
+      },
+    )
+
+    // The list after `@`: the names of the readiness, so the right to the
+    // names guards it (`oncall.read_names`).
+    app.get(
+      '/api/v1/oncall/mentionable',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.readNames) },
+      async (_request, reply) => {
+        const mentionable = await listMentionable(database)
+
+        return reply.send(oncallMentionableResponseSchema.parse({ users: mentionable }))
       },
     )
 
@@ -453,7 +588,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                 gt(oncallShifts.endsAt, now),
               ),
             )
-            .orderBy(oncallShifts.startsAt),
+            .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.poolId), asc(oncallShifts.id)),
           database
             .select(columns)
             .from(oncallShifts)
@@ -464,7 +599,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                 gt(oncallShifts.endsAt, now),
               ),
             )
-            .orderBy(oncallShifts.startsAt),
+            .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.poolId), asc(oncallShifts.id)),
         ])
 
         return {
@@ -660,7 +795,126 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
       },
     )
 
+    // The offer to the pool (`specs/04-oncall.md` §4a.11.1, ADR-0078): the
+    // admin offers a shift without a duty, the first member who claims it
+    // holds it confirmed.
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/offer',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const parsed = offerShiftRequestSchema.safeParse(request.body ?? {})
+
+        if (!parsed.success) {
+          return reply
+            .code(400)
+            .send(
+              invalidRequest([
+                ...new Set(parsed.error.issues.map((issue) => issue.path.join('.'))),
+              ]),
+            )
+        }
+
+        const offered = await offerShift(database, shiftId, request.user?.id ?? '', {
+          groupId: parsed.data.groupId ?? null,
+        })
+
+        return reply.send(oncallShiftSchema.parse(await requireShift(database, offered.id)))
+      },
+    )
+
+    app.post<{ Params: { id: string } }>(
+      '/api/v1/oncall/shifts/:id/claim',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.confirm) },
+      async (request, reply) => {
+        const shiftId = parseUuidParam(request.params.id)
+
+        if (shiftId === null) {
+          return reply.code(400).send(invalidRequest(['id']))
+        }
+
+        const claimed = await claimShift(database, shiftId, request.user?.id ?? '')
+
+        return reply.send(oncallShiftSchema.parse(await requireShift(database, claimed.id)))
+      },
+    )
+
+    // The user groups an offer may go to (WP-M53-08): the names only.
+    app.get(
+      '/api/v1/oncall/offer-groups',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (_request, reply) => {
+        const rows = await database
+          .select({ id: groups.id, name: groups.name })
+          .from(groups)
+          .orderBy(groups.name)
+
+        return reply.send(oncallOfferGroupListResponseSchema.parse({ groups: rows }))
+      },
+    )
+
+    app.get(
+      '/api/v1/oncall/offers',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const offers = await listOffers(database, request.user?.id ?? '')
+        const shifts = await Promise.all(offers.map((offer) => requireShift(database, offer.id)))
+
+        return reply.send(oncallOfferListResponseSchema.parse({ shifts }))
+      },
+    )
+
+    // The year of the readiness as a PDF for the audit (§4a.11.5, ADR-0078):
+    // the date of the print, the version of the tool and every shift with its
+    // history and comments.
+    app.get<{ Params: { year: string } }>(
+      '/api/v1/oncall/report/:year.pdf',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.admin) },
+      async (request, reply) => {
+        const year = /^\d{4}$/.test(request.params.year) ? Number(request.params.year) : NaN
+
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+          return reply.code(400).send(invalidRequest(['year']))
+        }
+
+        const [printer] = await database
+          .select({
+            givenName: users.givenName,
+            familyName: users.familyName,
+            email: users.email,
+            locale: users.locale,
+          })
+          .from(users)
+          .where(eq(users.id, request.user?.id ?? '00000000-0000-0000-0000-000000000000'))
+          .limit(1)
+        const printedBy =
+          printer === undefined
+            ? '—'
+            : `${printer.givenName} ${printer.familyName}`.trim() || printer.email
+
+        const pdf = await renderYearReport(database, {
+          year,
+          locale: printer?.locale ?? 'de',
+          printedBy,
+          version: toolVersion(loadEnv()),
+        })
+
+        return reply
+          .header('content-type', 'application/pdf')
+          .header('content-disposition', `attachment; filename="bereitschaft-${year}.pdf"`)
+          .header('cache-control', 'no-store')
+          .send(pdf)
+      },
+    )
+
     await app.register(swapRoutes, { database })
+    // The personal reminder before the own shifts (§4a.11.4, ADR-0078).
+    await app.register(personalReminderRoutes, { database })
 
     // Personal iCal URL: the caller resolves the relative path against its own
     // origin; the token itself never leaves this route and is never logged.

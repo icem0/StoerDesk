@@ -145,6 +145,20 @@ export const oncallShiftSchema = z.object({
   updatedAt: z.date(),
   /** The technician of the shift (`specs/04-oncall.md` §4a.3, WP-M14-151). */
   technician: memberRow.nullable().optional(),
+  /** The offer of the shift to its pool (§4a.11.1, ADR-0078). */
+  offeredAt: z.date().nullable().optional(),
+  /** The user group of the offer; null: the pool (WP-M53-08). */
+  offeredGroupId: z.uuid().nullable().optional(),
+})
+
+/** The target of an offer: a user group, or the pool without one (WP-M53-08). */
+export const offerShiftRequestSchema = z.object({
+  groupId: z.uuid().nullable().optional(),
+})
+
+/** The user groups an admin of the readiness may offer a shift to (WP-M53-08). */
+export const oncallOfferGroupListResponseSchema = z.object({
+  groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
 })
 
 export const createShiftRequestSchema = z.object({
@@ -190,6 +204,65 @@ export const oncallShiftHistoryEntrySchema = z.object({
 export const oncallShiftHistoryResponseSchema = z.object({
   events: z.array(oncallShiftHistoryEntrySchema),
 })
+
+/**
+ * A person of the readiness with his mobile number (`specs/04-oncall.md`
+ * §4a.11.2, ADR-0078) — only the contacts route answers the number.
+ */
+const contactRow = memberRow.extend({ mobilePhone: z.string().nullable() })
+
+/** The contacts of one shift: its technician and the overlapping shifts (§4a.11.2). */
+export const oncallShiftContactsResponseSchema = z.object({
+  technician: contactRow.nullable(),
+  overlapping: z.array(
+    z.object({
+      id: z.uuid(),
+      poolId: z.uuid(),
+      poolName: z.string(),
+      state: shiftState,
+      startsAt: z.date(),
+      endsAt: z.date(),
+      technician: contactRow,
+    }),
+  ),
+})
+
+export type OnCallShiftContactsResponse = z.infer<typeof oncallShiftContactsResponseSchema>
+
+/** One comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0078). */
+export const oncallShiftCommentSchema = z.object({
+  id: z.uuid(),
+  body: z.string(),
+  createdAt: z.date(),
+  author: memberRow.nullable(),
+  mentions: z.array(memberRow),
+})
+
+export const oncallShiftCommentListResponseSchema = z.object({
+  comments: z.array(oncallShiftCommentSchema),
+})
+
+/** A new comment: the text and the users it mentions with `@` (§4a.11.3). */
+export const createShiftCommentRequestSchema = z.object({
+  body: z.string().trim().min(1).max(2000),
+  mentions: z.array(z.uuid()).max(20).optional(),
+})
+
+/** The users a comment may mention — the list after `@` (§4a.11.3). */
+export const oncallMentionableResponseSchema = z.object({
+  users: z.array(memberRow),
+})
+
+export type OnCallShiftComment = z.infer<typeof oncallShiftCommentSchema>
+export type OnCallShiftCommentListResponse = z.infer<typeof oncallShiftCommentListResponseSchema>
+export type OnCallMentionableResponse = z.infer<typeof oncallMentionableResponseSchema>
+
+/** The open offers of the pools of the caller (§4a.11.1, ADR-0078). */
+export const oncallOfferListResponseSchema = z.object({
+  shifts: z.array(oncallShiftSchema),
+})
+
+export type OnCallOfferListResponse = z.infer<typeof oncallOfferListResponseSchema>
 
 export const updateShiftRequestSchema = z.object({
   userId: z.string().uuid().nullable().optional(),

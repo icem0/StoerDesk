@@ -78,6 +78,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           passwordHash: users.passwordHash,
           active: users.active,
           mustChangePassword: users.mustChangePassword,
+          mobilePhone: users.mobilePhone,
         })
         .from(users)
         .where(eq(users.email, email))
@@ -155,6 +156,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
             roles,
             permissions,
             mustChangePassword: account.mustChangePassword,
+            mobilePhone: account.mobilePhone,
           },
         }),
       )
@@ -198,12 +200,20 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
     { preHandler: [requireUser], config: { allowPendingPasswordChange: true } },
     async (request) => {
       const permissions = await effectivePermissions(request, database)
+      // The own mobile number (ADR-0078) is read here and not carried by the
+      // session: only the own profile needs it.
+      const [own] = await database
+        .select({ mobilePhone: users.mobilePhone })
+        .from(users)
+        .where(eq(users.id, request.user?.id ?? ''))
+        .limit(1)
 
       return meResponseSchema.parse({
         user: {
           ...request.user,
           permissions,
           mustChangePassword: request.user?.mustChangePassword,
+          mobilePhone: own?.mobilePhone ?? null,
         },
       })
     },
@@ -238,7 +248,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
         })
       }
 
-      const { givenName, familyName, locale, theme, password } = parsed.data
+      const { givenName, familyName, locale, theme, password, mobilePhone } = parsed.data
       const passwordHash = password === undefined ? undefined : await hashPassword(password)
 
       const targetRows = await database
@@ -276,6 +286,8 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           familyName: familyName ?? target.familyName,
           locale: locale ?? target.locale,
           theme: theme ?? target.theme,
+          // `undefined` keeps the number, `null` clears it (ADR-0078).
+          ...(mobilePhone === undefined ? {} : { mobilePhone }),
           updatedAt: new Date(),
           ...(passwordHash === undefined ? {} : { passwordHash, mustChangePassword: false }),
         })
