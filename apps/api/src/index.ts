@@ -36,6 +36,7 @@ import { externalObjectRoutes } from './objects/external'
 import { objectImportRoutes } from './objects/import-routes'
 import { objectRoutes } from './objects/service'
 import { objectAssignmentRoutes } from './objects/assignments'
+import { objectContactRoutes } from './objects/contacts'
 import { customerPublicRoutes } from './customers/public-routes'
 import { customerRoutes } from './customers/routes'
 import { openApiPlugin } from './openapi'
@@ -181,6 +182,7 @@ export async function buildServer() {
   await app.register(ticketStatusRoutes, { database })
   await app.register(objectRoutes, { database })
   await app.register(objectAssignmentRoutes, { database })
+  await app.register(objectContactRoutes, { database, env })
   await app.register(customerPublicRoutes, { database, env })
   await app.register(customerRoutes, { database })
   await app.register(externalObjectRoutes, { database })
