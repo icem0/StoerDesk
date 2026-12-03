@@ -14,6 +14,7 @@ import { seedEscalation } from '../../db/seed-escalation'
 import { loadEnv } from '../../config/env'
 import { channelFingerprint } from '../../notifications/config'
 import { messageOf } from '../../notifications/outbox'
+import { fireStageEntry } from '../stage-entry'
 import { evaluateTicketEscalations } from '../../tickets/escalation'
 import { dispatchEscalationActions } from '../actions'
 
@@ -149,10 +150,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(deliveries[0]?.eventType).toBe('ticket.escalated')
       expect(deliveries[0]?.endpointId).toBe(endpointId)
 
-      const notes = await db
-        .select()
-        .from(ticketEvents)
-        .where(eq(ticketEvents.ticketId, ticket.id))
+      const notes = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
 
       const comment = notes.find((event) => event.type === 'comment')
 
@@ -201,7 +199,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(moved?.status).toBe('IN_REVIEW')
 
-      const events = await db.select().from(ticketEvents).where(eq(ticketEvents.ticketId, ticket.id))
+      const events = await db
+        .select()
+        .from(ticketEvents)
+        .where(eq(ticketEvents.ticketId, ticket.id))
 
       const note = events.find((event) => {
         if (event.type !== 'escalation_note') {
@@ -231,6 +232,78 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .limit(1)
 
       expect(stillInReview?.status).toBe('IN_REVIEW')
+    })
+
+    it('moves a ticket into a workflow stage and writes an internal note (WP-M52-02)', async () => {
+      await db
+        .delete(schema.escalationActions)
+        .where(eq(schema.escalationActions.key, 'status_to_review'))
+      await db.insert(schema.escalationActions).values([
+        {
+          key: 'stage_to_work_order',
+          ruleKey: seededRuleKey('review'),
+          type: 'status_change',
+          config: { toStage: 'work_order' },
+          condition: { all: [] },
+          position: 4,
+          active: true,
+        },
+        {
+          key: 'internal_note',
+          ruleKey: seededRuleKey('review'),
+          type: 'history',
+          config: { text: 'Nur für das Büro.', internal: true },
+          condition: { all: [] },
+          position: 5,
+          active: true,
+        },
+      ])
+
+      const ticket = await createTicket('critical')
+
+      // ADR-0073: the press of the stage enters it — the actions run after the
+      // workflow event of the press, the minute scan does not run them.
+      await db.insert(ticketEvents).values({
+        ticketId: ticket.id,
+        type: 'review_started',
+        actorKind: 'user',
+        payload: {},
+      })
+      await fireStageEntry(
+        db,
+        ticket.id,
+        { stageKey: 'review', rules: [{ key: seededRuleKey('review'), condition: { all: [] } }] },
+        now,
+      )
+
+      const [moved] = await db
+        .select({ status: tickets.status })
+        .from(tickets)
+        .where(eq(tickets.id, ticket.id))
+        .limit(1)
+
+      expect(moved?.status).toBe('WORK_ORDER_CREATED')
+
+      const events = await db
+        .select()
+        .from(ticketEvents)
+        .where(eq(ticketEvents.ticketId, ticket.id))
+      const reached = events.find((event) => event.type === 'work_order_set')
+
+      expect(reached?.actorKind).toBe('system')
+      expect(reached?.payload).toMatchObject({
+        toStage: 'work_order',
+        from: 'NEW',
+        to: 'WORK_ORDER_CREATED',
+      })
+
+      const internal = events.find((event) => event.type === 'internal_comment')
+
+      expect(internal?.payload).toEqual({ text: 'Nur für das Büro.' })
+
+      await db
+        .delete(schema.escalationActions)
+        .where(inArray(schema.escalationActions.key, ['stage_to_work_order', 'internal_note']))
     })
 
     it('notifies the selected user on the own ntfy topic with the selected priority', async () => {
@@ -282,7 +355,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const topic = `stoerdesk-${randomUUID().slice(0, 8)}`
       const [user] = await db
         .insert(users)
-        .values({ email, passwordHash: 'not-a-real-hash', givenName: 'Tara', familyName: 'Telegram' })
+        .values({
+          email,
+          passwordHash: 'not-a-real-hash',
+          givenName: 'Tara',
+          familyName: 'Telegram',
+        })
         .returning({ id: users.id })
 
       if (user === undefined) {
@@ -329,7 +407,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const topic = `stoerdesk-${randomUUID().slice(0, 8)}`
       const [user] = await db
         .insert(users)
-        .values({ email, passwordHash: 'not-a-real-hash', givenName: 'Frieda', familyName: 'Fallback' })
+        .values({
+          email,
+          passwordHash: 'not-a-real-hash',
+          givenName: 'Frieda',
+          familyName: 'Fallback',
+        })
         .returning({ id: users.id })
 
       if (user === undefined) {
@@ -483,7 +566,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           name: 'webpush',
           kind: 'webpush',
           enabled: true,
-          config: { publicKey: 'BPublicKeyOfTheAdministration', subject: 'mailto:office@example.invalid' },
+          config: {
+            publicKey: 'BPublicKeyOfTheAdministration',
+            subject: 'mailto:office@example.invalid',
+          },
           secret: 'private-key-of-the-administration',
         },
       ])
@@ -544,7 +630,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const topic = `stoerdesk-${randomUUID().slice(0, 8)}`
       const [user] = await db
         .insert(users)
-        .values({ email, passwordHash: 'not-a-real-hash', givenName: 'Nils', familyName: 'Assigned' })
+        .values({
+          email,
+          passwordHash: 'not-a-real-hash',
+          givenName: 'Nils',
+          familyName: 'Assigned',
+        })
         .returning({ id: users.id })
 
       if (user === undefined) {
@@ -596,7 +687,13 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db
         .update(schema.escalationActions)
         .set({ active: false })
-        .where(inArray(schema.escalationActions.key, ['user_notify', 'telegram_notify', 'fallback_notify']))
+        .where(
+          inArray(schema.escalationActions.key, [
+            'user_notify',
+            'telegram_notify',
+            'fallback_notify',
+          ]),
+        )
 
       const ticket = await createTicket('critical')
 

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import {
   ESCALATION_ACTION_TYPES,
   ESCALATION_NOTIFY_PRIORITIES,
-  ticketStatusKeySchema,
   type EscalationActionConfig,
   type EscalationCondition,
   type EscalationNotifyPriority,
@@ -35,7 +34,11 @@ type ActionShape = {
   channels?: string[]
   endpointIds?: string[]
   text?: string
+  /** `true` — the note is internal (`internal_comment`), WP-M52-02. */
+  internal?: boolean
   toStatus?: string
+  /** The workflow stage of a `status_change` action (WP-M52-02). */
+  toStage?: string
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
   /** The flag _Annahme erforderlich_ of an `assign` action. */
@@ -70,7 +73,9 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
     channels: 'channels' in action ? action.channels : [],
     endpointIds: 'endpointIds' in action ? action.endpointIds : [],
     text: 'text' in action ? action.text : '',
-    toStatus: 'toStatus' in action ? action.toStatus : '',
+    internal: 'internal' in action ? action.internal === true : false,
+    toStatus: 'toStatus' in action ? (action.toStatus ?? '') : '',
+    toStage: 'toStage' in action ? (action.toStage ?? '') : '',
     targetKind:
       'target' in action && action.target !== undefined
         ? action.target.kind
@@ -104,6 +109,7 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
       ...(shape.key === '' ? {} : { key: shape.key }),
       type: 'history',
       text: shape.text ?? '',
+      ...(shape.internal === true ? { internal: true } : {}),
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -112,7 +118,13 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     return {
       key: shape.key,
       type: 'status_change',
-      toStatus: shape.toStatus ?? '',
+      // A new action names a workflow stage (WP-M52-02); an action of an older
+      // configuration keeps its status until a stage is chosen.
+      ...((shape.toStage ?? '') !== ''
+        ? { toStage: shape.toStage }
+        : (shape.toStatus ?? '') !== ''
+          ? { toStatus: shape.toStatus }
+          : {}),
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -177,7 +189,7 @@ export function EscalationActionEditor({
   initial,
   channels,
   endpointIds,
-  statuses,
+  stages,
   pools,
   groups,
   users,
@@ -187,7 +199,8 @@ export function EscalationActionEditor({
   initial: EscalationActionConfig[]
   channels: string[]
   endpointIds: string[]
-  statuses: string[]
+  /** The workflow stages a `status_change` action can name: key and display name. */
+  stages: { key: string; name: string }[]
   pools: { id: string; name: string }[]
   groups: { id: string; name: string }[]
   users: { id: string; name: string }[]
@@ -254,7 +267,7 @@ export function EscalationActionEditor({
               <label className="text-xs text-slate-400">
                 {t('admin.escalation.action.type')}
                 <select
-                  className="w-32 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                  className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
                   disabled={!canWrite}
                   value={action.type}
                   onChange={(event) => {
@@ -460,21 +473,48 @@ export function EscalationActionEditor({
               ) : null}
 
               {action.type === 'history' ? (
-                <label className="text-xs text-slate-400">
-                  {t('admin.escalation.action.text')}
-                  <input
-                    className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                    disabled={!canWrite}
-                    value={action.text ?? ''}
-                    onChange={(event) =>
-                      publish(
-                        actions.map((entry, position) =>
-                          position === index ? { ...entry, text: event.target.value } : entry,
-                        ),
-                      )
-                    }
-                  />
-                </label>
+                <>
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.text')}
+                    <input
+                      className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      value={action.text ?? ''}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index ? { ...entry, text: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.visibility')}
+                    <select
+                      data-testid="escalation-action-note-visibility"
+                      className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      value={action.internal === true ? 'internal' : 'normal'}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, internal: event.target.value === 'internal' }
+                              : entry,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="normal">
+                        {t('admin.escalation.action.visibilityNormal')}
+                      </option>
+                      <option value="internal">
+                        {t('admin.escalation.action.visibilityInternal')}
+                      </option>
+                    </select>
+                  </label>
+                </>
               ) : null}
 
               {action.type === 'status_change' ? (
@@ -484,22 +524,25 @@ export function EscalationActionEditor({
                     data-testid="escalation-action-status-target"
                     className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
                     disabled={!canWrite}
-                    value={action.toStatus ?? ''}
+                    value={action.toStage ?? ''}
                     onChange={(event) => {
-                      const toStatus = event.target.value
+                      const toStage = event.target.value
 
-                      if (ticketStatusKeySchema.safeParse(toStatus).success) {
+                      if (stages.some((stage) => stage.key === toStage)) {
                         publish(
                           actions.map((entry, position) =>
-                            position === index ? { ...entry, toStatus } : entry,
+                            position === index ? { ...entry, toStage, toStatus: '' } : entry,
                           ),
                         )
                       }
                     }}
                   >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
+                    <option disabled value="">
+                      {t('admin.escalation.action.stageTargetNone')}
+                    </option>
+                    {stages.map((stage) => (
+                      <option key={stage.key} value={stage.key}>
+                        {stage.name}
                       </option>
                     ))}
                   </select>
@@ -587,7 +630,9 @@ export function EscalationActionEditor({
 
                         publish(
                           actions.map((entry, position) =>
-                            position === index ? { ...entry, targetKind: kind, targetId: '' } : entry,
+                            position === index
+                              ? { ...entry, targetKind: kind, targetId: '' }
+                              : entry,
                           ),
                         )
                       }}
