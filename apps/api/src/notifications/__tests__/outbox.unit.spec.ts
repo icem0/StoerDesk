@@ -1,7 +1,8 @@
 import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import type { Env } from '../../config/env'
-import { notificationMessages } from '../../db/schema'
+import { notificationChannelVerifications, notificationMessages } from '../../db/schema'
+import { emailFingerprint, readEmailChannelConfiguration } from '../config'
 import { enqueueOutbox, messageOf, type OutboxRow } from '../outbox'
 import { describe, expect, it } from 'vitest'
 
@@ -30,6 +31,16 @@ const ticket = {
  * defaults of migration 0019 and are verified on the create-path integration
  * test, which needs the database.
  */
+/** The fingerprint of the mailbox the environment alone describes (ADR-0077). */
+async function mailFingerprint(env: Env): Promise<string> {
+  const emptyDatabase = { select: () => ({ from: () => [] }) } as unknown as Parameters<
+    typeof readEmailChannelConfiguration
+  >[0]
+  const mailbox = await readEmailChannelConfiguration(emptyDatabase, env, { requireVerified: false })
+
+  return emailFingerprint(mailbox.config)
+}
+
 async function enqueueInto(env: Env, confirmedMail = false): Promise<{
   count: number
   rows: OutboxRow[]
@@ -45,15 +56,26 @@ async function enqueueInto(env: Env, confirmedMail = false): Promise<{
      * decides which channels exist.
      */
     select: () => ({
-      from: () =>
-        Object.assign([] as Array<Record<string, unknown>>, {
+      from: (table: unknown) => {
+        // A confirmed mailbox: its verification row carries the fingerprint of
+        // the sending settings the environment holds (ADR-0077).
+        if (table === notificationChannelVerifications) {
+          return confirmedMail
+            ? mailFingerprint(env).then((fingerprint) => [
+                { kind: 'email', fingerprint, verifiedAt: new Date() },
+              ])
+            : []
+        }
+
+        return Object.assign([] as Array<Record<string, unknown>>, {
           // The confirmed mail addresses of the users (ADR-0075).
           innerJoin: () => ({
             where: () => ({
               limit: async () => (confirmedMail ? [{ userId: 'user-1' }] : []),
             }),
           }),
-        }),
+        })
+      },
     }),
     insert: (table: unknown) => ({
       values: (values: unknown) => {

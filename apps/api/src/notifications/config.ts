@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { eq } from 'drizzle-orm'
 
 import type { Database } from '../db/client'
@@ -345,6 +347,12 @@ function effectiveEmail(
  * channel out of the registry of the channels (WP-M41-01).
  */
 export interface EmailChannelConfiguration extends EffectiveChannel {
+  /**
+   * True once a test send over the saved settings reached the recipient and
+   * the settings have not changed since (ADR-0077). Until then the channel
+   * sends nothing.
+   */
+  verified: boolean
   /** False while the administration switched the channel off. */
   enabled: boolean
   /** True while the channel can send: a host and a sender are there. */
@@ -361,6 +369,7 @@ export interface EmailChannelConfiguration extends EffectiveChannel {
 export async function readEmailChannelConfiguration(
   database: DbSelect,
   env: Env,
+  options: { requireVerified?: boolean } = {},
 ): Promise<EmailChannelConfiguration> {
   const rows = await database
     .select({
@@ -374,12 +383,91 @@ export async function readEmailChannelConfiguration(
   const row = rows.find((entry) => entry.kind === 'email')
   const effective = effectiveEmail(row, env)
   const usable = emailUsable(effective.config, effective.secret)
+  const verified = await isEmailVerified(database, effective.config)
+
+  // The gate (ADR-0077): a mailbox that no test send has verified sends
+  // nothing — from the saved row and from the environment alike. The test send
+  // of the administration reads it with `requireVerified: false`, because the
+  // test is what verifies it.
+  const verifiedOrNotRequired = verified || options.requireVerified === false
 
   return {
     ...effective,
-    enabled: (row?.enabled ?? true) && usable,
+    verified,
+    enabled: (row?.enabled ?? true) && usable && verifiedOrNotRequired,
     usable,
   }
+}
+
+/** The keys of the sending settings of the mailbox — never the secret. */
+const EMAIL_FINGERPRINT_KEYS = [
+  'transport',
+  'host',
+  'port',
+  'user',
+  'from',
+  'tenantId',
+  'clientId',
+  'authMode',
+] as const
+
+/**
+ * The fingerprint of the sending settings of the mailbox (ADR-0077): a hash, so
+ * no address or host travels into the verification row in clear text. A change
+ * of one of the keys makes the verification stale.
+ */
+export function emailFingerprint(config: Record<string, string>): string {
+  const material = EMAIL_FINGERPRINT_KEYS.map((key) => `${key}=${config[key] ?? ''}`).join('\n')
+
+  return createHash('sha256').update(material).digest('hex')
+}
+
+async function isEmailVerified(
+  database: DbSelect,
+  config: Record<string, string>,
+): Promise<boolean> {
+  const rows = await database
+    .select({
+      kind: notificationChannelVerifications.kind,
+      fingerprint: notificationChannelVerifications.fingerprint,
+      verifiedAt: notificationChannelVerifications.verifiedAt,
+    })
+    .from(notificationChannelVerifications)
+
+  const row = rows.find((entry) => entry.kind === 'email')
+
+  return row?.verifiedAt != null && row.fingerprint === emailFingerprint(config)
+}
+
+/**
+ * Writes the verification of the mailbox after a test send reached the
+ * recipient (ADR-0077). The fingerprint is the one of the settings that sent.
+ */
+export async function markEmailVerified(
+  database: Db,
+  config: Record<string, string>,
+  at: Date = new Date(),
+): Promise<void> {
+  await database
+    .insert(notificationChannelVerifications)
+    .values({
+      kind: 'email',
+      fingerprint: emailFingerprint(config),
+      code: '',
+      expiresAt: null,
+      verifiedAt: at,
+      updatedAt: at,
+    })
+    .onConflictDoUpdate({
+      target: notificationChannelVerifications.kind,
+      set: {
+        fingerprint: emailFingerprint(config),
+        code: '',
+        expiresAt: null,
+        verifiedAt: at,
+        updatedAt: at,
+      },
+    })
 }
 
 /**
@@ -534,9 +622,11 @@ export async function readChannelConfiguration(
 
     const verification = verificationsByKind.get(kind)
     const verified =
-      kind !== 'ntfy' ||
-      (verification?.verifiedAt != null &&
-        verification.fingerprint === channelFingerprint(kind, config))
+      kind === 'email'
+        ? verification?.verifiedAt != null && verification.fingerprint === emailFingerprint(config)
+        : kind !== 'ntfy' ||
+          (verification?.verifiedAt != null &&
+            verification.fingerprint === channelFingerprint(kind, config))
 
     configurations.push({
       kind,
