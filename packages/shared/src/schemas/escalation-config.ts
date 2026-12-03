@@ -259,8 +259,8 @@ export function escalationStageClockEvents(
 /**
  * Checks the chain of §7.11 and returns the field paths of every violation:
  * duplicate keys, a missing or self-referencing predecessor, a second stage
- * without a predecessor, a cycle, a position that is not greater than the
- * predecessor's and an unknown `reachedBy` event. `eventKeys` are the event
+ * without a predecessor, a cycle and an unknown `reachedBy` event. The
+ * position orders the view only (WP-M52-03). `eventKeys` are the event
  * keys of the workflow (`tickets/workflow.ts`).
  */
 export function validateEscalationStageChain(
@@ -285,10 +285,10 @@ export function validateEscalationStageChain(
     if (stage.predecessor !== null) {
       const predecessor = byKey.get(stage.predecessor)
 
+      // The order of the stages is only the view of the administration
+      // (WP-M52-03): a stage may stand before its predecessor.
       if (predecessor === undefined || stage.predecessor === stage.key) {
         issues.push(`stages.${index}.predecessor`)
-      } else if (stage.position <= predecessor.position) {
-        issues.push(`stages.${index}.position`)
       }
     } else if (stage.key !== firstStageKey) {
       // A chain has one stage without a predecessor — the first stage (§7.11).

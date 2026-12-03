@@ -97,20 +97,27 @@ describe('EscalationStageCreatePage', () => {
 
     const add = await screen.findByTestId('escalation-stage-add')
 
-    expect(within(add).getByLabelText('Schlüssel')).toBeTruthy()
+    expect(within(add).getByLabelText('ID')).toBeTruthy()
+    // No position and no predecessor: the stages have no hierarchy (WP-M52-03).
+    expect(within(add).queryByLabelText('Position')).toBeNull()
+    expect(within(add).queryByLabelText('Vorgänger')).toBeNull()
     expect(within(add).getByLabelText('Name (Deutsch)')).toBeTruthy()
     expect(within(add).getByLabelText('Name (Englisch)')).toBeTruthy()
   })
 
-  it('joins a new stage to the chain instead of opening a second one', async () => {
+  it('suggests the ID from the German name until the ID is edited', async () => {
     void i18n.changeLanguage('de')
     renderPage()
 
     const add = await screen.findByTestId('escalation-stage-add')
-    const predecessor = within(add).getByLabelText('Vorgänger') as HTMLSelectElement
+    const id = within(add).getByLabelText('ID') as HTMLInputElement
 
-    expect([...predecessor.options].map((option) => option.value)).not.toContain('')
-    expect(predecessor.value).toBe('work_order')
+    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), { target: { value: 'Prüfung Büro' } })
+    expect(id.value).toBe('pruefung_buero')
+
+    fireEvent.change(id, { target: { value: 'office' } })
+    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), { target: { value: 'Büro' } })
+    expect(id.value).toBe('office')
   })
 
   it('does not send a stage set while the key is empty', async () => {
@@ -119,14 +126,13 @@ describe('EscalationStageCreatePage', () => {
 
     const add = await screen.findByTestId('escalation-stage-add')
 
-    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), { target: { value: 'Büro' } })
     fireEvent.change(within(add).getByLabelText('Name (Englisch)'), { target: { value: 'Office' } })
     fireEvent.submit(add)
 
     await waitFor(() =>
       expect(
         screen.getByText(
-          'Schlüssel, beide Namen und eine Position zwischen 1 und 20 sind erforderlich.',
+          'Eine ID (Kleinbuchstaben, Ziffern, _) und beide Namen sind erforderlich.',
         ),
       ).toBeTruthy(),
     )
@@ -139,14 +145,24 @@ describe('EscalationStageCreatePage', () => {
 
     const add = await screen.findByTestId('escalation-stage-add')
 
-    fireEvent.change(within(add).getByLabelText('Schlüssel'), { target: { value: 'office' } })
     fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), { target: { value: 'Büro' } })
+    fireEvent.change(within(add).getByLabelText('ID'), { target: { value: 'office' } })
     fireEvent.change(within(add).getByLabelText('Name (Englisch)'), { target: { value: 'Office' } })
     fireEvent.submit(add)
 
     await waitFor(() => expect(writes).toHaveLength(1))
 
-    expect((writes[0]?.body as { stages: { key: string }[] }).stages.at(-1)?.key).toBe('office')
+    const added = (
+      writes[0]?.body as { stages: { key: string; predecessor: string | null }[] }
+    ).stages.at(-1)
+
+    expect(added?.key).toBe('office')
+    // The new stage hangs at the start stage — the entry of the ticket.
+    expect(added?.predecessor).toBe(
+      (writes[0]?.body as { stages: { key: string; predecessor: string | null }[] }).stages.find(
+        (stage) => stage.predecessor === null,
+      )?.key,
+    )
     expect(await screen.findByText(adminMarker)).toBeTruthy()
   })
 })
