@@ -359,7 +359,12 @@
         "startBadge": "Start",
         "moveUp": "Nach oben verschieben",
         "moveDown": "Nach unten verschieben",
-        "drag": "Stufe „{{name}}“ verschieben"
+        "drag": "Stufe „{{name}}“ verschieben",
+        "position": "Position",
+        "predecessor": "Vorgänger",
+        "predecessorNone": "Kein Vorgänger",
+        "color": "Farbe",
+        "colorNone": "Keine Farbe"
       },
       "rule": {
         "key": "Schlüssel",
@@ -387,7 +392,7 @@
           "deadlinePercent": "Frist in %",
           "elapsedMinutes": "Verstrichene Minuten",
           "stageReached": "Erreichte Stufe",
-          "shift": "Bereitschafts-Schicht",
+          "shift": "Bereitschafts-Schicht erreichbar",
           "time_of_day": "Zeitfenster (Tageszeit)",
           "timer_expired": "Wartezeit abgelaufen"
         },
@@ -476,7 +481,8 @@
           "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
-          "notify_reporter": "Meldung an den Melder"
+          "notify_reporter": "Meldung an den Melder",
+          "readiness_note": "Bereitschaftslage notieren"
         },
         "number": "Aktion #{{number}}",
         "channels": "Kanäle",
@@ -697,6 +703,13 @@
           "disabled": "eingerichtet, abgeschaltet",
           "missing": "nicht eingerichtet"
         }
+      },
+      "colors": {
+        "title": "Farben der Benachrichtigungsarten",
+        "hint": "Jede Art von Benachrichtigung bekommt eine Farbe: Der Posteingang markiert jeden Eintrag links mit der Farbe seiner Art. Die Art bleibt zusätzlich als Wort im Filter lesbar.",
+        "ticket": "Tickets",
+        "oncall": "Bereitschaft",
+        "system": "System"
       }
     },
     "delivery": {

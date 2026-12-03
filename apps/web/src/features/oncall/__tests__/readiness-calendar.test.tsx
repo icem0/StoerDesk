@@ -44,6 +44,7 @@ function renderCalendar(
   shifts: Parameters<typeof ReadinessCalendar>[0]['shifts'] = [],
   showNames?: boolean,
   icalUrl?: string,
+  poolColor: string | null = null,
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
@@ -52,7 +53,7 @@ function renderCalendar(
       <I18nextProvider i18n={i18n}>
         <ReadinessCalendar
           icalUrl={icalUrl}
-          pools={[{ id: poolId, name: 'Bereitschaft, Nord' }]}
+          pools={[{ id: poolId, name: 'Bereitschaft, Nord', color: poolColor }]}
           shifts={shifts}
           showNames={showNames}
         />
@@ -66,6 +67,69 @@ afterEach(() => {
 })
 
 describe('ReadinessCalendar', () => {
+  it('marks a shift with the colour of its pool and keeps the state word (WP-M54-04)', () => {
+    const today = localIsoDate(new Date())
+    const startsAt = fromZonedTime(`${today}T08:00:00`, ONCALL_TIMEZONE)
+    const endsAt = new Date(startsAt.getTime() + 8 * 60 * 60 * 1000)
+
+    renderCalendar(
+      [
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          poolId,
+          userId: null,
+          state: 'PLANNED',
+          startsAt,
+          endsAt,
+          createdAt: startsAt,
+          updatedAt: startsAt,
+        },
+      ],
+      undefined,
+      undefined,
+      '#ff0000',
+    )
+
+    const button = screen.getByText('nicht besetzt').closest('button')
+
+    expect(button?.style.borderLeftColor).toBe('rgb(255, 0, 0)')
+    expect(screen.getAllByText('Geplant').length).toBeGreaterThan(0)
+  })
+
+  it('names the mobile number of the technician as a tel link (WP-M53-12)', () => {
+    const startsAt = new Date()
+
+    startsAt.setHours(9, 0, 0, 0)
+
+    const shift = {
+      id: '88888888-8888-4888-8888-888888888888',
+      poolId,
+      userId: '99999999-9999-4999-8999-999999999999',
+      state: 'CONFIRMED' as const,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000),
+      createdAt: startsAt,
+      updatedAt: startsAt,
+      technician: {
+        id: '99999999-9999-4999-8999-999999999999',
+        givenName: 'Erika',
+        familyName: 'Muster',
+        email: 'erika@example.org',
+        mobilePhone: '+49 30 23125 031',
+      },
+    }
+
+    const { unmount } = renderCalendar([shift], true)
+    const link = screen.getByRole('link', { name: '+49 30 23125 031' })
+
+    expect(link.getAttribute('href')).toBe('tel:+493023125031')
+
+    unmount()
+    renderCalendar([shift], false)
+
+    expect(screen.queryByRole('link', { name: '+49 30 23125 031' })).toBeNull()
+  })
+
   it('keeps parallel shifts of the same start in a fixed order — start, pool name (WP-M53-09)', () => {
     const startsAt = new Date()
 

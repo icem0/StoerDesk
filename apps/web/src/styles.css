@@ -56,6 +56,51 @@
   --accent-700: color-mix(in oklab, var(--brand-accent) 64%, black);
 }
 
+/*
+ * The page of the shell (WP-M54-03). The administration picks a background
+ * colour and a gradient under „Darstellung“; the shell writes them into
+ * `--brand-bg` and `--brand-gradient`. Each theme mixes the chosen colour into
+ * its own page as a tint — never the raw colour — so a bright pick can not take
+ * the contrast of the text away. Without a pick the mix is the plain page.
+ */
+.shell-bg {
+  --shell-page: #020617;
+  --shell-tint: 22%;
+  --shell-glow: 30%;
+  background-color: color-mix(in oklab, var(--brand-bg, var(--shell-page)) var(--shell-tint), var(--shell-page));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.shell-bg.theme-light {
+  --shell-page: #f8fafc;
+  --shell-tint: 12%;
+  --shell-glow: 20%;
+}
+
+.shell-gradient-linear {
+  background-image: linear-gradient(
+    160deg,
+    transparent 0%,
+    transparent 35%,
+    color-mix(in oklab, var(--brand-gradient, var(--brand-accent)) var(--shell-glow), transparent) 100%
+  );
+}
+
+.shell-gradient-radial {
+  background-image: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in oklab, var(--brand-gradient, var(--brand-accent)) var(--shell-glow), transparent) 0%,
+    transparent 70%
+  );
+}
+
+@media print {
+  .shell-bg {
+    background: #ffffff;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -155,6 +200,55 @@ body:has(.theme-light) {
 html,
 body {
   touch-action: manipulation;
+  /* iOS enlarges the text after a rotation to landscape unless told not to. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* The grey flash of WebKit and Chrome for Android under a tapped element. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * `touch-action` is not inherited: the browser intersects the value of the
+ * touched element with its ancestors only up to the nearest scroll container.
+ * A table or a tab strip that scrolls horizontally starts a new chain, and the
+ * double-tap zoom came back inside it (WP-M54-01). The zero-specificity
+ * `:where()` gives every element `manipulation`; any explicit rule still wins.
+ */
+:where(*) {
+  touch-action: manipulation;
+}
+
+/*
+ * iOS Safari zooms the page into every focused field whose text is smaller
+ * than 16 px — with the root of 17 px, `text-sm` fields are 14.9 px and the
+ * page jumped on every tap into a form (WP-M54-01). On a touch screen a field
+ * keeps at least 16 px; the desktop keeps its compact type.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='color'], [type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/*
+ * A long press on a button or a menu entry opens the callout of iOS (copy,
+ * share) and starts a text selection on Android: the controls are no text.
+ */
+button,
+[role='button'],
+nav a,
+summary {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The pull of a horizontal strip never drags the page sideways or back. */
+.shell-main table,
+.shell-tab-strip {
+  overscroll-behavior-x: contain;
 }
 
 /*

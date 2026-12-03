@@ -98,6 +98,7 @@ export const oncallPoolsRoutes = fp<OncallPoolsRouteOptions>(
             name: oncallPools.name,
             groupId: oncallPools.groupId,
             active: oncallPools.active,
+            color: oncallPools.color,
             weeklyWindows: oncallPools.weeklyWindows,
             createdAt: oncallPools.createdAt,
             updatedAt: oncallPools.updatedAt,
@@ -136,6 +137,7 @@ export const oncallPoolsRoutes = fp<OncallPoolsRouteOptions>(
             .values({
               name: parsed.data.name,
               groupId: parsed.data.groupId,
+              color: parsed.data.color ?? null,
               ...(parsed.data.weeklyWindows !== undefined
                 ? { weeklyWindows: planOf(parsed.data.weeklyWindows) }
                 : {}),
@@ -200,6 +202,7 @@ export const oncallPoolsRoutes = fp<OncallPoolsRouteOptions>(
               ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
               ...(parsed.data.groupId !== undefined ? { groupId: parsed.data.groupId } : {}),
               ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
+              ...(parsed.data.color !== undefined ? { color: parsed.data.color } : {}),
               ...(parsed.data.weeklyWindows !== undefined
                 ? { weeklyWindows: planOf(parsed.data.weeklyWindows) }
                 : {}),

@@ -76,7 +76,15 @@ const optionalGroupId = z
   .optional()
   .transform((value) => (value === '' ? null : value))
 
+/** The colour of a pool (WP-M54-04): `#rrggbb`, or `null`/`''` for none. */
+const poolColor = z
+  .union([z.string().regex(/^#[0-9a-fA-F]{6}$/), z.literal('')])
+  .nullable()
+  .optional()
+  .transform((value) => (value === '' ? null : value))
+
 export const createPoolRequestSchema = z.object({
+  color: poolColor,
   name: trimmedName,
   groupId: optionalGroupId,
   weeklyWindows: oncallPlanSchema.optional(),
@@ -86,6 +94,7 @@ export const updatePoolRequestSchema = z.object({
   name: trimmedName.optional(),
   groupId: optionalGroupId,
   active: z.boolean().optional(),
+  color: poolColor,
   weeklyWindows: oncallPlanSchema.optional(),
 })
 
@@ -94,6 +103,8 @@ export const oncallPoolSchema = z.object({
   name: z.string(),
   groupId: z.string().uuid().nullable(),
   active: z.boolean(),
+  /** The colour of the pool in the calendar (WP-M54-04); `null`: none. */
+  color: z.string().nullable().default(null),
   /** The duty blocks of the pool (`specs/04-oncall.md` §4a.3.3). */
   weeklyWindows: oncallBlocksSchema,
   createdAt: z.date(),
@@ -143,8 +154,15 @@ export const oncallShiftSchema = z.object({
   endsAt: z.date(),
   createdAt: z.date(),
   updatedAt: z.date(),
-  /** The technician of the shift (`specs/04-oncall.md` §4a.3, WP-M14-151). */
-  technician: memberRow.nullable().optional(),
+  /**
+   * The technician of the shift (`specs/04-oncall.md` §4a.3, WP-M14-151). The
+   * shift list adds his mobile number for a role with `oncall.read_names`
+   * (ADR-0079, WP-M53-12).
+   */
+  technician: memberRow
+    .extend({ mobilePhone: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
   /** The offer of the shift to its pool (§4a.11.1, ADR-0078). */
   offeredAt: z.date().nullable().optional(),
   /** The user group of the offer; null: the pool (WP-M53-08). */

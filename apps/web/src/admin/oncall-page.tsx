@@ -259,9 +259,10 @@ function PoolRowForm({
   const { t } = useTranslation('oncall')
   const [name, setName] = useState(pool.name)
   const [groupId, setGroupId] = useState(pool.groupId ?? '')
+  const [color, setColor] = useState(pool.color ?? '')
   const [editing, setEditing] = useState(false)
 
-  const dirty = name !== pool.name || groupId !== (pool.groupId ?? '')
+  const dirty = name !== pool.name || groupId !== (pool.groupId ?? '') || color !== (pool.color ?? '')
 
   return (
     <tr className="border-b border-slate-800 align-top">
@@ -276,8 +277,31 @@ function PoolRowForm({
             disabled={!canAdmin}
           />
         ) : (
-          pool.name
+          <span className="inline-flex items-center gap-2">
+            {pool.color ? (
+              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: pool.color }} />
+            ) : null}
+            {pool.name}
+          </span>
         )}
+        {/* The colour of the pool in the readiness calendar (WP-M54-04). */}
+        {editing ? (
+          <label className="mt-1 flex items-center gap-2 text-xs">
+            {t('admin.pools.color')}
+            <input
+              type="color"
+              className="h-11 w-11 cursor-pointer rounded border border-slate-700 bg-transparent"
+              value={color === '' ? '#64748b' : color}
+              onChange={(event) => setColor(event.target.value)}
+              disabled={!canAdmin}
+            />
+            {color !== '' ? (
+              <button type="button" className="underline" onClick={() => setColor('')}>
+                {t('admin.pools.colorNone')}
+              </button>
+            ) : null}
+          </label>
+        ) : null}
       </td>
       <td className="py-2 pr-2">
         {editing ? (
@@ -312,7 +336,7 @@ function PoolRowForm({
             type="button"
             disabled={!canAdmin || busy || !dirty || name.trim() === ''}
             onClick={() => {
-              onSave({ name, groupId: groupId === '' ? null : groupId })
+              onSave({ name, groupId: groupId === '' ? null : groupId, color: color === '' ? null : color })
               setEditing(false)
             }}
           >

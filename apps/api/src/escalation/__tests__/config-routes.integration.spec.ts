@@ -732,5 +732,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.code).toBe('invalid_request')
       expect(body.params?.fields).toEqual(['stages.0.predecessor'])
     })
+    it('stores the colour of a stage and keeps it in the chain (WP-M54-05)', async () => {
+      const config = (await getConfig(cookies['admin'])).json<{ stages: Record<string, unknown>[] }>()
+      const stages = config.stages.map((stage, index) => (index === 0 ? { ...stage, color: '#ff8800' } : stage))
+
+      const put = await putStages(cookies['admin'], { stages })
+      expect(put.statusCode).toBe(200)
+
+      const chain = await app.inject({
+        method: 'GET',
+        url: '/api/v1/escalation-stages',
+        headers: { cookie: cookies['admin'] },
+      })
+      expect(chain.json<{ stages: { color?: string }[] }>().stages[0]?.color).toBe('#ff8800')
+
+      const reset = config.stages.map((stage, index) => (index === 0 ? { ...stage, color: null } : stage))
+      await putStages(cookies['admin'], { stages: reset })
+    })
   },
 )
