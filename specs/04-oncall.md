@@ -271,15 +271,25 @@ is the daily window only: a time on a covered weekday between `daily_start` and
 `daily_end` is covered, every other time of the span is not.
 
 Example (office): Monday to Thursday 07:00–17:00 is one block, Friday 07:00–12:00
-is a second block. Each block is one shift per week, so the week holds two
-shifts, not five. The duty around the clock is the block Monday to Sunday,
-00:00–24:00.
+is a second block. **The plan of a pool is one shift per week** (ADR-0080,
+WP-M53-13): the shift runs from the start of the first duty window of the week
+to the end of the last one — Monday 07:00 to Friday 12:00 — and carries every
+block of the plan as its pattern (`pattern_blocks`: the covered weekdays with
+the daily window per block). The instant belongs to the duty when it lies in the
+span and inside one block; the time between the blocks is not covered. A plan
+with one block creates the shift of ADR-0040; equal blocks are one block. The
+duty around the clock is the block Monday to Sunday, 00:00–24:00.
 
-Coupling (§4a.6) and the personal iCal feed (§4a.7) read the pattern: the iCal
-feed names one recurring entry per block (`RRULE` with `BYDAY`).
+Parallel shifts of the same hours are created by hand (§4a.11.6). The shifts of
+the older plan (one per block) are not changed; the admin deletes the future
+ones before he generates the range again.
+
+Coupling (§4a.6) and the personal iCal feed (§4a.7) read the pattern list: the
+iCal feed names one recurring entry per block of the shift (`RRULE` with
+`BYDAY`, the first block keeps the UID of the shift).
 
 Confirmation, decline, swap and history (§4a.4, §4a.5, §4a.10) act on the whole
-block; one technician holds the block. Single days cannot be swapped in this
+weekly shift; one technician holds it. Single days cannot be swapped in this
 version.
 
 ### 4a.3.4 The plan is normalised (ADR-0044)

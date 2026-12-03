@@ -251,7 +251,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(second.skipped).toBe(first.created)
     })
 
-    it('generates one shift per block for a plan of day windows', async () => {
+    it('generates one shift per week for a plan of day windows', async () => {
       const [office] = await db
         .insert(oncallPools)
         .values({
@@ -272,15 +272,25 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const result = await generateShifts(db, { poolId: office!.id, from, to })
 
-      expect(result.created).toBe(2)
+      expect(result.created).toBe(1)
 
       const shifts = await db
-        .select({ weekdays: oncallShifts.weekdays, dailyStart: oncallShifts.dailyStart })
+        .select({
+          startsAt: oncallShifts.startsAt,
+          endsAt: oncallShifts.endsAt,
+          patternBlocks: oncallShifts.patternBlocks,
+        })
         .from(oncallShifts)
         .where(eq(oncallShifts.poolId, office!.id))
 
-      expect(shifts.map((shift) => shift.weekdays)).toEqual(['1,2,3,4', '5'])
-      expect(shifts.map((shift) => shift.dailyStart)).toEqual(['07:30', '07:00'])
+      // The normalised plan has two blocks; they are the pattern of one shift.
+      expect(shifts).toHaveLength(1)
+      expect(shifts[0]?.startsAt.toISOString()).toBe('2026-11-02T06:30:00.000Z')
+      expect(shifts[0]?.endsAt.toISOString()).toBe('2026-11-06T11:00:00.000Z')
+      expect(shifts[0]?.patternBlocks).toEqual([
+        { weekdays: [1, 2, 3, 4], dailyStart: '07:30', dailyEnd: '17:00' },
+        { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+      ])
     })
 
     it('deletes an UNFILLED shift', async () => {

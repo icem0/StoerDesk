@@ -582,6 +582,13 @@
       "when": 1796954801008,
       "tag": "0082_escalation_readiness_note",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796954801009,
+      "tag": "0083_oncall_shift_pattern_blocks",
+      "breakpoints": true
     }
   ]
 }

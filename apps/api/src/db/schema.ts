@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import type { OncallBlockInput, OncallWindow } from '@stoerdesk/shared'
+import type { OncallBlockInput, OncallBlockPattern, OncallWindow } from '@stoerdesk/shared'
 import {
   type AnyPgColumn,
   boolean,
@@ -1414,6 +1414,12 @@ export const oncallShifts = pgTable(
      * and end (WP-M53-09): parallel shifts of one pool are 0, 1, ….
      */
     slot: smallint('slot').notNull().default(0),
+    /**
+     * Every block of the duty plan as the pattern of a weekly shift
+     * (ADR-0080): the covered weekdays with the daily window per block. Null for
+     * a shift of an older version, which keeps its single pattern above.
+     */
+    patternBlocks: jsonb('pattern_blocks').$type<OncallBlockPattern[] | null>(),
     dailyStart: text('daily_start'),
     dailyEnd: text('daily_end'),
     /**

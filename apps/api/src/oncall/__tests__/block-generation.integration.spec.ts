@@ -121,7 +121,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('generates one shift per block of the week with its pattern', async () => {
+    it('generates one shift per week that carries every block as its pattern', async () => {
       const poolId = await poolWithPlan('Verwaltung', OFFICE_BLOCKS)
 
       const generated = await postGenerate({
@@ -131,7 +131,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       expect(generated.statusCode).toBe(200)
-      expect(generated.json<{ created: number }>().created).toBe(2)
+      expect(generated.json<{ created: number }>().created).toBe(1)
 
       const shifts = await db
         .select({
@@ -140,6 +140,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           weekdays: oncallShifts.weekdays,
           dailyStart: oncallShifts.dailyStart,
           dailyEnd: oncallShifts.dailyEnd,
+          patternBlocks: oncallShifts.patternBlocks,
         })
         .from(oncallShifts)
         .where(eq(oncallShifts.poolId, poolId))
@@ -152,22 +153,20 @@ describe.skipIf(testDatabase.status === 'unavailable')(
             weekdays: shift.weekdays,
             dailyStart: shift.dailyStart,
             dailyEnd: shift.dailyEnd,
+            patternBlocks: shift.patternBlocks,
           }))
           .sort((left, right) => left.startsAt.localeCompare(right.startsAt)),
       ).toEqual([
         {
           startsAt: '2026-11-02T06:00:00.000Z',
-          endsAt: '2026-11-05T16:00:00.000Z',
+          endsAt: '2026-11-06T11:00:00.000Z',
           weekdays: '1,2,3,4',
           dailyStart: '07:00',
           dailyEnd: '17:00',
-        },
-        {
-          startsAt: '2026-11-06T06:00:00.000Z',
-          endsAt: '2026-11-06T11:00:00.000Z',
-          weekdays: '5',
-          dailyStart: '07:00',
-          dailyEnd: '12:00',
+          patternBlocks: [
+            { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+            { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+          ],
         },
       ])
     })
