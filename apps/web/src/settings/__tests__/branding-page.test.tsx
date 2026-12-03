@@ -97,7 +97,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc' }),
+        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
       }),
     )
   })
@@ -126,7 +126,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
       }),
     )
   })
@@ -158,7 +158,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
       }),
     )
   })
@@ -247,6 +247,10 @@ describe('BrandingPage', () => {
           internalCommentColor: '#450a0a',
           accentColor: '#0ea5e9',
           historySortDirection: 'desc',
+          icon: '',
+          backgroundColor: '',
+          backgroundGradient: 'none',
+          gradientColor: '',
         }),
       }),
     )
@@ -293,7 +297,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const field = (await screen.findByLabelText(
-      /Akzentcolor|Accent colour/i,
+      /Akzentfarbe|Accent colour/i,
     )) as HTMLInputElement
     expect(field.value).toBe('#1d4ed8')
 
@@ -315,6 +319,10 @@ describe('BrandingPage', () => {
           internalCommentColor: '#450a0a',
           accentColor: '#0f766e',
           historySortDirection: 'desc',
+          icon: '',
+          backgroundColor: '',
+          backgroundGradient: 'none',
+          gradientColor: '',
         }),
       }),
     )
@@ -348,7 +356,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const field = (await screen.findByLabelText(
-      /Akzentcolor|Accent colour/i,
+      /Akzentfarbe|Accent colour/i,
     )) as HTMLInputElement
     expect(field.value).toBe('#0ea5e9')
 
@@ -366,7 +374,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const field = (await screen.findByLabelText(
-      /Akzentcolor|Accent colour/i,
+      /Akzentfarbe|Accent colour/i,
     )) as HTMLInputElement
 
     fireEvent.change(field, { target: { value: 'teal' } })
@@ -412,6 +420,10 @@ describe('BrandingPage', () => {
           internalCommentColor: '#7f1d1d',
           accentColor: '#0f766e',
           historySortDirection: 'desc',
+          icon: '',
+          backgroundColor: '',
+          backgroundGradient: 'none',
+          gradientColor: '',
         }),
       }),
     )
@@ -447,6 +459,10 @@ describe('BrandingPage', () => {
           internalCommentColor: '#450a0a',
           accentColor: '#0ea5e9',
           historySortDirection: 'desc',
+          icon: '',
+          backgroundColor: '',
+          backgroundGradient: 'none',
+          gradientColor: '',
         }),
       }),
     )
@@ -485,6 +501,10 @@ describe('BrandingPage', () => {
           internalCommentColor: '#450a0a',
           accentColor: '#0f766e',
           historySortDirection: 'desc',
+          icon: '',
+          backgroundColor: '',
+          backgroundGradient: 'none',
+          gradientColor: '',
         }),
       }),
     )

@@ -580,21 +580,35 @@
       "idx": 82,
       "version": "7",
       "when": 1796954801008,
-      "tag": "0082_one_rule_per_stage",
+      "tag": "0082_escalation_readiness_note",
       "breakpoints": true
     },
     {
       "idx": 83,
       "version": "7",
-      "when": 1796954801009,
-      "tag": "0083_one_assign_action",
+      "when": 1797127601005,
+      "tag": "0083_pool_and_stage_colors",
       "breakpoints": true
     },
     {
       "idx": 84,
       "version": "7",
-      "when": 1796954802009,
-      "tag": "0084_one_event_per_stage",
+      "when": 1797127601006,
+      "tag": "0084_one_rule_per_stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797127601007,
+      "tag": "0085_one_assign_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797127601008,
+      "tag": "0086_one_event_per_stage",
       "breakpoints": true
     }
   ]

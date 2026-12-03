@@ -11,6 +11,18 @@ areas A and B re-checked in full (91 routes, no new route in the diff), C–K re
 only for the files the diff touched. Every finding SEC-004 … SEC-020 of the repeat pass
 now resolves against a shipped fix; `.security/findings.md` carries the FIXED status.
 
+Design pass of phase 50: 2026-12-02, diff `551c1b34..` (WP-M54-01 … WP-M54-06) —
+areas A and B re-checked in full: two new routes, `GET /api/v1/settings/notifications/colors`
+(session only, answers three colours, `401` without a session) and `PUT` of the same path
+(`settings.write`, body parsed by `notificationColorsSchema`, hex values only). C–K
+re-checked for the touched files: migration `0072` adds two nullable `text` columns with a
+`CHECK` on the hex form; the pool and stage writes bind the colour through Drizzle after the
+Zod hex check; the branding row takes a background colour and a gradient color validated as
+hex, a gradient kind from an enum and an app icon that must be a `data:image/png` URL of at
+most 200 kB whose bytes are a PNG (`detectImageType`, like the logo, SEC-019). The shell
+renders the colours only as CSS custom properties and the icon only as a `link href` of a
+data URL. No log line, no contact value. No new finding.
+
 Ticket-number-counter pass: 2026-11-18, diff `efb7e2b1..` (WP-M14-129a, the
 database layer of the year-free ticket number) — areas A and B re-checked in
 full (the route table is unchanged, the diff adds a migration, the Drizzle
@@ -105,9 +117,9 @@ one start stage, no cycle and the event allowlist stay, and the start stage
 still cannot be removed or demoted. The page renders the stage ID as text.
 No new finding.
 
-One-rule pass: 2026-12-03, diff `be746e08..` (WP-M52-04) — areas A and B re-checked in full: no route added or removed, `PUT /api/v1/escalation/config` and `PUT /api/v1/escalation/stages` keep `settings.write`. C: `0082_one_rule_per_stage.sql` is literal DDL/DML without input; `escalation/config.ts` refuses a second rule of a stage before anything is written (`ensureStageRules` inserts only constants and stage keys already stored), the rule key is derived by the server. No new finding.
+One-rule pass: 2026-12-03, diff `be746e08..` (WP-M52-04) — areas A and B re-checked in full: no route added or removed, `PUT /api/v1/escalation/config` and `PUT /api/v1/escalation/stages` keep `settings.write`. C: `0084_one_rule_per_stage.sql` is literal DDL/DML without input; `escalation/config.ts` refuses a second rule of a stage before anything is written (`ensureStageRules` inserts only constants and stage keys already stored), the rule key is derived by the server. No new finding.
 
-Assign pass: 2026-12-03, diff `8afac986..` (WP-M52-05) — areas A and B re-checked: no route added or removed, the escalation routes keep `settings.write`. C: `0083_one_assign_action.sql` is literal DML without input; the target of an `assign` action is still validated against stored pools, groups and active users before it is saved. No new finding.
+Assign pass: 2026-12-03, diff `8afac986..` (WP-M52-05) — areas A and B re-checked: no route added or removed, the escalation routes keep `settings.write`. C: `0085_one_assign_action.sql` is literal DML without input; the target of an `assign` action is still validated against stored pools, groups and active users before it is saved. No new finding.
 
 ## Run procedure
 Comment pass: 2026-11-10, diff `979f19e..` (WP-M5-17, WP-M5-18, the two web modules

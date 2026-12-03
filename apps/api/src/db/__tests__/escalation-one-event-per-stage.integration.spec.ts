@@ -13,7 +13,7 @@ import { seedEscalation } from '../seed-escalation'
 
 /**
  * A stage reaches one event (WP-M52-06): the migration
- * `0084_one_event_per_stage.sql` keeps the first event of a stage that still
+ * `0086_one_event_per_stage.sql` keeps the first event of a stage that still
  * names several and changes nothing else.
  */
 
@@ -41,7 +41,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .set({ reachedBy: ['assigned', 'offered'] })
         .where(eq(escalationStages.key, 'assignment'))
 
-      const sql = await readFile(path.join(migrationsFolder, '0084_one_event_per_stage.sql'), 'utf8')
+      const sql = await readFile(path.join(migrationsFolder, '0086_one_event_per_stage.sql'), 'utf8')
 
       for (const statement of sql.split('--> statement-breakpoint')) {
         await client.unsafe(statement)

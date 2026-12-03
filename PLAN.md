@@ -771,6 +771,17 @@ Requirements:
   `dark`) that the user management sets (WP-M2-92),
 - one accent colour for the whole interface, configured by the administration
   under „Darstellung“ and carried to the shell as `--brand-accent` (ADR-0036),
+- „Darstellung“ also sets the background colour (mixed into the page of each
+  theme as a tint so the text keeps its contrast), a background gradient
+  (none, linear, radial) with its colour, the logo of the header and the app
+  icon of the tab and the home screen; the page is ordered in the sections
+  Marke, Farben and Ticketansicht (WP-M54-03),
+- the colours of a part of the domain stand where that part is set up: the
+  colour of a readiness pool in the pool, of a workflow stage in the stage, of
+  a notification kind in the notification settings (WP-M54-04 … WP-M54-06),
+- on a touch screen a form field keeps 16 px (no focus zoom of iOS), the
+  double-tap zoom is off in every scroll container and the header respects the
+  safe areas (WP-M54-01),
 - the inbox of the internal notification layer is an entry of the header menu,
   right after the readiness entry, with its unread badge (WP-M14-120e),
 - every list of the administration that names an entry shows the name of the
@@ -4780,6 +4791,13 @@ goes through the optional override `docker-compose.debug.yml`.
   newest version that was really published. The promotions of one image are serialised
   (concurrency group `latest-<image>`), so the read of the registry and the write of
   `latest` never interleave with another promotion and `latest` can only move forward.
+- **What a run and a release say.** The check run of a tag push keeps the bare version
+  as its title (the push payload has no usable one-line subject). The check run that
+  `tag-main.yml` dispatches for a GitHub merge hands the commit subject over as the
+  `notes` input, so its title reads `v0.0.NN · <subject>`. Each published version gets
+  a GitHub **release** from the `release` job of `build.yml`: its title is
+  `v0.0.NN · <subject>`, its notes carry the full commit message, the commits since the
+  previous version tag, the images and the publish run. An existing release is updated.
 - Publish runs do **not** share one concurrency group. GitHub keeps only one
   pending run per group and cancels the previous pending one when a new run is
   queued, so a shared group made a queued publish run disappear without publishing

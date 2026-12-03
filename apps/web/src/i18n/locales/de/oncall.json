@@ -51,7 +51,9 @@
       "deactivate": "Deaktivieren",
       "activate": "Aktivieren",
       "delete": "Löschen",
-      "deleteHint": "Ein Pool mit Schichten kann nicht gelöscht werden."
+      "deleteHint": "Ein Pool mit Schichten kann nicht gelöscht werden.",
+      "color": "Farbe im Kalender",
+      "colorNone": "Keine Farbe"
     },
     "openShifts": {
       "title": "Offene Schichten",

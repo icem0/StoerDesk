@@ -27,7 +27,7 @@ files-write:
 - packages/shared/src/schemas/escalation-config.ts
 - apps/api/src/escalation/config.ts
 - apps/api/src/db/seed-escalation.ts
-- apps/api/src/db/migrations/0084_one_event_per_stage.sql
+- apps/api/src/db/migrations/0086_one_event_per_stage.sql
 - apps/web/src/features/tickets/ticket-detail-page.tsx
 - apps/web/src/admin/escalation-page.tsx
 - apps/web/src/i18n/locales/de/settings.json
@@ -38,7 +38,7 @@ interfaces:
 - `escalationStageConfigSchema.reachedBy` — at most one workflow event per stage
 - `readReachableStages` — one entry per active stage, `event` instead of `events`
 - ticket detail `availableStages[]` — `{ key, names, event }`; the button label is the stage name
-- migration `0084` — a stage that still names two events keeps its first event; the second event is dropped (after WP-M52-05 the stage „Zuweisen“ names `assigned` only)
+- migration `0086` — a stage that still names two events keeps its first event; the second event is dropped (after WP-M52-05 the stage „Zuweisen“ names `assigned` only)
 
 ## Task
 
@@ -55,7 +55,7 @@ the button says must come from the workflow.
 3. WP-M52-05 has merged „Anbieten“ and „Zuweisen“ into one action and one
    stage „Zuweisen“ (`assigned`), so no stage is split here. The default
    workflow already has one event per stage.
-4. Migration `0084` brings an installation to the same state: a stage that
+4. Migration `0086` brings an installation to the same state: a stage that
    still names two events keeps the first one. Ticket events are not changed;
    the stage counts as reached by the events it has been reached by.
 5. Import and export keep working: a file with a two-event stage is refused
@@ -80,11 +80,11 @@ npm run wp:check
 ```
 
 The migration test runs against a database that has a stage with two events and
-checks the result of `0084` (one event per stage, nothing else changed).
+checks the result of `0086` (one event per stage, nothing else changed).
 
 ## Handoff
 
-- Verified: gates and the full test run; migration `0084` test, schema test for the two-event stage, ticket view test with one button per stage.
+- Verified: gates and the full test run; migration `0086` test, schema test for the two-event stage, ticket view test with one button per stage.
 - Note: `reachedBy` stays a list with at most one entry in the stored row and the schema (`max(1)`); the API answers `event`. The administration page never edited the events of a stage, so no editor change was needed.
 - Order: WP-M52-04 (one rule per stage) and WP-M52-05 (one assign action)
   come first; this WP removes what is left of the fixed button labels.

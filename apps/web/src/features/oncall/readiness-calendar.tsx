@@ -35,7 +35,7 @@ import { helpTriggerClass } from '../../components/help-trigger'
  * §3.7); the gate is in this web app.
  */
 
-type Pool = { id: string; name: string }
+type Pool = { id: string; name: string; color?: string | null }
 type ShiftState =
   | 'UNFILLED'
   | 'DRAFT'
@@ -240,6 +240,13 @@ export function ReadinessCalendar(props: {
 
   const poolNames = useMemo(
     () => new Map(props.pools.map((pool) => [pool.id, pool.name])),
+    [props.pools],
+  )
+
+  // The colour of a pool (WP-M54-04) marks its shifts with a bar on the left;
+  // the state keeps its dot and its word, so no state is told by colour alone.
+  const poolColors = useMemo(
+    () => new Map(props.pools.map((pool) => [pool.id, pool.color ?? null])),
     [props.pools],
   )
 
@@ -489,7 +496,12 @@ export function ReadinessCalendar(props: {
                                     return (
                                       <li className="flex flex-1" key={shift.id}>
                                         <button
-                                          className="flex flex-1 w-full h-full flex-wrap items-center gap-x-1 gap-y-1 text-left text-[10px] leading-tight text-slate-300"
+                                          className={`flex flex-1 w-full h-full flex-wrap items-center gap-x-1 gap-y-1 text-left text-[10px] leading-tight text-slate-300 ${poolColors.get(shift.poolId) ? 'border-l-[3px] pl-1' : ''}`}
+                                          style={
+                                            poolColors.get(shift.poolId)
+                                              ? { borderLeftColor: poolColors.get(shift.poolId) ?? undefined }
+                                              : undefined
+                                          }
                                           onClick={(event) => {
                                             event.stopPropagation()
                                             setSelectedShiftId(shift.id)
@@ -505,6 +517,19 @@ export function ReadinessCalendar(props: {
                                           <span className="truncate">{holder}</span>
                                           <span className="truncate text-slate-400">{poolName}</span>
                                         </button>
+                                        {/* The mobile number of the technician (ADR-0079,
+                                            WP-M53-12): the colleagues reach each other
+                                            from the calendar. The server answers it only
+                                            to a role with the right to the names. */}
+                                        {showNames && shift.technician?.mobilePhone ? (
+                                          <a
+                                            className="shrink-0 self-center text-[10px] text-accent-300 underline hover:text-accent-200"
+                                            href={`tel:${shift.technician.mobilePhone.replace(/[^0-9+]/g, '')}`}
+                                            onClick={(event) => event.stopPropagation()}
+                                          >
+                                            {shift.technician.mobilePhone}
+                                          </a>
+                                        ) : null}
                                       </li>
                                     )
                                   })}

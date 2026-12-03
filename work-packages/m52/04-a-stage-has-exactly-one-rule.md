@@ -25,7 +25,7 @@ files-write:
 - packages/shared/src/schemas/escalation-config.ts
 - apps/api/src/escalation/config.ts
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0082_one_rule_per_stage.sql
+- apps/api/src/db/migrations/0084_one_rule_per_stage.sql
 - apps/web/src/admin/escalation-page.tsx
 - apps/web/src/admin/escalation-transfer.ts
 - apps/web/src/i18n/locales/de/settings.json

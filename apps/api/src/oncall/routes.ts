@@ -283,6 +283,14 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
           ...new Set(rows.flatMap((row) => (row.userId === null ? [] : [row.userId]))),
         ]
 
+        // The mobile number of the technician (ADR-0079, WP-M53-12): the
+        // colleagues reach each other from the calendar. A number is personal
+        // data, so only a role with the right to the names receives it — the
+        // server checks the right, the web app does not decide it.
+        const mayReadNames = (
+          await loadEffectivePermissions(database, request.user?.id ?? '')
+        ).includes(PERMISSIONS.oncall.readNames)
+
         const nameRows =
           technicianIds.length === 0
             ? []
@@ -292,11 +300,17 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
                   givenName: users.givenName,
                   familyName: users.familyName,
                   email: users.email,
+                  mobilePhone: users.mobilePhone,
                 })
                 .from(users)
                 .where(inArray(users.id, technicianIds))
 
-        const technicians = new Map(nameRows.map((row) => [row.id, row]))
+        const technicians = new Map(
+          nameRows.map(({ mobilePhone, ...row }) => [
+            row.id,
+            mayReadNames ? { ...row, mobilePhone } : row,
+          ]),
+        )
 
         return reply.send(
           shiftListResponseSchema.parse({

@@ -36,7 +36,24 @@ export const brandingResponseSchema = z.object({
    * Defaults to `'desc'`.
    */
   historySortDirection: z.enum(['asc', 'desc']),
+  /**
+   * The background of the interface (WP-M54-03): a hex colour the shell mixes
+   * into the dark and the light page as a tint, so the text stays readable.
+   * `''` keeps the plain page of the theme.
+   */
+  backgroundColor: z.string(),
+  /** The gradient over the background (WP-M54-03): none, linear or radial. */
+  backgroundGradient: z.enum(['none', 'linear', 'radial']),
+  /** The second colour of the gradient; `''` uses the accent colour. */
+  gradientColor: z.string(),
+  /** The app icon (WP-M54-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
+  icon: z.string(),
 })
+
+/** The kinds of the background gradient of the interface (WP-M54-03). */
+export const BACKGROUND_GRADIENTS = ['none', 'linear', 'radial'] as const
+
+export type BackgroundGradient = (typeof BACKGROUND_GRADIENTS)[number]
 
 /** The default sort direction of the history of a ticket: the newest event on top. */
 export const DEFAULT_HISTORY_SORT_DIRECTION: 'asc' | 'desc' = 'desc'
@@ -83,6 +100,14 @@ export const updateBrandingRequestSchema = z.object({
   accentColor: hexColorSchema.optional(),
   /** The sort direction of the history of a ticket; a body without it keeps the stored one. */
   historySortDirection: z.enum(['asc', 'desc']).optional(),
+  /** The background tint (WP-M54-03); `''` removes it, a body without it keeps it. */
+  backgroundColor: z.union([hexColorSchema, z.literal('')]).optional(),
+  /** The gradient kind (WP-M54-03); a body without it keeps it. */
+  backgroundGradient: z.enum(['none', 'linear', 'radial']).optional(),
+  /** The second colour of the gradient; `''` means the accent colour. */
+  gradientColor: z.union([hexColorSchema, z.literal('')]).optional(),
+  /** The app icon as a PNG data URL; `''` removes it, a body without it keeps it. */
+  icon: z.string().optional(),
 })
 
 export type BrandingResponse = z.infer<typeof brandingResponseSchema>
@@ -95,3 +120,23 @@ export const minimumChannelsResponseSchema = z.object({
 })
 
 export type MinimumChannelsResponse = z.infer<typeof minimumChannelsResponseSchema>
+
+/**
+ * The colours of the kinds of notification (WP-M54-06): one `#rrggbb` per
+ * kind of the inbox — ticket, readiness, system. A colour of the presentation
+ * is no secret, every signed-in user reads it for the inbox.
+ */
+export const notificationColorsSchema = z.object({
+  ticket: hexColorSchema,
+  oncall: hexColorSchema,
+  system: hexColorSchema,
+})
+
+export type NotificationColors = z.infer<typeof notificationColorsSchema>
+
+/** The default colours of the kinds: sky for tickets, emerald for the readiness, slate for the system. */
+export const DEFAULT_NOTIFICATION_COLORS: NotificationColors = {
+  ticket: '#0ea5e9',
+  oncall: '#10b981',
+  system: '#64748b',
+}

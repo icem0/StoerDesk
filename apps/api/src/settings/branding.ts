@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 
 import {
+  BACKGROUND_GRADIENTS,
+  type BackgroundGradient,
   brandingResponseSchema,
   DEFAULT_ACCENT_COLOR,
   DEFAULT_HISTORY_SORT_DIRECTION,
@@ -146,6 +148,69 @@ function storedHistorySortDirection(value: unknown): HistorySortDirection {
   return DEFAULT_HISTORY_SORT_DIRECTION
 }
 
+/** At most 200 kB of app icon payload (WP-M54-03). */
+const MAX_ICON_BYTES = 200 * 1024
+
+/** `data:image/png` base64 data URL — the app icon is a PNG. */
+const ICON_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
+
+/** The string value of a key of the row, else `''`. */
+function storedString(value: unknown, key: string): string {
+  const field =
+    value !== null && value !== undefined && typeof value === 'object'
+      ? (value as Record<string, unknown>)[key]
+      : undefined
+
+  return typeof field === 'string' ? field : ''
+}
+
+/** A stored hex colour of the row, else `''` (WP-M54-03). */
+function storedOptionalColor(value: unknown, key: string): string {
+  const color = storedString(value, key)
+
+  return HEX_COLOR.test(color) ? color : ''
+}
+
+/** The stored gradient kind of the row, else `'none'` (WP-M54-03). */
+function storedGradient(value: unknown): BackgroundGradient {
+  const kind = storedString(value, 'backgroundGradient')
+
+  return (BACKGROUND_GRADIENTS as readonly string[]).includes(kind) ? (kind as BackgroundGradient) : 'none'
+}
+
+/** The stored app icon of the row, else `''` (WP-M54-03). */
+function storedIcon(value: unknown): string {
+  const icon = storedString(value, 'icon')
+
+  return ICON_DATA_URL.test(icon) ? icon : ''
+}
+
+/** Validates an app icon: a PNG data URL whose bytes are a PNG; `''` removes it. */
+function validateIcon(icon: string): string | { code: string; params: Record<string, unknown> } {
+  if (icon === '') {
+    return ''
+  }
+  const invalid = { code: 'invalid_request', params: { fields: ['icon'] } }
+  if (!ICON_DATA_URL.test(icon)) {
+    return invalid
+  }
+  const buffer = Buffer.from(icon.split(',')[1] ?? '', 'base64')
+  if (buffer.byteLength > MAX_ICON_BYTES || detectImageType(buffer)?.mime !== 'image/png') {
+    return invalid
+  }
+  return icon
+}
+
+/** The display fields of the row the shell paints with (WP-M54-03). */
+function storedLook(value: unknown) {
+  return {
+    backgroundColor: storedOptionalColor(value, 'backgroundColor'),
+    backgroundGradient: storedGradient(value),
+    gradientColor: storedOptionalColor(value, 'gradientColor'),
+    icon: storedIcon(value),
+  }
+}
+
 /** Validates an optional logo data URL; `''`/`null`/`undefined` means "remove". */
 function validateLogo(logo: unknown): string | { code: string; params: Record<string, unknown> } {
   if (logo === undefined || logo === null || logo === '') {
@@ -187,6 +252,7 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
           internalCommentColor: storedInternalCommentColor(rows[0]?.value),
           accentColor: storedAccentColor(rows[0]?.value),
           historySortDirection: storedHistorySortDirection(rows[0]?.value),
+          ...storedLook(rows[0]?.value),
         })
       },
     )
@@ -269,6 +335,13 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
         const historySortDirection =
           parsed.data.historySortDirection ?? storedHistorySortDirection(current[0]?.value)
 
+        // The look of the shell (WP-M54-03): a body without a field keeps the stored one.
+        const storedLookValues = storedLook(current[0]?.value)
+        const icon = validateIcon(parsed.data.icon ?? storedLookValues.icon)
+        if (typeof icon === 'object') {
+          return reply.code(400).send(icon)
+        }
+
         const row = {
           companyName: parsed.data.companyName,
           titleEnabled: parsed.data.titleEnabled,
@@ -276,6 +349,10 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
           internalCommentColor,
           accentColor,
           historySortDirection,
+          backgroundColor: parsed.data.backgroundColor ?? storedLookValues.backgroundColor,
+          backgroundGradient: parsed.data.backgroundGradient ?? storedLookValues.backgroundGradient,
+          gradientColor: parsed.data.gradientColor ?? storedLookValues.gradientColor,
+          icon,
         }
 
         await database

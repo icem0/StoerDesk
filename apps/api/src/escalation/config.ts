@@ -114,6 +114,7 @@ export async function readEscalationStages(database: Db): Promise<
     active: boolean
     predecessor: string | null
     reachedBy: string[]
+    color?: string
   }[]
 > {
   const rows = await database
@@ -128,6 +129,8 @@ export async function readEscalationStages(database: Db): Promise<
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
+    // The colour of the stage (WP-M54-05) travels only when one is set.
+    ...(row.color ? { color: row.color } : {}),
   }))
 }
 
@@ -408,6 +411,8 @@ export async function readEscalationConfig(database: Db): Promise<EscalationConf
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
+    // The colour of the stage (WP-M54-05) travels only when one is set.
+    ...(row.color ? { color: row.color } : {}),
   }))
 
   const rules = ruleRows.map((row) => ({
@@ -777,6 +782,7 @@ export async function writeEscalationStages(
           active: stage.active,
           predecessor: stage.predecessor,
           reachedBy: stage.reachedBy,
+          color: stage.color ?? null,
         })
         .onConflictDoUpdate({
           target: escalationStages.key,
@@ -786,6 +792,7 @@ export async function writeEscalationStages(
             active: stage.active,
             predecessor: stage.predecessor,
             reachedBy: stage.reachedBy,
+            color: stage.color ?? null,
             updatedAt,
           },
         })

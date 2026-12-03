@@ -8,6 +8,7 @@ import {
   isSystemDisruption,
 } from '@stoerdesk/shared'
 import type {
+  NotificationColors,
   NotificationItem,
   NotificationItemCategory,
   NotificationItemListResponse,
@@ -16,6 +17,7 @@ import type {
   WebPushSubscriptionCheckResponse,
 } from '@stoerdesk/shared'
 
+import { DEFAULT_NOTIFICATION_COLORS } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 import { type BrowserPush, useBrowserPush } from '../../lib/web-push'
 import { AdminLayout } from '../../components/admin-layout'
@@ -249,6 +251,13 @@ const PAGE_SIZE = 50
  * never below the fold; a server without VAPID keys names its message itself
  * as the link to the setup guide at `/help/web-push`.
  */
+/** The kind of a task (ADR-0068, WP-M54-06): of a ticket, of the readiness or of the system. */
+function kindOf(item: { ticketNo: string | null; eventType: string }): NotificationItemCategory {
+  if (item.ticketNo !== null && item.ticketNo !== '') return 'ticket'
+  if (item.eventType.startsWith('oncall.')) return 'oncall'
+  return 'system'
+}
+
 export function InboxPage() {
   const { t, i18n } = useTranslation('common')
   const queryClient = useQueryClient()
@@ -256,6 +265,16 @@ export function InboxPage() {
 
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [acknowledging, setAcknowledging] = useState<ReadonlySet<string>>(new Set())
+
+  // The colours of the kinds (WP-M54-06): a bar on the left of each entry; the
+  // kind keeps its word in the filter, so no kind is told by colour alone.
+  const colors = useQuery({
+    queryKey: ['notification-colors'],
+    queryFn: () => apiFetch<NotificationColors>('/v1/settings/notifications/colors'),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const kindColors = colors.data ?? DEFAULT_NOTIFICATION_COLORS
 
   // The filters of the own inbox live in the URL, so a filtered view can be
   // shared: only the open tasks, the kind and the user group.
@@ -565,7 +584,9 @@ export function InboxPage() {
 
               return (
                 <li
-                  className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
+                  data-kind={kindOf(item)}
+                  style={{ borderLeftColor: kindColors[kindOf(item)] }}
+                  className={`flex flex-col gap-1 rounded-xl border border-l-4 p-3 text-left transition-colors ${
                     disruption
                       ? 'border-rose-500/70 bg-rose-950/40 ring-1 ring-rose-500/30'
                       : open

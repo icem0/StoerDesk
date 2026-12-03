@@ -6,6 +6,7 @@ import { AUDIT_SOURCES, type AuditEntry, type AuditListResponse } from '@stoerde
 
 import { usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
+import { CopyEntryButton } from './copy-entry-button'
 
 /**
  * The protocol of the instance — „Protokoll (Log)“ (ADR-0071,
@@ -232,7 +233,10 @@ export function AuditPage() {
                 const isOpen = open === key
 
                 return (
-                  <li className="rounded-xl border border-slate-700 bg-slate-900/40 p-3" key={key}>
+                  <li className="relative rounded-xl border border-slate-700 bg-slate-900/40 p-3 pr-28" key={key}>
+                    <div className="absolute right-2 top-2">
+                      <CopyEntryButton entry={entry} />
+                    </div>
                     <button
                       aria-expanded={expandable ? isOpen : undefined}
                       className="flex w-full flex-col gap-1 text-left"

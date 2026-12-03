@@ -126,10 +126,11 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     } as unknown as EscalationActionConfig
   }
 
-  if (shape.type === 'notify_reporter') {
+  if (shape.type === 'notify_reporter' || shape.type === 'readiness_note') {
     // §19.8 (ADR-0056): the report of the reporter. The action carries no
     // configuration — the recipient is the address of the reporter and his
-    // opt-in decides whether the mail goes out.
+    // opt-in decides whether the mail goes out. The readiness note (ADR-0079)
+    // carries none either: the dispatcher writes the readiness of the moment.
     return {
       key: shape.key,
       type: shape.type,
@@ -457,6 +458,18 @@ export function EscalationActionEditor({
                     ))}
                   </select>
                 </label>
+              ) : null}
+
+              {action.type === 'readiness_note' ? (
+                // „Bereitschaftslage notieren“ (ADR-0079): no configuration, the ⓘ
+                // says what the internal comment contains.
+                <HelpPopover
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                  label={t('help:triggerFor', {
+                    name: t('admin.escalation.action.types.readiness_note'),
+                  })}
+                  text={t('help:escalation.readinessNoteMore')}
+                />
               ) : null}
 
               {action.type === 'history' ? (

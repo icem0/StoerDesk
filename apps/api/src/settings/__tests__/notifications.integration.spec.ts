@@ -378,6 +378,42 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
+    it('answers and stores the colours of the notification kinds (WP-M54-06)', async () => {
+      const anonymous = await app.inject({ method: 'GET', url: '/api/v1/settings/notifications/colors' })
+      expect(anonymous.statusCode).toBe(401)
+
+      const defaults = await app.inject({
+        method: 'GET',
+        url: '/api/v1/settings/notifications/colors',
+        headers: { cookie: cookies['reporter'] },
+      })
+      expect(defaults.statusCode).toBe(200)
+      expect(defaults.json()).toEqual({ ticket: '#0ea5e9', oncall: '#10b981', system: '#64748b' })
+
+      const refused = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/settings/notifications/colors',
+        headers: { cookie: cookies['reporter'] },
+        payload: { ticket: '#111111', oncall: '#222222', system: '#333333' },
+      })
+      expect(refused.statusCode).toBe(403)
+
+      const invalid = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/settings/notifications/colors',
+        headers: { cookie: cookies['admin'] },
+        payload: { ticket: 'red', oncall: '#222222', system: '#333333' },
+      })
+      expect(invalid.statusCode).toBe(400)
+
+      const put = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/settings/notifications/colors',
+        headers: { cookie: cookies['admin'] },
+        payload: { ticket: '#111111', oncall: '#222222', system: '#333333' },
+      })
+      expect(put.statusCode).toBe(200)
+      expect(put.json()).toEqual({ ticket: '#111111', oncall: '#222222', system: '#333333' })
+    })
   },
 )
-

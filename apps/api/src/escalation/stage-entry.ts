@@ -15,7 +15,7 @@ import {
   ticketPauses,
   tickets,
 } from '../db/schema'
-import { resolveStaffedPoolIds } from '../oncall/coupling'
+import { resolveReachablePoolIds } from '../oncall/coupling'
 import { factsFor, readEscalationStageChain, type StageRow } from '../tickets/escalation'
 import { TicketTransitionError } from '../tickets/workflow'
 import { dispatchEscalationActions } from './actions'
@@ -105,7 +105,7 @@ async function readFacts(
       .where(eq(objects.id, ticket.objectId))
       .limit(1),
     readEscalationStageChain(database),
-    resolveStaffedPoolIds(database, now),
+    resolveReachablePoolIds(database, now),
   ])
 
   return factsFor(
