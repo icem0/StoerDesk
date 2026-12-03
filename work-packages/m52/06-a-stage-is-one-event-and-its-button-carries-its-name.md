@@ -1,8 +1,8 @@
-# WP-M52-04: a stage reaches one event and its button carries the name of the stage (api + web + shared)
+# WP-M52-06: a stage reaches one event and its button carries the name of the stage (api + web + shared)
 
 format: ctx-256k
 status: planned
-depends-on: WP-M52-03
+depends-on: WP-M52-05
 phase: 52
 milestone: m52
 context-budget: 90k tokens
@@ -27,7 +27,7 @@ files-write:
 - packages/shared/src/schemas/escalation-config.ts
 - apps/api/src/escalation/config.ts
 - apps/api/src/db/seed-escalation.ts
-- apps/api/src/db/migrations/0082_split_assignment_stage.sql
+- apps/api/src/db/migrations/0084_one_event_per_stage.sql
 - apps/web/src/features/tickets/ticket-detail-page.tsx
 - apps/web/src/admin/escalation-page.tsx
 - apps/web/src/i18n/locales/de/settings.json
@@ -38,7 +38,7 @@ interfaces:
 - `escalationStageConfigSchema.reachedBy` — at most one workflow event per stage
 - `readReachableStages` — one entry per active stage, `event` instead of `events`
 - ticket detail `availableStages[]` — `{ key, names, event }`; the button label is the stage name
-- migration `0082` — splits the stage `assignment` („Zuweisen oder Anbieten“) into `assignment` (`assigned`) and `offer` (`offered`)
+- migration `0084` — a stage that still names two events keeps its first event; the second event is dropped (after WP-M52-05 the stage „Zuweisen“ names `assigned` only)
 
 ## Task
 
@@ -52,13 +52,12 @@ the button says must come from the workflow.
 2. The ticket view shows one button per reachable stage, labelled with the
    stage name. The table `ACTION_LABELS` and the second button of a stage are
    removed.
-3. The default workflow splits the stage „Zuweisen oder Anbieten“ into
-   „Zuweisen“ (`assigned`) and „Anbieten“ (`offered`). Its rules are copied to
-   the new stage; the predecessor chain stays valid.
-4. Migration `0082` does the same split on an installation: the stage with two
-   events is split, its rules are copied, the references in `predecessor` point
-   to the first part. Ticket events are not changed; the stage counts as reached
-   by the event it has been reached by.
+3. WP-M52-05 has merged „Anbieten“ and „Zuweisen“ into one action and one
+   stage „Zuweisen“ (`assigned`), so no stage is split here. The default
+   workflow already has one event per stage.
+4. Migration `0084` brings an installation to the same state: a stage that
+   still names two events keeps the first one. Ticket events are not changed;
+   the stage counts as reached by the events it has been reached by.
 5. Import and export keep working: a file with a two-event stage is refused
    with a clear message and nothing is written.
 
@@ -80,13 +79,11 @@ npm run i18n:check
 npm run wp:check
 ```
 
-The migration test runs against a database that has the stage with two events
-and checks the result of `0082` (a stage per event, the rules copied, the
-predecessors valid).
+The migration test runs against a database that has a stage with two events and
+checks the result of `0084` (one event per stage, nothing else changed).
 
 ## Handoff
 
-- Open question: the migration of a live installation splits the stage
-  automatically (this WP) or the office splits it in the editor after the new
-  rule is live. The WP assumes the automatic split; the decision is open.
 - Verified: nothing yet — the WP is planned, not started.
+- Order: WP-M52-04 (one rule per stage) and WP-M52-05 (one assign action)
+  come first; this WP removes what is left of the fixed button labels.
