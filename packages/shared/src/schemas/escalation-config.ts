@@ -72,6 +72,12 @@ export const ESCALATION_ACTION_TYPES = [
    * ticket that carries his opt-in.
    */
   'notify_reporter',
+  /**
+   * The readiness note (ADR-0079): the action writes the readiness of the
+   * moment — the active shifts, their technicians, mobile numbers and whether
+   * they are reachable — as an internal comment into the ticket history.
+   */
+  'readiness_note',
 ] as const
 
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
@@ -550,6 +556,16 @@ const escalationActionUnion = z.discriminatedUnion('type', [
   }),
   z.object({
     key: z.string().regex(escalationActionKeyPattern),
+    type: z.literal('readiness_note'),
+    /**
+     * „Bereitschaftslage notieren“ (ADR-0079): the action carries no
+     * configuration — the dispatcher writes the readiness of the moment as an
+     * internal comment of the system.
+     */
+    condition: escalationConditionSchema,
+  }),
+  z.object({
+    key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('assign'),
     /**
      * The target of the assignment (§7.14, ADR-0057): a readiness pool, a
@@ -722,10 +738,11 @@ export type EscalationFacts = {
    */
   timeOfDay?: string | null
   /**
-   * The readiness pools that are staffed at the moment of the evaluation
-   * (§7.4, ADR-0030): the ids of the pools with a shift that covers now. A
-   * `shift` leaf matches a pool of this list. Without the fact the leaf never
-   * matches — a rule that asks for a staffed pool needs the readiness of the scan.
+   * The readiness pools with a reachable duty at the moment of the evaluation
+   * (§7.4, ADR-0079): a confirmed shift that covers now and a technician who
+   * fulfils the channel rule of the administration. A `shift` leaf matches a
+   * pool of this list. Without the fact the leaf never matches — a rule that
+   * asks for a reachable pool needs the readiness of the scan.
    */
   staffedPools?: readonly string[]
   /**

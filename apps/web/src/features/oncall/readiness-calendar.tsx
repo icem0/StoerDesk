@@ -505,6 +505,19 @@ export function ReadinessCalendar(props: {
                                           <span className="truncate">{holder}</span>
                                           <span className="truncate text-slate-400">{poolName}</span>
                                         </button>
+                                        {/* The mobile number of the technician (ADR-0079,
+                                            WP-M53-12): the colleagues reach each other
+                                            from the calendar. The server answers it only
+                                            to a role with the right to the names. */}
+                                        {showNames && shift.technician?.mobilePhone ? (
+                                          <a
+                                            className="shrink-0 self-center text-[10px] text-accent-300 underline hover:text-accent-200"
+                                            href={`tel:${shift.technician.mobilePhone.replace(/[^0-9+]/g, '')}`}
+                                            onClick={(event) => event.stopPropagation()}
+                                          >
+                                            {shift.technician.mobilePhone}
+                                          </a>
+                                        ) : null}
                                       </li>
                                     )
                                   })}
