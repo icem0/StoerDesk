@@ -188,6 +188,17 @@ export function channelPatch(
   return { values, set }
 }
 
+/** The `authMode` of a stored e-mail configuration, if it names one. */
+function publicConfigMode(config: unknown): string | undefined {
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+    return undefined
+  }
+
+  const mode = (config as Record<string, unknown>).authMode
+
+  return typeof mode === 'string' ? mode : undefined
+}
+
 /** Upserts the row of a kind keyed by `kind`; an empty secret stays untouched. */
 export async function saveChannelConfiguration(
   database: Db,
@@ -195,6 +206,23 @@ export async function saveChannelConfiguration(
   input: UpdateChannelConfigurationRequest,
 ): Promise<void> {
   const { values, set } = channelPatch(kind, input)
+
+  // A secret belongs to its way (ADR-0072): the client secret of the app way is no
+  // refresh token of the delegated way. Switching the way without a new secret drops
+  // the old one, so a stale value is never taken for a credential of the other way.
+  if (kind === 'email' && input.config?.authMode !== undefined && (input.secret ?? '') === '') {
+    const [stored] = await database
+      .select({ config: notificationChannels.config })
+      .from(notificationChannels)
+      .where(eq(notificationChannels.kind, 'email'))
+      .limit(1)
+    const storedMode = stored === undefined ? 'app' : (publicConfigMode(stored.config) ?? 'app')
+
+    if (storedMode !== input.config.authMode) {
+      values.secret = ''
+      set.secret = ''
+    }
+  }
 
   await database
     .insert(notificationChannels)

@@ -108,34 +108,5 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         'claimed',
       ])
     })
-
-    it('offers the button of a stage only while its display condition holds (WP-M50-01)', async () => {
-      await db
-        .update(schema.escalationStages)
-        .set({ condition: { all: [{ field: 'priority', operator: 'eq', value: 'critical' }] } })
-        .where(eq(schema.escalationStages.key, 'review'))
-
-      const facts = {
-        priority: 'normal',
-        status: 'NEW',
-        source: 'QR',
-        systemType: null,
-        objectExternalType: null,
-        assigned: false,
-        deadlinePercent: 0,
-        elapsedMinutes: 0,
-        paused: false,
-        stageReached: [],
-      }
-
-      const normal = await readReachableStages(db, facts)
-      const critical = await readReachableStages(db, { ...facts, priority: 'critical' })
-      const withoutFacts = await readReachableStages(db)
-
-      expect(normal.map((stage) => stage.key)).not.toContain('review')
-      expect(normal.map((stage) => stage.key)).toContain('work_order')
-      expect(critical.map((stage) => stage.key)).toContain('review')
-      expect(withoutFacts.map((stage) => stage.key)).toContain('review')
-    })
   },
 )

@@ -459,7 +459,6 @@ export function EscalationPage() {
             const isLast = stageIndex === config.stages.length - 1
             const otherStages = config.stages.filter((entry) => entry.key !== key)
             const stageRules = rulesOfStage(key)
-            const hasButton = (stage.reachedBy ?? []).length > 0
 
             return (
               <li
@@ -648,43 +647,6 @@ export function EscalationPage() {
                       </div>
                     ) : null}
 
-                    <section
-                      className="flex flex-col gap-2 rounded border border-sky-900/60 bg-sky-950/20 p-3"
-                      data-testid={`escalation-display-${key}`}
-                    >
-                      <header className="flex items-center gap-1">
-                        <h3 className="text-sm font-medium text-sky-200">
-                          {t('admin.escalation.display.title')}
-                        </h3>
-                        <HelpPopover
-                          className={`${popoverClass} -my-3`}
-                          label={t('help:triggerFor', {
-                            name: t('admin.escalation.display.title'),
-                          })}
-                          text={t('admin.escalation.display.help')}
-                        />
-                      </header>
-                      {isFirst ? (
-                        <p className="text-sm text-slate-300">
-                          {t('admin.escalation.display.first')}
-                        </p>
-                      ) : (
-                        <>
-                          {hasButton ? null : (
-                            <p className="text-sm text-amber-300">
-                              {t('admin.escalation.display.noButton')}
-                            </p>
-                          )}
-                          <EscalationConditionBuilder
-                            initial={stage.condition ?? { all: [] }}
-                            canWrite={canWrite}
-                            stageNames={stageLabels}
-                            pools={poolTargets}
-                            onCondition={(next) => void saveStage(key, { condition: next })}
-                          />
-                        </>
-                      )}
-                    </section>
 
                     <div className="flex flex-col gap-3" data-testid={`escalation-rules-${key}`}>
                       {stageRules.map((rule, ruleIndex) => (
@@ -840,7 +802,6 @@ export function AddStageForm({
       active,
       predecessor,
       reachedBy: [],
-      condition: { all: [] },
     })
     setKey('')
     setNameDe('')
@@ -1016,12 +977,12 @@ function RuleForm({
         <section className="flex flex-col gap-2">
           <header className="flex items-center gap-1">
             <h4 className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              {t('admin.escalation.rule.trigger')}
+              {t('admin.escalation.rule.displayCondition')}
             </h4>
             <HelpPopover
               className={`${popoverClass} -my-3`}
-              label={t('help:triggerFor', { name: t('admin.escalation.rule.trigger') })}
-              text={t('admin.escalation.rule.triggerHelp')}
+              label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
+              text={t('help:escalation.displayConditionMore')}
             />
           </header>
           <EscalationConditionBuilder

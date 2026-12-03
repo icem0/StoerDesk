@@ -1501,8 +1501,6 @@ export const escalationStages = pgTable(
     predecessor: text('predecessor'),
     /** The workflow event keys that reach this stage. */
     reachedBy: jsonb('reached_by').$type<string[]>().notNull().default([]),
-    /** The display condition of the button of the stage (WP-M50-01). */
-    condition: jsonb('condition').notNull().default({ all: [] }),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },

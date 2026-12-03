@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -16,6 +16,7 @@ function renderChannel(kind: string) {
         <MemoryRouter initialEntries={[`/admin/channels/${kind}`]}>
           <Routes>
             <Route path="/admin/channels/:kind" element={<ChannelPage />} />
+            <Route path="/admin/email" element={<p data-testid="mailbox-page" />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>
@@ -70,25 +71,44 @@ function stub(permissions: string[]) {
 }
 
 describe('ChannelPage', () => {
-  it('shows the matrix channel with its fields', async () => {
+  it('names a channel that is not ready as coming soon and offers no form (WP-M48-04)', async () => {
     stub(['notification.read', 'notification.write'])
 
     renderChannel('matrix')
 
     expect(await screen.findByRole('heading', { name: 'Matrix' })).toBeTruthy()
-    expect(document.getElementById('matrix-homeserver')).not.toBeNull()
-    expect(document.getElementById('matrix-roomId')).not.toBeNull()
+    expect(screen.getByText(/noch nicht fertig/)).toBeTruthy()
+    expect(document.getElementById('matrix-homeserver')).toBeNull()
   })
 
-  it('shows the signal channel with its fields', async () => {
+  it('names signal as coming soon as well', async () => {
     stub(['notification.read', 'notification.write'])
 
     renderChannel('signal')
 
-    expect(await screen.findByRole('heading', { name: 'Signal' })).toBeTruthy()
-    expect(document.getElementById('signal-cliUrl')).not.toBeNull()
-    expect(document.getElementById('signal-sourceNumber')).not.toBeNull()
-    expect(document.getElementById('signal-recipients')).not.toBeNull()
+    expect(await screen.findByText(/Signal ist noch nicht fertig/)).toBeTruthy()
+    expect(document.getElementById('signal-cliUrl')).toBeNull()
+  })
+
+  it('opens the form of a ready channel that is not set up yet (WP-M48-04)', async () => {
+    stub(['notification.read', 'notification.write'])
+
+    renderChannel('ntfy')
+
+    expect(await screen.findByRole('heading', { name: 'ntfy' })).toBeTruthy()
+    expect(await screen.findByText('Zurück zur Kanalübersicht')).toBeTruthy()
+    await waitFor(() =>
+      expect((document.getElementById('ntfy-url') as HTMLInputElement | null)?.value).toBe(''),
+    )
+    expect(document.getElementById('ntfy-topic')).not.toBeNull()
+  })
+
+  it('sends the mailbox to its own page (WP-M48-04)', async () => {
+    stub(['notification.read', 'notification.write'])
+
+    renderChannel('email')
+
+    expect(await screen.findByTestId('mailbox-page')).toBeTruthy()
   })
 
   it('names an unknown channel as not found', async () => {

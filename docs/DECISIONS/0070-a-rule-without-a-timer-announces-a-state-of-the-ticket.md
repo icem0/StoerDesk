@@ -1,6 +1,6 @@
 # ADR-0070: A rule without a timer announces a state of the ticket
 
-- Status: accepted
+- Status: superseded by ADR-0073 (a stage is entered through its button)
 - Date: 2026-11-27
 - Stakeholders: office, manager, admin
 - Amends: ADR-0064 (decisions 3 and 4 — the reached gate of a stage rule), and

@@ -12,12 +12,10 @@ import {
   escalationStageClockEvents,
   escalationStagesBodySchema,
   escalationTimerLeaves,
-  evaluateEscalationCondition,
   validateEscalationStageChain,
   type EscalationActionConfig,
   type EscalationCondition,
   type EscalationConfig,
-  type EscalationFacts,
   type EscalationReferenceEvent,
 } from '@stoerdesk/shared'
 
@@ -120,7 +118,6 @@ export async function readEscalationStages(database: Db): Promise<
     active: boolean
     predecessor: string | null
     reachedBy: string[]
-    condition: EscalationCondition
   }[]
 > {
   const rows = await database
@@ -135,7 +132,6 @@ export async function readEscalationStages(database: Db): Promise<
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
-    condition: conditionOfRuleRow(row.condition) as EscalationCondition,
   }))
 }
 
@@ -152,23 +148,14 @@ function readTransitionEventKeys(): string[] {
  * of one button per workflow step (`specs/07-escalation.md` §7.10). There is no
  * status condition: a stage is reachable by its events, the history documents the
  * change (ADR-0027).
- *
- * With the facts of a ticket the display condition of every stage decides
- * whether its button is offered (WP-M50-01); without facts every active stage
- * with an event is offered.
  */
 export async function readReachableStages(
   database: Db,
-  facts: EscalationFacts | null = null,
 ): Promise<{ key: string; names: Record<string, string>; events: string[] }[]> {
   const stages = await readEscalationStages(database)
 
   return stages.flatMap((stage) => {
     if (!stage.active) {
-      return []
-    }
-
-    if (facts !== null && !evaluateEscalationCondition(stage.condition, facts)) {
       return []
     }
 
@@ -421,7 +408,6 @@ export async function readEscalationConfig(database: Db): Promise<EscalationConf
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
-    condition: conditionOfRuleRow(row.condition),
   }))
 
   const rules = ruleRows.map((row) => ({
@@ -765,7 +751,6 @@ export async function writeEscalationStages(
           active: stage.active,
           predecessor: stage.predecessor,
           reachedBy: stage.reachedBy,
-          condition: stage.condition,
         })
         .onConflictDoUpdate({
           target: escalationStages.key,
@@ -775,7 +760,6 @@ export async function writeEscalationStages(
             active: stage.active,
             predecessor: stage.predecessor,
             reachedBy: stage.reachedBy,
-            condition: stage.condition,
             updatedAt,
           },
         })

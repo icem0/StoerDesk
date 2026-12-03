@@ -188,15 +188,6 @@ export const escalationStageConfigSchema = z.object({
   predecessor: z.string().regex(keyPattern).nullable().default(null),
   /** The workflow event keys that reach this stage; empty means never reached. */
   reachedBy: z.array(z.string().regex(keyPattern)).max(6).default([]),
-  /**
-   * The display condition of the stage (WP-M50-01): the ticket view offers the
-   * button of the stage only while it holds for the ticket. The empty
-   * condition always holds. The first stage opens with the ticket itself and
-   * carries no display condition — it is never a button.
-   */
-  condition: z
-    .lazy(() => escalationConditionSchema)
-    .default({ all: [] }) as unknown as z.ZodDefault<z.ZodType<EscalationCondition>>,
 })
 
 export type EscalationStageConfig = z.infer<typeof escalationStageConfigSchema>
@@ -699,10 +690,6 @@ export const escalationConfigSchema = z
       }
     }
 
-    config.stages.forEach((stage, index) => {
-      checkCondition(stage.condition, ['stages', index, 'condition'])
-    })
-
     config.rules.forEach((rule, index) => {
       checkCondition(rule.condition, ['rules', index, 'condition'])
 
@@ -937,7 +924,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: null,
     reachedBy: [],
-    condition: { all: [] },
   },
   {
     key: 'review',
@@ -946,7 +932,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: 'new',
     reachedBy: ['review_started'],
-    condition: { all: [] },
   },
   {
     key: 'work_order',
@@ -955,7 +940,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: 'review',
     reachedBy: ['work_order_set'],
-    condition: { all: [] },
   },
   {
     key: 'assignment',
@@ -964,7 +948,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: 'work_order',
     reachedBy: ['assigned', 'offered'],
-    condition: { all: [] },
   },
   {
     key: 'acceptance',
@@ -973,7 +956,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: 'assignment',
     reachedBy: ['accepted'],
-    condition: { all: [] },
   },
   {
     key: 'acknowledgement',
@@ -982,7 +964,6 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     active: true,
     predecessor: 'acceptance',
     reachedBy: ['acknowledged'],
-    condition: { all: [] },
   },
 ]
 

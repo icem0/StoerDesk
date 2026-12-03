@@ -327,7 +327,8 @@ function effectiveEmail(
   const effective = effectiveSettings(row, environmentSettings(env).email)
 
   if (effective.config.transport === 'm365' && (row === undefined || row.secret === '')) {
-    effective.secret = env.M365_CLIENT_SECRET
+    // The refresh token of a signed-in user exists only in the row (ADR-0072).
+    effective.secret = effective.config.authMode === 'delegated' ? '' : env.M365_CLIENT_SECRET
   }
 
   return effective
@@ -379,6 +380,20 @@ export async function readEmailChannelConfiguration(
     enabled: (row?.enabled ?? true) && usable,
     usable,
   }
+}
+
+/**
+ * Keeps the rotated refresh token of the delegated Microsoft 365 way as the
+ * secret of the e-mail row (ADR-0072). Only the secret changes.
+ */
+export async function storeRefreshToken(
+  database: Pick<Db, 'update'>,
+  refreshToken: string,
+): Promise<void> {
+  await database
+    .update(notificationChannels)
+    .set({ secret: refreshToken, updatedAt: new Date() })
+    .where(eq(notificationChannels.kind, 'email'))
 }
 
 /** Narrows a stored kind to one of the seven kinds of §11.1. */
@@ -490,7 +505,7 @@ export async function readChannelConfiguration(
   let secret = row === undefined || row.secret === '' ? fallback.secret : row.secret
 
   if (kind === 'email' && config.transport === 'm365' && (row === undefined || row.secret === '')) {
-    secret = env.M365_CLIENT_SECRET
+    secret = config.authMode === 'delegated' ? '' : env.M365_CLIENT_SECRET
   }
 
   // The VAPID trio is one value: the row of the administration wins over the
