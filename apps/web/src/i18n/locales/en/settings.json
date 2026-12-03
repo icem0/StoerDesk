@@ -358,12 +358,18 @@
         "removeHint": "The stage leaves the chain; its rules are removed with it.",
         "removeRules": "Affected rules",
         "removeConfirm": "Remove stage",
-        "removeCancel": "Cancel"
+        "removeCancel": "Cancel",
+        "startBadge": "Start",
+        "after": "after \"{{name}}\""
       },
       "rule": {
         "key": "Key",
         "actions": "Actions",
-        "displayCondition": "Display condition"
+        "displayCondition": "Display condition",
+        "title": "Rule {{number}}",
+        "active": "Active",
+        "remove": "Remove rule {{number}}",
+        "add": "Add rule"
       },
       "condition": {
         "modeLabel": "Condition",
@@ -484,7 +490,7 @@
         },
         "endpoints": "Webhooks",
         "text": "Note",
-        "statusTarget": "Target status",
+        "statusTarget": "Target stage",
         "targetKind": "Target kind",
         "targetKinds": {
           "user": "User",
@@ -508,7 +514,11 @@
         },
         "assignAcceptance": "Acceptance required",
         "add": "Add action",
-        "remove": "Remove action #{{number}}"
+        "remove": "Remove action #{{number}}",
+        "visibility": "Visibility",
+        "visibilityNormal": "Normal (customer sees it)",
+        "visibilityInternal": "Internal",
+        "stageTargetNone": "Choose a stage …"
       },
       "errors": {
         "session_invalid": "The sign-in has expired.",

@@ -83,6 +83,36 @@ function bucketLabelOf(instant: string, bucket: string, locale: string): string 
   }).format(date)
 }
 
+/**
+ * The text of a period in the table of the values: the full date of a day, the
+ * span of a week (its start to the sixth day) and the name of a month.
+ */
+function periodLabelOf(instant: string, bucket: string, locale: string): string {
+  const start = new Date(instant)
+  const date = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+  if (bucket === 'month') {
+    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(start)
+  }
+
+  if (bucket === 'week') {
+    const end = new Date(start)
+    end.setDate(end.getDate() + 6)
+
+    return `${date.format(start)} – ${date.format(end)}`
+  }
+
+  return date.format(start)
+}
+
+/**
+ * The info symbol of a label inside a list row: it sits in the line of the
+ * label without a line break and without adding height — the 44 px hit area
+ * of the trigger hangs into the spacing of the row.
+ */
+const labelHelpClass = 'flex items-center gap-0.5 whitespace-nowrap text-slate-500'
+const inlineHelpClass = `${helpTriggerClass} -my-3 -mr-2`
+
 function useSection<T>(path: string, query: string) {
   return useQuery({
     queryKey: ['stats', path, query],
@@ -291,6 +321,11 @@ export function StatsPage() {
         })
       : t('reaction.minutes', { value })
   const trendLabels = trendPoints.map((point) => bucketLabel(point.bucketStart))
+  const periodLabels = trendPoints.map((point) =>
+    periodLabelOf(point.bucketStart, bucket, i18n.language),
+  )
+  const valuesCaption = t('trend.valuesCaption', { bucket: t(`bucket.${bucket}`) })
+  const periodHeader = t('trend.period')
   const reactionSeries: ChartSeries[] = [
     {
       label: t('reaction.phase.review'),
@@ -513,10 +548,10 @@ export function StatsPage() {
                 <dl className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
                   <dt className="text-slate-500">{t('reaction.count')}</dt>
                   <dd className="text-right tabular-nums text-slate-200">{phase.data.count}</dd>
-                  <dt className="text-slate-500">
+                  <dt className={labelHelpClass}>
                     {t('reaction.median')}
                     <HelpPopover
-                      className={helpTriggerClass}
+                      className={inlineHelpClass}
                       label={t('help:triggerFor', { name: t('reaction.median') })}
                       text={t('help:stats.medianMore')}
                     />
@@ -524,10 +559,10 @@ export function StatsPage() {
                   <dd className="text-right tabular-nums text-slate-200">
                     {duration(phase.data.medianMinutes)}
                   </dd>
-                  <dt className="text-slate-500">
+                  <dt className={labelHelpClass}>
                     {t('reaction.average')}
                     <HelpPopover
-                      className={helpTriggerClass}
+                      className={inlineHelpClass}
                       label={t('help:triggerFor', { name: t('reaction.average') })}
                       text={t('help:stats.averageMore')}
                     />
@@ -535,10 +570,10 @@ export function StatsPage() {
                   <dd className="text-right tabular-nums text-slate-200">
                     {duration(phase.data.averageMinutes)}
                   </dd>
-                  <dt className="text-slate-500">
+                  <dt className={labelHelpClass}>
                     {t('reaction.p90')}
                     <HelpPopover
-                      className={helpTriggerClass}
+                      className={inlineHelpClass}
                       label={t('help:triggerFor', { name: t('reaction.p90') })}
                       text={t('help:stats.p90More')}
                     />
@@ -562,8 +597,8 @@ export function StatsPage() {
           </p>
         ) : null}
 
-        <div className="flex items-center gap-1">
-          <h3 className="mt-5 text-sm font-medium text-slate-300">{t('trend.reactionTitle')}</h3>
+        <div className="mt-5 flex items-center gap-1">
+          <h3 className="text-sm font-medium text-slate-300">{t('trend.reactionTitle')}</h3>
           <HelpPopover
             className={helpTriggerClass}
             label={t('help:triggerFor', { name: t('trend.reactionTitle') })}
@@ -585,8 +620,10 @@ export function StatsPage() {
             />
             <ChartLegend series={reactionSeries} />
             <ChartValues
+              caption={valuesCaption}
               formatValue={trendValue}
-              labels={trendLabels}
+              labels={periodLabels}
+              periodHeader={periodHeader}
               series={reactionSeries}
             />
           </>
@@ -664,8 +701,10 @@ export function StatsPage() {
             />
             <ChartLegend series={processingSeries} />
             <ChartValues
+              caption={valuesCaption}
               formatValue={trendValue}
-              labels={trendLabels}
+              labels={periodLabels}
+              periodHeader={periodHeader}
               series={processingSeries}
             />
           </>
