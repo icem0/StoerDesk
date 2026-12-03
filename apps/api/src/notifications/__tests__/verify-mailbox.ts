@@ -3,7 +3,7 @@ import type { Env } from '../../config/env'
 import { markEmailVerified, readEmailChannelConfiguration } from '../config'
 
 /**
- * Verifies the saved mailbox the way a successful test send does (ADR-0076):
+ * Verifies the saved mailbox the way a successful test send does (ADR-0077):
  * the fingerprint of the settings it sends with. A test that wants a mailbox
  * that may send calls this after it wrote the row.
  */

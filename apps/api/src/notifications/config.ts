@@ -349,7 +349,7 @@ function effectiveEmail(
 export interface EmailChannelConfiguration extends EffectiveChannel {
   /**
    * True once a test send over the saved settings reached the recipient and
-   * the settings have not changed since (ADR-0076). Until then the channel
+   * the settings have not changed since (ADR-0077). Until then the channel
    * sends nothing.
    */
   verified: boolean
@@ -385,7 +385,7 @@ export async function readEmailChannelConfiguration(
   const usable = emailUsable(effective.config, effective.secret)
   const verified = await isEmailVerified(database, effective.config)
 
-  // The gate (ADR-0076): a mailbox that no test send has verified sends
+  // The gate (ADR-0077): a mailbox that no test send has verified sends
   // nothing — from the saved row and from the environment alike. The test send
   // of the administration reads it with `requireVerified: false`, because the
   // test is what verifies it.
@@ -412,7 +412,7 @@ const EMAIL_FINGERPRINT_KEYS = [
 ] as const
 
 /**
- * The fingerprint of the sending settings of the mailbox (ADR-0076): a hash, so
+ * The fingerprint of the sending settings of the mailbox (ADR-0077): a hash, so
  * no address or host travels into the verification row in clear text. A change
  * of one of the keys makes the verification stale.
  */
@@ -441,7 +441,7 @@ async function isEmailVerified(
 
 /**
  * Writes the verification of the mailbox after a test send reached the
- * recipient (ADR-0076). The fingerprint is the one of the settings that sent.
+ * recipient (ADR-0077). The fingerprint is the one of the settings that sent.
  */
 export async function markEmailVerified(
   database: Db,

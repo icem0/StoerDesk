@@ -31,7 +31,7 @@ const ticket = {
  * defaults of migration 0019 and are verified on the create-path integration
  * test, which needs the database.
  */
-/** The fingerprint of the mailbox the environment alone describes (ADR-0076). */
+/** The fingerprint of the mailbox the environment alone describes (ADR-0077). */
 async function mailFingerprint(env: Env): Promise<string> {
   const emptyDatabase = { select: () => ({ from: () => [] }) } as unknown as Parameters<
     typeof readEmailChannelConfiguration
@@ -58,7 +58,7 @@ async function enqueueInto(env: Env, confirmedMail = false): Promise<{
     select: () => ({
       from: (table: unknown) => {
         // A confirmed mailbox: its verification row carries the fingerprint of
-        // the sending settings the environment holds (ADR-0076).
+        // the sending settings the environment holds (ADR-0077).
         if (table === notificationChannelVerifications) {
           return confirmedMail
             ? mailFingerprint(env).then((fingerprint) => [

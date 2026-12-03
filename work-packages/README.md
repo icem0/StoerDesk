@@ -1954,6 +1954,12 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M50-01 | the audit log of the installation — migration `0072`, the `onResponse` recorder, four levels, `log.read`/`log.write`, `/api/v1/admin/logs`, the page `/admin/logs` with filter, level selector and copy button | done | yes |
 | WP-M50-02 | the log records everything — the Pino capture stream (application and jobs), `auth.*` events, migration `0073` triggers for ticket, on-call and data changes, the source filter | done | yes |
 | WP-M50-03 | nothing escapes the log — migration `0074` puts the trigger on every table (changed columns), `POST /api/v1/client-logs` and the browser reports, `system.*` events of the process | done | yes |
+| WP-M51-01 | the landing page shows the object and its history — object data, „Historie“ of all tickets, optional sign-in/registration | done | yes |
+| WP-M51-02 | the object keeps its contacts — `object_contacts`, CRUD, ADR-0074 | done | yes |
+| WP-M51-02b | the page of the contacts — `/admin/contacts`: search, add, edit, delete | done | yes |
+| WP-M51-03 | the report offers and saves the contact of the object — staff and customer form, opt-in | done | yes |
+| WP-M51-04 | the contacts sync with BMAcloud in both directions — pull of Ansprechpartner and Auftraggeber, push behind `bma.contacts.push` | done | yes |
+| WP-M51-04b | the BMAcloud page switches the contact push — switch on `/admin/bma-sync`, error text on `/admin/contacts` | done | yes |
 | WP-M48-03 | the Microsoft 365 mailbox can sign in as a user (API) — delegated `Mail.Send` over the device code, refresh token as the secret, `/me/sendMail`, ADR-0072 | done | yes |
 | WP-M48-03b | the mailbox page signs in as a user — choice „Anmeldung bei Microsoft“, code and account, error texts | done | yes |
 | WP-M48-04 | the channel overview shows the users, the channels and the rule — user × channel table, configure button per channel, rule with every channel, Signal/Telegram/Matrix/WhatsApp „coming soon“, no channel form on the overview | done | yes |

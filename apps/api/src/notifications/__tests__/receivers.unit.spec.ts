@@ -54,7 +54,7 @@ function fakeSelect(
           return channels
         }
 
-        // The verification of the mailbox (ADR-0076): none unless a test send verified it.
+        // The verification of the mailbox (ADR-0077): none unless a test send verified it.
         if (table === notificationChannelVerifications) {
           return verifications
         }
@@ -129,7 +129,7 @@ describe('the channels of a user (ADR-0045)', () => {
     expect(channels).toEqual([])
   })
 
-  it('never falls back to a mail — a user without a confirmed address gets none (ADR-0076, replaces WP-M41-02)', async () => {
+  it('never falls back to a mail — a user without a confirmed address gets none (ADR-0077, replaces WP-M41-02)', async () => {
     const recipients = await personalRecipients(
       fakeSelect([], [], [
         {

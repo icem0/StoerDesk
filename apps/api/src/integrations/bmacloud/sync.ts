@@ -12,6 +12,7 @@ import {
 import type { Database } from '../../db/client'
 import { bmaSyncRuns, objects } from '../../db/schema'
 import { generateQrToken } from '../../objects/qr'
+import { bmaContactsOf, pullBmaContacts, type BmaSlotContact } from './contacts-sync'
 
 /**
  * Mapping and application of a BMAcloud Anlagen pull
@@ -41,11 +42,11 @@ export interface MappedAnlage {
    * reference list or for a `typ` the reference list does not know.
    */
   externalType: string | null
+  /** The two contact slots of the Anlage (WP-M51-04). */
+  contacts: BmaSlotContact[]
 }
 
-export type MapResult =
-  | { ok: true; value: MappedAnlage }
-  | { ok: false; conflict: BmaSyncConflict }
+export type MapResult = { ok: true; value: MappedAnlage } | { ok: false; conflict: BmaSyncConflict }
 
 /** §17.3 mapping of one Anlage; a `nr` with whitespace is a conflict. */
 export function mapAnlage(anlage: BmaAnlagePayload): MapResult {
@@ -61,8 +62,7 @@ export function mapAnlage(anlage: BmaAnlagePayload): MapResult {
 
   const firma = anlage.firma.trim()
   const anlagenort = (anlage.anlagenort ?? '').trim()
-  const name =
-    anlagenort !== '' && anlagenort !== firma ? `${firma} – ${anlagenort}`.trim() : firma
+  const name = anlagenort !== '' && anlagenort !== firma ? `${firma} – ${anlagenort}`.trim() : firma
 
   return {
     ok: true,
@@ -75,6 +75,7 @@ export function mapAnlage(anlage: BmaAnlagePayload): MapResult {
       active: anlage.status === 'active',
       externalId: aid,
       externalType: null,
+      contacts: bmaContactsOf(anlage),
     },
   }
 }
@@ -190,6 +191,9 @@ export async function syncBmaAnlagen(
             owned.active !== anlage.active ||
             (hasTypeList && (owned.externalType ?? null) !== anlage.externalType)
 
+          // The contacts follow the Anlage on every run (WP-M51-04).
+          await pullBmaContacts(tx, owned.id, anlage.externalId, anlage.contacts, now)
+
           if (!differs) {
             unchanged += 1
             continue
@@ -224,17 +228,24 @@ export async function syncBmaAnlagen(
           continue
         }
 
-        await tx.insert(objects).values({
-          objectNo: anlage.objectNo,
-          name: anlage.name,
-          street: anlage.street,
-          postalCode: anlage.postalCode,
-          city: anlage.city,
-          active: anlage.active,
-          externalId: anlage.externalId,
-          externalType: anlage.externalType,
-          qrToken: generateQrToken(),
-        })
+        const [inserted] = await tx
+          .insert(objects)
+          .values({
+            objectNo: anlage.objectNo,
+            name: anlage.name,
+            street: anlage.street,
+            postalCode: anlage.postalCode,
+            city: anlage.city,
+            active: anlage.active,
+            externalId: anlage.externalId,
+            externalType: anlage.externalType,
+            qrToken: generateQrToken(),
+          })
+          .returning({ id: objects.id })
+
+        if (inserted !== undefined) {
+          await pullBmaContacts(tx, inserted.id, anlage.externalId, anlage.contacts, now)
+        }
 
         created += 1
       }

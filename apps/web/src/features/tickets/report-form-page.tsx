@@ -9,6 +9,7 @@ import {
 } from '@stoerdesk/shared'
 import type {
   AltchaVerification,
+  ObjectContact,
   PublicOpenTicket,
   PublicOpenTickets,
   PublicQrObject,
@@ -24,6 +25,7 @@ import type {} from 'altcha/types/react'
 
 import { ApiError, apiFetch } from '../../lib/api'
 import { enqueueReport, outboxAvailable, queuedReports, replayOutbox } from '../../lib/outbox'
+import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { usePublicFaultCatalog, type FaultCatalogEntry } from './use-fault-catalog'
 
@@ -555,6 +557,16 @@ export function ReportFormPage() {
   const catalog = usePublicFaultCatalog(locale)
   const [photos, setPhotos] = useState<string[]>([])
   const [contact, setContact] = useState<PublicReportContact>({ name: '', phone: '', email: '' })
+  /** ADR-0076 §2: keep the contact for the object — only with the opt-in. */
+  const [saveContact, setSaveContact] = useState(false)
+  /** ADR-0076 §3: the stored contacts, only for a signed-in user of the object. */
+  const storedContacts = useQuery({
+    queryKey: ['object-contacts-by-qr', pathTokenValue],
+    queryFn: () =>
+      apiFetch<{ contacts: ObjectContact[] }>(`/v1/object-contacts/by-qr/${pathTokenValue}`),
+    enabled: tokenIsValid,
+    retry: false,
+  })
   /** The honeypot of §7.6: it stays empty for a human, a filled one flags the report. */
   const [website, setWebsite] = useState('')
   /** The solved proof of work — it is only asked for a suspicious report (§7.6). */
@@ -680,9 +692,14 @@ export function ReportFormPage() {
         // messages and the registration in the same step.
         trainedPersonConfirmed,
         emailNotifications: emailNotifications && (contact.email ?? '').trim() !== '',
+        saveContact,
         register:
           register && (contact.email ?? '').trim() !== ''
-            ? { email: (contact.email ?? '').trim().toLowerCase(), givenName: undefined, familyName: undefined }
+            ? {
+                email: (contact.email ?? '').trim().toLowerCase(),
+                givenName: undefined,
+                familyName: undefined,
+              }
             : undefined,
       }
 
@@ -751,6 +768,7 @@ export function ReportFormPage() {
       website,
       trainedPersonConfirmed,
       emailNotifications,
+      saveContact,
       register,
     ],
   )
@@ -928,7 +946,28 @@ export function ReportFormPage() {
                   setPhotos((current) => current.filter((_, position) => position !== index))
                 }
               />
+              <ContactPicker
+                contacts={storedContacts.data?.contacts ?? []}
+                id="report-contact-stored"
+                onPick={(picked) =>
+                  setContact({
+                    name: picked.name,
+                    phone: picked.phone ?? '',
+                    email: picked.email ?? '',
+                  })
+                }
+              />
               <ContactFields contact={contact} onChange={setContact} />
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={saveContact}
+                  data-testid="report-save-contact"
+                  onChange={(event) => setSaveContact(event.target.checked)}
+                />
+                <span>{t('report.contact.save')}</span>
+              </label>
 
               {/* §19.6: the three answers of the reporter — the confirmation of
                   the trained person is always mandatory, the registration needs
@@ -954,6 +993,15 @@ export function ReportFormPage() {
                   />
                   <span>{t('report.trainedPerson.register')}</span>
                 </label>
+              ) : null}
+
+              {storedContacts.error instanceof ApiError && storedContacts.error.status === 401 ? (
+                <p className="text-sm text-slate-400">
+                  {t('report.contact.loginHint')}{' '}
+                  <Link className="text-sky-300 underline" to="/portal/auth">
+                    {t('report.landing.login')}
+                  </Link>
+                </p>
               ) : null}
 
               <label className="flex items-start gap-2 text-sm">

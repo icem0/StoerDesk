@@ -80,3 +80,10 @@ the name, `str`/`plz`/`ort` the address, `status` active|sleep.
 - `object_no` schema allows `.` (156 of 478 live numbers need it).
 - 478 objects from the live tenant after the first sync run.
 - Tests use synthetic fixtures only — no real PII from the API analysis.
+
+## Amendment (2026-12-02, ADR-0076, WP-M51-04)
+
+The contact fields of an Anlage are now mirrored into `object_contacts` and, with
+the setting `bma.contacts.push`, written back with `PUT /anlagen/{id}`. This is
+the only write into BMAcloud; it is off by default. Details:
+`specs/17-bmacloud-sync.md` §17.8.

@@ -139,7 +139,7 @@ function inMemoryDatabase(rows: MutableRow[]) {
           return [] as Array<Record<string, unknown>>
         }
 
-        // No verification of the mailbox (ADR-0076): the gate keeps e-mail closed.
+        // No verification of the mailbox (ADR-0077): the gate keeps e-mail closed.
         if (table === notificationChannelVerifications) {
           return [] as Array<Record<string, unknown>>
         }

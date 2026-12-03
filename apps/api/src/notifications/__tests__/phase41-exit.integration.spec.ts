@@ -219,7 +219,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         verifiedAt: new Date(),
       })
 
-      // The test send verified the mailbox of the administration (ADR-0076).
+      // The test send verified the mailbox of the administration (ADR-0077).
       await verifyMailbox(db, env())
 
       const queued = await enqueueOutbox(
