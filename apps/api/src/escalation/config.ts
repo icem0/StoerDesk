@@ -88,9 +88,15 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
     case 'webhook':
       return { endpointIds: action.endpointIds }
     case 'history':
-      return action.text === undefined ? {} : { text: action.text }
+      return {
+        ...(action.text === undefined ? {} : { text: action.text }),
+        ...(action.internal === true ? { internal: true } : {}),
+      }
     case 'status_change':
-      return { toStatus: action.toStatus }
+      return {
+        ...(action.toStatus === undefined ? {} : { toStatus: action.toStatus }),
+        ...(action.toStage === undefined ? {} : { toStage: action.toStage }),
+      }
     case 'offer':
       return { target: { kind: action.target.kind, id: action.target.id } }
     case 'assign':
@@ -127,7 +133,7 @@ export async function readEscalationStages(database: Db): Promise<
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
-    // The colour of the stage (WP-M50-05) travels only when one is set.
+    // The colour of the stage (WP-M54-05) travels only when one is set.
     ...(row.color ? { color: row.color } : {}),
   }))
 }
@@ -405,7 +411,7 @@ export async function readEscalationConfig(database: Db): Promise<EscalationConf
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
-    // The colour of the stage (WP-M50-05) travels only when one is set.
+    // The colour of the stage (WP-M54-05) travels only when one is set.
     ...(row.color ? { color: row.color } : {}),
   }))
 
@@ -526,8 +532,23 @@ export async function writeEscalationConfig(
 
   for (const [ruleIndex, rule] of parsed.data.rules.entries()) {
     for (const [actionIndex, action] of rule.actions.entries()) {
-      if (action.type === 'status_change' && !statusKeys.has(action.toStatus)) {
+      if (
+        action.type === 'status_change' &&
+        action.toStatus !== undefined &&
+        !statusKeys.has(action.toStatus)
+      ) {
         unknownStatusFields.push(`rules.${ruleIndex}.actions.${actionIndex}.toStatus`)
+      }
+
+      // The target stage of a `status_change` action (WP-M52-02) is a stage of
+      // the chain that a workflow event reaches — the event the dispatcher writes.
+      if (action.type === 'status_change' && action.toStage !== undefined) {
+        const stage = stageByKey.get(action.toStage)
+        const reachable = (stage?.reachedBy ?? []).some((event) => event in WORKFLOW_EVENT_STATUS)
+
+        if (!reachable) {
+          unknownStatusFields.push(`rules.${ruleIndex}.actions.${actionIndex}.toStage`)
+        }
       }
     }
   }

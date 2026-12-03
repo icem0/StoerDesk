@@ -4,17 +4,20 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import {
+  isSystemDisruption,
+} from '@stoerdesk/shared'
 import type {
+  NotificationColors,
   NotificationItem,
   NotificationItemCategory,
   NotificationItemListResponse,
   NotificationItemReadAllResponse,
-  NotificationColors,
   WebPushConfigResponse,
   WebPushSubscriptionCheckResponse,
 } from '@stoerdesk/shared'
-import { DEFAULT_NOTIFICATION_COLORS } from '@stoerdesk/shared'
 
+import { DEFAULT_NOTIFICATION_COLORS } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 import { type BrowserPush, useBrowserPush } from '../../lib/web-push'
 import { AdminLayout } from '../../components/admin-layout'
@@ -145,6 +148,16 @@ function taskText(
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
+    // The readiness that works together (ADR-0078).
+    case 'oncall.offered':
+      return t('inbox.task.oncallOffered', { pool })
+    case 'oncall.mentioned':
+      return t('inbox.task.oncallMentioned', {
+        pool,
+        author: typeof params.authorName === 'string' ? params.authorName : '',
+      })
+    case 'oncall.shift_reminder':
+      return t('inbox.task.oncallShiftReminder', { pool })
     case 'notification.delivery_failed': {
       const channel = typeof params.channel === 'string' ? params.channel : ''
       const code = typeof params.code === 'string' ? params.code : ''
@@ -238,7 +251,7 @@ const PAGE_SIZE = 50
  * never below the fold; a server without VAPID keys names its message itself
  * as the link to the setup guide at `/help/web-push`.
  */
-/** The kind of a task (ADR-0068, WP-M50-06): of a ticket, of the readiness or of the system. */
+/** The kind of a task (ADR-0068, WP-M54-06): of a ticket, of the readiness or of the system. */
 function kindOf(item: { ticketNo: string | null; eventType: string }): NotificationItemCategory {
   if (item.ticketNo !== null && item.ticketNo !== '') return 'ticket'
   if (item.eventType.startsWith('oncall.')) return 'oncall'
@@ -253,7 +266,7 @@ export function InboxPage() {
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [acknowledging, setAcknowledging] = useState<ReadonlySet<string>>(new Set())
 
-  // The colours of the kinds (WP-M50-06): a bar on the left of each entry; the
+  // The colours of the kinds (WP-M54-06): a bar on the left of each entry; the
   // kind keeps its word in the filter, so no kind is told by colour alone.
   const colors = useQuery({
     queryKey: ['notification-colors'],
@@ -557,6 +570,7 @@ export function InboxPage() {
               const statusName =
                 ticket === null ? null : (localName(ticket.statusNames, i18n.language) ?? ticket.status)
               const occurrences = item.occurrences
+              const disruption = isSystemDisruption(item.eventType)
               const deliveries = item.deliveries
               const lastAt = item.lastAt
               // The object of the ticket as it stands now — or, when the ticket
@@ -573,10 +587,13 @@ export function InboxPage() {
                   data-kind={kindOf(item)}
                   style={{ borderLeftColor: kindColors[kindOf(item)] }}
                   className={`flex flex-col gap-1 rounded-xl border border-l-4 p-3 text-left transition-colors ${
-                    open
-                      ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
-                      : 'border-slate-800 bg-slate-900/30'
+                    disruption
+                      ? 'border-rose-500/70 bg-rose-950/40 ring-1 ring-rose-500/30'
+                      : open
+                        ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
+                        : 'border-slate-800 bg-slate-900/30'
                   } ${done ? 'opacity-70' : ''}`}
+                  data-disruption={disruption ? 'true' : undefined}
                   key={item.id}
                 >
                   <span className="flex flex-wrap items-baseline gap-2">
@@ -585,6 +602,11 @@ export function InboxPage() {
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? PRIORITY_COLORS.low}`}
                       >
                         {t(`priority.${ticket.priority}`, { ns: 'ticket', defaultValue: ticket.priority })}
+                      </span>
+                    ) : null}
+                    {disruption ? (
+                      <span className="inline-flex items-center rounded-full bg-rose-600/80 px-2 py-0.5 text-xs font-semibold text-rose-50">
+                        {t('inbox.disruption.badge')}
                       </span>
                     ) : null}
                     {link === null ? (

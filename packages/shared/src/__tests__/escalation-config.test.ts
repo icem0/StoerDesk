@@ -185,12 +185,15 @@ describe('the stage chain validator', () => {
       ),
     ).toContain('stages.0.predecessor')
 
+  })
+
+  it('accepts a stage that stands before its predecessor — the order is only the view (WP-M52-03)', () => {
     expect(
       validateEscalationStageChain(
         [stage('review', 2, null), stage('office', 1, 'review')],
         events,
       ),
-    ).toContain('stages.1.position')
+    ).toEqual([])
   })
 
   it('names a second stage without a predecessor', () => {

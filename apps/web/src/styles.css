@@ -57,7 +57,7 @@
 }
 
 /*
- * The page of the shell (WP-M50-03). The administration picks a background
+ * The page of the shell (WP-M54-03). The administration picks a background
  * colour and a gradient under „Darstellung“; the shell writes them into
  * `--brand-bg` and `--brand-gradient`. Each theme mixes the chosen colour into
  * its own page as a tint — never the raw colour — so a bright pick can not take
@@ -211,7 +211,7 @@ body {
  * `touch-action` is not inherited: the browser intersects the value of the
  * touched element with its ancestors only up to the nearest scroll container.
  * A table or a tab strip that scrolls horizontally starts a new chain, and the
- * double-tap zoom came back inside it (WP-M50-01). The zero-specificity
+ * double-tap zoom came back inside it (WP-M54-01). The zero-specificity
  * `:where()` gives every element `manipulation`; any explicit rule still wins.
  */
 :where(*) {
@@ -221,7 +221,7 @@ body {
 /*
  * iOS Safari zooms the page into every focused field whose text is smaller
  * than 16 px — with the root of 17 px, `text-sm` fields are 14.9 px and the
- * page jumped on every tap into a form (WP-M50-01). On a touch screen a field
+ * page jumped on every tap into a form (WP-M54-01). On a touch screen a field
  * keeps at least 16 px; the desktop keeps its compact type.
  */
 @media (pointer: coarse) {

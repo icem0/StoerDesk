@@ -67,7 +67,7 @@ afterEach(() => {
 })
 
 describe('ReadinessCalendar', () => {
-  it('marks a shift with the colour of its pool and keeps the state word (WP-M50-04)', () => {
+  it('marks a shift with the colour of its pool and keeps the state word (WP-M54-04)', () => {
     const today = localIsoDate(new Date())
     const startsAt = fromZonedTime(`${today}T08:00:00`, ONCALL_TIMEZONE)
     const endsAt = new Date(startsAt.getTime() + 8 * 60 * 60 * 1000)
@@ -94,6 +94,53 @@ describe('ReadinessCalendar', () => {
 
     expect(button?.style.borderLeftColor).toBe('rgb(255, 0, 0)')
     expect(screen.getAllByText('Geplant').length).toBeGreaterThan(0)
+  })
+
+  it('keeps parallel shifts of the same start in a fixed order — start, pool name (WP-M53-09)', () => {
+    const startsAt = new Date()
+
+    startsAt.setHours(9, 0, 0, 0)
+
+    const endsAt = new Date(startsAt.getTime() + 2 * 60 * 60 * 1000)
+    const shiftOf = (id: string, pool: string) => ({
+      id,
+      poolId: pool,
+      userId: null,
+      state: 'UNFILLED' as const,
+      startsAt,
+      endsAt,
+      createdAt: startsAt,
+      updatedAt: startsAt,
+    })
+    const verwaltung = '66666666-6666-4666-8666-666666666666'
+    const elektro = '77777777-7777-4777-8777-777777777777'
+    const pools = [
+      { id: verwaltung, name: 'Verwaltung' },
+      { id: elektro, name: 'Elektro' },
+    ]
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (shifts: ReturnType<typeof shiftOf>[]) => (
+      <QueryClientProvider client={client}>
+        <I18nextProvider i18n={i18n}>
+          <ReadinessCalendar pools={pools} shifts={shifts} />
+        </I18nextProvider>
+      </QueryClientProvider>
+    )
+    const order = () =>
+      screen
+        .getAllByText(/^(Verwaltung|Elektro)$/)
+        .map((node) => node.textContent)
+
+    const a = shiftOf('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', verwaltung)
+    const b = shiftOf('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', elektro)
+    const { rerender } = render(view([a, b]))
+
+    expect(order()).toEqual(['Elektro', 'Verwaltung'])
+
+    // The answer of the server after a write in another order: the cell keeps it.
+    rerender(view([b, a]))
+
+    expect(order()).toEqual(['Elektro', 'Verwaltung'])
   })
 
   it('renders the current and the following month with one week per row', () => {

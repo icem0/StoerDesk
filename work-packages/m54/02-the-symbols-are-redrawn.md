@@ -1,10 +1,10 @@
-# WP-M50-02: the symbols are redrawn (web)
+# WP-M54-02: the symbols are redrawn (web)
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-01
-phase: 50
-milestone: m50
+depends-on: WP-M54-01
+phase: 54
+milestone: m54
 context-budget: 60k tokens
 spec: PLAN.md §14
 spec-lines: 80

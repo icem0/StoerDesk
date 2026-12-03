@@ -1914,7 +1914,7 @@ export function TicketDetailPage() {
                       <>
                         {stage !== null && (
                           <p className="mt-1 flex items-center gap-1 text-xs text-accent-300">
-                            {/* The colour of the stage (WP-M50-05) beside its name. */}
+                            {/* The colour of the stage (WP-M54-05) beside its name. */}
                             {stageKey !== null && chain.find((entry) => entry.key === stageKey)?.color ? (
                               <span
                                 aria-hidden="true"

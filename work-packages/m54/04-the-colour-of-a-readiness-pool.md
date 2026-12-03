@@ -1,10 +1,10 @@
-# WP-M50-04: the colour of a readiness pool
+# WP-M54-04: the colour of a readiness pool
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-03
-phase: 50
-milestone: m50
+depends-on: WP-M54-03
+phase: 54
+milestone: m54
 context-budget: 60k tokens
 spec: PLAN.md §14
 spec-lines: 80
@@ -19,7 +19,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0072_pool_and_stage_colors.sql
+- apps/api/src/db/migrations/0082_pool_and_stage_colors.sql
 - packages/shared/src/schemas/oncall.ts
 - apps/api/src/oncall/pools.ts
 - apps/web/src/admin/oncall-pool-create-page.tsx
@@ -54,4 +54,4 @@ npm run wp:check
 
 ## Handoff
 
-- Verified: oncall and db API tests, web tests, `npm run check:static`. Migration `0072` adds the colour column of the stages as well; WP-M50-05 uses it.
+- Verified: oncall and db API tests, web tests, `npm run check:static`. Migration `0082` adds the colour column of the stages as well; WP-M54-05 uses it.

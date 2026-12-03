@@ -65,9 +65,25 @@ export const updateUserRequestSchema = z.object({
   password: z.string().min(12).max(256).optional(),
 })
 
-/** A user may only edit their own profile: names, language, theme, password.
- * Roles, active state and e-mail stay admin-only (WP-M1-09). */
+/**
+ * The mobile number of a user (`specs/04-oncall.md` §4a.11.2, ADR-0078):
+ * 3–32 characters of digits, spaces and `+ ( ) / -`. An empty string clears
+ * the number, like `null`.
+ */
+export const mobilePhoneSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z
+    .string()
+    .trim()
+    .regex(/^[0-9+()/ -]{3,32}$/)
+    .nullable(),
+)
+
+/** A user may only edit their own profile: names, language, theme, password
+ * and the mobile number. Roles, active state and e-mail stay admin-only
+ * (WP-M1-09). */
 export const updateMyUserRequestSchema = z.object({
+  mobilePhone: mobilePhoneSchema.optional(),
   givenName: userNameSchema.optional(),
   familyName: userNameSchema.optional(),
   locale: userLocaleSchema.optional(),

@@ -1,10 +1,10 @@
-# WP-M50-01: the touch of iOS and Android (web)
+# WP-M54-01: the touch of iOS and Android (web)
 
 format: ctx-256k
 status: done
 depends-on: —
-phase: 50
-milestone: m50
+phase: 54
+milestone: m54
 context-budget: 60k tokens
 spec: PLAN.md §14
 spec-lines: 80

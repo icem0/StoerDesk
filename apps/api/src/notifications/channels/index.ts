@@ -1,13 +1,14 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 
 import type { Env } from '../../config/env'
 import { databaseConnectionUrl } from '../../config/env'
 import { createDatabase } from '../../db/client'
-import { notificationChannels, pushSubscriptions, users } from '../../db/schema'
+import { notificationAccounts, notificationChannels, pushSubscriptions, users } from '../../db/schema'
 import {
   emailUsable,
   readEmailChannelConfiguration,
   readWebPushConfiguration,
+  storeRefreshToken,
   type EmailChannelConfiguration,
 } from '../config'
 
@@ -174,22 +175,39 @@ const ntfyChannel = async (
 }
 
 /**
- * The recipients of the broadcast of the e-mail (ADR-0046): the mail addresses
- * of the users of the instance — the office is the list. A personal message
+ * The recipients of the broadcast of the e-mail (ADR-0046, ADR-0075): the
+ * **confirmed** mail addresses of the active users — an address the user proved
+ * with the one-time code. The login address is no channel. A personal message
  * goes to the address of the user alone; a row without a recipient reads the
- * addresses of the users over its own short-lived pool, the same shape the
- * web-push and the WhatsApp closures use.
+ * addresses over its own short-lived pool, the same shape the web-push and the
+ * WhatsApp closures use.
  */
 const instanceMailRecipients = async (env: Env): Promise<string[]> => {
   const { client, database } = createDatabase(databaseConnectionUrl(env))
 
   try {
+    // Only a confirmed mail address (ADR-0075): the login address of a user is
+    // no channel — a user who never confirmed his address over the code gets no
+    // mail, not even a broadcast of the installation.
     const rows = await database
-      .select({ email: users.email })
-      .from(users)
-      .where(eq(users.active, true))
+      .select({ target: notificationAccounts.target, externalId: notificationAccounts.externalId })
+      .from(notificationAccounts)
+      .innerJoin(users, eq(users.id, notificationAccounts.userId))
+      .where(
+        and(
+          eq(users.active, true),
+          eq(notificationAccounts.channel, 'email'),
+          isNotNull(notificationAccounts.verifiedAt),
+        ),
+      )
 
-    return rows.map((row) => row.email).filter((address) => address !== '')
+    return [
+      ...new Set(
+        rows
+          .map((row) => (row.target !== '' ? row.target : row.externalId).trim())
+          .filter((address) => address !== ''),
+      ),
+    ]
   } finally {
     await client.end({ timeout: 5 })
   }
@@ -224,6 +242,8 @@ const emailChannel = async (
         transport: email.config.transport === 'm365' ? 'm365' : 'smtp',
         tenantId: email.config.tenantId ?? '',
         clientId: email.config.clientId ?? '',
+        authMode: email.config.authMode === 'delegated' ? 'delegated' : 'app',
+        onRefreshToken: (token: string) => storeRefreshToken(database, token),
         host: email.config.host ?? '',
         port: emailPort(email.config.port, env),
         secure: (email.config.secure ?? 'false') === 'true',

@@ -1,10 +1,10 @@
-# WP-M50-03: Darstellung — background, gradient, logo and app icon
+# WP-M54-03: Darstellung — background, gradient, logo and app icon
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-02
-phase: 50
-milestone: m50
+depends-on: WP-M54-02
+phase: 54
+milestone: m54
 context-budget: 60k tokens
 spec: PLAN.md §14
 spec-lines: 80

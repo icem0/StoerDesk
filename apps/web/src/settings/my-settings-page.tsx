@@ -7,6 +7,8 @@ import type { TFunction } from 'i18next'
 import { ApiError, apiFetch } from '../lib/api'
 import { PasswordChangeDialog } from '../auth/password-change-dialog'
 import { AdminLayout } from '../components/admin-layout'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 const jsonHeaders = { 'content-type': 'application/json' }
 
@@ -18,7 +20,12 @@ interface MySettingsFormValues {
   familyName: string
   locale: UserLocale
   theme: UserTheme
+  /** The own mobile number (ADR-0078); empty clears it. */
+  mobilePhone: string
 }
+
+/** The characters of a mobile number (`specs/04-oncall.md` §4a.11.2). */
+const MOBILE_PHONE_PATTERN = /^[0-9+()/ -]{3,32}$/
 
 const handledErrorCodes = [
   'session_invalid',
@@ -51,6 +58,7 @@ export function MySettingsPage() {
           familyName: string
           locale: UserLocale
           theme: UserTheme
+          mobilePhone?: string | null
         }
       }>('/v1/me'),
     retry: false,
@@ -61,7 +69,11 @@ export function MySettingsPage() {
     familyName: me.data?.user.familyName ?? '',
     locale: me.data?.user.locale ?? 'de',
     theme: me.data?.user.theme ?? 'auto',
+    mobilePhone: me.data?.user.mobilePhone ?? '',
   })
+  const [mobilePhoneTouched, setMobilePhoneTouched] = useState(false)
+  const mobilePhoneValid =
+    values.mobilePhone.trim() === '' || MOBILE_PHONE_PATTERN.test(values.mobilePhone.trim())
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -75,6 +87,11 @@ export function MySettingsPage() {
       }
       body.locale = values.locale
       body.theme = values.theme
+      // The number is written only when the user edited it: a form that was
+      // filled before `/me` answered must not clear a stored number.
+      if (mobilePhoneTouched) {
+        body.mobilePhone = values.mobilePhone.trim() === '' ? null : values.mobilePhone.trim()
+      }
 
       return apiFetch<{ user: { id: string } }>('/v1/users/me', {
         method: 'PATCH',
@@ -148,6 +165,36 @@ export function MySettingsPage() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
+          <span className="flex items-center gap-1">
+            {t('my.fields.mobilePhone')}
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('my.fields.mobilePhone') })}
+              text={t('my.mobilePhoneHelp')}
+            />
+          </span>
+          <input
+            aria-invalid={!mobilePhoneValid}
+            autoComplete="tel"
+            className="rounded bg-slate-950 p-2 text-slate-100"
+            inputMode="tel"
+            maxLength={32}
+            name="mobilePhone"
+            placeholder={t('my.mobilePhonePlaceholder')}
+            type="tel"
+            value={values.mobilePhone}
+            onChange={(event) => {
+              setMobilePhoneTouched(true)
+              setValues({ ...values, mobilePhone: event.target.value })
+            }}
+          />
+          {mobilePhoneValid ? null : (
+            <span className="text-xs text-red-400" role="alert">
+              {t('my.mobilePhoneInvalid')}
+            </span>
+          )}
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
           {t('my.fields.locale')}
           <select
             className="rounded bg-slate-950 p-2 text-slate-100"
@@ -184,7 +231,7 @@ export function MySettingsPage() {
           <button
             className="rounded bg-accent-700 px-4 py-2 font-medium text-white disabled:opacity-50"
             type="submit"
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || !mobilePhoneValid}
           >
             {t('my.save')}
           </button>

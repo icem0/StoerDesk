@@ -52,8 +52,10 @@
       "email": "Mailbox des Betriebs",
       "webhooks": "Webhooks",
       "apiKeys": "API-Schlüssel",
+      "logs": "System-Log",
       "bmaSync": "BMAcloud-Abgleich",
-      "customers": "Kundenportal"
+      "customers": "Kundenportal",
+      "contacts": "Ansprechpartner"
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -323,7 +325,10 @@
       "oncall.assigned": "Bereitschaft zugewiesen",
       "oncall.swap_requested": "Tausch angefragt",
       "oncall.unconfirmed_reminder": "Nicht bestätigte Bereitschaft",
-      "oncall.released": "Bereitschaft entzogen"
+      "oncall.released": "Bereitschaft entzogen",
+      "oncall.offered": "Schicht angeboten",
+      "oncall.mentioned": "Erwähnung in einer Schicht",
+      "oncall.shift_reminder": "Erinnerung vor der Schicht"
     },
     "compliance": {
       "warning": "Deine Benachrichtigungen erfüllen die Vorgabe der Administration nicht.",
@@ -366,7 +371,8 @@
       "familyName": "Nachname",
       "locale": "Sprache",
       "theme": "Design",
-      "password": "Neues Passwort (optional)"
+      "password": "Neues Passwort (optional)",
+      "mobilePhone": "Mobiltelefon"
     },
     "locales": {
       "de": "Deutsch",
@@ -384,7 +390,10 @@
       "forbidden": "Zugriff verweigert – fehlende Berechtigung.",
       "invalid_request": "Eingabe ungültig – bitte die Felder prüfen.",
       "unknown": "Speichern fehlgeschlagen."
-    }
+    },
+    "mobilePhoneHelp": "Deine Handynummer für die Bereitschaft: Wer eine Schicht öffnet, sieht den Techniker und die Kollegen der überlappenden Schichten mit ihrer Nummer, damit Verwaltung, Sicherheitstechnik und Elektro-Notdienst sich erreichen. Leer lassen, um die Nummer zu entfernen.",
+    "mobilePhonePlaceholder": "+49 …",
+    "mobilePhoneInvalid": "Bitte nur Ziffern, Leerzeichen und + ( ) / - verwenden (3 bis 32 Zeichen)."
   },
   "inbox": {
     "task": {
@@ -408,7 +417,10 @@
       "releasedDeletedBy": "von {{actor}} gelöscht",
       "releasedTo": "an {{name}} übergeben",
       "releasedToPool": "wieder für den Pool freigegeben",
-      "releasedBy": "{{cause}} (durch {{actor}})"
+      "releasedBy": "{{cause}} (durch {{actor}})",
+      "oncallOffered": "Im Pool {{pool}} ist eine Schicht frei — wer sie zuerst übernimmt, hat sie.",
+      "oncallMentioned": "{{author}} hat dich in einer Schicht des Pools {{pool}} erwähnt.",
+      "oncallShiftReminder": "Deine Bereitschaft im Pool {{pool}} beginnt bald."
     },
     "channels": {
       "ntfy": "ntfy",
@@ -500,6 +512,10 @@
       "PENDING": "wird gesendet",
       "SENT": "zugestellt",
       "FAILED": "fehlgeschlagen"
+    },
+    "disruption": {
+      "badge": "Systemstörung",
+      "more": "Störung des Systems — keine Meldung zu einem Ticket."
     }
   },
   "rowMenu": {

@@ -28,17 +28,21 @@
     "emailMore": "Der E-Mail-Versand der Installation: der Absender, die Texte der Nachrichten und die Mailbox, in der die Meldungen der Office landen.",
     "webhooksMore": "Meldet Ereignisse an andere Systeme, etwa ein Ticket an ein Ticketsystem. Jeder Webhook trägt eine Adresse, einen Geheimschlüssel und die Ereignisse, die er meldet.",
     "apiKeysMore": "Die Schlüssel für die API der Installation. Ein Schlüssel kann lesen oder schreiben und wird nur einmal im Klartext angezeigt.",
+    "logsMore": "Die Einträge zeigen, wer wann was ausgelöst hat. Die Stufe bestimmt, wie ausführlich protokolliert wird.",
     "bmaSyncMore": "Der Abgleich der Objekte mit BMAcloud: neue Anlagen werden übernommen, Änderungen gemeldet und Konflikte protokolliert.",
-    "customersMore": "Hier schaltest du das Kundenportal frei: die Kunden melden ihre Störungen, sehen ihre offenen Meldungen und können sich selbst registrieren — die Registrierung braucht ein sauber eingerichtetes Postfach."
+    "customersMore": "Hier schaltest du das Kundenportal frei: die Kunden melden ihre Störungen, sehen ihre offenen Meldungen und können sich selbst registrieren — die Registrierung braucht ein sauber eingerichtetes Postfach.",
+    "contactsMore": "Die Ansprechpartner der Objekte: gespeichert aus Meldungen oder vom Betrieb, bei jeder neuen Meldung zum Objekt angeboten. Hier lassen sie sich suchen, bearbeiten und löschen."
   },
   "escalation": {
     "deadlinesMore": "Die Frist ist die Wartezeit in Stunden pro Priorität. Verstreicht sie, ohne dass die Bedingung zutrifft, feuert die Regel nicht.",
-    "stagesMore": "Eine Stufe ist ein Meilenstein des Workflows (zum Beispiel „Prüfung“). Eine Regel verbindet eine Stufe mit einer Bedingung — die Wartezeit ist ein Teil davon — und den auszuführenden Aktionen.",
-    "chainMore": "Jede Stufe nennt ihren Vorgänger: Erreicht das Ticket den Vorgänger, wartet es auf diese Stufe. Eine Regel ohne eigene Wartezeit feuert ab diesem Moment; ohne Vorgänger ab der Meldung. Stufen lassen sich hinzufügen und entfernen; die Regeln einer entfernten Stufe entfallen mit ihr.",
-    "timerMore": "Die Wartezeit ist ein Teil der Bedingung: Sie beginnt beim gewählten Startwert (zum Beispiel „Meldung eingegangen“) und dauert so viele Minuten, wie für die Priorität des Tickets eingetragen sind; eine Pause des Tickets hält sie an. „Ticketfrist (Prozent)“ misst stattdessen den Anteil der Ticketfrist. Ist die Wartezeit abgelaufen und trifft der Rest der Bedingung zu, feuert die Regel genau einmal: Sie schreibt den Eskalationseintrag in den Ticket-Verlauf und führt ihre Aktionen aus. Ist die Stufe der Regel schon erreicht, feuert sie nicht mehr. Eine Regel ohne Wartezeit feuert, sobald ihre Stufe wartet und die Bedingung zutrifft.",
+    "stagesMore": "Eine Stufe ist ein Schritt des Workflows (zum Beispiel „Prüfung“) mit einem Button in der Ticketansicht. Eine Regel der Stufe verbindet eine Anzeigebedingung mit den Aktionen, die der Klick auf den Button ausführt.",
+    "chainMore": "Die Stufen haben keine feste Reihenfolge: Jede Stufe hat einen Button im Ticket, der erscheint, sobald ihre Anzeigebedingung erfüllt ist. Die Anordnung auf dieser Seite dient nur der Übersicht und lässt sich per Ziehen (oder über das Menü der Stufe) ändern. Die Start-Stufe steht immer oben: Ihre Regeln laufen einmal, sobald das Ticket angelegt ist.",
+    "timerMore": "Wartezeiten und Fristen sind Regeln ohne Stufe: Sie werden jede Minute geprüft und feuern genau einmal, wenn die Wartezeit abgelaufen ist und der Rest der Bedingung zutrifft. In der Anzeigebedingung einer Stufe hat eine Wartezeit keine Wirkung: „abgelaufen“ gilt als erfüllt, „noch nicht abgelaufen“ als nicht erfüllt.",
     "conditionMore": "Die Bedingung entscheidet, ob eine Regel feuert. „Alle“ verlangt, dass jedes Blatt zutrifft; „eine von“ genügt, wenn mindestens eines zutrifft.",
-    "actionsMore": "Die Aktionen laufen, wenn die Regel feuert: eine Benachrichtigung über die gewählten Kanäle, eine Webhook-Zustellung oder eine Notiz im Ticket-Verlauf.",
-    "notifyMore": "Das Ziel erhält die Nachricht über die Kanäle, die es selbst ausgewählt hat — ohne Auswahl über sein eigenes ntfy-Thema."
+    "actionsMore": "Die Aktionen laufen sofort, wenn die Stufe über ihren Button gesetzt wird (bei der Eingangsstufe: sobald das Ticket angelegt ist) – zum Beispiel eine Benachrichtigung, ein Statuswechsel, eine Webhook-Zustellung oder eine Notiz im Ticket-Verlauf. Jede Aktion lässt sich mehrfach wählen oder ganz weglassen.",
+    "notifyMore": "Das Ziel erhält die Nachricht über die Kanäle, die es selbst ausgewählt hat — ohne Auswahl über sein eigenes ntfy-Thema.",
+    "displayConditionMore": "Die Anzeigebedingung entscheidet, ob der Button dieser Stufe in der Ticketansicht erscheint – zum Beispiel „Status gleich Neu“, damit „Prüfung“ nur bei neuen Tickets angeboten wird. Ohne Bedingung erscheint der Button immer. Der Klick auf den Button ist der Auslöser: Er setzt die Stufe und führt sofort die Aktionen unten aus. Der Server prüft die Anzeigebedingung bei jedem Klick erneut. „Alle“ verlangt, dass jede Zeile zutrifft; „eine von“ genügt, wenn mindestens eine zutrifft.",
+    "stageIdMore": "Die ID ist der feste Name der Stufe in Regeln und Exporten; sie lässt sich nach dem Anlegen nicht ändern."
   },
   "stats": {
     "medianMore": "Der Median ist die Reaktionszeit, die die Hälfte der Fälle schneller und die andere Hälfte langsamer erreicht hat — der typische Fall, unempfindlich gegen Ausreißer.",
@@ -63,6 +67,7 @@
     "adminRoles": "Die Rollen und ihre Berechtigungen — eine Rolle bündelt Rechte wie „Ticket lesen“.",
     "adminGroups": "Die Gruppen der Benutzer — Ziel einer Zuweisung und Empfängerkreis einer Eskalation.",
     "adminApiKeys": "Die Schlüssel für die API; ein Schlüssel liest oder schreibt und wird nur einmal im Klartext gezeigt.",
+    "adminLogs": "Das Protokoll der Installation: wer wann was ausgelöst hat, mit Filtern und der Stufe der Protokollierung.",
     "adminEmail": "Der E-Mail-Versand der Installation: Absender, Texte der Nachrichten und die Mailbox der Office.",
     "adminChannels": "Die Meldekanäle mit ihren Zugangsdaten; erst der bestätigte Code macht einen Kanal wirksam.",
     "adminDelivery": "Die Zustellungen, die nicht durchgelaufen sind, mit Kanal, Fehler und Zeit.",
@@ -79,7 +84,8 @@
     "adminBranding": "Firmenname, Logo, Titel und die Farben der Oberfläche.",
     "adminStickerTemplate": "Geometrie und Aussehen der Aufkleberbögen: Format, Größe, Schrift und QR-Feinheit.",
     "adminDashboard": "Die Kacheln der Startseite und die Fernsehanzeige für den Bildschirm im Büro.",
-    "adminUpdate": "Die Aktualisierung der Installation — sichtbar nur mit dem passenden Recht."
+    "adminUpdate": "Die Aktualisierung der Installation — sichtbar nur mit dem passenden Recht.",
+    "adminContacts": "Die Ansprechpartner der Objekte – suchen, bearbeiten, löschen."
   },
   "statuses": {
     "keyMore": "Das Schlüssel {{key}} in den Data der Installation. Die Row shows der Name in der language der surface."

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { verifyMailbox } from './verify-mailbox'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -187,7 +188,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('a ticket of the instance goes out over the mailbox of the administration', async () => {
+    it('a ticket of the instance goes out over the mailbox of the administration once a test send verified it (ADR-0075)', async () => {
       const [ticket] = await db
         .insert(tickets)
         .values({
@@ -200,6 +201,26 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .returning({ id: tickets.id })
 
       const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
+
+      // The mail of the installation reaches confirmed addresses only (ADR-0075):
+      // one user of the office confirmed his address with the code.
+      const [office] = await db
+        .insert(users)
+        .values({
+          email: `exit41-office-${randomUUID().slice(0, 8)}@example.invalid`,
+          passwordHash: 'not-a-real-hash',
+        })
+        .returning({ id: users.id })
+      await db.insert(schema.notificationAccounts).values({
+        userId: onlyRow(office === undefined ? [] : [office], 'office user').id,
+        channel: 'email',
+        externalId: 'office@example.invalid',
+        target: 'office@example.invalid',
+        verifiedAt: new Date(),
+      })
+
+      // The test send verified the mailbox of the administration (ADR-0077).
+      await verifyMailbox(db, env())
 
       const queued = await enqueueOutbox(
         db,

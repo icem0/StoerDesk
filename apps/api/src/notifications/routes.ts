@@ -59,7 +59,11 @@ import {
 } from '../db/schema'
 import { configuredChannels, emailEnvironment, type NotificationChannel } from './channels'
 import { resolveChannelStatus } from '../dashboard/service'
-import { readChannelConfiguration, readEmailChannelConfiguration } from './config'
+import {
+  markEmailVerified,
+  readChannelConfiguration,
+  readEmailChannelConfiguration,
+} from './config'
 import {
   ChannelVerificationError,
   confirmNtfyVerification,
@@ -188,6 +192,17 @@ export function channelPatch(
   return { values, set }
 }
 
+/** The `authMode` of a stored e-mail configuration, if it names one. */
+function publicConfigMode(config: unknown): string | undefined {
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+    return undefined
+  }
+
+  const mode = (config as Record<string, unknown>).authMode
+
+  return typeof mode === 'string' ? mode : undefined
+}
+
 /** Upserts the row of a kind keyed by `kind`; an empty secret stays untouched. */
 export async function saveChannelConfiguration(
   database: Db,
@@ -195,6 +210,23 @@ export async function saveChannelConfiguration(
   input: UpdateChannelConfigurationRequest,
 ): Promise<void> {
   const { values, set } = channelPatch(kind, input)
+
+  // A secret belongs to its way (ADR-0072): the client secret of the app way is no
+  // refresh token of the delegated way. Switching the way without a new secret drops
+  // the old one, so a stale value is never taken for a credential of the other way.
+  if (kind === 'email' && input.config?.authMode !== undefined && (input.secret ?? '') === '') {
+    const [stored] = await database
+      .select({ config: notificationChannels.config })
+      .from(notificationChannels)
+      .where(eq(notificationChannels.kind, 'email'))
+      .limit(1)
+    const storedMode = stored === undefined ? 'app' : (publicConfigMode(stored.config) ?? 'app')
+
+    if (storedMode !== input.config.authMode) {
+      values.secret = ''
+      set.secret = ''
+    }
+  }
 
   await database
     .insert(notificationChannels)
@@ -524,7 +556,8 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
             : undefined
         const mailbox =
           channels === undefined && kind.data === 'email'
-            ? await readEmailChannelConfiguration(database, env)
+            ? // The test is what verifies the mailbox: it sends although the gate is closed (ADR-0077).
+              await readEmailChannelConfiguration(database, env, { requireVerified: false })
             : undefined
         const savedEnv = emailEnvironment(
           effective === undefined
@@ -568,6 +601,12 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
           request.user?.locale,
           body.data.address,
         )
+
+        // A test send that reached the recipient verifies the saved mailbox
+        // (ADR-0077): from now on the channel may send, until its settings change.
+        if (kind.data === 'email' && mailbox !== undefined && result.delivered) {
+          await markEmailVerified(database, mailbox.config)
+        }
 
         return channelTestResponseSchema.parse(result)
       },

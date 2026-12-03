@@ -18,6 +18,33 @@ export const NOTIFICATION_CHANNEL_KINDS = [
 
 export const notificationChannelKindSchema = z.enum(NOTIFICATION_CHANNEL_KINDS)
 
+/**
+ * The channels that are announced but not yet ready for the users of the
+ * installation (WP-M48-04): the administration lists them as „coming soon“,
+ * offers no configuration for them and cannot make them mandatory.
+ */
+export const COMING_SOON_CHANNEL_KINDS: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
+  'signal',
+  'telegram',
+  'matrix',
+  'whatsapp',
+]
+
+/** The order of the administration: the ready channels first, then the announced ones. */
+export const ADMIN_CHANNEL_ORDER: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
+  'email',
+  'ntfy',
+  'webpush',
+  'signal',
+  'telegram',
+  'matrix',
+  'whatsapp',
+]
+
+/** True while a channel is announced but not yet ready (WP-M48-04). */
+export const isComingSoonChannel = (kind: string): boolean =>
+  (COMING_SOON_CHANNEL_KINDS as readonly string[]).includes(kind)
+
 export type NotificationChannelKind = z.infer<typeof notificationChannelKindSchema>
 
 const channelConfigSchema = z.record(z.string(), z.string())
@@ -48,6 +75,31 @@ export const updateChannelConfigurationRequestSchema = z.object({
   config: channelConfigSchema.optional(),
   /** A non-empty value replaces the stored secret; empty or missing leaves it untouched. */
   secret: z.string().max(4096).optional(),
+})
+
+/** Starts the sign-in of the delegated Microsoft 365 way (ADR-0072). */
+export const m365LoginStartRequestSchema = z.object({
+  tenantId: z.string().trim().min(1).max(200),
+  clientId: z.string().trim().min(1).max(200),
+})
+
+export const m365LoginStartResponseSchema = z.object({
+  /** The code the user types at `verificationUri`. */
+  userCode: z.string(),
+  verificationUri: z.string(),
+  expiresIn: z.number(),
+  /** Seconds between two polls. */
+  interval: z.number(),
+})
+
+export const m365LoginPollResponseSchema = z.object({
+  state: z.enum(['pending', 'done', 'failed']),
+  /** The signed-in mailbox once `state` is `done`. */
+  account: z.string().optional(),
+  /** The machine code of a failed sign-in. */
+  code: z.string().optional(),
+  /** The `AADSTS…` number Microsoft named for a failed sign-in, if any. */
+  detail: z.string().optional(),
 })
 
 export const channelTestRequestSchema = z.object({
@@ -289,6 +341,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.swap_requested',
   'oncall.unconfirmed_reminder',
   'oncall.released',
+  // ADR-0078 (migration `0076`): the offer to the pool, the mention in a
+  // comment of a shift and the personal reminder before a shift.
+  'oncall.offered',
+  'oncall.mentioned',
+  'oncall.shift_reminder',
 ] as const
 
 export const notificationEventTypeSchema = z.enum(NOTIFICATION_EVENT_TYPES)
@@ -519,6 +576,9 @@ export type ChannelConfigurationListResponse = z.infer<
 export type UpdateChannelConfigurationRequest = z.infer<
   typeof updateChannelConfigurationRequestSchema
 >
+export type M365LoginStartRequest = z.infer<typeof m365LoginStartRequestSchema>
+export type M365LoginStartResponse = z.infer<typeof m365LoginStartResponseSchema>
+export type M365LoginPollResponse = z.infer<typeof m365LoginPollResponseSchema>
 export type ChannelTestRequest = z.infer<typeof channelTestRequestSchema>
 export type ChannelTestResponse = z.infer<typeof channelTestResponseSchema>
 export type ChannelVerificationResponse = z.infer<typeof channelVerificationResponseSchema>
@@ -625,6 +685,16 @@ export const notificationItemSchema = z.object({
     z.object({ channel: z.string(), state: z.enum(['PENDING', 'SENT', 'FAILED']) }),
   ),
 })
+
+/**
+ * The events that report a disruption of the system itself, not a ticket or a
+ * readiness (ADR-0074): they stand in the inbox with a frame of their own and
+ * never mix with the messages about tickets.
+ */
+export const SYSTEM_DISRUPTION_EVENT_TYPES = ['notification.delivery_failed'] as const
+
+export const isSystemDisruption = (eventType: string): boolean =>
+  (SYSTEM_DISRUPTION_EVENT_TYPES as readonly string[]).includes(eventType)
 
 /** The kind of a task — the filter of the inbox (ADR-0068). */
 export const NOTIFICATION_ITEM_CATEGORIES = ['ticket', 'oncall', 'system'] as const

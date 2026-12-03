@@ -37,20 +37,20 @@ export const brandingResponseSchema = z.object({
    */
   historySortDirection: z.enum(['asc', 'desc']),
   /**
-   * The background of the interface (WP-M50-03): a hex colour the shell mixes
+   * The background of the interface (WP-M54-03): a hex colour the shell mixes
    * into the dark and the light page as a tint, so the text stays readable.
    * `''` keeps the plain page of the theme.
    */
   backgroundColor: z.string(),
-  /** The gradient over the background (WP-M50-03): none, linear or radial. */
+  /** The gradient over the background (WP-M54-03): none, linear or radial. */
   backgroundGradient: z.enum(['none', 'linear', 'radial']),
   /** The second colour of the gradient; `''` uses the accent colour. */
   gradientColor: z.string(),
-  /** The app icon (WP-M50-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
+  /** The app icon (WP-M54-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
   icon: z.string(),
 })
 
-/** The kinds of the background gradient of the interface (WP-M50-03). */
+/** The kinds of the background gradient of the interface (WP-M54-03). */
 export const BACKGROUND_GRADIENTS = ['none', 'linear', 'radial'] as const
 
 export type BackgroundGradient = (typeof BACKGROUND_GRADIENTS)[number]
@@ -100,9 +100,9 @@ export const updateBrandingRequestSchema = z.object({
   accentColor: hexColorSchema.optional(),
   /** The sort direction of the history of a ticket; a body without it keeps the stored one. */
   historySortDirection: z.enum(['asc', 'desc']).optional(),
-  /** The background tint (WP-M50-03); `''` removes it, a body without it keeps it. */
+  /** The background tint (WP-M54-03); `''` removes it, a body without it keeps it. */
   backgroundColor: z.union([hexColorSchema, z.literal('')]).optional(),
-  /** The gradient kind (WP-M50-03); a body without it keeps it. */
+  /** The gradient kind (WP-M54-03); a body without it keeps it. */
   backgroundGradient: z.enum(['none', 'linear', 'radial']).optional(),
   /** The second colour of the gradient; `''` means the accent colour. */
   gradientColor: z.union([hexColorSchema, z.literal('')]).optional(),
@@ -122,7 +122,7 @@ export const minimumChannelsResponseSchema = z.object({
 export type MinimumChannelsResponse = z.infer<typeof minimumChannelsResponseSchema>
 
 /**
- * The colours of the kinds of notification (WP-M50-06): one `#rrggbb` per
+ * The colours of the kinds of notification (WP-M54-06): one `#rrggbb` per
  * kind of the inbox — ticket, readiness, system. A colour of the presentation
  * is no secret, every signed-in user reads it for the inbox.
  */

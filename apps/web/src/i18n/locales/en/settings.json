@@ -290,7 +290,11 @@
         "bma_request_failed": "The request to BMAcloud failed.",
         "bma_bad_response": "BMAcloud answered in an unexpected way.",
         "unknown": "Sync failed."
-      }
+      },
+      "contactsPushTitle": "Write contacts back",
+      "contactsPushText": "Every sync takes the Ansprechpartner and the Auftraggeber of the Anlagen over as contacts of the object. With this switch, an edit of such a contact in StörDesk is written into BMAcloud right away — the contact fields of the Anlage only.",
+      "contactsPush": "Write edits of contacts into BMAcloud",
+      "contactsPushFailed": "The switch could not be saved."
     },
     "deadlines": {
       "title": "Deadlines",
@@ -343,24 +347,33 @@
         "active": "Active",
         "on": "Active",
         "off": "Inactive",
-        "position": "Position",
-        "key": "Key",
-        "predecessor": "Predecessor",
-        "predecessorNone": "No predecessor",
+        "key": "ID",
         "add": "Add stage",
         "addConfirm": "Create stage",
-        "addInvalid": "A key, both names and a position between 1 and 20 are required.",
+        "addInvalid": "An ID (lower-case letters, digits, _) and both names are required.",
         "remove": "Remove stage",
         "removeHint": "The stage leaves the chain; its rules are removed with it.",
         "removeRules": "Affected rules",
         "removeConfirm": "Remove stage",
         "removeCancel": "Cancel",
+        "startBadge": "Start",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "drag": "Move stage \"{{name}}\"",
+        "position": "Position",
+        "predecessor": "Predecessor",
+        "predecessorNone": "No predecessor",
         "color": "Colour",
         "colorNone": "No colour"
       },
       "rule": {
         "key": "Key",
-        "actions": "Actions"
+        "actions": "Actions",
+        "displayCondition": "Display condition",
+        "title": "Rule {{number}}",
+        "active": "Active",
+        "remove": "Remove rule {{number}}",
+        "add": "Add rule"
       },
       "condition": {
         "modeLabel": "Condition",
@@ -456,7 +469,8 @@
             "high": "High (min)",
             "critical": "Critical (min)"
           }
-        }
+        },
+        "number": "Condition #{{number}}"
       },
       "action": {
         "type": "Type",
@@ -481,7 +495,7 @@
         },
         "endpoints": "Webhooks",
         "text": "Note",
-        "statusTarget": "Target status",
+        "statusTarget": "Target stage",
         "targetKind": "Target kind",
         "targetKinds": {
           "user": "User",
@@ -505,7 +519,11 @@
         },
         "assignAcceptance": "Acceptance required",
         "add": "Add action",
-        "remove": "Remove action #{{number}}"
+        "remove": "Remove action #{{number}}",
+        "visibility": "Visibility",
+        "visibilityNormal": "Normal (customer sees it)",
+        "visibilityInternal": "Internal",
+        "stageTargetNone": "Choose a stage …"
       },
       "errors": {
         "session_invalid": "The sign-in has expired.",
@@ -513,7 +531,7 @@
         "invalid_request": "At least one value is invalid: a deadline must be between 1 and 8760 hours.",
         "config_invalid": "The saved workflow configuration is not valid: a stage, a rule or an action breaks the contract.",
         "load": "The workflow could not be read.",
-        "stageChainInvalid": "The stage chain is invalid: check the keys, the predecessor and the position.",
+        "stageChainInvalid": "The stages are invalid: check the IDs.",
         "unknown": "Saving failed."
       }
     },
@@ -644,15 +662,25 @@
       "webpushGuide": "Guide: set up web push (VAPID)",
       "policy": {
         "title": "The rule of the administration",
-        "hint": "These channels every user must have set up, and this many channels he must have set up in total. The rule warns — it blocks nothing.",
-        "countLabel": "Minimum number of set-up channels"
+        "hint": "How many channels every user must set up at least, and which of them are mandatory. The rule warns the user — it blocks nothing. Channels marked „coming soon“ are not ready and cannot be mandatory.",
+        "countLabel": "Minimum number of set-up channels",
+        "required": "mandatory channel",
+        "requiredLegend": "Every user must set up these channels (mandatory):"
       },
       "compliance": {
         "title": "The channels of the users",
         "hint": "Which user has set up which channel. The address of the user is not here.",
         "empty": "No user yet.",
         "compliant": "fulfils the rule",
-        "missing": "missing {{channels}} — {{count}} are set up"
+        "missing": "missing {{channels}} — {{count}} are set up",
+        "user": "User",
+        "rule": "Rule",
+        "legend": "✓ set up and confirmed · ◐ linked, not confirmed yet · – not set up · * mandatory channel",
+        "states": {
+          "ready": "set up and confirmed",
+          "linked": "linked, not confirmed yet",
+          "missing": "not set up"
+        }
       },
       "alarm": {
         "title": "The alarm of the instance",
@@ -660,6 +688,20 @@
         "tone": "The instance plays the alarm tone",
         "repeat": "The tone comes again (seconds)",
         "repeatHint": "The rhythm applies to the sound only. The visible alarm stays until the messages are read."
+      },
+      "pageHint": "See which user has set up which channel, set up the channels of the server, and decide how many and which channels every user needs.",
+      "comingSoon": "coming soon",
+      "comingSoonPage": "{{name}} is not ready yet. The channel comes in a later version — until then it can neither be set up nor made mandatory.",
+      "backToOverview": "Back to the channel overview",
+      "server": {
+        "title": "The channels of the server",
+        "hint": "The credentials the server sends with over a channel — for example the mailbox or the ntfy server. Every channel has its own page.",
+        "configure": "Configure {{name}}",
+        "states": {
+          "active": "set up and active",
+          "disabled": "set up, switched off",
+          "missing": "not set up"
+        }
       },
       "colors": {
         "title": "Colours of the notification kinds",
@@ -746,7 +788,16 @@
           "m365_forbidden": "The app may not send. Grant “Mail.Send” as an application permission with admin consent (or check the ApplicationAccessPolicy).",
           "m365_sender_unknown": "The sender mailbox was not found in Microsoft 365.",
           "m365_throttled": "Microsoft is limiting the sending right now. Try again later.",
-          "m365_send_failed": "Microsoft 365 did not accept the message."
+          "m365_send_failed": "Microsoft 365 did not accept the message.",
+          "m365_login_expired": "The Microsoft sign-in has expired or was revoked. Sign in again.",
+          "m365_forbidden_delegated": "The signed-in account may not send. The delegated permission “Mail.Send” is missing or not consented, or the account has no mailbox.",
+          "m365_login_start_failed": "The sign-in could not be started. Check the directory ID and the application ID, and that “Allow public client flows” is “Yes”.",
+          "m365_login_expired_code": "The code has expired. Start the sign-in again.",
+          "m365_login_declined": "The sign-in was declined.",
+          "m365_login_failed": "The sign-in failed. Try again.",
+          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented).",
+          "m365_login_public_client": "Microsoft asks for a client secret. In the app registration under “Authentication”, set “Allow public client flows” to “Yes” and sign in again.",
+          "m365_login_no_account": "The sign-in worked, but Microsoft named no mail address of the account. Check that the account has a mailbox."
         }
       },
       "failures": {
@@ -890,7 +941,18 @@
       "clientIdHelp": "The ID of the app registration StörDesk sends mail through — not your user account.\nWhere: entra.microsoft.com → Applications → App registrations → your app (or “New registration”, name e.g. “StörDesk Mail”, account type “Accounts in this organizational directory only”) → Overview → “Application (client) ID”.\nExample: 8a1c4e2f-0b3d-4f6a-9e7c-2d5b1a0f3c9e",
       "clientSecretHelp": "The password of the app registration.\nWhere: in your app registration → Certificates & secrets → Client secrets → “New client secret” → choose an expiry → Add. Copy the “Value” column right away (not the “Secret ID”) — Microsoft shows it only once.\nExample: Xy8Q~aBcD1eFgH2iJkL3mNoP4qRsT5uVwXyZ6_\nThe secret expires: create a new one in time and enter it here. StörDesk never shows the stored value again.",
       "senderMailboxHelp": "The address the mails come from. It must be an existing mailbox in your Microsoft 365 (user or shared mailbox), not a distribution list.\nExample: alerts@contoso.com\nFor this to work the app needs, under API permissions → Microsoft Graph → Application permissions, the permission “Mail.Send” with admin consent granted (green tick).",
-      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk"
+      "displayNameHelp": "The name the recipient sees as the sender.\nExample: StörDesk fault desk",
+      "authMode": "Sign-in at Microsoft",
+      "authModeApp": "As an application (client secret, application permission “Mail.Send”)",
+      "authModeDelegated": "As a user (delegated permission “Mail.Send”, sign-in with a code)",
+      "authModeHint": "If “Mail.Send” is only a delegated permission, choose “As a user”: you sign in once with your account and StörDesk then sends as that account. In the app registration, “Allow public client flows” under “Authentication” must be “Yes”.",
+      "login": "Sign in with Microsoft",
+      "loginAgain": "Sign in again",
+      "loginNone": "Not signed in yet.",
+      "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
+      "loginWaiting": "Open this page and enter the code:",
+      "loginDone": "Signed in as {{account}}.",
+      "loginDetail": "(Microsoft says: {{detail}})"
     },
     "customers": {
       "title": "Customer portal",
@@ -1029,7 +1091,96 @@
         "swap_rejected": "swap rejected",
         "swap_cancelled": "swap withdrawn"
       }
+    },
+    "contacts": {
+      "title": "Contacts",
+      "loading": "Loading …",
+      "forbiddenNotice": "No permission for the contacts.",
+      "readOnly": "Read only: a change needs the right to edit objects.",
+      "search": "Search (object, name, e-mail, phone)",
+      "empty": "No contacts found.",
+      "add": "Add contact",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete the contact „{{name}}“?",
+      "fields": {
+        "objectNo": "Object number",
+        "name": "Name",
+        "email": "E-mail",
+        "phone": "Phone",
+        "role": "Function"
+      },
+      "sources": {
+        "report": "from a report",
+        "staff": "by the office",
+        "bma": "from BMAcloud"
+      },
+      "errors": {
+        "invalid_request": "Please give a name and an e-mail or a phone.",
+        "object_not_found": "This object number does not exist.",
+        "object_contact_exists": "This e-mail or phone is already saved for the object.",
+        "forbidden": "No permission.",
+        "unknown": "That did not work. Please try again.",
+        "object_contact_managed_by_bma": "This contact comes from BMAcloud. Change it there — or switch on „Write contacts back“ in the BMAcloud sync. It can be deleted in BMAcloud only.",
+        "bma_request_failed": "BMAcloud did not accept the change; nothing was changed.",
+        "bma_not_configured": "No API key is stored for BMAcloud."
+      }
     }
+  },
+  "logs": {
+    "title": "System log",
+    "back": "Back",
+    "forbidden": "You lack the log.read permission.",
+    "level": {
+      "heading": "Log level",
+      "hint": "Entries below the level are no longer written.",
+      "error": "Error (error)",
+      "warn": "Warning (warn)",
+      "info": "Info (info)",
+      "debug": "Debug (debug)",
+      "saved": "The level was saved.",
+      "readOnly": "Read-only: you lack the log.write permission."
+    },
+    "filter": {
+      "heading": "Filter",
+      "level": "From level",
+      "onlyLevel": "Exactly level",
+      "any": "All",
+      "from": "From",
+      "to": "To",
+      "actor": "User",
+      "method": "Method",
+      "statusClass": "Result",
+      "status2": "2xx success",
+      "status3": "3xx redirect",
+      "status4": "4xx rejected",
+      "status5": "5xx error",
+      "source": "Source",
+      "code": "Error code",
+      "search": "Action or path contains",
+      "reset": "Reset filters"
+    },
+    "entry": {
+      "actor": "User",
+      "anonymous": "Anonymous",
+      "apiKey": "API key",
+      "status": "Status",
+      "duration": "Duration",
+      "code": "Code",
+      "request": "Request",
+      "details": "Details",
+      "duration_value": "{{ms}} ms"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy not possible",
+    "copyLabel": "Copy the entry to the clipboard",
+    "loading": "Loading the log …",
+    "empty": "No entries for these filters.",
+    "more": "Load more",
+    "error": "The log could not be loaded."
   },
   "apiKeys": {
     "title": "API keys",

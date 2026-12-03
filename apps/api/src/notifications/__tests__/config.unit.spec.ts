@@ -4,6 +4,7 @@ import {
   channelFingerprint,
   readChannelConfiguration,
   readEffectiveChannel,
+  emailFingerprint,
   readEmailChannelConfiguration,
   type ChannelConfiguration,
 } from '../config'
@@ -354,16 +355,34 @@ describe('readEffectiveChannel (the effective configuration with its secret, §1
   })
 })
 
+/**
+ * The mailbox as a test send left it (ADR-0077): the verification row carries the
+ * fingerprint of the settings the mailbox has now.
+ */
+async function verifiedFakeDatabase(rows: ChannelRow[], env: ReturnType<typeof loadEnv>): Promise<Db> {
+  const current = await readEmailChannelConfiguration(fakeDatabase(rows), env, {
+    requireVerified: false,
+  })
+
+  return fakeDatabase(rows, [
+    { kind: 'email', fingerprint: emailFingerprint(current.config), verifiedAt: new Date() },
+  ])
+}
+
 describe('readEmailChannelConfiguration (the mailbox of the administration, §11.2, WP-M41-01)', () => {
   it('counts a mailbox of the administration without any SMTP key of the environment', async () => {
+    const env = loadEnv({})
     const email = await readEmailChannelConfiguration(
-      fakeDatabase([
-        row('email', {
-          config: { host: 'smtp.office365.com', port: '587', from: 'office@example.invalid' },
-          secret: 'app-password',
-        }),
-      ]),
-      loadEnv({}),
+      await verifiedFakeDatabase(
+        [
+          row('email', {
+            config: { host: 'smtp.office365.com', port: '587', from: 'office@example.invalid' },
+            secret: 'app-password',
+          }),
+        ],
+        env,
+      ),
+      env,
     )
 
     expect(email.config.host).toBe('smtp.office365.com')
@@ -374,13 +393,17 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
   })
 
   it('lets the row of the administration win over the environment', async () => {
+    const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
     const email = await readEmailChannelConfiguration(
-      fakeDatabase([
-        row('email', {
-          config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
-        }),
-      ]),
-      loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' }),
+      await verifiedFakeDatabase(
+        [
+          row('email', {
+            config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
+          }),
+        ],
+        env,
+      ),
+      env,
     )
 
     expect(email.config.host).toBe('smtp.office365.com')
@@ -388,13 +411,53 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
   })
 
   it('keeps the environment while the row of the administration carries no value', async () => {
+    const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
     const email = await readEmailChannelConfiguration(
-      fakeDatabase([row('email')]),
-      loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' }),
+      await verifiedFakeDatabase([row('email')], env),
+      env,
     )
 
     expect(email.config.host).toBe('smtp.env')
     expect(email.config.from).toBe('from@env')
+    expect(email.enabled).toBe(true)
+  })
+
+  it('sends nothing before a test send verified the mailbox (ADR-0077)', async () => {
+    const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
+    const email = await readEmailChannelConfiguration(fakeDatabase([row('email')]), env)
+
+    expect(email.usable).toBe(true)
+    expect(email.verified).toBe(false)
+    expect(email.enabled).toBe(false)
+  })
+
+  it('closes the gate again when the sending settings change after the verification (ADR-0077)', async () => {
+    const env = loadEnv({})
+    const oldRows = [row('email', { config: { host: 'smtp.office365.com', from: 'office@example.invalid' } })]
+    const oldConfig = (await readEmailChannelConfiguration(fakeDatabase(oldRows), env, {
+      requireVerified: false,
+    })).config
+    const verifications = [
+      { kind: 'email', fingerprint: emailFingerprint(oldConfig), verifiedAt: new Date() },
+    ]
+    const changedRows = [
+      row('email', { config: { host: 'smtp.other.invalid', from: 'office@example.invalid' } }),
+    ]
+
+    expect(
+      (await readEmailChannelConfiguration(fakeDatabase(oldRows, verifications), env)).enabled,
+    ).toBe(true)
+    expect(
+      (await readEmailChannelConfiguration(fakeDatabase(changedRows, verifications), env)).enabled,
+    ).toBe(false)
+  })
+
+  it('lets the test send of the administration read the mailbox without the gate', async () => {
+    const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
+    const email = await readEmailChannelConfiguration(fakeDatabase([row('email')]), env, {
+      requireVerified: false,
+    })
+
     expect(email.enabled).toBe(true)
   })
 

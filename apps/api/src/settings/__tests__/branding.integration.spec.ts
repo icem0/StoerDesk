@@ -390,7 +390,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
     })
-    it('stores the background, the gradient and the app icon of the look (WP-M50-03)', async () => {
+    it('stores the background, the gradient and the app icon of the look (WP-M54-03)', async () => {
       const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
       const icon = `data:image/png;base64,${png.toString('base64')}`
       const put = await putBranding(cookies['admin'], {

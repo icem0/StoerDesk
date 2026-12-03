@@ -17,7 +17,13 @@
     "copy": "Kopieren",
     "icalTitle": "Kalender-URL",
     "icalHint": "Die Adresse deines persönlichen Kalender-Feeds.",
-    "icalSubscribe": "Die Adresse in die Kalender-App eintragen, um die Schichten zu abonnieren."
+    "icalSubscribe": "Die Adresse in die Kalender-App eintragen, um die Schichten zu abonnieren.",
+    "offers": {
+      "title": "Angebotene Schichten",
+      "hint": "Diese Schichten wurden deinem Pool angeboten. Wer zuerst übernimmt, hat die Schicht — sie gilt damit als bestätigt.",
+      "claim": "Übernehmen",
+      "taken": "Die Schicht wurde bereits von jemand anderem übernommen."
+    }
   },
   "admin": {
     "back": "Zurück zu den Einstellungen",
@@ -78,7 +84,11 @@
       "locked": "Eine Schicht, die schon begonnen hat und bestätigt, im Tausch oder veröffentlicht ist, bleibt im Verlauf. Eine Schicht, die noch nicht begonnen hat, kann gelöscht werden.",
       "summary": "{{total}} Schichten in dieser Woche, davon {{declined}} abgelehnt und {{unfilled}} unbesetzt.",
       "reassignHint": "Die Schicht wurde abgelehnt — eine andere Technik zuweisen.",
-      "planningLink": "Zur Schichtplanung"
+      "planningLink": "Zur Schichtplanung",
+      "offerGroup": "Anbieten statt zuweisen",
+      "offerToPool": "Pool „{{pool}}“ anbieten",
+      "offerToGroup": "Gruppe „{{group}}“ anbieten",
+      "details": "Details & Kommentare"
     },
     "warnings": {
       "title": "Warnungen",
@@ -200,7 +210,10 @@
       "oncall_swap_request_not_found": "Der Tauschwunsch wurde nicht gefunden.",
       "oncall_decline_reason_required": "Ein Grund von 5 bis 500 Zeichen ist erforderlich.",
       "swap_already_open": "Für diese Schicht liegt bereits ein offener Tauschwunsch vor.",
-      "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen."
+      "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen.",
+      "oncall_shift_already_taken": "Die Schicht wurde bereits von jemand anderem übernommen.",
+      "oncall_shift_not_offered": "Die Schicht ist nicht (mehr) angeboten.",
+      "oncall_shift_invalid_transition": "Die Schicht ist in diesem Zustand nicht änderbar."
     },
     "shiftDetail": {
       "title": "Schichtdetails",
@@ -254,8 +267,68 @@
         "swap_cancelled": "Tausch zurückgezogen",
         "shift_deleted": "Gelöscht",
         "offered": "Angeboten",
-        "offer_escalated": "Angebot eskaliert"
-      }
+        "offer_escalated": "Angebot eskaliert",
+        "shift_offered": "Dem Pool angeboten",
+        "shift_claimed": "Aus dem Pool übernommen"
+      },
+      "offer": "Anbieten",
+      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools oder der gewählten Gruppe angeboten; wer sie zuerst übernimmt, hat sie.",
+      "offered": "Dem Pool angeboten",
+      "offerTarget": "Anbieten an",
+      "offerTargetPool": "den Pool der Schicht",
+      "offeredToGroup": "Der Gruppe „{{group}}“ angeboten"
     }
+  },
+  "contacts": {
+    "title": "Kontakte",
+    "technician": "Hat die Schicht",
+    "overlapping": "Überlappende Schichten",
+    "noOverlap": "Keine andere Schicht überlappt diese Schicht.",
+    "noPhone": "keine Handynummer hinterlegt",
+    "error": "Die Kontakte konnten nicht geladen werden."
+  },
+  "comments": {
+    "title": "Kommentare",
+    "intro": "Kommentare benachrichtigen niemanden — außer Personen, die du mit @ erwähnst.",
+    "introWithoutNames": "Kommentare benachrichtigen niemanden.",
+    "empty": "Noch kein Kommentar.",
+    "loadError": "Die Kommentare konnten nicht geladen werden.",
+    "someone": "Kollege/Kollegin",
+    "label": "Kommentar",
+    "placeholder": "Kommentar schreiben … mit @ jemanden erwähnen",
+    "placeholderWithoutNames": "Kommentar schreiben …",
+    "notifies": "Benachrichtigt:",
+    "notifiesNobody": "Dieser Kommentar benachrichtigt niemanden.",
+    "saveError": "Der Kommentar konnte nicht gespeichert werden.",
+    "submit": "Kommentieren"
+  },
+  "reminder": {
+    "title": "Meine Erinnerung",
+    "intro": "Lass dich vor jeder deiner Schichten erinnern — so lange vorher und so laut, wie du es willst. Die Nachricht kommt über deine Kanäle aus den Benachrichtigungseinstellungen.",
+    "enabled": "Erinnerung aktivieren",
+    "lead": "Vorlauf",
+    "leadAmount": "Anzahl",
+    "leadUnit": "Einheit",
+    "units": {
+      "hours": "Stunden vorher",
+      "days": "Tage vorher"
+    },
+    "priority": "Priorität",
+    "priorities": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "saveError": "Die Erinnerung konnte nicht gespeichert werden.",
+    "invalidAmount": "Bitte eine ganze Zahl von 1 bis 99 eingeben.",
+    "summary": "Du wirst {{amount}} {{unit}} mit der Priorität „{{priority}}“ erinnert."
+  },
+  "yearReport": {
+    "year": "Jahr der Übersicht",
+    "download": "Jahresübersicht (PDF)",
+    "hint": "Alle Schichten des Jahres mit Verlauf, Kommentaren, Druckdatum und Version — als Nachweis für ein Audit."
   }
 }

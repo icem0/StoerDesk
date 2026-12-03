@@ -8,6 +8,10 @@ import { adminApiKeyRoutes } from './admin/api-keys'
 import { adminGroupsRoutes } from './admin/groups'
 import { adminRolesRoutes } from './admin/roles'
 import { adminUsersRoutes } from './admin/users'
+import { DEFAULT_LOG_LEVEL } from '@stoerdesk/shared'
+import { createLogCapture } from './logging/capture'
+import { auditLogPlugin } from './logging/plugin'
+import { logRoutes } from './logging/routes'
 import { webhookRoutes } from './webhooks/endpoints'
 import { apiKeyPlugin, apiKeyProbeRoutes } from './auth/apiKeyPlugin'
 import { authRoutes } from './auth/routes'
@@ -32,6 +36,7 @@ import { externalObjectRoutes } from './objects/external'
 import { objectImportRoutes } from './objects/import-routes'
 import { objectRoutes } from './objects/service'
 import { objectAssignmentRoutes } from './objects/assignments'
+import { objectContactRoutes } from './objects/contacts'
 import { customerPublicRoutes } from './customers/public-routes'
 import { customerRoutes } from './customers/routes'
 import { openApiPlugin } from './openapi'
@@ -48,6 +53,7 @@ import { startBmaAnlageSync } from './jobs/bma-sync'
 import { startTicketEscalation } from './jobs/escalation'
 import { startNotificationOutboxJob } from './notifications/outbox'
 import { notificationChannelRoutes } from './notifications/routes'
+import { m365LoginRoutes } from './notifications/m365-login'
 import { startQrTokenCleanup } from './jobs/qr-cleanup'
 import { startPrivacyRetentionJob } from './jobs/privacy-retention'
 import { startWebhookDeliveryJob } from './jobs/webhooks'
@@ -82,15 +88,19 @@ type EnvelopeError = Error & {
 export async function buildServer() {
   const env = loadEnv()
 
+  // The pool belongs to the server, so `app.close()` always releases it. It is
+  // created first: the log capture below writes every log line of the process
+  // to the audit log (ADR-0075).
+  const { client, database } = createDatabase()
+  const capture = createLogCapture(database, env.API_LOG_LEVEL, DEFAULT_LOG_LEVEL)
+
   const app = Fastify({
     logger: {
-      level: env.API_LOG_LEVEL,
+      level: 'trace',
+      stream: capture.stream,
     },
     trustProxy: env.TRUST_PROXY,
   })
-
-  // The pool belongs to the server, so `app.close()` always releases it.
-  const { client, database } = createDatabase()
 
   // Apply pending database migrations before the server accepts requests, so
   // the schema is always up to date (e.g. ticket_purges from migration 0012,
@@ -146,6 +156,8 @@ export async function buildServer() {
   // The session hook has to run before the routes that read `request.user`.
   await app.register(sessionPlugin, { database, env })
   await app.register(apiKeyPlugin, { database })
+  await app.register(auditLogPlugin, { database, capture })
+  await app.register(logRoutes, { database })
   await app.register(auditPlugin, { database })
   await app.register(auditRoutes, { database })
   await app.register(openApiPlugin)
@@ -155,6 +167,7 @@ export async function buildServer() {
   await app.register(adminGroupsRoutes, { database })
   await app.register(adminApiKeyRoutes, { database })
   await app.register(notificationChannelRoutes, { database, env })
+  await app.register(m365LoginRoutes, { database })
   await app.register(webhookRoutes, { database })
   await app.register(settingsBrandingRoutes, { database })
   await app.register(settingsDashboardRoutes, { database })
@@ -169,6 +182,7 @@ export async function buildServer() {
   await app.register(ticketStatusRoutes, { database })
   await app.register(objectRoutes, { database })
   await app.register(objectAssignmentRoutes, { database })
+  await app.register(objectContactRoutes, { database, env })
   await app.register(customerPublicRoutes, { database, env })
   await app.register(customerRoutes, { database })
   await app.register(externalObjectRoutes, { database })
@@ -277,6 +291,27 @@ if (invokedDirectly) {
     if (bmaSync !== undefined) {
       await bmaSync.stop({ timeout: 5000 })
     }
+  })
+
+  // A crash is the most important entry of the log: write it, then exit.
+  const crash = (kind: string) => async (error: unknown) => {
+    app.log.fatal({ err: error }, kind)
+    await app.auditLog.event({
+      level: 'error',
+      source: 'system',
+      action: `system.${kind}`,
+      details: { message: error instanceof Error ? error.message : String(error) },
+    }).catch(() => undefined)
+    process.exit(1)
+  }
+
+  process.on('uncaughtException', (error) => void crash('uncaught_exception')(error))
+  process.on('unhandledRejection', (error) => void crash('unhandled_rejection')(error))
+  process.on('SIGTERM', () => {
+    void app.auditLog
+      .event({ level: 'info', source: 'system', action: 'system.stopping' })
+      .catch(() => undefined)
+      .finally(() => void app.close().then(() => process.exit(0)))
   })
 
   await app.listen({ host: env.API_HOST, port: env.API_PORT })

@@ -39,7 +39,24 @@ const SECOND_ACTION = {
 }
 
 const CONFIG = {
-  stages: [{ key: 'review', names: { de: 'Prüfung', en: 'Review' }, position: 1, active: true }],
+  stages: [
+    {
+      key: 'review',
+      names: { de: 'Prüfung', en: 'Review' },
+      position: 1,
+      active: true,
+      predecessor: null,
+      reachedBy: ['review_started'],
+    },
+    {
+      key: 'night',
+      names: { de: 'Nachtdienst', en: 'Night' },
+      position: 2,
+      active: true,
+      predecessor: 'review',
+      reachedBy: [],
+    },
+  ],
   rules: [RULE],
 }
 
@@ -173,7 +190,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('changes an action to a status_change action and saves it with its target', async () => {
+  it('changes an action to a status_change action and saves it with its target stage (WP-M52-02)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -184,9 +201,16 @@ describe('the action editor of the escalation page', () => {
     fireEvent.change(typeSelect, { target: { value: 'status_change' } })
 
     const targetSelect = screen.getByTestId('escalation-action-status-target') as unknown as HTMLSelectElement
-    const offered = Array.from(targetSelect.options).map((option) => (option as { value: string }).value)
-    expect(offered).toEqual(['NEW', 'IN_REVIEW'])
-    fireEvent.change(targetSelect, { target: { value: 'IN_REVIEW' } })
+    const offered = Array.from(targetSelect.options).map((option) => [
+      (option as { value: string }).value,
+      option.textContent,
+    ])
+    // The workflow stages that an event reaches — never the status keys.
+    expect(offered).toEqual([
+      ['', 'Stufe wählen …'],
+      ['review', 'Prüfung'],
+    ])
+    fireEvent.change(targetSelect, { target: { value: 'review' } })
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
@@ -195,9 +219,37 @@ describe('the action editor of the escalation page', () => {
       {
         key: NOTIFY_ACTION.key,
         type: 'status_change',
-        toStatus: 'IN_REVIEW',
+        toStage: 'review',
         condition: { all: [] },
       },
+    ])
+  })
+
+  it('saves a note action as internal or normal (WP-M52-02)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'history' } })
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Bitte prüfen' } })
+
+    const visibility = screen.getByTestId('escalation-action-note-visibility') as HTMLSelectElement
+
+    expect(visibility.value).toBe('normal')
+    fireEvent.change(visibility, { target: { value: 'internal' } })
+
+    await waitFor(() =>
+      expect(
+        saved.some((body) =>
+          JSON.stringify(body).includes('"internal":true'),
+        ),
+      ).toBe(true),
+    )
+    const last = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
+
+    expect(last.rules?.[0]?.actions).toEqual([
+      { type: 'history', text: 'Bitte prüfen', internal: true, condition: { all: [] } },
     ])
   })
 
@@ -213,6 +265,37 @@ describe('the action editor of the escalation page', () => {
     expect(within(list).getByText('Aktion #1')).toBeTruthy()
     expect(within(list).queryByLabelText('Schlüssel')).toBeNull()
     expect(within(list).queryByLabelText('Aktion')).toBeNull()
+  })
+
+  it('numbers the conditions of an action after the action, below a separator line (WP-M52-03)', async () => {
+    const leaf = { field: 'priority', operator: 'eq', value: 'high' }
+    const config = {
+      stages: CONFIG.stages,
+      rules: [
+        {
+          ...RULE,
+          condition: { all: [leaf] },
+          actions: [NOTIFY_ACTION, { ...SECOND_ACTION, condition: { all: [leaf, leaf] } }],
+        },
+      ],
+    }
+
+    renderPage(['settings.read', 'settings.write'], config)
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const numbers = screen.getAllByTestId('escalation-condition-number').map((node) => node.textContent)
+
+    // The display condition of the rule counts on its own, the conditions of an action after it.
+    expect(numbers).toEqual(['Bedingung #1', 'Bedingung #2#1', 'Bedingung #2#2'])
+    expect(screen.getByRole('button', { name: 'Bedingung #2#2 entfernen' })).toBeTruthy()
+
+    const separators = screen.getAllByTestId('escalation-action-conditions')
+
+    expect(separators).toHaveLength(2)
+    expect(separators[0]?.className).toContain('border-dashed')
   })
 
   it('deletes a chosen action and keeps the other one', async () => {
@@ -285,6 +368,9 @@ describe('the action editor of the escalation page', () => {
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
       escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', toStatus: '', condition: { all: [] } }).success,
+    ).toBe(false)
+    expect(
+      escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', condition: { all: [] } }).success,
     ).toBe(false)
   })
 

@@ -284,7 +284,7 @@ function PoolRowForm({
             {pool.name}
           </span>
         )}
-        {/* The colour of the pool in the readiness calendar (WP-M50-04). */}
+        {/* The colour of the pool in the readiness calendar (WP-M54-04). */}
         {editing ? (
           <label className="mt-1 flex items-center gap-2 text-xs">
             {t('admin.pools.color')}

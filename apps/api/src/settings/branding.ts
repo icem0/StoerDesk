@@ -148,7 +148,7 @@ function storedHistorySortDirection(value: unknown): HistorySortDirection {
   return DEFAULT_HISTORY_SORT_DIRECTION
 }
 
-/** At most 200 kB of app icon payload (WP-M50-03). */
+/** At most 200 kB of app icon payload (WP-M54-03). */
 const MAX_ICON_BYTES = 200 * 1024
 
 /** `data:image/png` base64 data URL — the app icon is a PNG. */
@@ -164,21 +164,21 @@ function storedString(value: unknown, key: string): string {
   return typeof field === 'string' ? field : ''
 }
 
-/** A stored hex colour of the row, else `''` (WP-M50-03). */
+/** A stored hex colour of the row, else `''` (WP-M54-03). */
 function storedOptionalColor(value: unknown, key: string): string {
   const color = storedString(value, key)
 
   return HEX_COLOR.test(color) ? color : ''
 }
 
-/** The stored gradient kind of the row, else `'none'` (WP-M50-03). */
+/** The stored gradient kind of the row, else `'none'` (WP-M54-03). */
 function storedGradient(value: unknown): BackgroundGradient {
   const kind = storedString(value, 'backgroundGradient')
 
   return (BACKGROUND_GRADIENTS as readonly string[]).includes(kind) ? (kind as BackgroundGradient) : 'none'
 }
 
-/** The stored app icon of the row, else `''` (WP-M50-03). */
+/** The stored app icon of the row, else `''` (WP-M54-03). */
 function storedIcon(value: unknown): string {
   const icon = storedString(value, 'icon')
 
@@ -201,7 +201,7 @@ function validateIcon(icon: string): string | { code: string; params: Record<str
   return icon
 }
 
-/** The display fields of the row the shell paints with (WP-M50-03). */
+/** The display fields of the row the shell paints with (WP-M54-03). */
 function storedLook(value: unknown) {
   return {
     backgroundColor: storedOptionalColor(value, 'backgroundColor'),
@@ -335,7 +335,7 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
         const historySortDirection =
           parsed.data.historySortDirection ?? storedHistorySortDirection(current[0]?.value)
 
-        // The look of the shell (WP-M50-03): a body without a field keeps the stored one.
+        // The look of the shell (WP-M54-03): a body without a field keeps the stored one.
         const storedLookValues = storedLook(current[0]?.value)
         const icon = validateIcon(parsed.data.icon ?? storedLookValues.icon)
         if (typeof icon === 'object') {

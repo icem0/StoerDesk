@@ -104,7 +104,11 @@
       "name": "Name",
       "phone": "Phone",
       "email": "E-mail",
-      "privacy": "These details are only used for questions about this report and are deleted once the retention period ends."
+      "privacy": "These details are only used for questions about this report and are deleted once the retention period ends.",
+      "stored": "Stored contact",
+      "storedPlaceholder": "Use a contact …",
+      "save": "Keep this contact for the installation so the next report offers it.",
+      "loginHint": "Already a customer account? Signed in, the stored contacts are offered — optional."
     },
     "spam": {
       "captcha": "Spam protection: please confirm that you are not a robot."
@@ -170,13 +174,23 @@
       "emailNotificationsHint": "Receiving reports by e-mail needs an e-mail address."
     },
     "landing": {
-      "title": "Open malfunction",
+      "title": "Installation",
       "openHint": "A malfunction is already open for this object.",
       "ticket": "{{ticketNo}} · reported at {{reportedAt}}",
       "open": "Open the ticket",
       "newReport": "Report a new malfunction anyway",
       "report": "Report the fault",
-      "noOpenTicket": "No malfunction is open for this object."
+      "noOpenTicket": "No malfunction is open for this object.",
+      "history": "History – all reports",
+      "historyTitle": "All reports of this installation",
+      "historyEmpty": "This installation has no report yet.",
+      "closedAt": "closed at {{closedAt}}",
+      "back": "Back to the installation",
+      "previous": "Newer",
+      "next": "Older",
+      "account": "With a customer account you see your reports any time — optional, not needed to report.",
+      "login": "Sign in",
+      "register": "Register"
     }
   },
   "internal": {
@@ -218,7 +232,8 @@
         "channelEmail": "E‑mail",
         "channelMessenger": "Messenger",
         "customer": "Customer (trained person)",
-        "customerPlaceholder": "No customer"
+        "customerPlaceholder": "No customer",
+        "saveContact": "Keep the contact for the object"
       },
       "priority": {
         "low": "Low",
@@ -411,7 +426,8 @@
       "ticket_delete_missing_table": "The database is not up to date: a required table is missing. Please apply pending migrations (0012 and 0017).",
       "ticket_delete_fk_violation": "The report cannot be deleted because dependent records exist.",
       "ticket_delete_permission_denied": "The database refuses deletion (insufficient privilege).",
-      "ticket_delete_failed": "The report could not be deleted (database error {{sqlState}})."
+      "ticket_delete_failed": "The report could not be deleted (database error {{sqlState}}).",
+      "stage_not_available": "This stage is not available for the ticket right now: its display condition does not match. Please reload the view."
     },
     "offlineQueued": "Not sent – will be sent automatically when you are back online ({{count}} pending).",
     "offlineTitle": "Unsent actions",

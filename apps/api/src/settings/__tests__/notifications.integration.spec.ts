@@ -1,5 +1,7 @@
+import { loadEnv } from '../../config/env'
 import { eq, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
@@ -362,6 +364,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         enabled: true,
         config: { host: 'smtp.office365.com', from: 'office@example.invalid' },
       })
+      await verifyMailbox(db, loadEnv(process.env))
 
       const response = await putPolicy(cookies['admin'], {
         requiredChannels: ['email'],
@@ -375,7 +378,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
-    it('answers and stores the colours of the notification kinds (WP-M50-06)', async () => {
+    it('answers and stores the colours of the notification kinds (WP-M54-06)', async () => {
       const anonymous = await app.inject({ method: 'GET', url: '/api/v1/settings/notifications/colors' })
       expect(anonymous.statusCode).toBe(401)
 

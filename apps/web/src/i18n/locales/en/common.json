@@ -52,8 +52,10 @@
       "email": "Office mailbox",
       "webhooks": "Webhooks",
       "apiKeys": "API keys",
+      "logs": "System log",
       "bmaSync": "BMAcloud sync",
-      "customers": "Customer portal"
+      "customers": "Customer portal",
+      "contacts": "Contacts"
     },
     "notFound": {
       "title": "Page not found",
@@ -323,7 +325,10 @@
       "oncall.assigned": "Readiness assigned",
       "oncall.swap_requested": "Swap requested",
       "oncall.unconfirmed_reminder": "Unconfirmed readiness",
-      "oncall.released": "Duty withdrawn"
+      "oncall.released": "Duty withdrawn",
+      "oncall.offered": "Shift offered",
+      "oncall.mentioned": "Mention in a shift",
+      "oncall.shift_reminder": "Reminder before the shift"
     },
     "compliance": {
       "warning": "Your notifications do not fulfil the rule of the administration.",
@@ -366,7 +371,8 @@
       "familyName": "Last name",
       "locale": "Language",
       "theme": "Appearance",
-      "password": "New password (optional)"
+      "password": "New password (optional)",
+      "mobilePhone": "Mobile phone"
     },
     "locales": {
       "de": "German",
@@ -384,7 +390,10 @@
       "forbidden": "Access denied – missing permission.",
       "invalid_request": "Invalid input – please check the fields.",
       "unknown": "Saving failed."
-    }
+    },
+    "mobilePhoneHelp": "Your mobile number for the readiness: whoever opens a shift sees its technician and the colleagues of the overlapping shifts with their numbers, so administration, security technology and the electrical emergency service reach each other. Leave it empty to remove the number.",
+    "mobilePhonePlaceholder": "+49 …",
+    "mobilePhoneInvalid": "Please use digits, spaces and + ( ) / - only (3 to 32 characters)."
   },
   "inbox": {
     "task": {
@@ -408,7 +417,10 @@
       "releasedDeletedBy": "deleted by {{actor}}",
       "releasedTo": "handed over to {{name}}",
       "releasedToPool": "released back to the pool",
-      "releasedBy": "{{cause}} (by {{actor}})"
+      "releasedBy": "{{cause}} (by {{actor}})",
+      "oncallOffered": "A shift in the pool {{pool}} is open — whoever takes it first holds it.",
+      "oncallMentioned": "{{author}} mentioned you in a shift of the pool {{pool}}.",
+      "oncallShiftReminder": "Your readiness in the pool {{pool}} starts soon."
     },
     "channels": {
       "ntfy": "ntfy",
@@ -500,6 +512,10 @@
       "PENDING": "sending",
       "SENT": "delivered",
       "FAILED": "failed"
+    },
+    "disruption": {
+      "badge": "System fault",
+      "more": "A fault of the system — not a message about a ticket."
     }
   },
   "rowMenu": {

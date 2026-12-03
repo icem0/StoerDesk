@@ -28,17 +28,21 @@
     "emailMore": "The e-mail dispatch of the installation: the sender, the texts of the messages and the mailbox in which the reports of the office arrive.",
     "webhooksMore": "Reports events to other systems, for example a ticket to a ticket system. Every webhook carries an address, a secret and the events it reports.",
     "apiKeysMore": "The keys for the API of the installation. A key can read or write and is shown in clear text only once.",
+    "logsMore": "The entries show who triggered what and when. The level decides how detailed the log is.",
     "bmaSyncMore": "The synchronization of the objects with BMAcloud: new assets are taken over, changes are reported and conflicts are logged.",
-    "customersMore": "Here you switch the customer portal on: the customers report their faults, see their open reports and may register themselves — the registration needs a cleanly set up mailbox."
+    "customersMore": "Here you switch the customer portal on: the customers report their faults, see their open reports and may register themselves — the registration needs a cleanly set up mailbox.",
+    "contactsMore": "The contacts of the objects: saved from reports or by the office and offered on every new report of the object. Search, edit and delete them here."
   },
   "escalation": {
     "deadlinesMore": "The deadline is the waiting time in hours per priority. If it elapses without the condition matching, the rule does not fire.",
-    "stagesMore": "A stage is a workflow milestone (for example 'Review'). A rule connects a stage with a condition — the waiting time is a part of it — and the actions to perform.",
-    "chainMore": "Every stage names its predecessor: once the ticket reaches the predecessor, it waits for this stage. A rule without a waiting time of its own fires from that moment; without a predecessor from the report. Stages can be added and removed; the rules of a removed stage leave with it.",
-    "timerMore": "The waiting time is a part of the condition: it starts at the chosen start value (for example 'Report received') and lasts as many minutes as are entered for the priority of the ticket; a pause of the ticket stops it. 'Ticket deadline (percent)' measures the share of the ticket deadline instead. Once the waiting time has expired and the rest of the condition matches, the rule fires exactly once: it writes the escalation entry into the ticket history and runs its actions. Once the stage of the rule is reached, it no longer fires. A rule without a waiting time fires as soon as its stage waits and the condition matches.",
+    "stagesMore": "A stage is a step of the workflow (for example “Review”) with a button in the ticket view. A rule of the stage combines a display condition with the actions that a click on the button runs.",
+    "chainMore": "The stages have no fixed order: every stage has a button in the ticket that appears as soon as its display condition is met. The arrangement on this page is for overview only and can be changed by dragging (or through the menu of the stage). The start stage always stays on top: its rules run once as soon as the ticket is created.",
+    "timerMore": "Waiting times and deadlines are rules without a stage: they are checked every minute and fire exactly once when the waiting time has expired and the rest of the condition matches. In the display condition of a stage a waiting time has no effect: “expired” counts as met, “not yet expired” as not met.",
     "conditionMore": "The condition decides whether a rule fires. 'All' requires every leaf to match; 'any' is satisfied as soon as at least one matches.",
-    "actionsMore": "The actions run when the rule fires: a notification via the selected channels, a webhook delivery or a note in the ticket history.",
-    "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic."
+    "actionsMore": "The actions run at once when the stage is set through its button (for the arrival stage: as soon as the ticket is created) – for example a notification, a status change, a webhook delivery or a note in the ticket history. Every action can be chosen several times or left out entirely.",
+    "notifyMore": "The target receives the message over the channels it selected itself — without a selection over its own ntfy topic.",
+    "displayConditionMore": "The display condition decides whether the button of this stage appears in the ticket view – for example “Status equals New”, so that “Review” is offered for new tickets only. Without a condition the button always appears. The click on the button is the trigger: it sets the stage and runs the actions below at once. The server checks the display condition again on every click. “All” requires every row to match; “one of” is enough when at least one matches.",
+    "stageIdMore": "The ID is the fixed name of the stage in rules and exports; it cannot be changed once the stage exists."
   },
   "stats": {
     "medianMore": "The median is the reaction time that half of the cases reached faster and the other half slower — the typical case, insensitive to outliers.",
@@ -63,6 +67,7 @@
     "adminRoles": "The roles and their permissions — a role bundles rights like “read ticket”.",
     "adminGroups": "The groups of the users — target of an assignment and circle of recipients of an escalation.",
     "adminApiKeys": "The keys for the API; a key reads or writes and is shown in clear text only once.",
+    "adminLogs": "The log of the installation: who triggered what and when, with filters and the log level.",
     "adminEmail": "The e-mail dispatch of the installation: sender, texts of the messages and the mailbox of the office.",
     "adminChannels": "The notification channels with their credentials; only a confirmed code makes a channel work.",
     "adminDelivery": "The deliveries that did not go through, with channel, error and time.",
@@ -79,7 +84,8 @@
     "adminBranding": "Company name, logo, title and the colours of the interface.",
     "adminStickerTemplate": "Geometry and appearance of the sticker sheets: format, size, font and the fineness of the QR code.",
     "adminDashboard": "The tiles of the start page and the wall display for the screen in the office.",
-    "adminUpdate": "The update of the installation — visible only with the matching right."
+    "adminUpdate": "The update of the installation — visible only with the matching right.",
+    "adminContacts": "The contacts of the objects — search, edit, delete."
   },
   "statuses": {
     "keyMore": "The Key {{key}} names this status in the data of the installation. The row shows its name in the language of the surface."

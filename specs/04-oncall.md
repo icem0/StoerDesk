@@ -503,3 +503,106 @@ never leaves the route. The history names no technician to a role without
 the web app gates the names (`WP-M14-131/132`). A click on a shift of the
 readiness calendar or on an own shift opens the dialog with the state, the pool,
 the period, the technician and that history.
+
+## 4a.11 Working together (ADR-0078)
+
+The office runs overlapping duties — administration, security technology and a
+downstream electrical emergency service — so the readiness carries five tools
+of cooperation (phase 53).
+
+### 4a.11.1 Offer to the pool
+
+- `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`): a shift that holds
+  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and has not started is
+  offered to its pool. The shift becomes `UNFILLED` without a technician,
+  stores `offered_at` and `offered_by_user_id` and writes `shift_offered`; every
+  member of the pool (§4a.2) receives `oncall.offered`. The technician of a
+  drafted or published shift receives `oncall.released` („wieder für den Pool
+  freigegeben“). A second offer of an
+  offered shift answers the shift unchanged. Any other state answers
+  `409 oncall_shift_invalid_transition`, a started shift `409 oncall_shift_started`.
+- `POST /api/v1/oncall/shifts/:id/claim` (`oncall.confirm`): a member of the
+  pool takes the offer. One conditional update (`offered_at IS NOT NULL`,
+  `user_id IS NULL`, not started) — the first claim wins, a later one answers
+  `409 oncall_shift_already_taken`, a non-member `403 forbidden`. The shift is
+  `CONFIRMED` with the claimer and `confirmed_at`, `offered_at` is cleared and
+  `shift_claimed` is written.
+- The body of the offer may name a user group (`{ groupId }`, WP-M53-08): the
+  members of the group receive the offer and only they may claim it; without a
+  group the members of the pool. The shift stores `offered_group_id`; another
+  target offers an offered shift anew, an unknown group answers
+  `400 invalid_target`. `GET /api/v1/oncall/offer-groups` (`oncall.admin`)
+  answers the groups by name. The weekly plan offers „Pool … anbieten“ and
+  „Gruppe … anbieten“ in the technician choice of every row and opens the
+  dialog of a shift with its comments („Details & Kommentare“).
+- An assignment (`PATCH`) clears `offered_at` and `offered_group_id`; the
+  delete ends the offer with the shift.
+- `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts that have not
+  started in the pools the caller is a member of.
+- The shift row answers `offeredAt` (nullable).
+
+### 4a.11.2 Mobile number and contacts
+
+- `users.mobile_phone`: nullable, 3–32 characters of `0-9`, space and
+  `+ ( ) / -`. `PATCH /api/v1/users/me` takes `mobilePhone` (`null` or an empty
+  string clears it); `/me` answers it.
+- `GET /api/v1/oncall/shifts/:id/contacts` (`oncall.read` and
+  `oncall.read_names`, both checked by the server): the technician of the shift
+  with name and mobile number, and every other shift whose span overlaps the
+  span of the shift and whose technician holds or is about to hold the duty
+  (`DRAFT`, `PLANNED`, `CONFIRMED`, `SWAP_REQUESTED`) — pool, period, state,
+  technician and number — ordered by start. The dialog of a shift shows them as
+  „Kontakte“ with `tel:` links to a role with `oncall.read_names`.
+
+### 4a.11.3 Comments and mentions
+
+- `oncall_shift_comments`: `id`, `shift_id` (cascade), `author_user_id`
+  (set null), `body` (1–2000 characters, trimmed), `mentions` (uuid array),
+  `created_at`. Append-only: a trigger rejects `UPDATE` and a direct `DELETE`;
+  the cascade of a deleted shift removes them.
+- `GET /api/v1/oncall/shifts/:id/comments` (`oncall.read`): oldest first, with
+  the author and the mentioned users as display data.
+- `POST /api/v1/oncall/shifts/:id/comments` (`oncall.read`), body
+  `{ body, mentions? }`: every state takes a comment. The server keeps the
+  mentions of active users with `oncall.read` other than the author and sends
+  each of them `oncall.mentioned`. Without a mention nobody is notified.
+- `GET /api/v1/oncall/mentionable` (`oncall.read_names`): every active user with
+  `oncall.read`, by name — the list that opens after `@`.
+
+### 4a.11.4 Personal reminder
+
+- `oncall_reminder_preferences`: `user_id` (primary key), `enabled`,
+  `lead_amount` (1–99), `lead_unit` (`hours`, `days`), `priority` (`low`,
+  `normal`, `high`, `urgent`), `updated_at`.
+- `GET`/`PUT /api/v1/oncall/reminder` (`oncall.read`): the own row; without a
+  row the answer is off, 1 day, `normal`.
+- The escalation scan sends `oncall.shift_reminder` for each shift of the user
+  in `PLANNED`, `CONFIRMED` or `SWAP_REQUESTED` whose start is in the future
+  and at most the lead away — once per shift and user
+  (`oncall_shift_reminders_sent`). ntfy level: `low` 2, `normal` 3, `high` 4,
+  `urgent` 5; `high` and `urgent` ask the browser push for the urgency `high`.
+
+### 4a.11.5 The year report
+
+- `GET /api/v1/oncall/report/:year.pdf` (`oncall.admin`), `year` 2000–2100:
+  an A4 PDF rendered by the API. Every page names the date of the print in
+  `Europe/Berlin`, the version of the tool and the page number. The report
+  lists every shift that starts in the year (Berlin) in order of start: pool,
+  period, pattern, state, technician with mobile number, confirmation, offer,
+  the history of §4a.10 and the comments of §4a.11.3.
+- The page `/oncall` offers the download with a choice of the year to an admin
+  of the readiness.
+
+### 4a.11.6 Parallel and overlapping shifts (WP-M53-09)
+
+- Shifts of different pools may overlap and may start at the same time; one
+  pool may hold parallel shifts of the same hours as well. The key of a shift is
+  `(pool_id, starts_at, ends_at, slot)`: the generator numbers equal slots of
+  one plan 0, 1, … and stays idempotent on that key, the single create takes the
+  next free slot.
+- The normalisation of §4a.3.4 leaves a plan untouched when a weekday is covered
+  twice — with the same window (two technicians of the same hours) or with
+  another one.
+- The shift list answers in a fixed order — start, pool name, slot, id — and
+  the calendar and the weekly plan sort the same way, so a parallel shift keeps
+  its place after every write.

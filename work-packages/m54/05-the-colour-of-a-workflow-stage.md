@@ -1,10 +1,10 @@
-# WP-M50-05: the colour of a workflow stage
+# WP-M54-05: the colour of a workflow stage
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-04
-phase: 50
-milestone: m50
+depends-on: WP-M54-04
+phase: 54
+milestone: m54
 context-budget: 60k tokens
 spec: PLAN.md §14
 spec-lines: 80

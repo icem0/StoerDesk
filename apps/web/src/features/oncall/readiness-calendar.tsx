@@ -243,7 +243,7 @@ export function ReadinessCalendar(props: {
     [props.pools],
   )
 
-  // The colour of a pool (WP-M50-04) marks its shifts with a bar on the left;
+  // The colour of a pool (WP-M54-04) marks its shifts with a bar on the left;
   // the state keeps its dot and its word, so no state is told by colour alone.
   const poolColors = useMemo(
     () => new Map(props.pools.map((pool) => [pool.id, pool.color ?? null])),
@@ -273,18 +273,27 @@ export function ReadinessCalendar(props: {
 
           grouped.set(
             cell.iso,
-            shifts.filter(
-              (shift) =>
-                new Date(shift.startsAt).getTime() < dayEnd &&
-                new Date(shift.endsAt).getTime() > dayStart,
-            ),
+            shifts
+              .filter(
+                (shift) =>
+                  new Date(shift.startsAt).getTime() < dayEnd &&
+                  new Date(shift.endsAt).getTime() > dayStart,
+              )
+              // A fixed order (WP-M53-09): parallel shifts keep their place in
+              // the cell after every write — start, pool name, id.
+              .sort(
+                (a, b) =>
+                  new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime() ||
+                  (poolNames.get(a.poolId) ?? '').localeCompare(poolNames.get(b.poolId) ?? '') ||
+                  a.id.localeCompare(b.id),
+              ),
           )
         }
       }
     }
 
     return grouped
-  }, [months, shifts])
+  }, [months, shifts, poolNames])
 
   const weekdayLabels = useMemo(() => {
     const monday = Date.UTC(2024, 0, 1, 12)

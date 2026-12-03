@@ -1,7 +1,11 @@
 import type { Database } from '../../db/client'
 import { loadEnv } from '../../config/env'
 import { newNtfyTopic } from '../accounts'
-import { notificationChannels, pushSubscriptions } from '../../db/schema'
+import {
+  notificationChannels,
+  notificationChannelVerifications,
+  pushSubscriptions,
+} from '../../db/schema'
 import { personalRecipients, userChannels } from '../receivers'
 import { describe, expect, it } from 'vitest'
 
@@ -34,6 +38,7 @@ function fakeSelect(
   accounts: AccountRow[],
   devices: string[] = [],
   channels: ChannelRow[] = [],
+  verifications: Array<Record<string, unknown>> = [],
 ): DbSelect {
   const builder = (rows: Array<Record<string, unknown>> | AccountRow[]) => ({
     limit: async (count: number) => rows.slice(0, count),
@@ -47,6 +52,11 @@ function fakeSelect(
         // without a confirmed channel reads the row of the e-mail channel.
         if (table === notificationChannels) {
           return channels
+        }
+
+        // The verification of the mailbox (ADR-0077): none unless a test send verified it.
+        if (table === notificationChannelVerifications) {
+          return verifications
         }
 
         return {
@@ -119,7 +129,7 @@ describe('the channels of a user (ADR-0045)', () => {
     expect(channels).toEqual([])
   })
 
-  it('falls back to the chain of the installation — the mailbox of the administration is a channel (WP-M41-02)', async () => {
+  it('never falls back to a mail — a user without a confirmed address gets none (ADR-0077, replaces WP-M41-02)', async () => {
     const recipients = await personalRecipients(
       fakeSelect([], [], [
         {
@@ -133,6 +143,8 @@ describe('the channels of a user (ADR-0045)', () => {
       loadEnv({}),
     )
 
-    expect(recipients).toEqual([{ userId: 'user-a', channel: 'email', target: '' }])
+    // Before ADR-0075 the fallback named the mailbox, and the mail without a
+    // target reached every address of the installation.
+    expect(recipients).toEqual([])
   })
 })

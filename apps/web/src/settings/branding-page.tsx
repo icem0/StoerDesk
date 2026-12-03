@@ -49,13 +49,13 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 /** The default colour of the internal comment: a dark red (ADR-0034). */
 const DEFAULT_INTERNAL_COMMENT_COLOR = '#7f1d1d'
 
-/** At most 200 kB of app icon payload (mirrors the server cap, WP-M50-03). */
+/** At most 200 kB of app icon payload (mirrors the server cap, WP-M54-03). */
 const MAX_ICON_BYTES = 200 * 1024
 
-/** The gradient kinds offered under „Darstellung“ (WP-M50-03). */
+/** The gradient kinds offered under „Darstellung“ (WP-M54-03). */
 const GRADIENTS: BackgroundGradient[] = ['none', 'linear', 'radial']
 
-/** One section of the page: a heading over a group of fields (WP-M50-03). */
+/** One section of the page: a heading over a group of fields (WP-M54-03). */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3 sm:p-4">
@@ -66,7 +66,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * One colour of the page (WP-M50-03): the hex field and the picker stand in one
+ * One colour of the page (WP-M54-03): the hex field and the picker stand in one
  * row with a swatch — the picker is 44 px, so a thumb hits it on a phone. Both
  * write the same state, the value changed last is the value that is saved
  * (WP-M16-06). `allowEmpty` offers „Zurücksetzen“ for an optional colour.
@@ -588,7 +588,7 @@ export function BrandingPage() {
           </p>
         ) : null}
 
-        {/* The save stays in reach of the thumb on a phone (WP-M50-03). */}
+        {/* The save stays in reach of the thumb on a phone (WP-M54-03). */}
         <div className="sticky bottom-0 -mx-3 border-t border-slate-800 bg-slate-950/90 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
           <button
             className="min-h-11 w-full rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 sm:w-auto"

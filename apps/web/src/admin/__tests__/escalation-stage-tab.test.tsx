@@ -101,7 +101,7 @@ async function openStagesTab() {
 }
 
 describe('the stage tab of the escalation administration', () => {
-  it('renders the served stages and their predecessors', async () => {
+  it('renders the served stages with their IDs and without a numbered hierarchy (WP-M52-03)', async () => {
     void i18n.changeLanguage('de')
     renderPage()
     await openStagesTab()
@@ -113,28 +113,76 @@ describe('the stage tab of the escalation administration', () => {
     expect(items[0]?.textContent).toContain('Prüfung')
     expect(items[1]?.textContent).toContain('Nachtdienst')
     expect(items[2]?.textContent).toContain('Auftrag angelegt')
+    expect(screen.getByTestId('escalation-stage-id-night_shift').textContent).toBe('night_shift')
+    // No predecessor label and no position number in front of a stage.
+    expect(list.textContent).not.toContain('nach „')
+    expect(within(items[1] as HTMLElement).queryByText('2')).toBeNull()
 
-    // The editor of a stage opens with „Bearbeiten“ (WP-M16-19).
+    // The editor of a stage opens with „Bearbeiten“ (WP-M16-19) — without a predecessor.
     fireEvent.click(within(items[1] as HTMLElement).getByRole('button', { name: 'Aktionen' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
 
-    const predecessor = within(items[1] as HTMLElement).getByLabelText('Vorgänger')
-
-    expect(predecessor).toBeTruthy()
-
-    const options = [...(predecessor as HTMLSelectElement).options].map((option) => option.textContent)
-
-    expect(options).toContain('Kein Vorgänger')
-    expect(options).toContain('Prüfung')
-    expect(options).toContain('Auftrag angelegt')
-    expect(options).not.toContain('Nachtdienst')
+    expect(within(items[1] as HTMLElement).queryByLabelText('Vorgänger')).toBeNull()
+    expect(within(items[1] as HTMLElement).getByLabelText('ID')).toHaveProperty('value', 'night_shift')
 
     const first = items[0] as HTMLElement
 
+    // The start stage can neither be dragged nor removed.
+    expect(screen.queryByTestId('escalation-stage-drag-review')).toBeNull()
     fireEvent.click(within(first).getByRole('button', { name: 'Aktionen' }))
-
-    // The first stage of the chain has no remove action.
     expect(screen.queryByRole('menuitem', { name: 'Stufe entfernen' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Nach unten verschieben' })).toBeNull()
+  })
+
+  it('moves a stage through its menu and keeps the start stage on top', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
+
+    fireEvent.click(within(items[1] as HTMLElement).getByRole('button', { name: 'Aktionen' }))
+    // The stage below the start stage cannot move above it.
+    expect(screen.queryByRole('menuitem', { name: 'Nach oben verschieben' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Nach unten verschieben' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+
+    const stages = (writes[0]?.body as { stages: { key: string; position: number; predecessor: string | null }[] })
+      .stages
+
+    expect(stages.map((stage) => [stage.key, stage.position])).toEqual([
+      ['review', 1],
+      ['work_order', 2],
+      ['night_shift', 3],
+    ])
+    // The predecessors stay as they were: the order is only the view.
+    expect(stages.find((stage) => stage.key === 'work_order')?.predecessor).toBe('night_shift')
+  })
+
+  it('moves a stage by dragging its handle onto another stage', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
+
+    fireEvent.dragStart(screen.getByTestId('escalation-stage-drag-work_order'), {
+      dataTransfer: { setData: () => undefined, effectAllowed: '' },
+    })
+    // A drop onto the start stage does nothing.
+    fireEvent.drop(items[0] as HTMLElement)
+    expect(writes).toHaveLength(0)
+
+    fireEvent.dragStart(screen.getByTestId('escalation-stage-drag-work_order'), {
+      dataTransfer: { setData: () => undefined, effectAllowed: '' },
+    })
+    fireEvent.drop(items[1] as HTMLElement)
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(
+      (writes[0]?.body as { stages: { key: string }[] }).stages.map((stage) => stage.key),
+    ).toEqual(['review', 'work_order', 'night_shift'])
   })
 
   it('shows the name of the interface language and the key in the editor', async () => {
@@ -145,14 +193,14 @@ describe('the stage tab of the escalation administration', () => {
     const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
 
     // The editor is closed until „Bearbeiten“ was chosen.
-    expect(within(items[1] as HTMLElement).queryByLabelText('Vorgänger')).toBeNull()
+    expect(within(items[1] as HTMLElement).queryByLabelText('Name (Deutsch)')).toBeNull()
 
     fireEvent.click(within(items[1] as HTMLElement).getByRole('button', { name: 'Aktionen' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
 
     const editor = items[1] as HTMLElement
 
-    expect(within(editor).getByLabelText('Schlüssel')).toHaveProperty('value', 'night_shift')
+    expect(within(editor).getByLabelText('ID')).toHaveProperty('value', 'night_shift')
     expect(within(editor).getByLabelText('Name (Deutsch)')).toHaveProperty('value', 'Nachtdienst')
     expect(within(editor).getByLabelText('Name (Englisch)')).toHaveProperty('value', 'Night shift')
   })
@@ -178,19 +226,19 @@ describe('the stage tab of the escalation administration', () => {
     expect(dialog.textContent).toContain('night_shift')
   })
 
-  it('names the chain texts in German and English', async () => {
-    expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.predecessor')).toBe('Vorgänger')
+  it('names the stage texts in German and English', async () => {
+    expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.key')).toBe('ID')
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.add')).toBe('Stufe hinzufügen')
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.stage.remove')).toBe('Stufe entfernen')
     expect(i18n.getFixedT('de', 'settings')('admin.escalation.errors.stageChainInvalid')).toBe(
-      'Die Stufenkette ist ungültig: Schlüssel, Vorgänger und Position prüfen.',
+      'Die Stufen sind ungültig: die IDs prüfen.',
     )
 
-    expect(i18n.getFixedT('en', 'settings')('admin.escalation.stage.predecessor')).toBe('Predecessor')
+    expect(i18n.getFixedT('en', 'settings')('admin.escalation.stage.key')).toBe('ID')
     expect(i18n.getFixedT('en', 'settings')('admin.escalation.stage.add')).toBe('Add stage')
     expect(i18n.getFixedT('en', 'settings')('admin.escalation.stage.remove')).toBe('Remove stage')
     expect(i18n.getFixedT('en', 'settings')('admin.escalation.errors.stageChainInvalid')).toBe(
-      'The stage chain is invalid: check the keys, the predecessor and the position.',
+      'The stages are invalid: check the IDs.',
     )
   })
 })

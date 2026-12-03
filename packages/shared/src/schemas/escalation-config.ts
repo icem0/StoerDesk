@@ -188,7 +188,7 @@ export const escalationStageConfigSchema = z.object({
   predecessor: z.string().regex(keyPattern).nullable().default(null),
   /** The workflow event keys that reach this stage; empty means never reached. */
   reachedBy: z.array(z.string().regex(keyPattern)).max(6).default([]),
-  /** The colour of the stage (WP-M50-05): `#rrggbb`; absent or `null`: none. */
+  /** The colour of the stage (WP-M54-05): `#rrggbb`; absent or `null`: none. */
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
 })
 
@@ -261,8 +261,8 @@ export function escalationStageClockEvents(
 /**
  * Checks the chain of §7.11 and returns the field paths of every violation:
  * duplicate keys, a missing or self-referencing predecessor, a second stage
- * without a predecessor, a cycle, a position that is not greater than the
- * predecessor's and an unknown `reachedBy` event. `eventKeys` are the event
+ * without a predecessor, a cycle and an unknown `reachedBy` event. The
+ * position orders the view only (WP-M52-03). `eventKeys` are the event
  * keys of the workflow (`tickets/workflow.ts`).
  */
 export function validateEscalationStageChain(
@@ -287,10 +287,10 @@ export function validateEscalationStageChain(
     if (stage.predecessor !== null) {
       const predecessor = byKey.get(stage.predecessor)
 
+      // The order of the stages is only the view of the administration
+      // (WP-M52-03): a stage may stand before its predecessor.
       if (predecessor === undefined || stage.predecessor === stage.key) {
         issues.push(`stages.${index}.predecessor`)
-      } else if (stage.position <= predecessor.position) {
-        issues.push(`stages.${index}.position`)
       }
     } else if (stage.key !== firstStageKey) {
       // A chain has one stage without a predecessor — the first stage (§7.11).
@@ -505,6 +505,11 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     type: z.literal('history'),
     /** The text of the ticket comment; the dispatcher writes it unchanged. */
     text: z.string().trim().min(1).max(500).optional(),
+    /**
+     * `true` — an internal note the customer never sees (`internal_comment`);
+     * absent or `false` — a normal comment (WP-M52-02).
+     */
+    internal: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({
@@ -515,7 +520,14 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * `ticket_statuses`; the dispatcher sets it directly.
      * The key format is the one of `ticketStatusKeySchema`.
      */
-    toStatus: ticketStatusKeySchema,
+    toStatus: ticketStatusKeySchema.optional(),
+    /**
+     * The workflow stage the action moves the ticket to (WP-M52-02): the
+     * dispatcher writes the first event that reaches the stage and sets the
+     * status that event sets. A new action names a stage; `toStatus` stays for
+     * the actions of an older configuration.
+     */
+    toStage: z.string().regex(keyPattern).optional(),
     condition: escalationConditionSchema,
   }),
   z.object({
@@ -562,6 +574,18 @@ const escalationActionUnion = z.discriminatedUnion('type', [
  * actions valid while a new action may name a user or a readiness pool instead.
  */
 export const escalationActionConfigSchema = escalationActionUnion.superRefine((action, context) => {
+  if (
+    action.type === 'status_change' &&
+    action.toStatus === undefined &&
+    action.toStage === undefined
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['toStage'],
+      message: 'status_change_needs_target',
+    })
+  }
+
   if (
     action.type === 'notify' &&
     action.target === undefined &&

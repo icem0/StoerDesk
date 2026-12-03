@@ -57,6 +57,7 @@ const SETTINGS_SECTIONS = [
       { key: 'objects', path: '/objects', icon: 'package' },
       { key: 'stickers', path: '/objects/stickers', icon: 'qr-code' },
       { key: 'stickerTemplate', path: '/admin/sticker-template', icon: 'printer' },
+      { key: 'contacts', path: '/admin/contacts', icon: 'users' },
     ],
   },
   {
@@ -80,6 +81,7 @@ const SETTINGS_SECTIONS = [
       { key: 'customers', path: '/admin/customers', icon: 'user' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
       { key: 'apiKeys', path: '/admin/api-keys', icon: 'key' },
+      { key: 'logs', path: '/admin/logs', icon: 'search' },
       { key: 'bmaSync', path: '/admin/bma-sync', icon: 'refresh-cw' },
     ],
   },
@@ -96,6 +98,7 @@ const SETTINGS_SECTIONS = [
 const ITEM_PERMISSIONS: Partial<Record<string, string>> = {
   protocol: 'notification.read_all',
   auditLog: 'audit.read',
+  contacts: 'object.read',
 }
 
 export function SettingsPage() {

@@ -47,7 +47,7 @@ function useSystemTheme(): 'light' | 'dark' {
 }
 
 /**
- * The app icon of the instance (WP-M50-03): the uploaded PNG replaces the
+ * The app icon of the instance (WP-M54-03): the uploaded PNG replaces the
  * favicon of the tab and the icon a phone puts on its home screen. Without an
  * upload the product icons of `index.html` stay.
  */
@@ -147,7 +147,7 @@ export function Shell() {
   // already carries it, so this needs no request of its own.
   const accent = branding?.accentColor ?? DEFAULT_ACCENT_COLOR
 
-  // The look of the instance (WP-M50-03): the background tint and the gradient
+  // The look of the instance (WP-M54-03): the background tint and the gradient
   // travel as custom properties, `styles.css` mixes them into the page of the
   // theme so the text keeps its contrast in the dark and the light mode.
   const look: Record<string, string> = { '--brand-accent': accent }
@@ -167,7 +167,7 @@ export function Shell() {
       style={look as CSSProperties}
     >
 
-      {/* The safe area on top (WP-M50-01): as an installed app on iOS the status
+      {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
           bar is translucent, so the header starts below the notch. */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
         <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">

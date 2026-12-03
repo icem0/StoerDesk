@@ -173,7 +173,7 @@ export async function storeMinimumChannels(database: Db, channels: string[]): Pr
  * `GET/PUT /api/v1/settings/notifications/channel-policy` (`specs/10-notifications.md`
  * §11.9, §11.11, WP-M24-04).
  */
-/** The settings key of the colours of the kinds of notification (WP-M50-06). */
+/** The settings key of the colours of the kinds of notification (WP-M54-06). */
 const NOTIFICATION_COLORS_KEY = 'notification-colors'
 
 /** The colours of the kinds: the stored value per kind, else its default. */
@@ -282,7 +282,7 @@ export const settingsNotificationsRoutes = fp<{ database: Db; env: Env }>(
     )
 
     /**
-     * `GET/PUT /api/v1/settings/notifications/colors` (WP-M50-06): the colour
+     * `GET/PUT /api/v1/settings/notifications/colors` (WP-M54-06): the colour
      * of each kind of notification. Every signed-in user reads it for the
      * inbox; the administration writes it under „Kanäle und Alarm“.
      */

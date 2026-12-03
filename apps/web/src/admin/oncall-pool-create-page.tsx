@@ -108,7 +108,7 @@ export function OncallPoolCreatePage() {
             ))}
           </select>
         </label>
-        {/* The colour of the pool in the readiness calendar (WP-M50-04). */}
+        {/* The colour of the pool in the readiness calendar (WP-M54-04). */}
         <div className="flex items-end gap-2 text-sm">
           <label className="flex flex-col gap-1">
             {t('admin.pools.color')}
