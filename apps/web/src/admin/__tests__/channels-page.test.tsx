@@ -1,10 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 
+import { useQuery } from '@tanstack/react-query'
+import type { ChannelConfigurationListResponse } from '@stoerdesk/shared'
+
 import { i18n } from '../../i18n'
+import { apiFetch } from '../../lib/api'
+import { ChannelCard } from '../channel-form-parts'
 import { ChannelsPage } from '../channels-page'
 
 const matrix = {
@@ -105,6 +110,41 @@ function renderPage() {
   )
 }
 
+/**
+ * The forms of the channels left the overview for their own pages
+ * (`/admin/channels/:kind`, WP-M48-04). Their behaviour is unchanged, so the
+ * tests of the forms render the forms of the channels of the API — exactly
+ * the cards the overview rendered before.
+ */
+function ChannelCards() {
+  const query = useQuery({
+    queryKey: ['channels'],
+    queryFn: () => apiFetch<ChannelConfigurationListResponse>('/v1/admin/channels'),
+  })
+
+  return (
+    <>
+      {(query.data?.channels ?? []).map((channel) => (
+        <ChannelCard channel={channel} key={channel.kind} mayWrite />
+      ))}
+    </>
+  )
+}
+
+function renderCards() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+  return render(
+    <QueryClientProvider client={client}>
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={['/admin/channels/ntfy']}>
+          <ChannelCards />
+        </MemoryRouter>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  )
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -112,7 +152,7 @@ afterEach(() => {
 describe('ChannelsPage', () => {
   it('renders the channels of the API with their state and public configuration', async () => {
     stub({ me: meResponse(['notification.read', 'notification.write']) })
-    renderPage()
+    renderCards()
 
     expect(await screen.findByDisplayValue('!room:example.org')).toBeTruthy()
     expect(screen.getByDisplayValue('https://matrix.example.org')).toBeTruthy()
@@ -123,7 +163,7 @@ describe('ChannelsPage', () => {
 
   it('keeps the secret field empty and sends the typed secret only on save', async () => {
     stub({ me: meResponse(['notification.read', 'notification.write']) })
-    renderPage()
+    renderCards()
 
     const secret = (await screen.findByLabelText('Geheimnis (nur schreiben)', {
       selector: '#matrix-secret',
@@ -144,7 +184,7 @@ describe('ChannelsPage', () => {
       me: meResponse(['notification.read', 'notification.write']),
       test: { delivered: true },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -167,7 +207,7 @@ describe('ChannelsPage', () => {
       me: meResponse(['notification.read', 'notification.write']),
       testError: { status: 400, code: 'FST_ERR_CTP_EMPTY_JSON_BODY' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -222,10 +262,12 @@ describe('ChannelsPage', () => {
     })
     renderPage()
 
-    expect(await screen.findByRole('heading', { level: 2, name: /^Zust/ })).toBeTruthy()
-    expect(screen.getByText(/^Signal$/)).toBeTruthy()
-    expect(screen.getAllByText(/^at /)).toHaveLength(2)
-    expect(screen.getByText(/^3 \w+/)).toBeTruthy()
+    const heading = await screen.findByRole('heading', { level: 2, name: /^Zust/ })
+    // The overview lists every channel as well; the assertions read the warning section.
+    const failing = within(heading.closest('section') as HTMLElement)
+    expect(failing.getByText(/^Signal$/)).toBeTruthy()
+    expect(failing.getAllByText(/^at /)).toHaveLength(2)
+    expect(failing.getByText(/^3 \w+/)).toBeTruthy()
   })
 
   it('shows the translated lastError next to a failing channel', async () => {
@@ -255,7 +297,7 @@ describe('ChannelsPage', () => {
       me: meResponse(['notification.read', 'notification.write']),
       test: { delivered: false, code: 'send_failed' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -272,7 +314,7 @@ describe('ChannelsPage', () => {
       channels: { channels: [ntfy] },
       test: { delivered: false, code: 'http_407' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -286,7 +328,7 @@ describe('ChannelsPage', () => {
       channels: { channels: [ntfy] },
       test: { delivered: false, code: 'http_999' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -300,7 +342,7 @@ describe('ChannelsPage', () => {
       channels: { channels: [matrix] },
       test: { delivered: false, code: 'http_407' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -315,7 +357,7 @@ describe('ChannelsPage', () => {
       channels: { channels: [webpush] },
       test: { delivered: false, code: 'push_unreachable' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -329,7 +371,7 @@ describe('ChannelsPage', () => {
       me: meResponse(['notification.read', 'notification.write']),
       channels: { channels: [{ ...webpush, secretSet: false }, matrix] },
     })
-    renderPage()
+    renderCards()
 
     const warnings = await screen.findAllByText(/The row of this card is incomplete/)
     expect(warnings).toHaveLength(1)
@@ -341,7 +383,7 @@ describe('ChannelsPage', () => {
       channels: { channels: [ntfy] },
       test: { delivered: false, code: 'http_401' },
     })
-    renderPage()
+    renderCards()
 
     const buttons = await screen.findAllByText('Testnachricht senden')
     fireEvent.click(buttons[0] as HTMLElement)
@@ -354,7 +396,7 @@ describe('ChannelsPage', () => {
       me: meResponse(['notification.read', 'notification.write']),
       channels: { channels: [matrix, { ...ntfy, enabled: true }] },
     })
-    renderPage()
+    renderCards()
 
     expect(await screen.findByText(/needs its access token in the secret field/)).toBeTruthy()
   })
@@ -366,7 +408,7 @@ describe('ChannelsPage', () => {
         channels: [matrix, { ...ntfy, enabled: true, verified: true, secretSet: true }],
       },
     })
-    renderPage()
+    renderCards()
 
     const curl = await screen.findByDisplayValue(/^curl -X POST/)
     const command = String(curl.textContent ?? curl.getAttribute('value'))
@@ -386,12 +428,12 @@ describe('ChannelsPage', () => {
     })
 
     i18n.changeLanguage('de')
-    renderPage()
+    renderCards()
     const deCurl = await screen.findByDisplayValue(/^curl -X POST/)
     const deCommand = String(deCurl.textContent ?? deCurl.getAttribute('value'))
 
     i18n.changeLanguage('en')
-    renderPage()
+    renderCards()
     const enCurl = await screen.findByDisplayValue(/^curl -X POST/)
     const enCommand = String(enCurl.textContent ?? enCurl.getAttribute('value'))
 
@@ -410,7 +452,7 @@ describe('ChannelsPage', () => {
       verification: { expiresAt: new Date(Date.now() + 600_000).toISOString() },
       confirm: { verified: true },
     })
-    renderPage()
+    renderCards()
 
     expect(await screen.findByText(/Zustand: ungeprüft/)).toBeTruthy()
 

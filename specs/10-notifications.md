@@ -305,6 +305,14 @@ SMTP password is never used as a client secret. Errors carry the machine codes
 The notification adapter and the mails of the customer portal read the settings
 through the same function (`readEmailChannelConfiguration`).
 
+`config.authMode` picks how `m365` signs in (ADR-0072): `app` (above) or `delegated`
+— the delegated permission `Mail.Send` of one user. The admin signs in once with the
+device code (`POST /api/v1/admin/channels/email/m365/login`, `…/login/poll`); the
+refresh token is the secret, the mail goes out over `POST /me/sendMail` as that
+account (`from` is set to it). The codes `m365_login_expired`,
+`m365_forbidden_delegated`, `m365_login_start_failed`, `m365_login_expired_code`,
+`m365_login_declined`, `m365_login_failed` and `m365_login_no_refresh` are added.
+
 ## 11.6 WhatsApp Web over an external bridge
 
 ADR-0020 decides the transport: StörDesk speaks a small HTTP contract to a
@@ -497,12 +505,22 @@ routes of the tasks. The rows they read stay — they are the protocol of §11.1
 
 ## 11.12 The UI
 
-- `/admin/channels` — the administration of the channels: the state of every
-  channel, the configuration, the write-only secret, the test message and the
-  failing channels with the time of the last failure. The page also holds the
-  **rule of the administration** (§11.9) — the required channels and the
-  minimum number of channels — and the **channels of the users**: which user
-  has which channel set up, without the address of the user (§11.9).
+- `/admin/channels` — the **overview of the channels** (WP-M48-04), in this order:
+  the failing channels (only while there are some); the **channels of the users**
+  as a table — one row per user, one column per channel, ✓ set up, ◐ linked but
+  not confirmed, – missing, the mandatory channels marked, the state against the
+  rule — without the address of the user (§11.9); the **channels of the server**,
+  every channel with its state and a button „<Kanal> konfigurieren“ to its own
+  page; the **rule of the administration** (§11.9) — the minimum number of
+  channels and the mandatory channels, listing every channel; the alarm of the
+  instance. The page carries **no form of a channel**.
+- `/admin/channels/:kind` — the server-side settings of one channel: the
+  configuration, the write-only secret and the test message. A channel without a
+  row opens with an empty form; `/admin/channels/email` leads to `/admin/email`.
+- **Coming soon** (WP-M48-04): `signal`, `telegram`, `matrix` and `whatsapp`
+  (`COMING_SOON_CHANNEL_KINDS`) are listed with the mark „coming soon“, have no
+  configure button, their page names them not ready, and they cannot be made
+  mandatory (a mandatory mark stored earlier stays visible and can be removed).
 - `/admin/email` — the **mailbox of the instance** (ADR-0046): the SMTP
   connection, the sender with its display name, the templates per kind of
   message, the base address of the deep link, the test mail to an address and

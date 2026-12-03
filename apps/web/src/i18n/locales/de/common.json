@@ -52,6 +52,7 @@
       "email": "Mailbox des Betriebs",
       "webhooks": "Webhooks",
       "apiKeys": "API-Schlüssel",
+      "logs": "System-Log",
       "bmaSync": "BMAcloud-Abgleich",
       "customers": "Kundenportal"
     },
@@ -482,6 +483,10 @@
       "PENDING": "wird gesendet",
       "SENT": "zugestellt",
       "FAILED": "fehlgeschlagen"
+    },
+    "disruption": {
+      "badge": "Systemstörung",
+      "more": "Störung des Systems — keine Meldung zu einem Ticket."
     }
   },
   "rowMenu": {

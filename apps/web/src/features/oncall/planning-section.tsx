@@ -127,7 +127,7 @@ function usePlanningSettings() {
   })
 }
 
-/** The user groups an admin may offer a shift to (WP-M50-08). */
+/** The user groups an admin may offer a shift to (WP-M51-08). */
 function useOfferGroups(enabled: boolean) {
   return useQuery({
     queryKey: ['oncall', 'offer-groups'],
@@ -257,7 +257,7 @@ export function PlanningSection({
     onSuccess: invalidate,
   })
 
-  // The offer to the pool or to a user group (ADR-0072, WP-M50-08): the
+  // The offer to the pool or to a user group (ADR-0076, WP-M51-08): the
   // members receive it and the first one who takes it holds the shift.
   const offerGroups = useOfferGroups(mayAdmin)
   const offer = useMutation({
@@ -273,7 +273,7 @@ export function PlanningSection({
   const [detailShift, setDetailShift] = useState<OnCallShift | null>(null)
 
   const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error
-  // A fixed order (WP-M50-09): parallel shifts keep their row after every
+  // A fixed order (WP-M51-09): parallel shifts keep their row after every
   // write — start, pool name, id.
   const rows = [...(shifts.data?.shifts ?? [])].sort(
     (a, b) =>

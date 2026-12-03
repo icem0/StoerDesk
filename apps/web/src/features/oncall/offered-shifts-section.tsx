@@ -9,7 +9,7 @@ import { ApiError, apiFetch } from '../../lib/api'
 
 /**
  * The shifts the admin of the readiness offered to the pools of the user
- * (`specs/04-oncall.md` §4a.11.1, ADR-0072, WP-M50-02).
+ * (`specs/04-oncall.md` §4a.11.1, ADR-0076, WP-M51-02).
  *
  * The list reads `GET /api/v1/oncall/offers`: the offered shifts without a
  * technician that have not started, in the pools the user is a member of. A

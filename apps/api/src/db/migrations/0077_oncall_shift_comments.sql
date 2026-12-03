@@ -41,3 +41,7 @@ CREATE TRIGGER oncall_shift_comments_is_append_only
 	BEFORE UPDATE OR DELETE ON "oncall_shift_comments"
 	FOR EACH ROW
 	EXECUTE FUNCTION oncall_shift_comment_append_only();
+--> statement-breakpoint
+-- The audit log of the installation sees every table (ADR-0075): the row-change trigger
+-- of migration 0074 is set on the new table as well.
+CREATE TRIGGER "oncall_shift_comments_app_log" AFTER INSERT OR UPDATE OR DELETE ON "oncall_shift_comments" FOR EACH ROW EXECUTE FUNCTION app_log_row_change('debug');

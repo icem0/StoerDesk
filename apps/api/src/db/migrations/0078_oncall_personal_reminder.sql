@@ -26,3 +26,8 @@ CREATE TABLE "oncall_shift_reminders_sent" (
 ALTER TABLE "oncall_shift_reminders_sent" ADD CONSTRAINT "oncall_shift_reminders_sent_shift_id_oncall_shifts_id_fk" FOREIGN KEY ("shift_id") REFERENCES "public"."oncall_shifts"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 ALTER TABLE "oncall_shift_reminders_sent" ADD CONSTRAINT "oncall_shift_reminders_sent_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+-- The audit log of the installation sees every table (ADR-0075, migration 0074).
+CREATE TRIGGER "oncall_reminder_preferences_app_log" AFTER INSERT OR UPDATE OR DELETE ON "oncall_reminder_preferences" FOR EACH ROW EXECUTE FUNCTION app_log_row_change('debug');
+--> statement-breakpoint
+CREATE TRIGGER "oncall_shift_reminders_sent_app_log" AFTER INSERT OR UPDATE OR DELETE ON "oncall_shift_reminders_sent" FOR EACH ROW EXECUTE FUNCTION app_log_row_change('debug');

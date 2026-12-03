@@ -504,7 +504,7 @@ the web app gates the names (`WP-M14-131/132`). A click on a shift of the
 readiness calendar or on an own shift opens the dialog with the state, the pool,
 the period, the technician and that history.
 
-## 4a.11 Working together (ADR-0072)
+## 4a.11 Working together (ADR-0076)
 
 The office runs overlapping duties — administration, security technology and a
 downstream electrical emergency service — so the readiness carries five tools
@@ -527,7 +527,7 @@ of cooperation (phase 50).
   `409 oncall_shift_already_taken`, a non-member `403 forbidden`. The shift is
   `CONFIRMED` with the claimer and `confirmed_at`, `offered_at` is cleared and
   `shift_claimed` is written.
-- The body of the offer may name a user group (`{ groupId }`, WP-M50-08): the
+- The body of the offer may name a user group (`{ groupId }`, WP-M51-08): the
   members of the group receive the offer and only they may claim it; without a
   group the members of the pool. The shift stores `offered_group_id`; another
   target offers an offered shift anew, an unknown group answers
@@ -593,7 +593,7 @@ of cooperation (phase 50).
 - The page `/oncall` offers the download with a choice of the year to an admin
   of the readiness.
 
-### 4a.11.6 Parallel and overlapping shifts (WP-M50-09)
+### 4a.11.6 Parallel and overlapping shifts (WP-M51-09)
 
 - Shifts of different pools may overlap and may start at the same time; one
   pool may hold parallel shifts of the same hours as well. The key of a shift is

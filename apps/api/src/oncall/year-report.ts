@@ -16,7 +16,7 @@ type Db = Database['database']
 
 /**
  * The year of the readiness as a PDF for the audit (`specs/04-oncall.md`
- * §4a.11.5, ADR-0072, WP-M50-07).
+ * §4a.11.5, ADR-0076, WP-M51-07).
  *
  * Every shift that starts in the year (`Europe/Berlin`) in the order of its
  * start: pool, period, pattern, state, technician with his mobile number, the

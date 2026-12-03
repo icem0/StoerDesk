@@ -509,43 +509,64 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1796695600003,
-      "tag": "0072_oncall_offer",
+      "when": 1796782000001,
+      "tag": "0072_app_logs",
       "breakpoints": true
     },
     {
       "idx": 73,
       "version": "7",
-      "when": 1796695600004,
-      "tag": "0073_user_mobile_phone",
+      "when": 1796868400001,
+      "tag": "0073_app_log_triggers",
       "breakpoints": true
     },
     {
       "idx": 74,
       "version": "7",
-      "when": 1796695600005,
-      "tag": "0074_oncall_shift_comments",
+      "when": 1796954800001,
+      "tag": "0074_app_log_every_table",
       "breakpoints": true
     },
     {
       "idx": 75,
       "version": "7",
-      "when": 1796695600006,
-      "tag": "0075_oncall_personal_reminder",
+      "when": 1796954800002,
+      "tag": "0075_oncall_offer",
       "breakpoints": true
     },
     {
       "idx": 76,
       "version": "7",
-      "when": 1796695600007,
-      "tag": "0076_oncall_offer_group",
+      "when": 1796954800003,
+      "tag": "0076_user_mobile_phone",
       "breakpoints": true
     },
     {
       "idx": 77,
       "version": "7",
-      "when": 1796695600008,
-      "tag": "0077_oncall_parallel_shifts",
+      "when": 1796954800004,
+      "tag": "0077_oncall_shift_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796954800005,
+      "tag": "0078_oncall_personal_reminder",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796954800006,
+      "tag": "0079_oncall_offer_group",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796954800007,
+      "tag": "0080_oncall_parallel_shifts",
       "breakpoints": true
     }
   ]

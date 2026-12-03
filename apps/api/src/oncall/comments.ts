@@ -57,7 +57,7 @@ async function requireShift(database: Db, shiftId: string) {
 }
 
 /**
- * The users a comment may mention (`specs/04-oncall.md` §4a.11.3, ADR-0072):
+ * The users a comment may mention (`specs/04-oncall.md` §4a.11.3, ADR-0076):
  * every active user who reads the readiness (`oncall.read`, the effective
  * permissions of §3.7), ordered by name — the list that opens after `@`.
  */
@@ -125,7 +125,7 @@ export async function listComments(database: Db, shiftId: string): Promise<Shift
 }
 
 /**
- * Writes one comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072).
+ * Writes one comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0076).
  * Every state of a shift takes a comment — also a planned or a drafted one.
  * The mentions are kept only for users who read the readiness, never the
  * author; each of them receives `oncall.mentioned`. Without a mention nobody

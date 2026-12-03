@@ -66,7 +66,7 @@ afterEach(() => {
 })
 
 describe('ReadinessCalendar', () => {
-  it('keeps parallel shifts of the same start in a fixed order — start, pool name (WP-M50-09)', () => {
+  it('keeps parallel shifts of the same start in a fixed order — start, pool name (WP-M51-09)', () => {
     const startsAt = new Date()
 
     startsAt.setHours(9, 0, 0, 0)

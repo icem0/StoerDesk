@@ -420,7 +420,7 @@ Ticket coupling:
   a ring and a semibold date number; today without a shift stays ringed, so the
   office reads gaps and shifts against the wall clock without counting weeks.
 
-- **Working together (ADR-0072, phase 50)**: offer to the pool and claim,
+- **Working together (ADR-0076, phase 51)**: offer to the pool and claim,
   mobile numbers and the contacts of a shift, shift comments with `@` mentions,
   the personal reminder and the year report (`specs/04-oncall.md` §4a.11).
 
@@ -4552,7 +4552,7 @@ and an ADR that consciously reverses the decision of WP-M14-01 (the administrati
 home is gone): a flat list of 30 entries under one another is not operable — but a
 sorted list keeps every path.
 
-**The readiness works together (WP-M50-01 … WP-M50-07, ADR-0072, done).**
+**The readiness works together (WP-M51-01 … WP-M51-09, ADR-0076, done).**
 The office runs overlapping duties — administration, security technology and a
 downstream electrical emergency service. The admin of the readiness offers a
 shift to its pool instead of assigning it, and the first member who takes it

@@ -5,7 +5,7 @@ import { apiBaseUrl } from '../../lib/api'
 
 /**
  * The download of the year of the readiness as a PDF for the audit
- * (`specs/04-oncall.md` §4a.11.5, ADR-0072, WP-M50-07).
+ * (`specs/04-oncall.md` §4a.11.5, ADR-0076, WP-M51-07).
  *
  * The admin of the readiness chooses the year; the API renders the document
  * with the date of the print, the version of the tool and every shift of the

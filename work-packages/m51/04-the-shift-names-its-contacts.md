@@ -1,10 +1,10 @@
-# WP-M50-04: the shift names its contacts
+# WP-M51-04: the shift names its contacts
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-03
-phase: 50
-milestone: m50
+depends-on: WP-M51-03
+phase: 51
+milestone: m51
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.2
 spec-lines: 60

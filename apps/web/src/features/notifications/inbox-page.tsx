@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import {
+  isSystemDisruption,
+} from '@stoerdesk/shared'
 import type {
   NotificationItem,
   NotificationItemCategory,
@@ -143,7 +146,7 @@ function taskText(
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
-    // The readiness that works together (ADR-0072).
+    // The readiness that works together (ADR-0076).
     case 'oncall.offered':
       return t('inbox.task.oncallOffered', { pool })
     case 'oncall.mentioned':
@@ -548,6 +551,7 @@ export function InboxPage() {
               const statusName =
                 ticket === null ? null : (localName(ticket.statusNames, i18n.language) ?? ticket.status)
               const occurrences = item.occurrences
+              const disruption = isSystemDisruption(item.eventType)
               const deliveries = item.deliveries
               const lastAt = item.lastAt
               // The object of the ticket as it stands now — or, when the ticket
@@ -562,10 +566,13 @@ export function InboxPage() {
               return (
                 <li
                   className={`flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors ${
-                    open
-                      ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
-                      : 'border-slate-800 bg-slate-900/30'
+                    disruption
+                      ? 'border-rose-500/70 bg-rose-950/40 ring-1 ring-rose-500/30'
+                      : open
+                        ? 'border-slate-700 bg-slate-900/60 ring-1 ring-sky-500/30'
+                        : 'border-slate-800 bg-slate-900/30'
                   } ${done ? 'opacity-70' : ''}`}
+                  data-disruption={disruption ? 'true' : undefined}
                   key={item.id}
                 >
                   <span className="flex flex-wrap items-baseline gap-2">
@@ -574,6 +581,11 @@ export function InboxPage() {
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? PRIORITY_COLORS.low}`}
                       >
                         {t(`priority.${ticket.priority}`, { ns: 'ticket', defaultValue: ticket.priority })}
+                      </span>
+                    ) : null}
+                    {disruption ? (
+                      <span className="inline-flex items-center rounded-full bg-rose-600/80 px-2 py-0.5 text-xs font-semibold text-rose-50">
+                        {t('inbox.disruption.badge')}
                       </span>
                     ) : null}
                     {link === null ? (

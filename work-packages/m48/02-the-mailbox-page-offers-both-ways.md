@@ -47,7 +47,7 @@ interfaces:
 
 ## Non-goals
 
-- No change of the API contract of WP-M48-01, no templates, no log page.
+- No change of the API contract of WP-M49-01, no templates, no log page.
 
 ## Acceptance
 

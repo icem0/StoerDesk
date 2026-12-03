@@ -201,7 +201,7 @@ export function mergeOncallBlocks(blocks: OncallBlock[]): OncallBlock[] {
     for (const weekday of oncallBlockWeekdays(block)) {
       const seen = windowOf.get(weekday)
 
-      // A weekday covered twice is parallel duty (WP-M50-09) — with the same
+      // A weekday covered twice is parallel duty (WP-M51-09) — with the same
       // window (two technicians of the same hours) or with another one: the
       // plan stays as it is.
       if (seen === undefined) {

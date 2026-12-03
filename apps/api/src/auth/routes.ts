@@ -90,6 +90,22 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
       if (account === undefined || account.active !== true || passwordMatches !== true) {
         // No e-mail in the log line: a failed login is PII, only the code is logged.
         request.log.warn({ code: 'login_failed' })
+        await app.auditLog.event({
+          level: 'warn',
+          source: 'auth',
+          action: 'auth.login_failed',
+          actorId: account?.id ?? null,
+          code: 'invalid_credentials',
+          requestId: request.id,
+          details: {
+            reason:
+              account === undefined
+                ? 'unknown_account'
+                : account.active !== true
+                  ? 'inactive_account'
+                  : 'wrong_password',
+          },
+        })
 
         return reply.code(401).send({ code: 'invalid_credentials', params: {} })
       }
@@ -115,6 +131,15 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
         session.token,
         sessionCookieOptions(env, session.expiresAt),
       )
+
+      await app.auditLog.event({
+        level: 'info',
+        source: 'auth',
+        action: 'auth.login',
+        actorId: account.id,
+        requestId: request.id,
+        details: { roles: roleKeys },
+      })
 
       const roles = roleKeys
       const permissions = await loadEffectivePermissions(database, account.id)
@@ -146,6 +171,13 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
 
     if (token !== undefined && token !== '') {
       await destroySession(database, token)
+      await app.auditLog.event({
+        level: 'info',
+        source: 'auth',
+        action: 'auth.logout',
+        actorId: request.user?.id ?? null,
+        requestId: request.id,
+      })
     }
 
     reply.clearCookie(SESSION_COOKIE_NAME, {
@@ -168,7 +200,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
     { preHandler: [requireUser], config: { allowPendingPasswordChange: true } },
     async (request) => {
       const permissions = await effectivePermissions(request, database)
-      // The own mobile number (ADR-0072) is read here and not carried by the
+      // The own mobile number (ADR-0076) is read here and not carried by the
       // session: only the own profile needs it.
       const [own] = await database
         .select({ mobilePhone: users.mobilePhone })
@@ -254,7 +286,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           familyName: familyName ?? target.familyName,
           locale: locale ?? target.locale,
           theme: theme ?? target.theme,
-          // `undefined` keeps the number, `null` clears it (ADR-0072).
+          // `undefined` keeps the number, `null` clears it (ADR-0076).
           ...(mobilePhone === undefined ? {} : { mobilePhone }),
           updatedAt: new Date(),
           ...(passwordHash === undefined ? {} : { passwordHash, mustChangePassword: false }),

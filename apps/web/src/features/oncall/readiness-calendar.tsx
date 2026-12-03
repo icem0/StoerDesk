@@ -272,7 +272,7 @@ export function ReadinessCalendar(props: {
                   new Date(shift.startsAt).getTime() < dayEnd &&
                   new Date(shift.endsAt).getTime() > dayStart,
               )
-              // A fixed order (WP-M50-09): parallel shifts keep their place in
+              // A fixed order (WP-M51-09): parallel shifts keep their place in
               // the cell after every write — start, pool name, id.
               .sort(
                 (a, b) =>

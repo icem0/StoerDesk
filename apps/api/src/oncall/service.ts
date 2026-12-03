@@ -178,7 +178,7 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
   const slotEnd = endsAt ?? new Date(slotStart.getTime() + 7 * 24 * 60 * 60 * 1000)
 
   return await database.transaction(async (tx) => {
-    // A parallel shift of the same pool takes the next free slot (WP-M50-09).
+    // A parallel shift of the same pool takes the next free slot (WP-M51-09).
     const [taken] = await tx
       .select({ slot: max(oncallShifts.slot) })
       .from(oncallShifts)
@@ -251,7 +251,7 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
 /**
  * Generates slots for one pool over `[from, to)` using the resolved on-call
  * settings and inserts them idempotently (`ON CONFLICT (pool_id, starts_at,
- * ends_at, slot) DO NOTHING`, WP-M50-09). Returns `{ created, skipped }` and never moves an existing slot.
+ * ends_at, slot) DO NOTHING`, WP-M51-09). Returns `{ created, skipped }` and never moves an existing slot.
  */
 export async function generateShifts(
   database: Db,
@@ -296,7 +296,7 @@ export async function generateShifts(
           poolId,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
-          // Equal blocks of one plan are parallel shifts (WP-M50-09): the
+          // Equal blocks of one plan are parallel shifts (WP-M51-09): the
           // n-th equal slot of the run is slot n, so a second run of the same
           // range finds every slot and creates nothing.
           slot: slots
@@ -665,7 +665,7 @@ export async function deleteShift(
 }
 
 /**
- * The members an offer reaches (§4a.11.1, WP-M50-08): the members of the
+ * The members an offer reaches (§4a.11.1, WP-M51-08): the members of the
  * user group of the offer, else the members of the pool.
  */
 async function offerMemberIds(
@@ -690,7 +690,7 @@ const shiftColumns = {
 }
 
 /**
- * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0072).
+ * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0076).
  *
  * A shift that holds no duty and has not started goes back to `UNFILLED`
  * without a technician and waits for a member of its pool. A technician who had
@@ -725,7 +725,7 @@ export async function offerShift(
   }
 
   // The same target again answers the shift unchanged; another target
-  // offers it anew (WP-M50-08).
+  // offers it anew (WP-M51-08).
   if (shift.offeredAt !== null && shift.userId === null && shift.offeredGroupId === groupId) {
     return toShiftResult(shift)
   }
@@ -817,7 +817,7 @@ export async function offerShift(
 
 /**
  * A member of the pool takes an offered shift (`specs/04-oncall.md`
- * §4a.11.1, ADR-0072). One conditional update: the first claim wins, a later
+ * §4a.11.1, ADR-0076). One conditional update: the first claim wins, a later
  * one finds the shift taken. Taking an offer is the acceptance — the shift is
  * `CONFIRMED` with the claimer.
  */
@@ -913,7 +913,7 @@ export async function listOffers(database: Db, userId: string): Promise<ShiftRes
     )
     .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.id))
 
-  // The target of an offer: its user group, else its pool (WP-M50-08).
+  // The target of an offer: its user group, else its pool (WP-M51-08).
   const targets = new Map<string, boolean>()
   const offers: ShiftResult[] = []
 

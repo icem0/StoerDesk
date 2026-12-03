@@ -98,6 +98,8 @@ permission.
 | `notification.read`    | x   | x   | x   | x   | x   |
 | `notification.write`   | x   | x   | x   | x   | x   |
 | `notification.read_all` |    |     |     |     | x   |
+| `log.read`             |     |     |     |     | x   |
+| `log.write`            |     |     |     |     | x   |
 | `system.update`        |     |     |     |     | x   |
 
 Totals: 46 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 46, `cu` 2.
@@ -166,6 +168,7 @@ apikey.read, apikey.write
 stats.read, stats.export
 notification.read, notification.write, notification.read_all
 system.update
+log.read, log.write
 ```
 
 This catalog is the only place where keys are added. `DEFAULT_ROLES` in the same

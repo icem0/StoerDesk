@@ -1,10 +1,10 @@
-# WP-M50-03: the user stores his mobile number
+# WP-M51-03: the user stores his mobile number
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-02
-phase: 50
-milestone: m50
+depends-on: WP-M51-02
+phase: 51
+milestone: m51
 context-budget: 80k tokens
 spec: specs/04-oncall.md §4a.11.2
 spec-lines: 60
@@ -20,7 +20,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0073_user_mobile_phone.sql
+- apps/api/src/db/migrations/0079_user_mobile_phone.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - packages/shared/src/schemas/auth.ts
 - packages/shared/src/schemas/user.ts
@@ -36,14 +36,14 @@ interfaces:
 
 ## Task
 
-1. Migration `0073` with the column and its check.
+1. Migration `0079` with the column and its check.
 2. The schema of `/me` and of the own update take the number.
 3. The field „Mobiltelefon“ in `/settings/me`.
 4. Test: write, read, clear, refuse an invalid value.
 
 ## Non-goals
 
-- No display in the readiness (WP-M50-04).
+- No display in the readiness (WP-M51-04).
 
 ## Acceptance
 
@@ -56,4 +56,4 @@ npm run check
 - The number is written only when the field was edited, so a form filled
   before `/me` answered never clears a stored number.
 
-- Follow-up WP: WP-M50-04
+- Follow-up WP: WP-M51-04

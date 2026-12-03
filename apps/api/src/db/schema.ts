@@ -46,7 +46,7 @@ export const users = pgTable(
      */
     createdVia: text('created_via').notNull().default('admin'),
     /**
-     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0072):
+     * The mobile number of the user (`specs/04-oncall.md` §4a.11.2, ADR-0076):
      * written in the own settings, named to the parties of a readiness shift.
      */
     mobilePhone: text('mobile_phone'),
@@ -891,11 +891,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   'oncall.unconfirmed_reminder',
   /** The release of a shift (§4a.3, ADR-0058) — the duty of the technician is gone. */
   'oncall.released',
-  /** The offer of a shift to its pool (§4a.11.1, ADR-0072). */
+  /** The offer of a shift to its pool (§4a.11.1, ADR-0076). */
   'oncall.offered',
-  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0072). */
+  /** The mention of a user in a comment of a shift (§4a.11.3, ADR-0076). */
   'oncall.mentioned',
-  /** The personal reminder before a shift (§4a.11.4, ADR-0072). */
+  /** The personal reminder before a shift (§4a.11.4, ADR-0076). */
   'oncall.shift_reminder',
 ] as const
 
@@ -1380,20 +1380,20 @@ export const oncallShifts = pgTable(
     weekdays: text('weekdays'),
     /**
      * The number of the shift among the shifts of its pool with the same start
-     * and end (WP-M50-09): parallel shifts of one pool are 0, 1, ….
+     * and end (WP-M51-09): parallel shifts of one pool are 0, 1, ….
      */
     slot: smallint('slot').notNull().default(0),
     dailyStart: text('daily_start'),
     dailyEnd: text('daily_end'),
     /**
      * The offer of the shift to its pool (`specs/04-oncall.md` §4a.11.1,
-     * ADR-0072): set while the shift waits for a member to claim it.
+     * ADR-0076): set while the shift waits for a member to claim it.
      */
     offeredAt: timestamp('offered_at', timestampOptions),
     offeredByUserId: uuid('offered_by_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
-    /** The user group the shift is offered to; null: the pool (WP-M50-08). */
+    /** The user group the shift is offered to; null: the pool (WP-M51-08). */
     offeredGroupId: uuid('offered_group_id').references(() => groups.id, {
       onDelete: 'set null',
     }),
@@ -1411,7 +1411,7 @@ export const oncallShifts = pgTable(
       table.startsAt,
       table.endsAt,
     ),
-    // Parallel shifts of one pool (WP-M50-09): the slot numbers the shifts of
+    // Parallel shifts of one pool (WP-M51-09): the slot numbers the shifts of
     // the same start and end.
     uniqueIndex('oncall_shifts_pool_id_starts_at_ends_at_slot_key').on(
       table.poolId,
@@ -1425,10 +1425,10 @@ export const oncallShifts = pgTable(
 )
 
 /**
- * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072):
+ * The comments of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0076):
  * append-only, from the planning on. `mentions` names the users a comment
  * notifies; without a mention nobody is notified. The trigger of migration
- * `0074` lets only the cascades of the foreign keys change a row.
+ * `0077` lets only the cascades of the foreign keys change a row.
  */
 export const oncallShiftComments = pgTable(
   'oncall_shift_comments',
@@ -1451,13 +1451,13 @@ export const oncallShiftComments = pgTable(
   ],
 )
 
-/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0072). */
+/** The lead units and priorities of the personal reminder (§4a.11.4, ADR-0076). */
 export const ONCALL_REMINDER_UNITS = ['hours', 'days'] as const
 export const ONCALL_REMINDER_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /**
  * The personal reminder of a user before his shifts (`specs/04-oncall.md`
- * §4a.11.4, ADR-0072): on or off, how long before, how loud.
+ * §4a.11.4, ADR-0076): on or off, how long before, how loud.
  */
 export const oncallReminderPreferences = pgTable(
   'oncall_reminder_preferences',
@@ -1757,6 +1757,39 @@ export type NewUser = typeof users.$inferInsert
 export type Session = typeof sessions.$inferSelect
 export type Group = typeof groups.$inferSelect
 export type UserGroup = typeof userGroups.$inferSelect
+/**
+ * The audit log of the installation (ADR-0075): who did what, when. Ids are
+ * UUID v7, so the id order is the time order and doubles as the page cursor.
+ * `actor_id` has no foreign key on purpose: the log outlives a deleted user.
+ */
+export const appLogs = pgTable(
+  'app_logs',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+    level: text('level').notNull(),
+    source: text('source').notNull(),
+    action: text('action').notNull(),
+    method: text('method'),
+    path: text('path'),
+    status: integer('status'),
+    durationMs: integer('duration_ms'),
+    actorId: uuid('actor_id'),
+    code: text('code'),
+    requestId: text('request_id'),
+    details: jsonb('details').notNull().default(sql`'{}'::jsonb`),
+  },
+  (table) => [
+    index('app_logs_created_at_idx').on(table.createdAt),
+    index('app_logs_actor_idx').on(table.actorId, table.createdAt),
+    index('app_logs_level_idx').on(table.level, table.createdAt),
+    check('app_logs_level_check', sql`${table.level} in ('error', 'warn', 'info', 'debug')`),
+  ],
+)
+
+export type AppLog = typeof appLogs.$inferSelect
+export type NewAppLog = typeof appLogs.$inferInsert
+
 export type Setting = typeof settings.$inferSelect
 export type Role = typeof roles.$inferSelect
 export type Permission = typeof permissions.$inferSelect

@@ -561,3 +561,39 @@ describe('InboxPage', () => {
     expect(helpLink.getAttribute('href')).toBe('/help/web-push')
   })
 })
+
+describe('InboxPage system disruptions (ADR-0074)', () => {
+  const disruption = {
+    id: '55555555-5555-4555-8555-555555555555',
+    eventType: 'notification.delivery_failed',
+    params: { channel: 'email', errorCode: 'send_failed' },
+    ticketNo: null,
+    shiftId: null,
+    createdAt: '2026-11-17T11:00:00.000Z',
+    lastAt: '2026-11-17T11:00:00.000Z',
+    occurrences: 1,
+    ticket: null,
+    stageNames: null,
+    group: null,
+    deliveries: [],
+    readAt: null,
+  }
+
+  it('frames a delivery failure in red and names it as a system fault', async () => {
+    stub([disruption, task])
+
+    const { container } = renderPage()
+
+    expect(await screen.findByText('Systemstörung')).toBeTruthy()
+
+    const frames = container.querySelectorAll('[data-disruption="true"]')
+
+    expect(frames).toHaveLength(1)
+    expect(frames[0]?.className).toContain('border-rose-500')
+    // A ticket message never takes the red frame.
+    expect(container.querySelectorAll('li:not([data-disruption])').length).toBeGreaterThan(0)
+    expect(
+      container.querySelector('li:not([data-disruption])')?.className,
+    ).not.toContain('border-rose-500')
+  })
+})

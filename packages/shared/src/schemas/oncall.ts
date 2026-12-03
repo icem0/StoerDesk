@@ -145,18 +145,18 @@ export const oncallShiftSchema = z.object({
   updatedAt: z.date(),
   /** The technician of the shift (`specs/04-oncall.md` §4a.3, WP-M14-151). */
   technician: memberRow.nullable().optional(),
-  /** The offer of the shift to its pool (§4a.11.1, ADR-0072). */
+  /** The offer of the shift to its pool (§4a.11.1, ADR-0076). */
   offeredAt: z.date().nullable().optional(),
-  /** The user group of the offer; null: the pool (WP-M50-08). */
+  /** The user group of the offer; null: the pool (WP-M51-08). */
   offeredGroupId: z.uuid().nullable().optional(),
 })
 
-/** The target of an offer: a user group, or the pool without one (WP-M50-08). */
+/** The target of an offer: a user group, or the pool without one (WP-M51-08). */
 export const offerShiftRequestSchema = z.object({
   groupId: z.uuid().nullable().optional(),
 })
 
-/** The user groups an admin of the readiness may offer a shift to (WP-M50-08). */
+/** The user groups an admin of the readiness may offer a shift to (WP-M51-08). */
 export const oncallOfferGroupListResponseSchema = z.object({
   groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
 })
@@ -207,7 +207,7 @@ export const oncallShiftHistoryResponseSchema = z.object({
 
 /**
  * A person of the readiness with his mobile number (`specs/04-oncall.md`
- * §4a.11.2, ADR-0072) — only the contacts route answers the number.
+ * §4a.11.2, ADR-0076) — only the contacts route answers the number.
  */
 const contactRow = memberRow.extend({ mobilePhone: z.string().nullable() })
 
@@ -229,7 +229,7 @@ export const oncallShiftContactsResponseSchema = z.object({
 
 export type OnCallShiftContactsResponse = z.infer<typeof oncallShiftContactsResponseSchema>
 
-/** One comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0072). */
+/** One comment of a shift (`specs/04-oncall.md` §4a.11.3, ADR-0076). */
 export const oncallShiftCommentSchema = z.object({
   id: z.uuid(),
   body: z.string(),
@@ -257,7 +257,7 @@ export type OnCallShiftComment = z.infer<typeof oncallShiftCommentSchema>
 export type OnCallShiftCommentListResponse = z.infer<typeof oncallShiftCommentListResponseSchema>
 export type OnCallMentionableResponse = z.infer<typeof oncallMentionableResponseSchema>
 
-/** The open offers of the pools of the caller (§4a.11.1, ADR-0072). */
+/** The open offers of the pools of the caller (§4a.11.1, ADR-0076). */
 export const oncallOfferListResponseSchema = z.object({
   shifts: z.array(oncallShiftSchema),
 })
