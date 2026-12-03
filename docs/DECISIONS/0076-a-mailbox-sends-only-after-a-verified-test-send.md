@@ -1,4 +1,4 @@
-# ADR-0075: A mailbox sends only after a verified test send
+# ADR-0076: A mailbox sends only after a verified test send
 
 - Status: accepted
 - Date: 2026-12-02

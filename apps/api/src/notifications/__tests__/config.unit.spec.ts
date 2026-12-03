@@ -356,7 +356,7 @@ describe('readEffectiveChannel (the effective configuration with its secret, §1
 })
 
 /**
- * The mailbox as a test send left it (ADR-0075): the verification row carries the
+ * The mailbox as a test send left it (ADR-0076): the verification row carries the
  * fingerprint of the settings the mailbox has now.
  */
 async function verifiedFakeDatabase(rows: ChannelRow[], env: ReturnType<typeof loadEnv>): Promise<Db> {
@@ -422,7 +422,7 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
     expect(email.enabled).toBe(true)
   })
 
-  it('sends nothing before a test send verified the mailbox (ADR-0075)', async () => {
+  it('sends nothing before a test send verified the mailbox (ADR-0076)', async () => {
     const env = loadEnv({ SMTP_HOST: 'smtp.env', SMTP_FROM: 'from@env' })
     const email = await readEmailChannelConfiguration(fakeDatabase([row('email')]), env)
 
@@ -431,7 +431,7 @@ describe('readEmailChannelConfiguration (the mailbox of the administration, §11
     expect(email.enabled).toBe(false)
   })
 
-  it('closes the gate again when the sending settings change after the verification (ADR-0075)', async () => {
+  it('closes the gate again when the sending settings change after the verification (ADR-0076)', async () => {
     const env = loadEnv({})
     const oldRows = [row('email', { config: { host: 'smtp.office365.com', from: 'office@example.invalid' } })]
     const oldConfig = (await readEmailChannelConfiguration(fakeDatabase(oldRows), env, {

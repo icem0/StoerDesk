@@ -556,7 +556,7 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
             : undefined
         const mailbox =
           channels === undefined && kind.data === 'email'
-            ? // The test is what verifies the mailbox: it sends although the gate is closed (ADR-0075).
+            ? // The test is what verifies the mailbox: it sends although the gate is closed (ADR-0076).
               await readEmailChannelConfiguration(database, env, { requireVerified: false })
             : undefined
         const savedEnv = emailEnvironment(
@@ -603,7 +603,7 @@ export const notificationChannelRoutes = fp<NotificationChannelRoutesOptions>(
         )
 
         // A test send that reached the recipient verifies the saved mailbox
-        // (ADR-0075): from now on the channel may send, until its settings change.
+        // (ADR-0076): from now on the channel may send, until its settings change.
         if (kind.data === 'email' && mailbox !== undefined && result.delivered) {
           await markEmailVerified(database, mailbox.config)
         }

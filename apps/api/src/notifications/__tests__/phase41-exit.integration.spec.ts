@@ -202,20 +202,24 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const ticketId = onlyRow(ticket === undefined ? [] : [ticket], 'exit ticket').id
 
-      // Without the verification of the mailbox the gate is closed: nothing is
-      // queued and no send is attempted (ADR-0075).
-      const closed = await enqueueOutbox(
-        db,
-        { id: ticketId, ticketNo: 'ST-2026-0041', priority: 'normal', objectName: 'Rathaus' },
-        env(),
-      )
+      // The mail of the installation reaches confirmed addresses only (ADR-0075):
+      // one user of the office confirmed his address with the code.
+      const [office] = await db
+        .insert(users)
+        .values({
+          email: `exit41-office-${randomUUID().slice(0, 8)}@example.invalid`,
+          passwordHash: 'not-a-real-hash',
+        })
+        .returning({ id: users.id })
+      await db.insert(schema.notificationAccounts).values({
+        userId: onlyRow(office === undefined ? [] : [office], 'office user').id,
+        channel: 'email',
+        externalId: 'office@example.invalid',
+        target: 'office@example.invalid',
+        verifiedAt: new Date(),
+      })
 
-      expect(closed).toBe(0)
-      expect(
-        await db.select({ id: schema.outbox.id }).from(schema.outbox).where(eq(schema.outbox.ticketId, ticketId)),
-      ).toHaveLength(0)
-
-      // The test send of the administration verifies the mailbox.
+      // The test send verified the mailbox of the administration (ADR-0076).
       await verifyMailbox(db, env())
 
       const queued = await enqueueOutbox(
