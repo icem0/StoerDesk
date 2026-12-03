@@ -124,7 +124,7 @@
     },
     "schedule": {
       "title": "Duty times per pool",
-      "hint": "Every pool has its own plan. A duty block spans several weekdays.",
+      "hint": "Every pool has a duty plan of duty blocks. All blocks together make one shift per week that is planned in one piece — for example from Monday 07:00 to Friday 12:00. One technician takes, confirms and swaps that shift as a whole.",
       "pool": "Pool",
       "from": "from",
       "to": "to",
@@ -139,7 +139,7 @@
       "presets": "Presets",
       "presetOffice": "Office",
       "presetTechnician": "Technician around the clock",
-      "normalised": "Consecutive days with the same duty times form one duty block: the week then holds one shift instead of one shift per day."
+      "normalised": "Consecutive days with the same duty window form one duty block. Shifts of the earlier plan (one per block) stay: delete the future ones before you generate the range again."
     },
     "state": {
       "UNFILLED": "Unfilled",

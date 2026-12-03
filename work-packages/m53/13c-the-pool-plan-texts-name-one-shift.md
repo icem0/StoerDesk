@@ -1,7 +1,7 @@
 # WP-M53-13c: the texts of the duty plan name one shift per week (web)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-13b
 phase: 53
 milestone: m53
@@ -21,8 +21,6 @@ files-write:
 
 - apps/web/src/i18n/locales/de/oncall.json
 - apps/web/src/i18n/locales/en/oncall.json
-- apps/web/src/i18n/locales/de/help.json
-- apps/web/src/i18n/locales/en/help.json
 - apps/web/src/admin/__tests__/oncall-page.test.tsx
 
 interfaces:
