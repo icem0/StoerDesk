@@ -24,6 +24,7 @@ export function OncallPoolCreatePage() {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [groupId, setGroupId] = useState('')
+  const [color, setColor] = useState('')
 
   const groups = useQuery({
     queryKey: ['groups'],
@@ -37,7 +38,7 @@ export function OncallPoolCreatePage() {
       apiFetch<OnCallPool>('/v1/oncall/pools', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ name, groupId: groupId === '' ? null : groupId }),
+        body: JSON.stringify({ name, groupId: groupId === '' ? null : groupId, color: color === '' ? null : color }),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['oncall', 'pools'] })
@@ -107,6 +108,23 @@ export function OncallPoolCreatePage() {
             ))}
           </select>
         </label>
+        {/* The colour of the pool in the readiness calendar (WP-M54-04). */}
+        <div className="flex items-end gap-2 text-sm">
+          <label className="flex flex-col gap-1">
+            {t('admin.pools.color')}
+            <input
+              type="color"
+              className="h-11 w-16 cursor-pointer rounded border border-slate-700 bg-transparent"
+              value={color === '' ? '#64748b' : color}
+              onChange={(event) => setColor(event.target.value)}
+            />
+          </label>
+          {color !== '' ? (
+            <button type="button" className="min-h-11 px-2 text-xs underline" onClick={() => setColor('')}>
+              {t('admin.pools.colorNone')}
+            </button>
+          ) : null}
+        </div>
         <button
           className="rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
           type="submit"

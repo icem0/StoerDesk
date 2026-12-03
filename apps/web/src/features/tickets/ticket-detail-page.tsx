@@ -259,7 +259,7 @@ export function TicketDetailPage() {
     queryKey: ['escalation', 'stages'],
     queryFn: () =>
       apiFetch<{
-        stages: { key: string; names: Record<string, string>; predecessor: string | null }[]
+        stages: { key: string; names: Record<string, string>; predecessor: string | null; color?: string | null }[]
       }>('/v1/escalation-stages'),
     retry: false,
   })
@@ -1913,7 +1913,15 @@ export function TicketDetailPage() {
                     return (
                       <>
                         {stage !== null && (
-                          <p className="mt-1 text-xs text-accent-300">
+                          <p className="mt-1 flex items-center gap-1 text-xs text-accent-300">
+                            {/* The colour of the stage (WP-M54-05) beside its name. */}
+                            {stageKey !== null && chain.find((entry) => entry.key === stageKey)?.color ? (
+                              <span
+                                aria-hidden="true"
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: chain.find((entry) => entry.key === stageKey)?.color ?? undefined }}
+                              />
+                            ) : null}
                             {t('detail.escalation.historyStage', { stage })}
                           </p>
                         )}

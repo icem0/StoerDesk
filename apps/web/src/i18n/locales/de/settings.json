@@ -359,7 +359,12 @@
         "startBadge": "Start",
         "moveUp": "Nach oben verschieben",
         "moveDown": "Nach unten verschieben",
-        "drag": "Stufe „{{name}}“ verschieben"
+        "drag": "Stufe „{{name}}“ verschieben",
+        "position": "Position",
+        "predecessor": "Vorgänger",
+        "predecessorNone": "Kein Vorgänger",
+        "color": "Farbe",
+        "colorNone": "Keine Farbe"
       },
       "rule": {
         "key": "Schlüssel",
@@ -698,6 +703,13 @@
           "disabled": "eingerichtet, abgeschaltet",
           "missing": "nicht eingerichtet"
         }
+      },
+      "colors": {
+        "title": "Farben der Benachrichtigungsarten",
+        "hint": "Jede Art von Benachrichtigung bekommt eine Farbe: Der Posteingang markiert jeden Eintrag links mit der Farbe seiner Art. Die Art bleibt zusätzlich als Wort im Filter lesbar.",
+        "ticket": "Tickets",
+        "oncall": "Bereitschaft",
+        "system": "System"
       }
     },
     "delivery": {

@@ -76,7 +76,15 @@ const optionalGroupId = z
   .optional()
   .transform((value) => (value === '' ? null : value))
 
+/** The colour of a pool (WP-M54-04): `#rrggbb`, or `null`/`''` for none. */
+const poolColor = z
+  .union([z.string().regex(/^#[0-9a-fA-F]{6}$/), z.literal('')])
+  .nullable()
+  .optional()
+  .transform((value) => (value === '' ? null : value))
+
 export const createPoolRequestSchema = z.object({
+  color: poolColor,
   name: trimmedName,
   groupId: optionalGroupId,
   weeklyWindows: oncallPlanSchema.optional(),
@@ -86,6 +94,7 @@ export const updatePoolRequestSchema = z.object({
   name: trimmedName.optional(),
   groupId: optionalGroupId,
   active: z.boolean().optional(),
+  color: poolColor,
   weeklyWindows: oncallPlanSchema.optional(),
 })
 
@@ -94,6 +103,8 @@ export const oncallPoolSchema = z.object({
   name: z.string(),
   groupId: z.string().uuid().nullable(),
   active: z.boolean(),
+  /** The colour of the pool in the calendar (WP-M54-04); `null`: none. */
+  color: z.string().nullable().default(null),
   /** The duty blocks of the pool (`specs/04-oncall.md` §4a.3.3). */
   weeklyWindows: oncallBlocksSchema,
   createdAt: z.date(),

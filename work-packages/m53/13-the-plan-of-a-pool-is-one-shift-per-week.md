@@ -23,7 +23,7 @@ files-write:
 
 - packages/shared/src/oncall.ts
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0083_oncall_shift_pattern_blocks.sql
+- apps/api/src/db/migrations/0084_oncall_shift_pattern_blocks.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - apps/api/src/oncall/service.ts
 - apps/api/src/oncall/coupling.ts
@@ -41,7 +41,7 @@ interfaces:
 
 The office: „Ein Pool hat einen Schichtplan, und das ist dann eine Schicht — am Stück.“
 
-1. Migration `0083`: `oncall_shifts.pattern_blocks` (jsonb, nullable).
+1. Migration `0084`: `oncall_shifts.pattern_blocks` (jsonb, nullable).
 2. `generateOncallWeekSlots`: one slot per week from the first window start to the last window end, with every block as pattern; equal blocks are one.
 3. `parseOncallPatterns`, `isCoveredByPattern` over a list; the generator of the service stores the list.
 4. The coupling, the reachable duty and the iCal feed read the list.

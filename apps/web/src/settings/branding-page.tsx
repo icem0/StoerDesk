@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,12 @@ import type { TFunction } from 'i18next'
 import { useMe, usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
 
-import type { BrandingResponse, HistorySortDirection, UpdateBrandingRequest } from '@stoerdesk/shared'
+import type {
+  BackgroundGradient,
+  BrandingResponse,
+  HistorySortDirection,
+  UpdateBrandingRequest,
+} from '@stoerdesk/shared'
 import { DEFAULT_ACCENT_COLOR, DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
 import { AdminLayout } from '../components/admin-layout'
 import { HelpPopover } from '../components/help-popover'
@@ -44,6 +49,120 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 /** The default colour of the internal comment: a dark red (ADR-0034). */
 const DEFAULT_INTERNAL_COMMENT_COLOR = '#7f1d1d'
 
+/** At most 200 kB of app icon payload (mirrors the server cap, WP-M54-03). */
+const MAX_ICON_BYTES = 200 * 1024
+
+/** The gradient kinds offered under „Darstellung“ (WP-M54-03). */
+const GRADIENTS: BackgroundGradient[] = ['none', 'linear', 'radial']
+
+/** One section of the page: a heading over a group of fields (WP-M54-03). */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3 sm:p-4">
+      <legend className="px-1 text-base font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+/**
+ * One colour of the page (WP-M54-03): the hex field and the picker stand in one
+ * row with a swatch — the picker is 44 px, so a thumb hits it on a phone. Both
+ * write the same state, the value changed last is the value that is saved
+ * (WP-M16-06). `allowEmpty` offers „Zurücksetzen“ for an optional colour.
+ */
+function ColorField(props: {
+  name: string
+  label: string
+  pickerLabel: string
+  help: string
+  value: string
+  fallback: string
+  disabled: boolean
+  error: string | null
+  testId?: string
+  onChange: (value: string) => void
+  onReset?: () => void
+  resetLabel?: string
+}) {
+  const { t } = useTranslation('common')
+  const shown = props.value === '' ? props.fallback : props.value
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+          {props.label}
+          <input
+            name={props.name}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="rounded bg-slate-950 p-2 font-mono text-slate-100"
+            value={props.value}
+            placeholder={props.fallback}
+            disabled={props.disabled}
+            onChange={(event) => props.onChange(event.target.value.trim())}
+          />
+        </label>
+        <input
+          aria-label={props.pickerLabel}
+          name={`${props.name}Picker`}
+          type="color"
+          className="h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-700 bg-transparent"
+          value={HEX_COLOR.test(shown) ? shown : props.fallback}
+          disabled={props.disabled}
+          onChange={(event) => props.onChange(event.target.value)}
+        />
+        <span
+          aria-hidden="true"
+          className="h-11 w-11 shrink-0 rounded border border-slate-700"
+          style={{ backgroundColor: HEX_COLOR.test(shown) ? shown : props.fallback }}
+          data-testid={props.testId}
+        />
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: props.pickerLabel })}
+          text={`${props.help} ${t('branding.hintPicker')}`}
+        />
+      </div>
+      {props.onReset !== undefined && props.value !== '' ? (
+        <button
+          type="button"
+          className="self-start rounded px-2 py-1 text-xs text-slate-300 underline"
+          disabled={props.disabled}
+          onClick={props.onReset}
+        >
+          {props.resetLabel}
+        </button>
+      ) : null}
+      {props.error !== null ? (
+        <p role="alert" className="text-xs text-rose-400">{props.error}</p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Reads an image file as a data URL after the type and size checks. */
+function pickImage(
+  file: File | null,
+  types: string[],
+  maxBytes: number,
+  onValue: (value: string | null) => void,
+  onError: () => void,
+) {
+  if (file === null) {
+    onValue(null)
+    return
+  }
+  if (!types.includes(file.type) || file.size > maxBytes) {
+    onError()
+    onValue(null)
+    return
+  }
+  void readAsDataUrl(file).then(onValue)
+}
+
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -66,6 +185,10 @@ function errorMessage(t: TFunction<'common'>, error: unknown): string {
       ? (error.params.fields as string[])
       : []
 
+  if (code === 'invalid_request' && fields.includes('icon')) {
+    return t('branding.errors.iconInvalid')
+  }
+
   if (code === 'invalid_request' && fields.includes('logo')) {
     return t('branding.errors.logoInvalid')
   }
@@ -82,10 +205,14 @@ export function BrandingPage() {
   const [titleEnabled, setTitleEnabled] = useState<boolean | null>(null)
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null)
   const [logoError, setLogoError] = useState<string | null>(null)
+  const [iconDataUrl, setIconDataUrl] = useState<string | null>(null)
+  const [iconError, setIconError] = useState<string | null>(null)
   const [color, setColor] = useState<string | null>(null)
-  const [colorError, setColorError] = useState<string | null>(null)
   const [accent, setAccent] = useState<string | null>(null)
-  const [accentError, setAccentError] = useState<string | null>(null)
+  const [background, setBackground] = useState<string | null>(null)
+  const [gradient, setGradient] = useState<BackgroundGradient | null>(null)
+  const [gradientColor, setGradientColor] = useState<string | null>(null)
+  const [colorErrors, setColorErrors] = useState<Record<string, string>>({})
   const [historySortDirection, setHistorySortDirection] = useState<HistorySortDirection | null>(null)
 
   const branding = useQuery({
@@ -94,11 +221,18 @@ export function BrandingPage() {
     retry: false,
   })
 
-  const currentLogo = branding.data?.logo ?? ''
-  const currentColor = color ?? branding.data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR
-  const currentAccent = accent ?? branding.data?.accentColor ?? DEFAULT_ACCENT_COLOR
+  const data = branding.data
+  const currentLogo = data?.logo ?? ''
+  const currentIcon = data?.icon ?? ''
+  const currentColor = color ?? data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR
+  const currentAccent = accent ?? data?.accentColor ?? DEFAULT_ACCENT_COLOR
+  const currentBackground = background ?? data?.backgroundColor ?? ''
+  const currentGradient = gradient ?? data?.backgroundGradient ?? 'none'
+  const currentGradientColor = gradientColor ?? data?.gradientColor ?? ''
   const currentHistorySortDirection =
-    historySortDirection ?? branding.data?.historySortDirection ?? DEFAULT_HISTORY_SORT_DIRECTION
+    historySortDirection ?? data?.historySortDirection ?? DEFAULT_HISTORY_SORT_DIRECTION
+  const shownLogo = logoDataUrl ?? currentLogo
+  const shownIcon = iconDataUrl ?? currentIcon
 
   const mutation = useMutation({
     mutationFn: (body: UpdateBrandingRequest) =>
@@ -113,8 +247,13 @@ export function BrandingPage() {
       setTitleEnabled(null)
       setLogoDataUrl(null)
       setLogoError(null)
+      setIconDataUrl(null)
+      setIconError(null)
       setAccent(null)
-      setAccentError(null)
+      setBackground(null)
+      setGradient(null)
+      setGradientColor(null)
+      setColorErrors({})
       setHistorySortDirection(null)
     },
   })
@@ -131,6 +270,13 @@ export function BrandingPage() {
     )
   }
 
+  const disabled = !mayWrite || mutation.isPending
+  const previewStyle = {
+    '--brand-accent': HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR,
+    ...(HEX_COLOR.test(currentBackground) ? { '--brand-bg': currentBackground } : {}),
+    ...(HEX_COLOR.test(currentGradientColor) ? { '--brand-gradient': currentGradientColor } : {}),
+  } as CSSProperties
+
   return (
     <AdminLayout>
       <Link
@@ -140,7 +286,7 @@ export function BrandingPage() {
         {t('branding.back')}
       </Link>
 
-      <div className="flex items-center gap-1 mt-2">
+      <div className="mt-2 flex items-center gap-1">
         <h1 className="text-2xl font-semibold">{t('branding.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
@@ -155,263 +301,298 @@ export function BrandingPage() {
         </p>
       ) : null}
 
-      {saved ? (
-        <p className="mt-4 text-sm text-emerald-400">{t('branding.saved')}</p>
-      ) : null}
+      {saved ? <p className="mt-4 text-sm text-emerald-400">{t('branding.saved')}</p> : null}
 
       <form
-        className="mt-6 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4"
+        className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
-          setLogoError(null)
-          setColorError(null)
-          setAccentError(null)
           const form = new FormData(event.currentTarget)
-          const logoToSend =
-            logoDataUrl === null ? currentLogo : logoDataUrl
-          // A colour comes from the state the picker and the hex field share, so
-          // the value that was changed last is the value that is saved (WP-M16-06).
-          const colorToSend = currentColor
-          const accentToSend = currentAccent
-          const historySortDirectionToSend = currentHistorySortDirection
 
-          // A colour that is no hex value never leaves the browser.
-          if (!HEX_COLOR.test(colorToSend) || !HEX_COLOR.test(accentToSend)) {
-            if (!HEX_COLOR.test(colorToSend)) {
-              setColorError(t('branding.errors.colorInvalid'))
-            }
-
-            if (!HEX_COLOR.test(accentToSend)) {
-              setAccentError(t('branding.errors.colorInvalid'))
-            }
-
+          // A colour that is no hex value never leaves the browser; an optional
+          // colour may stay empty.
+          const errors: Record<string, string> = {}
+          const invalid = t('branding.errors.colorInvalid')
+          if (!HEX_COLOR.test(currentColor)) errors.internalCommentColor = invalid
+          if (!HEX_COLOR.test(currentAccent)) errors.accentColor = invalid
+          if (currentBackground !== '' && !HEX_COLOR.test(currentBackground)) errors.backgroundColor = invalid
+          if (currentGradientColor !== '' && !HEX_COLOR.test(currentGradientColor)) errors.gradientColor = invalid
+          setColorErrors(errors)
+          if (Object.keys(errors).length > 0) {
             return
           }
 
           mutation.mutate({
             companyName: String(form.get('companyName') ?? ''),
             titleEnabled: form.get('titleEnabled') === 'on',
-            logo: logoToSend,
-            internalCommentColor: colorToSend,
-            accentColor: accentToSend,
-            historySortDirection: historySortDirectionToSend,
+            logo: shownLogo,
+            internalCommentColor: currentColor,
+            accentColor: currentAccent,
+            historySortDirection: currentHistorySortDirection,
+            icon: shownIcon,
+            backgroundColor: currentBackground,
+            backgroundGradient: currentGradient,
+            gradientColor: currentGradientColor,
           })
         }}
       >
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.field.companyName')}
-          <input
-            name="companyName"
-            className="rounded bg-slate-950 p-2 text-slate-100"
-            defaultValue={branding.data?.companyName ?? ''}
-            disabled={!mayWrite}
-          />
-        </label>
-        <div className="flex items-end gap-1">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            {t('branding.field.titleEnabled')}
+        {/* Marke: name, logo and the app icon of the instance. */}
+        <Section title={t('branding.section.brand')}>
+          <label className="flex flex-col gap-1 text-sm">
+            {t('branding.field.companyName')}
             <input
-              name="titleEnabled"
+              name="companyName"
               className="rounded bg-slate-950 p-2 text-slate-100"
-              checked={titleEnabled ?? branding.data?.titleEnabled === true}
+              defaultValue={data?.companyName ?? ''}
               disabled={!mayWrite}
-              onChange={(event) => setTitleEnabled(event.target.checked)}
-              type="checkbox"
             />
           </label>
-          <HelpPopover
-            className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('branding.field.titleEnabled') })}
-            text={t('branding.hintTitleEnabled')}
-          />
-        </div>
 
-        <div className="flex items-end gap-1">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            {t('branding.field.logo')}
-            <input
-              accept="image/jpeg,image/png"
-              disabled={!mayWrite || mutation.isPending}
-              onChange={(event) => {
-                setLogoError(null)
-                const file = event.target.files?.[0] ?? null
-                if (file === null) {
-                  setLogoDataUrl(null)
-                  return
-                }
-                if (
-                  !file.type.includes('jpeg') &&
-                  !file.type.includes('png')
-                ) {
-                  setLogoError(t('branding.errors.logoInvalid'))
-                  setLogoDataUrl(null)
-                  return
-                }
-                if (file.size > MAX_LOGO_BYTES) {
-                  setLogoError(t('branding.errors.logoInvalid'))
-                  setLogoDataUrl(null)
-                  return
-                }
-                void readAsDataUrl(file).then((dataUrl) => {
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('branding.field.logo')}
+              <input
+                accept="image/jpeg,image/png"
+                className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
+                disabled={disabled}
+                onChange={(event) => {
                   setLogoError(null)
-                  setLogoDataUrl(dataUrl)
-                })
-              }}
-              type="file"
+                  pickImage(
+                    event.target.files?.[0] ?? null,
+                    ['image/jpeg', 'image/png'],
+                    MAX_LOGO_BYTES,
+                    setLogoDataUrl,
+                    () => setLogoError(t('branding.errors.logoInvalid')),
+                  )
+                }}
+                type="file"
+              />
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('branding.field.logo') })}
+              text={t('branding.hintLogo')}
             />
-          </label>
-          <HelpPopover
-            className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('branding.field.logo') })}
-            text={t('branding.hintLogo')}
-          />
-        </div>
+          </div>
+          {shownLogo !== '' ? (
+            <div className="flex items-center gap-2">
+              <img
+                src={shownLogo}
+                alt={t('branding.field.logo')}
+                className={`h-10 w-auto rounded border bg-slate-800 ${logoDataUrl ? 'border-sky-500' : 'border-slate-700'}`}
+              />
+              <button
+                type="button"
+                disabled={disabled}
+                className="min-h-11 rounded bg-slate-700 px-3 text-xs text-slate-200 hover:bg-slate-600 disabled:opacity-50"
+                onClick={() => {
+                  setLogoError(null)
+                  setLogoDataUrl('')
+                }}
+              >
+                {t('branding.logoRemove')}
+              </button>
+            </div>
+          ) : null}
+          {logoError !== null ? <p role="alert" className="text-xs text-rose-400">{logoError}</p> : null}
 
-        {/* The colour of the internal comment (ADR-0034): the background of the
-            field and of the entry in the history of the ticket view. */}
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.field.internalCommentColor')}
-          <input
-            name="internalCommentColor"
-            className="rounded bg-slate-950 p-2 text-slate-100"
-            defaultValue={branding.data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR}
-            disabled={!mayWrite}
-            onChange={(event) => setColor(event.target.value)}
-          />
-        </label>
-        {/* The colour picker (WP-M16-06): the browser picks the tone visually and
-            writes it into the same state as the hex field above. */}
-        <div className="flex items-end gap-1">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            {t('branding.picker.internalCommentColor')}
-            <input
-              name="internalCommentColorPicker"
-              type="color"
-              className="inline-block h-11 w-11 rounded border border-slate-700"
-              defaultValue={branding.data?.internalCommentColor ?? DEFAULT_INTERNAL_COMMENT_COLOR}
-              disabled={!mayWrite}
-              onChange={(event) => setColor(event.target.value)}
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('branding.field.icon')}
+              <input
+                accept="image/png"
+                className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
+                disabled={disabled}
+                onChange={(event) => {
+                  setIconError(null)
+                  pickImage(
+                    event.target.files?.[0] ?? null,
+                    ['image/png'],
+                    MAX_ICON_BYTES,
+                    setIconDataUrl,
+                    () => setIconError(t('branding.errors.iconInvalid')),
+                  )
+                }}
+                type="file"
+              />
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('branding.field.icon') })}
+              text={t('branding.hintIcon')}
             />
-          </label>
-          <HelpPopover
-            className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('branding.picker.internalCommentColor') })}
-            text={`${t('branding.hintInternalCommentColor')} ${t('branding.hintPicker')}`}
-          />
-        </div>
-        <div
-          className="h-8 w-32 rounded border border-slate-700"
-          style={{ backgroundColor: currentColor }}
-          data-testid="branding-color-swatch"
-        />
-        {colorError !== null ? (
-          <p role="alert" className="text-xs text-rose-400">{colorError}</p>
-        ) : null}
+          </div>
+          {shownIcon !== '' ? (
+            <div className="flex items-center gap-2">
+              <img
+                src={shownIcon}
+                alt={t('branding.field.icon')}
+                className="h-11 w-11 rounded-lg border border-slate-700 bg-slate-800 object-cover"
+              />
+              <button
+                type="button"
+                disabled={disabled}
+                className="min-h-11 rounded bg-slate-700 px-3 text-xs text-slate-200 hover:bg-slate-600 disabled:opacity-50"
+                onClick={() => {
+                  setIconError(null)
+                  setIconDataUrl('')
+                }}
+              >
+                {t('branding.iconRemove')}
+              </button>
+            </div>
+          ) : null}
+          {iconError !== null ? <p role="alert" className="text-xs text-rose-400">{iconError}</p> : null}
+        </Section>
 
-        {/* The accent colour of the interface (ADR-0036): the shell carries it
-            into `--brand-accent` and paints the active menu entry, the links of
-            the settings menu, the focus ring and the unread badge with it. */}
-        <label className="flex flex-col gap-1 text-sm">
-          {t('branding.field.accentColor')}
-          <input
+        {/* Farben: accent, background and gradient, with a live preview. */}
+        <Section title={t('branding.section.colors')}>
+          <ColorField
             name="accentColor"
-            className="rounded bg-slate-950 p-2 text-slate-100"
-            defaultValue={branding.data?.accentColor ?? DEFAULT_ACCENT_COLOR}
+            label={t('branding.field.accentColor')}
+            pickerLabel={t('branding.picker.accentColor')}
+            help={t('branding.hintAccentColor')}
+            value={currentAccent}
+            fallback={DEFAULT_ACCENT_COLOR}
             disabled={!mayWrite}
-            onChange={(event) => setAccent(event.target.value)}
+            error={colorErrors.accentColor ?? null}
+            testId="branding-accent-swatch"
+            onChange={setAccent}
           />
-        </label>
-        {/* The accent colour picker (WP-M16-06): the browser picks the tone
-            visually and writes it into the same state as the hex field above. */}
-        <div className="flex items-end gap-1">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            {t('branding.picker.accentColor')}
-            <input
-              name="accentColorPicker"
-              type="color"
-              className="inline-block h-11 w-11 rounded border border-slate-700"
-              defaultValue={branding.data?.accentColor ?? DEFAULT_ACCENT_COLOR}
+          <ColorField
+            name="backgroundColor"
+            label={t('branding.field.backgroundColor')}
+            pickerLabel={t('branding.picker.backgroundColor')}
+            help={t('branding.hintBackgroundColor')}
+            value={currentBackground}
+            fallback="#020617"
+            disabled={!mayWrite}
+            error={colorErrors.backgroundColor ?? null}
+            onChange={setBackground}
+            onReset={() => setBackground('')}
+            resetLabel={t('branding.reset')}
+          />
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              {t('branding.field.backgroundGradient')}
+              <select
+                name="backgroundGradient"
+                className="min-h-11 rounded bg-slate-950 p-2 text-slate-100"
+                value={currentGradient}
+                disabled={!mayWrite}
+                onChange={(event) => setGradient(event.target.value as BackgroundGradient)}
+              >
+                {GRADIENTS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`branding.gradient.${kind}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('branding.field.backgroundGradient') })}
+              text={t('branding.hintBackgroundGradient')}
+            />
+          </div>
+          {currentGradient !== 'none' ? (
+            <ColorField
+              name="gradientColor"
+              label={t('branding.field.gradientColor')}
+              pickerLabel={t('branding.picker.gradientColor')}
+              help={t('branding.hintGradientColor')}
+              value={currentGradientColor}
+              fallback={HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR}
               disabled={!mayWrite}
-              onChange={(event) => setAccent(event.target.value)}
+              error={colorErrors.gradientColor ?? null}
+              onChange={setGradientColor}
+              onReset={() => setGradientColor('')}
+              resetLabel={t('branding.reset')}
             />
-          </label>
-          <HelpPopover
-            className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('branding.picker.accentColor') })}
-            text={`${t('branding.hintAccentColor')} ${t('branding.hintPicker')}`}
-          />
-        </div>
-        <div
-          className="h-8 w-32 rounded border border-slate-700"
-          style={{ backgroundColor: currentAccent }}
-          data-testid="branding-accent-swatch"
-        />
-        {accentError !== null ? (
-          <p role="alert" className="text-xs text-rose-400">{accentError}</p>
-        ) : null}
+          ) : null}
 
-        {/* The direction of the history of a ticket under „Darstellung“: the
-            checkbox switches between the newest event of the history on top
-            (descending) and the oldest one on top (ascending). */}
-        <div className="flex items-center gap-1">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              name="historySortDirection"
-              checked={currentHistorySortDirection === 'desc'}
-              disabled={!mayWrite || mutation.isPending}
-              onChange={(event) => setHistorySortDirection(event.target.checked ? 'desc' : 'asc')}
-              type="checkbox"
-            />
-            {t('branding.field.historySortDirection')}
-          </label>
-          <HelpPopover
-            className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('branding.field.historySortDirection') })}
-            text={t('branding.hintHistorySortDirection')}
-          />
-        </div>
-
-        {currentLogo && !logoDataUrl && (
-          <div className="flex items-center gap-2">
-            <img
-              src={currentLogo}
-              alt={t('branding.field.logo')}
-              className="h-10 w-auto rounded border border-slate-700 bg-slate-800"
-            />
-            <button
-              type="button"
-              disabled={!mayWrite || mutation.isPending}
-              className="rounded bg-slate-700 px-2 py-1 text-xs text-slate-200 hover:bg-slate-600 disabled:opacity-50"
-              onClick={() => {
-                setLogoError(null)
-                setLogoDataUrl('')
-              }}
-            >
-              {t('branding.logoRemove')}
-            </button>
+          <p className="text-sm text-slate-300">{t('branding.preview')}</p>
+          <div className="grid grid-cols-2 gap-2" data-testid="branding-preview">
+            {(['dark', 'light'] as const).map((theme) => (
+              <div
+                key={theme}
+                className={`theme-${theme} shell-bg shell-gradient-${currentGradient} flex h-24 flex-col justify-between rounded-lg border border-slate-700 p-2 text-slate-100`}
+                style={previewStyle}
+              >
+                <span className="text-xs">{t(`branding.previewTheme.${theme}`)}</span>
+                <span className="self-start rounded bg-accent-600/10 px-2 py-1 text-xs text-accent-300">
+                  {t('app.nav.tickets')}
+                </span>
+              </div>
+            ))}
           </div>
-        )}
-        {logoDataUrl !== null && logoDataUrl !== '' && (
-          <div className="flex items-center gap-2">
-            <img
-              src={logoDataUrl}
-              alt={t('branding.field.logo')}
-              className="h-10 w-auto rounded border border-sky-500 bg-slate-800"
+        </Section>
+
+        {/* Ticketansicht: the title switch, the internal comment and the history. */}
+        <Section title={t('branding.section.ticket')}>
+          <div className="flex items-center gap-1">
+            <label className="flex min-h-11 flex-1 items-center gap-2 text-sm">
+              <input
+                name="titleEnabled"
+                className="h-5 w-5"
+                checked={titleEnabled ?? data?.titleEnabled === true}
+                disabled={!mayWrite}
+                onChange={(event) => setTitleEnabled(event.target.checked)}
+                type="checkbox"
+              />
+              {t('branding.field.titleEnabled')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('branding.field.titleEnabled') })}
+              text={t('branding.hintTitleEnabled')}
             />
           </div>
-        )}
-        {logoError !== null && (
-          <p role="alert" className="text-xs text-rose-400">{logoError}</p>
-        )}
+
+          <ColorField
+            name="internalCommentColor"
+            label={t('branding.field.internalCommentColor')}
+            pickerLabel={t('branding.picker.internalCommentColor')}
+            help={t('branding.hintInternalCommentColor')}
+            value={currentColor}
+            fallback={DEFAULT_INTERNAL_COMMENT_COLOR}
+            disabled={!mayWrite}
+            error={colorErrors.internalCommentColor ?? null}
+            testId="branding-color-swatch"
+            onChange={setColor}
+          />
+
+          <div className="flex items-center gap-1">
+            <label className="flex min-h-11 flex-1 items-center gap-2 text-sm">
+              <input
+                name="historySortDirection"
+                className="h-5 w-5"
+                checked={currentHistorySortDirection === 'desc'}
+                disabled={disabled}
+                onChange={(event) => setHistorySortDirection(event.target.checked ? 'desc' : 'asc')}
+                type="checkbox"
+              />
+              {t('branding.field.historySortDirection')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('branding.field.historySortDirection') })}
+              text={t('branding.hintHistorySortDirection')}
+            />
+          </div>
+        </Section>
+
         {mutation.isError ? (
           <p role="alert" className="text-sm text-red-400">
             {errorMessage(t, mutation.error)}
           </p>
         ) : null}
-        <div className="flex gap-2">
+
+        {/* The save stays in reach of the thumb on a phone (WP-M54-03). */}
+        <div className="sticky bottom-0 -mx-3 border-t border-slate-800 bg-slate-950/90 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
           <button
-            className="rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50"
-            disabled={!mayWrite || mutation.isPending}
+            className="min-h-11 w-full rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 sm:w-auto"
+            disabled={disabled}
             type="submit"
           >
             {t('branding.save')}

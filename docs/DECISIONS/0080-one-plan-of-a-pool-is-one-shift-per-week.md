@@ -23,7 +23,7 @@ calendar.
    plan** as its pattern. A plan with one block creates the same shift as
    before.
 2. **The pattern of a shift is a list of blocks** (`oncall_shifts.pattern_blocks`,
-   migration `0083`): each entry holds the covered weekdays and the daily
+   migration `0084`): each entry holds the covered weekdays and the daily
    window. The instant belongs to the duty when it lies in the span of the shift
    and inside **one** of the blocks. A shift of an older version keeps its single
    pattern (`weekdays`, `daily_start`, `daily_end`) and a shift without any
@@ -41,6 +41,6 @@ calendar.
 
 ## Consequences
 
-- Migration `0083` adds the nullable column `pattern_blocks`.
+- Migration `0084` adds the nullable column `pattern_blocks`.
 - A weekly shift covers its whole week in the calendar; the days between two
   blocks that no block covers stay uncovered in the coupling.

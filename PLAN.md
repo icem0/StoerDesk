@@ -771,6 +771,17 @@ Requirements:
   `dark`) that the user management sets (WP-M2-92),
 - one accent colour for the whole interface, configured by the administration
   under „Darstellung“ and carried to the shell as `--brand-accent` (ADR-0036),
+- „Darstellung“ also sets the background colour (mixed into the page of each
+  theme as a tint so the text keeps its contrast), a background gradient
+  (none, linear, radial) with its colour, the logo of the header and the app
+  icon of the tab and the home screen; the page is ordered in the sections
+  Marke, Farben and Ticketansicht (WP-M54-03),
+- the colours of a part of the domain stand where that part is set up: the
+  colour of a readiness pool in the pool, of a workflow stage in the stage, of
+  a notification kind in the notification settings (WP-M54-04 … WP-M54-06),
+- on a touch screen a form field keeps 16 px (no focus zoom of iOS), the
+  double-tap zoom is off in every scroll container and the header respects the
+  safe areas (WP-M54-01),
 - the inbox of the internal notification layer is an entry of the header menu,
   right after the readiness entry, with its unread badge (WP-M14-120e),
 - every list of the administration that names an entry shows the name of the

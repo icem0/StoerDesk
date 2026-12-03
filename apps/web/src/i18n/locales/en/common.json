@@ -76,7 +76,7 @@
     "inbox": "Notifications"
   },
   "branding": {
-    "title": "Customize the GUI",
+    "title": "Appearance",
     "hint": "Company name shown next to the logo in the header. Leave empty to show only “StörDesk”.",
     "back": "Back to settings",
     "hintTitleEnabled": "Whether the report form also collects a short ticket title: it is only offered while the checkbox is switched on.",
@@ -86,15 +86,21 @@
       "logo": "Company logo",
       "internalCommentColor": "Colour of the internal comment",
       "accentColor": "Accent colour",
-      "historySortDirection": "History: Newest first"
+      "historySortDirection": "History: Newest first",
+      "backgroundColor": "Background colour",
+      "backgroundGradient": "Background gradient",
+      "gradientColor": "Gradient colour",
+      "icon": "App icon"
     },
-    "hintLogo": "PNG or JPEG, at most 500 kB. Used in header, PDFs and e-mails.",
+    "hintLogo": "PNG or JPEG, at most 500 kB. Replaces the StörDesk logo in the page header and appears in PDFs and e-mails.",
     "hintInternalCommentColor": "The background of the field and of the entry in the history of the ticket view. A hex value like #7f1d1d; the default is a dark red.",
     "hintAccentColor": "The accent colour of the interface: menu entry, menu link, focus ring, unread badge. Default: #0ea5e9.",
     "hintHistorySortDirection": "The switch applies to the events in the history of the ticket view. Switched on, the newest event is on top; switched off, the oldest event is on top.",
     "picker": {
       "internalCommentColor": "Picker (internal comment)",
-      "accentColor": "Picker (interface)"
+      "accentColor": "Picker (interface)",
+      "backgroundColor": "Picker (background)",
+      "gradientColor": "Picker (gradient)"
     },
     "hintPicker": "Open the picker to choose a colour visually; the field beside it stays available for the exact hex value (like #0ea5e9).",
     "logoRemove": "Remove logo",
@@ -106,7 +112,29 @@
       "invalid_request": "The company name is invalid.",
       "logoInvalid": "The logo is invalid (PNG/JPEG, at most 500 kB).",
       "colorInvalid": "The colour must be a hex value like #7f1d1d.",
-      "unknown": "An unexpected error occurred."
+      "unknown": "An unexpected error occurred.",
+      "iconInvalid": "The app icon is invalid (PNG, at most 200 kB)."
+    },
+    "hintIcon": "A square PNG, at most 200 kB, ideally 512 × 512 px. Shown in the browser tab and as the icon when StörDesk is added to the home screen of a phone.",
+    "hintBackgroundColor": "The colour is mixed as a tint into the light and the dark background so the text stays readable. Empty: the neutral background.",
+    "hintBackgroundGradient": "A soft gradient over the background: linear from top left to bottom right, or radial from the top edge.",
+    "hintGradientColor": "The colour the gradient runs to. Empty: the accent colour.",
+    "iconRemove": "Remove app icon",
+    "reset": "Reset",
+    "preview": "Preview",
+    "section": {
+      "brand": "Brand",
+      "colors": "Colours",
+      "ticket": "Ticket view"
+    },
+    "gradient": {
+      "none": "No gradient",
+      "linear": "Linear",
+      "radial": "Radial"
+    },
+    "previewTheme": {
+      "dark": "Dark",
+      "light": "Light"
     }
   },
   "auth": {
