@@ -196,7 +196,7 @@ broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
 
-**Note visibility and the stage target (WP-M50-02).** A `history` action carries
+**Note visibility and the stage target (WP-M51-02).** A `history` action carries
 `internal` (boolean, default `false`): `true` writes an `internal_comment` the
 customer never sees instead of a `comment`. A `status_change` action names a
 workflow stage in `toStage` — the administration offers the active stages that a

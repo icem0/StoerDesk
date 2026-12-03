@@ -1,10 +1,10 @@
-# WP-M50-02: a note chooses its visibility and a status change names a stage (api + web)
+# WP-M51-02: a note chooses its visibility and a status change names a stage (api + web)
 
 format: ctx-256k
 status: done
-depends-on: WP-M50-01
-phase: 50
-milestone: m50
+depends-on: WP-M51-01
+phase: 51
+milestone: m51
 context-budget: 80k tokens
 spec: specs/07-escalation.md §7.5
 spec-lines: 60
@@ -45,7 +45,7 @@ interfaces:
 
 ## Task
 
-The second half of the office's review of `/admin/workflow` (WP-M50-01 took the
+The second half of the office's review of `/admin/workflow` (WP-M51-01 took the
 stage).
 
 1. A note action („Notiz“) chooses its visibility: „Normal (Kunde sieht sie)“

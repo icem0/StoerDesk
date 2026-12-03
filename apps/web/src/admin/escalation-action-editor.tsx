@@ -34,10 +34,10 @@ type ActionShape = {
   channels?: string[]
   endpointIds?: string[]
   text?: string
-  /** `true` — the note is internal (`internal_comment`), WP-M50-02. */
+  /** `true` — the note is internal (`internal_comment`), WP-M51-02. */
   internal?: boolean
   toStatus?: string
-  /** The workflow stage of a `status_change` action (WP-M50-02). */
+  /** The workflow stage of a `status_change` action (WP-M51-02). */
   toStage?: string
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
@@ -118,7 +118,7 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     return {
       key: shape.key,
       type: 'status_change',
-      // A new action names a workflow stage (WP-M50-02); an action of an older
+      // A new action names a workflow stage (WP-M51-02); an action of an older
       // configuration keeps its status until a stage is chosen.
       ...((shape.toStage ?? '') !== ''
         ? { toStage: shape.toStage }

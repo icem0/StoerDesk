@@ -453,6 +453,9 @@ export function EmailPage() {
                 {loginResult?.state === 'failed' ? (
                   <p className="text-rose-400" role="alert">
                     {reasonOf(loginResult.code ?? '', 'email')}
+                    {loginResult.detail === undefined
+                      ? null
+                      : ` ${st('admin.email.loginDetail', { detail: loginResult.detail })}`}
                   </p>
                 ) : null}
 

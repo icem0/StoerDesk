@@ -267,7 +267,7 @@ export function EscalationPage() {
     .map((status) => status.key)
 
   /**
-   * The stages a `status_change` action can name (WP-M50-02): the active
+   * The stages a `status_change` action can name (WP-M51-02): the active
    * stages that a workflow event reaches — the event the action writes.
    */
   const stageTargets = config.stages
@@ -727,7 +727,7 @@ export function EscalationPage() {
 const stageKeyPattern = /^[a-z][a-z0-9_]{0,39}$/
 
 /**
- * A new rule of a stage (WP-M50-01): the next free number of the stage, an
+ * A new rule of a stage (WP-M51-01): the next free number of the stage, an
  * empty trigger condition, no actions — and inactive, so it never fires before
  * the office has configured and switched it on.
  */

@@ -91,7 +91,7 @@ function configOf(row: ActionRow): Record<string, unknown> {
 }
 
 /**
- * The move of a `status_change` action to a workflow stage (WP-M50-02): the
+ * The move of a `status_change` action to a workflow stage (WP-M51-02): the
  * first workflow event that reaches the stage and the status that event sets.
  * `null` when the stage is gone or no workflow event reaches it.
  */
@@ -499,7 +499,7 @@ export async function dispatchEscalationActions(
       // The configured text is a ticket comment, not an escalation note: the
       // ticket history renders it like every other comment (WP-M14-93). An
       // internal note is the `internal_comment` the customer never sees
-      // (WP-M50-02).
+      // (WP-M51-02).
       await database.insert(ticketEvents).values({
         ticketId: firing.ticketId,
         type: config.internal === true ? 'internal_comment' : 'comment',
@@ -520,7 +520,7 @@ export async function dispatchEscalationActions(
 
       const from = ticket.status
 
-      // The move to a workflow stage (WP-M50-02): the status of the event that
+      // The move to a workflow stage (WP-M51-02): the status of the event that
       // reaches the stage and the event itself, so the stage counts as reached
       // and the history names the step.
       await database

@@ -779,7 +779,9 @@
           "m365_login_expired_code": "Der Code ist abgelaufen. Starte die Anmeldung noch einmal.",
           "m365_login_declined": "Die Anmeldung wurde abgelehnt.",
           "m365_login_failed": "Die Anmeldung ist fehlgeschlagen. Versuche es noch einmal.",
-          "m365_login_no_refresh": "Microsoft hat keine dauerhafte Anmeldung erlaubt („offline_access“ fehlt oder wurde nicht zugestimmt)."
+          "m365_login_no_refresh": "Microsoft hat keine dauerhafte Anmeldung erlaubt („offline_access“ fehlt oder wurde nicht zugestimmt).",
+          "m365_login_public_client": "Microsoft verlangt ein Client-Secret. Stelle in der App-Registrierung unter „Authentifizierung“ die Option „Öffentliche Clientflows zulassen“ auf „Ja“ und melde dich erneut an.",
+          "m365_login_no_account": "Die Anmeldung hat geklappt, aber Microsoft hat keine Mail-Adresse des Kontos genannt. Prüfe, ob das Konto ein Postfach hat."
         }
       },
       "failures": {
@@ -933,7 +935,8 @@
       "loginNone": "Noch nicht angemeldet.",
       "loginAs": "Angemeldet als {{account}}. Die Nachrichten gehen von diesem Postfach aus.",
       "loginWaiting": "Öffne diese Seite und gib den Code ein:",
-      "loginDone": "Angemeldet als {{account}}."
+      "loginDone": "Angemeldet als {{account}}.",
+      "loginDetail": "(Meldung von Microsoft: {{detail}})"
     },
     "customers": {
       "title": "Kundenportal",
@@ -1073,6 +1076,59 @@
         "swap_cancelled": "Tausch zurückgezogen"
       }
     }
+  },
+  "logs": {
+    "title": "System-Log",
+    "back": "Zurück",
+    "forbidden": "Ihnen fehlt die Berechtigung log.read.",
+    "level": {
+      "heading": "Protokollstufe",
+      "hint": "Einträge unterhalb der Stufe werden nicht mehr geschrieben.",
+      "error": "Fehler (error)",
+      "warn": "Warnung (warn)",
+      "info": "Info (info)",
+      "debug": "Debug (debug)",
+      "saved": "Die Stufe wurde gespeichert.",
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung log.write."
+    },
+    "filter": {
+      "heading": "Filter",
+      "level": "Ab Stufe",
+      "onlyLevel": "Genau Stufe",
+      "any": "Alle",
+      "from": "Von",
+      "to": "Bis",
+      "actor": "Benutzer",
+      "method": "Methode",
+      "statusClass": "Ergebnis",
+      "status2": "2xx Erfolg",
+      "status3": "3xx Weiterleitung",
+      "status4": "4xx Ablehnung",
+      "status5": "5xx Fehler",
+      "source": "Quelle",
+      "code": "Fehlercode",
+      "search": "Aktion oder Pfad enthält",
+      "reset": "Filter zurücksetzen"
+    },
+    "entry": {
+      "actor": "Benutzer",
+      "anonymous": "Anonym",
+      "apiKey": "API-Schlüssel",
+      "status": "Status",
+      "duration": "Dauer",
+      "code": "Code",
+      "request": "Anfrage",
+      "details": "Einzelheiten",
+      "duration_value": "{{ms}} ms"
+    },
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren nicht möglich",
+    "copyLabel": "Eintrag in die Zwischenablage kopieren",
+    "loading": "Das Protokoll wird geladen …",
+    "empty": "Keine Einträge für diese Filter.",
+    "more": "Mehr laden",
+    "error": "Das Protokoll konnte nicht geladen werden."
   },
   "apiKeys": {
     "title": "API-Schlüssel",

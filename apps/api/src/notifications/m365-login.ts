@@ -74,7 +74,7 @@ export const m365LoginRoutes = fp<M365LoginRoutesOptions>(async (app, { database
   app.post(
     '/api/v1/admin/channels/email/m365/login/poll',
     { preHandler: requirePermission(database, PERMISSIONS.notification.write) },
-    async () => {
+    async (request) => {
       if (pending === undefined || pending.expiresAt < Date.now()) {
         pending = undefined
 
@@ -94,6 +94,8 @@ export const m365LoginRoutes = fp<M365LoginRoutesOptions>(async (app, { database
 
       if (result.state === 'failed') {
         pending = undefined
+        // The code and the AADSTS number only — never a token.
+        request.log.warn({ code: result.code, detail: result.detail }, 'm365 sign-in failed')
 
         return m365LoginPollResponseSchema.parse(result)
       }
