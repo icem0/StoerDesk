@@ -96,6 +96,15 @@ request) and `tickets/detail.ts` / `tickets/escalation.ts` (bound Drizzle
 queries by ticket id). E: an internal note is an `internal_comment`, which the
 customer portal already filters. K: no log line added. No new finding.
 
+Stage-order pass: 2026-12-03, diff `879b865e..` (WP-M52-03) — areas A and B
+re-checked in full: no route added or removed, `PUT /api/v1/escalation/stages`
+keeps `settings.write` and its zod contract (at most 20 stages, key pattern,
+position 1–20). C: the shared chain check drops only the comparison of a
+stage's position with its predecessor's; unique keys, an existing predecessor,
+one start stage, no cycle and the event allowlist stay, and the start stage
+still cannot be removed or demoted. The page renders the stage ID as text.
+No new finding.
+
 ## Run procedure
 Comment pass: 2026-11-10, diff `979f19e..` (WP-M5-17, WP-M5-18, the two web modules
 and the two locale files) — areas A and B re-checked in full (still 95 routes: the

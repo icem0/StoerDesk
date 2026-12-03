@@ -134,15 +134,24 @@ export function EscalationConditionBuilder({
   onCondition,
   stageNames,
   pools,
+  numberPrefix,
 }: {
   initial: EscalationCondition
   canWrite: boolean
   onCondition: (next: EscalationCondition) => void
   stageNames?: Record<string, string>
   pools?: { id: string; name: string }[]
+  /**
+   * The number of the owning action (WP-M52-03): its conditions read
+   * „Bedingung #1#2“ — the second condition of the first action. Without a
+   * prefix the conditions count on their own („Bedingung #2“).
+   */
+  numberPrefix?: string
 }) {
   const { t } = useTranslation('settings')
   const fields = conditionFields()
+  const numberOf = (index: number) =>
+    numberPrefix === undefined ? `${index + 1}` : `${numberPrefix}#${index + 1}`
   const [mode, setMode] = useState<'all' | 'any'>('any' in initial ? 'any' : 'all')
   const [leaves, setLeaves] = useState<{ field: string; operator: string; value: unknown }[]>(
     leavesOf(initial),
@@ -378,6 +387,12 @@ export function EscalationConditionBuilder({
       <ul className="flex flex-col gap-2" data-testid="escalation-condition-leaves">
         {leaves.map((leaf, index) => (
           <li key={`${leaf.field}-${index}`} className="flex flex-wrap items-end gap-2">
+            <span
+              className="min-h-11 self-end whitespace-nowrap py-2 text-sm font-medium text-slate-300"
+              data-testid="escalation-condition-number"
+            >
+              {t('admin.escalation.condition.number', { number: numberOf(index) })}
+            </span>
             <label className="text-xs text-slate-400">
               {t('admin.escalation.condition.field')}
               <select
@@ -469,7 +484,7 @@ export function EscalationConditionBuilder({
                 onClick={() => removeLeaf(index)}
                 type="button"
               >
-                {t('admin.escalation.condition.remove', { number: index + 1 })}
+                {t('admin.escalation.condition.remove', { number: numberOf(index) })}
               </button>
             ) : null}
           </li>

@@ -169,6 +169,7 @@ export function EscalationPage() {
   const [importInvalid, setImportInvalid] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const [editingStageKey, setEditingStageKey] = useState<string | null>(null)
+  const [dragStageKey, setDragStageKey] = useState<string | null>(null)
   const [savedConfig, setSavedConfig] = useState<EscalationConfig | null>(null)
   const config = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
 
@@ -335,6 +336,15 @@ export function EscalationPage() {
 
   const rulesOfStage = (key: string) => config.rules.filter((rule) => rule.stageKey === key)
 
+  /** Saves a new arrangement of the stages (WP-M52-03): the order is only the view. */
+  function moveStage(fromKey: string, toKey: string) {
+    if (firstStageKey === null || fromKey === toKey) {
+      return
+    }
+
+    saveStages.mutate({ stages: arrangeStages(config.stages, firstStageKey, fromKey, toKey) })
+  }
+
   /** Saves one changed stage: the server keeps the chain as a whole. */
   function saveStage(key: string, change: Partial<EscalationStageConfig>) {
     saveStages.mutate({
@@ -456,41 +466,77 @@ export function EscalationPage() {
           {config.stages.map((stage, stageIndex) => {
             const key = stage.key
             const isFirst = stage.key === firstStageKey
-            const isLast = stageIndex === config.stages.length - 1
-            const otherStages = config.stages.filter((entry) => entry.key !== key)
+            const movable = canWrite && !isFirst
+            const previous = config.stages[stageIndex - 1]
+            const next = config.stages[stageIndex + 1]
             const stageRules = rulesOfStage(key)
 
             return (
               <li
                 key={key}
-                className="relative flex gap-3 pb-4"
+                className={`pb-4 ${dragStageKey !== null && dragStageKey !== key && !isFirst ? 'rounded-lg outline-dashed outline-1 outline-slate-700' : ''}`}
                 data-testid={`escalation-stage-${key}`}
-              >
-                {/* The rail of the chain: the number of the stage and the line to the next one. */}
-                <div className="flex w-8 shrink-0 flex-col items-center">
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
-                      stage.active
-                        ? 'bg-accent-600 text-white'
-                        : 'border border-slate-600 bg-slate-900 text-slate-400'
-                    }`}
-                  >
-                    {stageIndex + 1}
-                  </span>
-                  {isLast ? null : (
-                    <span aria-hidden="true" className="mt-1 w-px flex-1 bg-slate-700" />
-                  )}
-                </div>
+                onDragOver={(event) => {
+                  // The start stage stays on top: nothing is dropped onto it.
+                  if (dragStageKey !== null && !isFirst) {
+                    event.preventDefault()
+                  }
+                }}
+                onDrop={(event) => {
+                  event.preventDefault()
 
+                  if (dragStageKey !== null && !isFirst) {
+                    moveStage(dragStageKey, key)
+                  }
+
+                  setDragStageKey(null)
+                }}
+              >
                 <div
-                  className={`min-w-0 flex-1 rounded-lg border bg-slate-900 ${
+                  className={`min-w-0 rounded-lg border bg-slate-900 ${
                     stage.active ? 'border-slate-700' : 'border-dashed border-slate-700 opacity-80'
                   }`}
                 >
                   <header className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      {movable ? (
+                        <span
+                          aria-label={t('admin.escalation.stage.drag', { name: stageName(key) })}
+                          className="flex min-h-11 min-w-8 cursor-grab select-none items-center justify-center rounded text-lg leading-none text-slate-500 hover:text-slate-200 active:cursor-grabbing"
+                          data-testid={`escalation-stage-drag-${key}`}
+                          draggable
+                          onDragEnd={() => setDragStageKey(null)}
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = 'move'
+                            event.dataTransfer.setData('text/plain', key)
+                            setDragStageKey(key)
+                          }}
+                          role="img"
+                          title={t('admin.escalation.stage.drag', { name: stageName(key) })}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className="h-4 w-4"
+                            fill="currentColor"
+                            viewBox="0 0 16 16"
+                          >
+                            <circle cx="5" cy="3" r="1.5" />
+                            <circle cx="11" cy="3" r="1.5" />
+                            <circle cx="5" cy="8" r="1.5" />
+                            <circle cx="11" cy="8" r="1.5" />
+                            <circle cx="5" cy="13" r="1.5" />
+                            <circle cx="11" cy="13" r="1.5" />
+                          </svg>
+                        </span>
+                      ) : null}
                       <h2 className="text-base font-semibold text-slate-100">{stageName(key)}</h2>
+                      <code
+                        className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-400"
+                        data-testid={`escalation-stage-id-${key}`}
+                        title={t('admin.escalation.stage.key')}
+                      >
+                        {key}
+                      </code>
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${
                           stage.active
@@ -506,12 +552,6 @@ export function EscalationPage() {
                         <span className="rounded-full bg-sky-900/50 px-2 py-0.5 text-xs text-sky-300">
                           {t('admin.escalation.stage.startBadge')}
                         </span>
-                      ) : stage.predecessor !== null ? (
-                        <span className="text-xs text-slate-400">
-                          {t('admin.escalation.stage.after', {
-                            name: stageName(stage.predecessor),
-                          })}
-                        </span>
                       ) : null}
                     </div>
                     {canWrite ? (
@@ -523,6 +563,24 @@ export function EscalationPage() {
                             onSelect: () =>
                               setEditingStageKey(editingStageKey === key ? null : key),
                           },
+                          ...(movable && previous !== undefined && previous.key !== firstStageKey
+                            ? [
+                                {
+                                  key: 'up',
+                                  label: t('admin.escalation.stage.moveUp'),
+                                  onSelect: () => moveStage(key, previous.key),
+                                },
+                              ]
+                            : []),
+                          ...(movable && next !== undefined
+                            ? [
+                                {
+                                  key: 'down',
+                                  label: t('admin.escalation.stage.moveDown'),
+                                  onSelect: () => moveStage(key, next.key),
+                                },
+                              ]
+                            : []),
                           ...(isFirst
                             ? []
                             : [
@@ -569,35 +627,6 @@ export function EscalationPage() {
                             />
                           </label>
                         ))}
-                        <label className="text-xs text-slate-400">
-                          {t('admin.escalation.stage.predecessor')}
-                          <select
-                            className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                            disabled={!canWrite || isFirst}
-                            value={stage.predecessor ?? ''}
-                            onChange={(event) =>
-                              void saveStage(key, {
-                                predecessor: event.target.value === '' ? null : event.target.value,
-                              })
-                            }
-                          >
-                            <option disabled value="">
-                              {t('admin.escalation.stage.predecessorNone')}
-                            </option>
-                            {otherStages.map((entry) => (
-                              <option key={entry.key} value={entry.key}>
-                                {stageName(entry.key)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <HelpPopover
-                          className={popoverClass}
-                          label={t('help:triggerFor', {
-                            name: t('admin.escalation.stage.predecessor'),
-                          })}
-                          text={t('help:escalation.chainMore')}
-                        />
                         <label className="flex min-h-11 items-center gap-2 text-xs text-slate-400">
                           <input
                             checked={stage.active}
@@ -628,7 +657,7 @@ export function EscalationPage() {
                             className="min-h-11 rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
                             onClick={() => {
                               void saveStages.mutate({
-                                stages: config.stages.filter((entry) => entry.key !== key),
+                                stages: withoutStage(config.stages, key, firstStageKey),
                               })
                               setRemoveCandidate(null)
                             }}
@@ -646,7 +675,6 @@ export function EscalationPage() {
                         </div>
                       </div>
                     ) : null}
-
 
                     <div className="flex flex-col gap-3" data-testid={`escalation-rules-${key}`}>
                       {stageRules.map((rule, ruleIndex) => (
@@ -702,12 +730,19 @@ export function EscalationPage() {
         </ol>
 
         {canWrite ? (
-          <Link
-            className="inline-block self-start rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-            to="/admin/workflow/stages/new"
-          >
-            {t('admin.escalation.stage.add')}
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              className="inline-block self-start rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+              to="/admin/workflow/stages/new"
+            >
+              {t('admin.escalation.stage.add')}
+            </Link>
+            <HelpPopover
+              className={popoverClass}
+              label={t('help:triggerFor', { name: t('admin.escalation.stage.add') })}
+              text={t('help:escalation.chainMore')}
+            />
+          </div>
         ) : null}
 
         {saveStages.isError ? (
@@ -751,7 +786,72 @@ export function newRule(
   }
 }
 
-/** The add row of the stage tab: a new stage joins the chain (WP-M14-65). */
+/**
+ * The stages in a new arrangement (WP-M52-03): `fromKey` takes the place of
+ * `toKey`. The arrangement is only the view of the page — a stage is entered
+ * through its button, never by the order — so the positions are renumbered
+ * 1…n and the start stage stays on top.
+ */
+export function arrangeStages(
+  stages: readonly EscalationStageConfig[],
+  firstStageKey: string,
+  fromKey: string,
+  toKey: string,
+): EscalationStageConfig[] {
+  const first = stages.find((stage) => stage.key === firstStageKey)
+  const rest = stages.filter((stage) => stage.key !== firstStageKey)
+  const from = rest.findIndex((stage) => stage.key === fromKey)
+  const to = rest.findIndex((stage) => stage.key === toKey)
+
+  if (from !== -1 && to !== -1 && from !== to) {
+    const [moved] = rest.splice(from, 1)
+
+    if (moved !== undefined) {
+      rest.splice(to, 0, moved)
+    }
+  }
+
+  return [...(first === undefined ? [] : [first]), ...rest].map((stage, index) => ({
+    ...stage,
+    position: index + 1,
+  }))
+}
+
+/**
+ * The stages without `key` (WP-M52-03): a stage that named the removed one as
+ * its predecessor hangs at the start stage instead, so the set stays valid.
+ */
+export function withoutStage(
+  stages: readonly EscalationStageConfig[],
+  key: string,
+  firstStageKey: string | null,
+): EscalationStageConfig[] {
+  return stages
+    .filter((stage) => stage.key !== key)
+    .map((stage) => (stage.predecessor === key ? { ...stage, predecessor: firstStageKey } : stage))
+}
+
+/** The ID a German name suggests (WP-M52-03): „Prüfung Büro“ → `pruefung_buero`. */
+export function suggestStageKey(name: string): string {
+  const key = name
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^[^a-z]+/, '')
+    .replace(/_+$/, '')
+
+  return key.slice(0, 40).replace(/_+$/, '')
+}
+
+/**
+ * The form of a new stage (WP-M14-65, WP-M52-03): an ID and the names. The
+ * stages have no hierarchy — the new stage is placed at the end of the view
+ * and hangs at the start stage; the order is changed by dragging on the page.
+ */
 export function AddStageForm({
   stages,
   onAdd,
@@ -760,31 +860,19 @@ export function AddStageForm({
   onAdd: (stage: EscalationStageConfig) => void
 }) {
   const { t } = useTranslation('settings')
-  const nextPosition = Math.min(20, Math.max(0, ...stages.map((stage) => stage.position)) + 1)
   const [key, setKey] = useState('')
+  const [keyTouched, setKeyTouched] = useState(false)
   const [nameDe, setNameDe] = useState('')
   const [nameEn, setNameEn] = useState('')
-  const [position, setPosition] = useState(String(nextPosition))
   const [active, setActive] = useState(true)
-  const [predecessor, setPredecessor] = useState(() => {
-    const last = stages.reduce<EscalationStageConfig | undefined>(
-      (best, stage) => (best === undefined || stage.position > best.position ? stage : best),
-      undefined,
-    )
-
-    return last?.key ?? ''
-  })
   const [invalid, setInvalid] = useState(false)
 
-  const positionValue = Number(position)
+  const firstStageKey = escalationFirstStageKey(stages)
   const valid =
     stageKeyPattern.test(key) &&
+    !stages.some((stage) => stage.key === key) &&
     nameDe.trim() !== '' &&
-    nameEn.trim() !== '' &&
-    predecessor !== '' &&
-    Number.isInteger(positionValue) &&
-    positionValue >= 1 &&
-    positionValue <= 20
+    nameEn.trim() !== ''
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -798,20 +886,16 @@ export function AddStageForm({
     onAdd({
       key,
       names: { de: nameDe.trim(), en: nameEn.trim() },
-      position: positionValue,
+      position: Math.min(20, Math.max(0, ...stages.map((stage) => stage.position)) + 1),
       active,
-      predecessor,
+      predecessor: firstStageKey,
       reachedBy: [],
     })
     setKey('')
+    setKeyTouched(false)
     setNameDe('')
     setNameEn('')
     setActive(true)
-    setPosition(
-      String(
-        Math.min(20, Math.max(0, ...stages.map((stage) => stage.position), positionValue) + 1),
-      ),
-    )
   }
 
   return (
@@ -823,21 +907,18 @@ export function AddStageForm({
       <p className="mb-2 text-sm font-medium text-slate-200">{t('admin.escalation.stage.add')}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-slate-400">
-          {t('admin.escalation.stage.key')}
-          <input
-            className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100"
-            required
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-          />
-        </label>
-        <label className="text-xs text-slate-400">
           {t('admin.escalation.stage.nameDe')}
           <input
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100"
             required
             value={nameDe}
-            onChange={(event) => setNameDe(event.target.value)}
+            onChange={(event) => {
+              setNameDe(event.target.value)
+
+              if (!keyTouched) {
+                setKey(suggestStageKey(event.target.value))
+              }
+            }}
           />
         </label>
         <label className="text-xs text-slate-400">
@@ -850,39 +931,29 @@ export function AddStageForm({
           />
         </label>
         <label className="text-xs text-slate-400">
-          {t('admin.escalation.stage.position')}
+          {t('admin.escalation.stage.key')}
           <input
-            className="w-20 rounded bg-slate-950 p-2 text-sm text-slate-100"
-            max={20}
-            min={1}
+            className="w-48 rounded bg-slate-950 p-2 font-mono text-sm text-slate-100"
             required
-            step={1}
-            type="number"
-            value={position}
-            onChange={(event) => setPosition(event.target.value)}
+            value={key}
+            onChange={(event) => {
+              setKey(event.target.value)
+              setKeyTouched(true)
+            }}
           />
         </label>
-        <label className="text-xs text-slate-400">
-          {t('admin.escalation.stage.predecessor')}
-          <select
-            className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100"
-            value={predecessor}
-            onChange={(event) => setPredecessor(event.target.value)}
-          >
-            {stages.map((stage) => (
-              <option key={stage.key} value={stage.key}>
-                {stage.names.de ?? stage.key}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs text-slate-400">
-          {t('admin.escalation.stage.active')}
+        <HelpPopover
+          className={popoverClass}
+          label={t('help:triggerFor', { name: t('admin.escalation.stage.key') })}
+          text={t('help:escalation.stageIdMore')}
+        />
+        <label className="flex min-h-11 items-center gap-2 text-xs text-slate-400">
           <input
             checked={active}
             type="checkbox"
             onChange={(event) => setActive(event.target.checked)}
           />
+          {t('admin.escalation.stage.active')}
         </label>
         <button
           className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
