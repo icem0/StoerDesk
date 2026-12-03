@@ -61,7 +61,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m48](m48/) | Phase 48: the mailbox sends over SMTP or Microsoft 365 — basic auth of Exchange Online ends in December 2026, Graph `sendMail` with client credentials as a second way (WP-M48-01 … WP-M48-06, ADR-0069, ADR-0072, ADR-0075) | 7 |
 | [m49](m49/) | Phase 49: the protocol of the instance „Protokoll (Log)“ — `audit_events` records every change of the administration with the values before and after, sign-in and sign-out with the IP address, append-only for 365 days; `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket, readiness, purge, escalation, sync and update histories, guarded by `audit.read` (WP-M49-01 … WP-M49-03, ADR-0071) | 3 |
 | [m52](m52/) | Phase 52: the polish of the workflow page — the display condition of a stage decides its button on the ticket (ADR-0073), rules are added, switched and removed per stage, a note action chooses internal or normal and a status change names a workflow stage (WP-M52-01, WP-M52-02) | 2 |
-| [m53](m53/) | Phase 53: the readiness works together — the admin offers a shift to the pool and the first member takes it, every user stores his mobile number and an open shift names its technician and the parties of the overlapping shifts, a shift carries comments from its planning on and notifies only users named with `@`, every user sets his own reminder before his shifts with his own priority, and the year of the readiness prints as a PDF for the audit (WP-M53-01 … WP-M53-12, ADR-0078, ADR-0079) | 13 |
+| [m53](m53/) | Phase 53: the readiness works together — the admin offers a shift to the pool and the first member takes it, every user stores his mobile number and an open shift names its technician and the parties of the overlapping shifts, a shift carries comments from its planning on and notifies only users named with `@`, every user sets his own reminder before his shifts with his own priority, and the year of the readiness prints as a PDF for the audit (WP-M53-01 … WP-M53-12, ADR-0078, ADR-0079) — **closed** | 13 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -1981,7 +1981,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-10 | the condition „Bereitschafts-Schicht“ means a reachable duty — confirmed, active now, a technician with the required channels (ADR-0079) | done | yes |
 | WP-M53-11 | the action „Bereitschaftslage notieren“ — an internal comment with the active shifts, technicians, mobile numbers and reachability | done | yes |
 | WP-M53-11b | the editor offers „Bereitschaftslage notieren“ in the type choice of an action (web) | done | yes |
-| WP-M53-12 | the readiness calendar names the mobile number beside the technician | planned | yes |
+| WP-M53-12 | the readiness calendar names the mobile number beside the technician | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

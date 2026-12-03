@@ -1,7 +1,7 @@
 # WP-M53-12: the readiness calendar names the mobile number
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-11
 phase: 53
 milestone: m53
