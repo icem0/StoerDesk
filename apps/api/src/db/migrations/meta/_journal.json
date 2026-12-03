@@ -589,6 +589,13 @@
       "when": 1796954801009,
       "tag": "0083_one_assign_action",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796954802009,
+      "tag": "0084_one_event_per_stage",
+      "breakpoints": true
     }
   ]
 }

@@ -55,7 +55,7 @@ type ConfigBody = {
 }
 
 type DetailBody = {
-  availableStages: { key: string; names: Record<string, string>; events: string[] }[]
+  availableStages: { key: string; names: Record<string, string>; event: string }[]
   events: { type: string; payload: Record<string, unknown> }[]
 }
 
@@ -336,8 +336,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const before = (await getDetail()).json<DetailBody>()
       const byKey = new Map(before.availableStages.map((stage) => [stage.key, stage]))
 
-      expect(byKey.get('night_review')?.events).toEqual(['work_order_set'])
-      expect(byKey.get('work_order')?.events).toEqual(['work_order_set'])
+      expect(byKey.get('night_review')?.event).toBe('work_order_set')
+      expect(byKey.get('work_order')?.event).toBe('work_order_set')
 
       const pressed = await pressStage('work-order', { text: 'Leuchte tauschen' })
 

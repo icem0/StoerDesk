@@ -9,6 +9,7 @@ import {
   escalationActionConfigSchema,
   escalationConfigSchema,
   escalationDuplicateStageRules,
+  escalationStageConfigSchema,
   escalationFirstStageKey,
   escalationConditionDepth,
   escalationConditionLeafCount,
@@ -81,7 +82,7 @@ describe('the escalation stages', () => {
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[0]?.reachedBy).toEqual([])
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[1]?.predecessor).toBe('new')
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[2]?.predecessor).toBe('review')
-    expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[3]?.reachedBy).toEqual(['assigned', 'offered'])
+    expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[3]?.reachedBy).toEqual(['assigned'])
   })
 })
 
@@ -972,5 +973,14 @@ describe('the waiting clock as a condition (ADR-0064)', () => {
     })
 
     expect(result.success).toBe(true)
+  })
+
+  it('refuses a stage that is reached by two workflow events (WP-M52-06)', () => {
+    const stage = { ...DEFAULT_WORKFLOW_ESCALATION_STAGES[3], reachedBy: ['assigned', 'offered'] }
+
+    expect(escalationStageConfigSchema.safeParse(stage).success).toBe(false)
+    expect(
+      escalationStageConfigSchema.safeParse({ ...stage, reachedBy: ['assigned'] }).success,
+    ).toBe(true)
   })
 })

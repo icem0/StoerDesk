@@ -213,8 +213,8 @@ export const escalationStageConfigSchema = z.object({
   active: z.boolean(),
   /** The stage whose completion starts this stage's clock; `null` is the report. */
   predecessor: z.string().regex(keyPattern).nullable().default(null),
-  /** The workflow event keys that reach this stage; empty means never reached. */
-  reachedBy: z.array(z.string().regex(keyPattern)).max(6).default([]),
+  /** The workflow event that reaches this stage (at most one, WP-M52-06); empty means never reached. */
+  reachedBy: z.array(z.string().regex(keyPattern)).max(1).default([]),
 })
 
 export type EscalationStageConfig = z.infer<typeof escalationStageConfigSchema>
@@ -994,7 +994,7 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     position: 4,
     active: true,
     predecessor: 'work_order',
-    reachedBy: ['assigned', 'offered'],
+    reachedBy: ['assigned'],
   },
   {
     key: 'acceptance',

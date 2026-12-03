@@ -1,7 +1,7 @@
 # WP-M52-06: a stage reaches one event and its button carries the name of the stage (api + web + shared)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M52-05
 phase: 52
 milestone: m52
@@ -84,6 +84,7 @@ checks the result of `0084` (one event per stage, nothing else changed).
 
 ## Handoff
 
-- Verified: nothing yet — the WP is planned, not started.
+- Verified: gates and the full test run; migration `0084` test, schema test for the two-event stage, ticket view test with one button per stage.
+- Note: `reachedBy` stays a list with at most one entry in the stored row and the schema (`max(1)`); the API answers `event`. The administration page never edited the events of a stage, so no editor change was needed.
 - Order: WP-M52-04 (one rule per stage) and WP-M52-05 (one assign action)
   come first; this WP removes what is left of the fixed button labels.

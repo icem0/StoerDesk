@@ -147,7 +147,7 @@ function readTransitionEventKeys(): string[] {
  */
 export async function readReachableStages(
   database: Db,
-): Promise<{ key: string; names: Record<string, string>; events: string[] }[]> {
+): Promise<{ key: string; names: Record<string, string>; event: string }[]> {
   const stages = await readEscalationStages(database)
 
   return stages.flatMap((stage) => {
@@ -155,9 +155,9 @@ export async function readReachableStages(
       return []
     }
 
-    const events = stage.reachedBy.filter((event) => event in WORKFLOW_EVENT_STATUS)
+    const event = stage.reachedBy.find((type) => type in WORKFLOW_EVENT_STATUS)
 
-    return events.length === 0 ? [] : [{ key: stage.key, names: stage.names, events }]
+    return event === undefined ? [] : [{ key: stage.key, names: stage.names, event }]
   })
 }
 
@@ -203,9 +203,12 @@ export function normalizeEscalationRows(
     }
 
     const position = Number(stage.position ?? 0)
+    // A stage reaches one event (WP-M52-06): an older stage keeps its first.
+    const reachedBy = Array.isArray(stage.reachedBy) ? stage.reachedBy.slice(0, 1) : stage.reachedBy
 
     return {
       ...stage,
+      ...(reachedBy === undefined ? {} : { reachedBy }),
       names,
       position: Number.isInteger(position) && position >= 1 ? position : index + 1,
     }

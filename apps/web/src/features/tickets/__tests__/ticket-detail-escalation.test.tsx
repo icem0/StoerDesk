@@ -16,7 +16,7 @@ const TICKET_NO = 'ST-2026-0001'
  * stage key, its localized names and the events that reach the milestone.
  */
 function stages(key: string, names: Record<string, string>, events: string[]) {
-  return [{ key, names, events }]
+  return [{ key, names, event: events[0] }]
 }
 
 function fixture(status: string, reachable: unknown[], extraEvents: unknown[] = []) {
@@ -182,17 +182,17 @@ afterEach(() => {
 })
 
 describe('TicketDetailPage stage buttons', () => {
-  it('offers the reachable stages of the ticket as buttons next to each other', async () => {
+  it('offers one button per stage and labels it with the stage name', async () => {
     const { writes } = renderPage(
       'WORK_ORDER_CREATED',
-      stages('assignment', { de: 'Zuweisen oder Anbieten', en: 'Assign or offer' },
-        ['assigned', 'offered']),
+      stages('assignment', { de: 'Zuweisen', en: 'Assign' },
+        ['assigned']),
     )
 
     await waitFor(() => expect(screen.getByTestId('ticket-action-section')).toBeTruthy())
-    await waitFor(() => expect(stageEvents()).toStrictEqual(['assigned', 'offered']))
+    await waitFor(() => expect(stageEvents()).toStrictEqual(['assigned']))
     expect(screen.getByRole('button', { name: 'Zuweisen' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Anbieten' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Anbieten' })).toBeNull()
     expect(writes).toHaveLength(0)
   })
 

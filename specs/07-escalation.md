@@ -531,3 +531,5 @@ of the installation are the lists of the assignment. The setting is dropped
 with the migration `0066`; the stored rules of the escalation that assigned
 from the pool of the office lose that action — the office sets a target in the
 administration.
+
+**One event per stage (WP-M52-06).** A stage is reached by at most one workflow event (`reached_by` holds zero or one key) and the ticket view shows one button per reachable stage, labelled with the stage name — no label comes from the code of the web view. A stage that still names two events keeps the first (migration `0084`); a file with a two-event stage is refused on import.

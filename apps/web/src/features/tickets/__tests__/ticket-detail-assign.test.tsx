@@ -70,7 +70,7 @@ function fixture(status: string) {
       {
         key: 'assignment',
         names: { de: 'Zuweisen oder Anbieten', en: 'Assign or offer' },
-        events: ['assigned', 'offered'],
+        event: 'assigned',
       },
     ],
   }
