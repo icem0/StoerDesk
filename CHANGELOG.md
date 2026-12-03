@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **No mail to a user who never confirmed an address (WP-M48-05, ADR-0075).** The
   broadcast of a ticket sent mail to the login address of every active user, and a user
   without a channel got mail as a fallback. Mail now goes to confirmed addresses only.
+- **The values under the trend diagrams of the statistics are a table (`/stats`).** The text beside the diagram listed every day of the range, days without a value included, as a run of date lines. It is now a table with one row per period that has a value — a day, a week as its span, a month by name — and one column per series, with a caption that names the unit. The info symbols of the reaction times stay in the line of their label instead of breaking onto a line of their own.
 - **The alarm tone waits for the silence of the user (WP-M25-12).** After a reload the silence was not loaded yet, so the band played the tone before the server answered whether the user was silent for one hour. The tone now waits until that query has settled; a failed query does not hold the tone back.
 - **A system disruption has its own frame in the inbox (ADR-0074).** A failed delivery stands in a red frame with the badge „Systemstörung“; a ticket message never takes it.
 - **The button of a stage runs the actions of the stage (ADR-0073).** A rule of
