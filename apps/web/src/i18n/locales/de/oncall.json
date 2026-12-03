@@ -126,7 +126,7 @@
     },
     "schedule": {
       "title": "Dienstzeiten je Pool",
-      "hint": "Jeder Pool hat seinen eigenen Dienstplan. Ein Dienstblock umfasst mehrere Wochentage.",
+      "hint": "Jeder Pool hat einen Dienstplan aus Dienstblöcken. Alle Blöcke zusammen ergeben eine Schicht pro Woche, die am Stück geplant wird — zum Beispiel von Montag 07:00 bis Freitag 12:00. Ein Techniker übernimmt, bestätigt und tauscht diese Schicht als Ganzes.",
       "pool": "Pool",
       "from": "von",
       "to": "bis",
@@ -141,7 +141,7 @@
       "presets": "Vorlagen",
       "presetOffice": "Verwaltung",
       "presetTechnician": "Technik rund um die Uhr",
-      "normalised": "Aufeinanderfolgende Tage mit derselben Dienstzeit bilden einen Dienstblock: Die Woche hält dann eine Schicht statt einer Schicht je Tag."
+      "normalised": "Aufeinanderfolgende Tage mit derselben Dienstzeit bilden einen Dienstblock. Schichten des bisherigen Plans (eine je Block) bleiben bestehen: Lösche die künftigen, bevor du den Zeitraum neu erzeugst."
     },
     "state": {
       "UNFILLED": "Unbesetzt",
