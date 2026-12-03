@@ -343,6 +343,33 @@ describe('the action editor of the escalation page', () => {
     ).toBe(false)
   })
 
+  it('saves the readiness note without a configuration (WP-M53-11b)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+
+    expect(Array.from(typeSelect.options).map((option) => option.textContent)).toContain(
+      'Bereitschaftslage notieren',
+    )
+
+    fireEvent.change(typeSelect, { target: { value: 'readiness_note' } })
+
+    expect(
+      screen.getByRole('button', { name: /Bereitschaftslage notieren/ }),
+    ).toBeTruthy()
+
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0))
+    const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
+    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    expect(rule.actions).toEqual([
+      { key: NOTIFY_ACTION.key, type: 'readiness_note', condition: { all: [] } },
+    ])
+  })
+
   it('offers the ticket to a readiness pool and saves its target', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 

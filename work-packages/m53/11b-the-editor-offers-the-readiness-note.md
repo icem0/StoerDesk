@@ -1,7 +1,7 @@
 # WP-M53-11b: the editor offers „Bereitschaftslage notieren“ (web)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-11
 phase: 53
 milestone: m53
@@ -20,6 +20,8 @@ files-write:
 - apps/web/src/admin/escalation-action-editor.tsx
 - apps/web/src/i18n/locales/de/settings.json
 - apps/web/src/i18n/locales/en/settings.json
+- apps/web/src/i18n/locales/de/help.json
+- apps/web/src/i18n/locales/en/help.json
 - apps/web/src/admin/__tests__/escalation-actions-editor.test.tsx
 
 interfaces:

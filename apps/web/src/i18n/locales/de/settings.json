@@ -476,7 +476,8 @@
           "status_change": "Statuswechsel",
           "offer": "Ticket anbieten",
           "assign": "Ticket zuweisen",
-          "notify_reporter": "Meldung an den Melder"
+          "notify_reporter": "Meldung an den Melder",
+          "readiness_note": "Bereitschaftslage notieren"
         },
         "number": "Aktion #{{number}}",
         "channels": "Kanäle",

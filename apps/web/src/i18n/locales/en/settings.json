@@ -476,7 +476,8 @@
           "status_change": "Status change",
           "offer": "Offer ticket",
           "assign": "Assign ticket",
-          "notify_reporter": "Report to the reporter"
+          "notify_reporter": "Report to the reporter",
+          "readiness_note": "Note the readiness"
         },
         "number": "Action #{{number}}",
         "channels": "Channels",
