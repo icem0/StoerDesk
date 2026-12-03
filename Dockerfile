@@ -17,6 +17,10 @@ COPY packages/shared packages/shared
 COPY apps/api apps/api
 COPY scripts scripts
 RUN npm run build --workspace @stoerdesk/api
+# The migration folder comes straight from the source tree, including the
+# meta/_journal.json that the Drizzle migrator reads; it does not depend on the
+# copy step of the build script.
+COPY apps/api/src/db/migrations apps/api/dist/db/migrations
 # Drizzle's migrator needs meta/_journal.json next to the SQL files. Fail the
 # build here rather than at container start if the copy step left it out.
 RUN test -f apps/api/dist/db/migrations/meta/_journal.json

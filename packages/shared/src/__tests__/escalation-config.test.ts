@@ -6,7 +6,10 @@ import {
   ESCALATION_ACTION_TYPES,
   ESCALATION_STAGE_KEYS,
   escalationActionKey,
+  escalationActionConfigSchema,
   escalationConfigSchema,
+  escalationDuplicateStageRules,
+  escalationStageConfigSchema,
   escalationFirstStageKey,
   escalationConditionDepth,
   escalationConditionLeafCount,
@@ -79,7 +82,7 @@ describe('the escalation stages', () => {
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[0]?.reachedBy).toEqual([])
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[1]?.predecessor).toBe('new')
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[2]?.predecessor).toBe('review')
-    expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[3]?.reachedBy).toEqual(['assigned', 'offered'])
+    expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[3]?.reachedBy).toEqual(['assigned'])
   })
 })
 
@@ -184,7 +187,6 @@ describe('the stage chain validator', () => {
         events,
       ),
     ).toContain('stages.0.predecessor')
-
   })
 
   it('accepts a stage that stands before its predecessor — the order is only the view (WP-M52-03)', () => {
@@ -226,6 +228,45 @@ describe('the stage chain validator', () => {
   })
 })
 
+describe('a stage has exactly one rule (WP-M52-04)', () => {
+  const rule = (key: string, stageKey: string | null) => ({
+    key,
+    stageKey,
+    condition: { all: [] },
+    actions: [],
+    active: true,
+  })
+
+  it('names the rules that repeat a stage and frees the rules without a stage', () => {
+    expect(
+      escalationDuplicateStageRules([
+        rule('review#1', 'review'),
+        rule('review#2', 'review'),
+        rule('deadline#1', null),
+        rule('deadline#2', null),
+      ]),
+    ).toEqual([1])
+  })
+
+  it('refuses two rules of one stage in the configuration', () => {
+    const result = escalationConfigSchema.safeParse({
+      stages: DEFAULT_WORKFLOW_ESCALATION_STAGES,
+      rules: [rule('review#1', 'review'), rule('review#2', 'review')],
+    })
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.message)).toContain('one_rule_per_stage')
+  })
+
+  it('has one default rule per stage', () => {
+    const stageKeys = DEFAULT_WORKFLOW_ESCALATION_RULES.flatMap((entry) =>
+      entry.stageKey === null ? [] : [entry.stageKey],
+    )
+
+    expect(new Set(stageKeys).size).toBe(stageKeys.length)
+  })
+})
+
 describe('the default rules', () => {
   it('cover the rule of the stage NEW, the former status rules and the deadline rules', () => {
     const keys = DEFAULT_WORKFLOW_ESCALATION_RULES.map((rule) => rule.key)
@@ -236,7 +277,6 @@ describe('the default rules', () => {
       'work_order#1',
       'assignment#1',
       'acceptance#1',
-      'acceptance#2',
       'acknowledgement#1',
       'deadline#1',
       'deadline#2',
@@ -253,14 +293,17 @@ describe('the default rules', () => {
     const even = (value: number) => ({ low: value, normal: value, high: value, critical: value })
 
     expect(timers).toEqual({
-      'new#1': [{ reference: 'received_at', minutes: { low: 15, normal: 15, high: 15, critical: 5 } }],
+      'new#1': [
+        { reference: 'received_at', minutes: { low: 15, normal: 15, high: 15, critical: 5 } },
+      ],
       'review#1': [
         { reference: 'received_at', minutes: { low: 15, normal: 15, high: 15, critical: 5 } },
       ],
       'work_order#1': [{ reference: 'review_started', minutes: even(30) }],
       'assignment#1': [{ reference: 'work_order_set', minutes: even(30) }],
-      'acceptance#1': [{ reference: 'offered', minutes: { low: 20, normal: 20, high: 20, critical: 10 } }],
-      'acceptance#2': [{ reference: 'assigned', minutes: even(15) }],
+      'acceptance#1': [
+        { reference: 'offered', minutes: { low: 20, normal: 20, high: 20, critical: 10 } },
+      ],
       'acknowledgement#1': [{ reference: 'accepted', minutes: even(60) }],
       'deadline#1': [{ percent: 80 }],
       'deadline#2': [{ percent: 100 }],
@@ -409,9 +452,38 @@ describe('the offer and assign actions', () => {
   const groupTarget = { kind: 'group', id: '7c2b1d84-9a44-4e93-8b2a-1f6c5d0e9b33' }
   const userTarget = { kind: 'user', id: '2d7c5e18-3b4a-4f62-8c9d-1e0a7b6c5d44' }
 
-  it('carries the two new action types', () => {
-    expect(ESCALATION_ACTION_TYPES).toContain('offer')
+  it('carries one distributing action type (WP-M52-05)', () => {
+    expect(ESCALATION_ACTION_TYPES).not.toContain('offer')
     expect(ESCALATION_ACTION_TYPES).toContain('assign')
+  })
+
+  it('reads a stored or imported offer action as an assign action and drops the flag acceptance', () => {
+    const offer = escalationActionConfigSchema.parse({
+      key: 'offer_the_pool',
+      type: 'offer',
+      target: poolTarget,
+      condition: { all: [] },
+    })
+    const assign = escalationActionConfigSchema.parse({
+      key: 'assign_the_group',
+      type: 'assign',
+      target: groupTarget,
+      acceptance: false,
+      condition: { all: [] },
+    })
+
+    expect(offer).toEqual({
+      key: 'offer_the_pool',
+      type: 'assign',
+      target: poolTarget,
+      condition: { all: [] },
+    })
+    expect(assign).toEqual({
+      key: 'assign_the_group',
+      type: 'assign',
+      target: groupTarget,
+      condition: { all: [] },
+    })
   })
 
   it('accepts an offer action with a pool and an assign action with a group', () => {
@@ -901,5 +973,14 @@ describe('the waiting clock as a condition (ADR-0064)', () => {
     })
 
     expect(result.success).toBe(true)
+  })
+
+  it('refuses a stage that is reached by two workflow events (WP-M52-06)', () => {
+    const stage = { ...DEFAULT_WORKFLOW_ESCALATION_STAGES[3], reachedBy: ['assigned', 'offered'] }
+
+    expect(escalationStageConfigSchema.safeParse(stage).success).toBe(false)
+    expect(
+      escalationStageConfigSchema.safeParse({ ...stage, reachedBy: ['assigned'] }).success,
+    ).toBe(true)
   })
 })

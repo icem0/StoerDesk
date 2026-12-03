@@ -21,7 +21,13 @@ const summary = {
 
 function meResponse(permissions: string[]) {
   return {
-    user: { id: summary.id, email: 'admin@example.com', locale: 'de', roles: ['admin'], permissions },
+    user: {
+      id: summary.id,
+      email: 'admin@example.com',
+      locale: 'de',
+      roles: ['admin'],
+      permissions,
+    },
   }
 }
 

@@ -1,9 +1,10 @@
 import { and, asc, eq, gt, inArray, lte } from 'drizzle-orm'
-import { ONCALL_TIMEZONE, isCoveredByPattern, parseOncallPattern, t } from '@stoerdesk/shared'
+import { ONCALL_TIMEZONE, isCoveredByPattern, parseOncallPatterns, t } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
 import { oncallPools, oncallShifts, users } from '../db/schema'
 import { readCompliance } from '../notifications/compliance'
+import { patternsText } from './pattern-text'
 
 type Db = Database['database']
 
@@ -37,11 +38,6 @@ export async function buildReadinessReport(
     dateStyle: 'short',
     timeStyle: 'short',
   })
-  const weekdayName = (day: number) =>
-    new Intl.DateTimeFormat(intlLocale, { weekday: 'short', timeZone: 'UTC' }).format(
-      // 2023-01-01 was a Sunday: day 0 of the pattern.
-      new Date(Date.UTC(2023, 0, 1 + day)),
-    )
 
   const pools = await database
     .select({ id: oncallPools.id, name: oncallPools.name })
@@ -66,6 +62,7 @@ export async function buildReadinessReport(
       weekdays: oncallShifts.weekdays,
       dailyStart: oncallShifts.dailyStart,
       dailyEnd: oncallShifts.dailyEnd,
+      patternBlocks: oncallShifts.patternBlocks,
       offeredAt: oncallShifts.offeredAt,
     })
     .from(oncallShifts)
@@ -83,7 +80,7 @@ export async function buildReadinessReport(
 
   const active = rows.filter((row) =>
     isCoveredByPattern(
-      { startsAt: row.startsAt, endsAt: row.endsAt, pattern: parseOncallPattern(row) },
+      { startsAt: row.startsAt, endsAt: row.endsAt, pattern: parseOncallPatterns(row) },
       at,
     ),
   )
@@ -126,11 +123,11 @@ export async function buildReadinessReport(
     }
 
     for (const shift of shifts) {
-      const pattern = parseOncallPattern(shift)
+      const patterns = parseOncallPatterns(shift)
       const period =
-        pattern === null
+        patterns.length === 0
           ? `${stamp.format(shift.startsAt)} – ${stamp.format(shift.endsAt)}`
-          : `${pattern.weekdays.map(weekdayName).join(', ')} ${pattern.dailyStart}–${pattern.dailyEnd} (${stamp.format(shift.startsAt)} – ${stamp.format(shift.endsAt)})`
+          : `${patternsText(patterns, intlLocale)} (${stamp.format(shift.startsAt)} – ${stamp.format(shift.endsAt)})`
       const person = shift.userId === null ? undefined : people.get(shift.userId)
       let holder: string
 

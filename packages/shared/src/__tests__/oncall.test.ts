@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import {
   generateOncallBlockSlots,
   generateOncallSlots,
+  generateOncallWeekSlots,
   generateOncallWindowSlots,
   isCoveredByPattern,
   mergeOncallBlocks,
+  parseOncallPatterns,
   ONCALL_SETTINGS_DEFAULTS,
   resolveOncallBlocks,
   resolveOncallSettings,
@@ -617,9 +619,124 @@ describe('isCoveredByPattern', () => {
   it('covers the whole span of a shift without a pattern', () => {
     expect(
       isCoveredByPattern(
-        { startsAt: new Date('2026-11-02T06:00:00.000Z'), endsAt: new Date('2026-11-03T06:00:00.000Z') },
+        {
+          startsAt: new Date('2026-11-02T06:00:00.000Z'),
+          endsAt: new Date('2026-11-03T06:00:00.000Z'),
+        },
         new Date('2026-11-02T23:00:00.000Z'),
       ),
     ).toBe(true)
+  })
+})
+
+describe('generateOncallWeekSlots (ADR-0080)', () => {
+  const office: OncallBlock[] = [
+    { fromWeekday: 1, toWeekday: 4, start: '07:00', end: '17:00' },
+    { fromWeekday: 5, toWeekday: 5, start: '07:00', end: '12:00' },
+  ]
+  // Monday 2026-11-02 00:00 Berlin to Monday 2026-11-09 00:00 Berlin.
+  const from = new Date('2026-11-01T23:00:00.000Z')
+  const to = new Date('2026-11-08T23:00:00.000Z')
+
+  it('makes the whole plan of a week one slot from the first start to the last end', () => {
+    const slots = generateOncallWeekSlots({ from, to, blocks: office })
+
+    expect(slots).toHaveLength(1)
+    expect(slots[0]?.startsAt.toISOString()).toBe('2026-11-02T06:00:00.000Z')
+    expect(slots[0]?.endsAt.toISOString()).toBe('2026-11-06T11:00:00.000Z')
+    expect(slots[0]?.patterns).toEqual([
+      { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+      { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+    ])
+  })
+
+  it('creates one slot per week for a range of three weeks', () => {
+    const slots = generateOncallWeekSlots({
+      from,
+      to: new Date('2026-11-22T23:00:00.000Z'),
+      blocks: office,
+    })
+
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
+      '2026-11-02T06:00:00.000Z',
+      '2026-11-09T06:00:00.000Z',
+      '2026-11-16T06:00:00.000Z',
+    ])
+  })
+
+  it('makes a plan of one block the slot it was before', () => {
+    const [slot] = generateOncallWeekSlots({ from, to, blocks: [office[0]!] })
+
+    expect(slot?.startsAt.toISOString()).toBe('2026-11-02T06:00:00.000Z')
+    expect(slot?.endsAt.toISOString()).toBe('2026-11-05T16:00:00.000Z')
+    expect(slot?.patterns).toHaveLength(1)
+  })
+
+  it('counts equal blocks once', () => {
+    const slots = generateOncallWeekSlots({ from, to, blocks: [office[0]!, office[0]!] })
+
+    expect(slots).toHaveLength(1)
+    expect(slots[0]?.patterns).toHaveLength(1)
+  })
+
+  it('runs around the clock over the weekend into the next week start', () => {
+    const slots = generateOncallWeekSlots({
+      from,
+      to,
+      blocks: [{ fromWeekday: 1, toWeekday: 0, start: '00:00', end: '24:00' }],
+    })
+
+    expect(slots).toHaveLength(1)
+    expect(slots[0]?.startsAt.toISOString()).toBe('2026-11-01T23:00:00.000Z')
+    expect(slots[0]?.endsAt.toISOString()).toBe('2026-11-08T23:00:00.000Z')
+  })
+
+  it('creates nothing for a plan without a block', () => {
+    expect(generateOncallWeekSlots({ from, to, blocks: [] })).toEqual([])
+  })
+})
+
+describe('the pattern list of a shift (ADR-0080)', () => {
+  const patterns: OncallBlockPattern[] = [
+    { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+    { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+  ]
+  const shift = {
+    startsAt: new Date('2026-11-02T06:00:00.000Z'),
+    endsAt: new Date('2026-11-06T11:00:00.000Z'),
+    pattern: patterns,
+  }
+
+  it('covers an instant that lies inside one block', () => {
+    // Monday 10:00 Berlin, Friday 10:00 Berlin.
+    expect(isCoveredByPattern(shift, new Date('2026-11-02T09:00:00.000Z'))).toBe(true)
+    expect(isCoveredByPattern(shift, new Date('2026-11-06T09:00:00.000Z'))).toBe(true)
+  })
+
+  it('does not cover the night, the afternoon of Friday or the time after the shift', () => {
+    expect(isCoveredByPattern(shift, new Date('2026-11-02T20:00:00.000Z'))).toBe(false)
+    expect(isCoveredByPattern(shift, new Date('2026-11-06T11:30:00.000Z'))).toBe(false)
+    expect(isCoveredByPattern(shift, new Date('2026-11-07T09:00:00.000Z'))).toBe(false)
+  })
+
+  it('still reads a single pattern and an empty list as the whole span', () => {
+    expect(isCoveredByPattern({ ...shift, pattern: patterns[0] }, new Date('2026-11-06T09:00:00.000Z'))).toBe(false)
+    expect(isCoveredByPattern({ ...shift, pattern: [] }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
+    expect(isCoveredByPattern({ ...shift, pattern: null }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
+  })
+
+  it('reads the stored list before the single pattern and skips malformed entries', () => {
+    expect(
+      parseOncallPatterns({ weekdays: '1', dailyStart: '08:00', dailyEnd: '09:00', patternBlocks: patterns }),
+    ).toEqual(patterns)
+    expect(
+      parseOncallPatterns({
+        weekdays: '1,2',
+        dailyStart: '08:00',
+        dailyEnd: '09:00',
+        patternBlocks: [{ nonsense: true }, null],
+      }),
+    ).toEqual([{ weekdays: [1, 2], dailyStart: '08:00', dailyEnd: '09:00' }])
+    expect(parseOncallPatterns({ weekdays: null, dailyStart: null, dailyEnd: null })).toEqual([])
   })
 })

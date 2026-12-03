@@ -245,7 +245,11 @@ export function mergeOncallBlocks(blocks: OncallBlock[]): OncallBlock[] {
       // belongs to another window and separates the two blocks.
       let separated = false
 
-      for (let order = oncallWeekdayOrder(to) + 1; order < oncallWeekdayOrder(weekday); order += 1) {
+      for (
+        let order = oncallWeekdayOrder(to) + 1;
+        order < oncallWeekdayOrder(weekday);
+        order += 1
+      ) {
         if (windowOf.has((order + 1) % 7)) {
           separated = true
           break
@@ -378,9 +382,7 @@ export function resolveOncallSettings(values: Record<string, unknown>): OncallSe
       : ONCALL_SETTINGS_DEFAULTS.reminderUnconfirmedH
 
   const reminderRepeatH =
-    isInteger(values.reminderRepeatH) &&
-    values.reminderRepeatH >= 1 &&
-    values.reminderRepeatH <= 72
+    isInteger(values.reminderRepeatH) && values.reminderRepeatH >= 1 && values.reminderRepeatH <= 72
       ? values.reminderRepeatH
       : ONCALL_SETTINGS_DEFAULTS.reminderRepeatH
 
@@ -664,6 +666,133 @@ export function generateOncallBlockSlots({
   return slots
 }
 
+/** A generated slot of the week plan: the span of the shift and every block as its pattern. */
+export type OncallWeekSlot = OncallSlot & { patterns: OncallBlockPattern[] }
+
+/**
+ * Generates the week plan of a pool for `[from, to)` in `Europe/Berlin`
+ * (`specs/04-oncall.md` §4a.3.3, ADR-0080).
+ *
+ * **One slot per week**: it runs from the start of the first duty window of the
+ * week to the end of the last one — Monday 07:00 to Friday 12:00 for the office
+ * plan — and carries every block of the plan as its pattern. Equal blocks are
+ * one block; a plan with one block creates the slot of ADR-0040. The week runs
+ * from Monday to Sunday.
+ */
+export function generateOncallWeekSlots({
+  from,
+  to,
+  blocks,
+}: {
+  from: Date
+  to: Date
+  blocks: OncallBlock[]
+}): OncallWeekSlot[] {
+  const slots: OncallWeekSlot[] = []
+
+  if (blocks.length === 0) {
+    return slots
+  }
+
+  // The blocks of the plan without repetition, in the order of their first day.
+  const patterns: OncallBlockPattern[] = []
+
+  for (const block of [...blocks].sort(
+    (left, right) =>
+      oncallWeekdayOrder(left.fromWeekday) - oncallWeekdayOrder(right.fromWeekday) ||
+      oncallTimeMinutes(left.start) - oncallTimeMinutes(right.start),
+  )) {
+    const pattern = {
+      weekdays: oncallBlockWeekdays(block),
+      dailyStart: block.start,
+      dailyEnd: block.end,
+    }
+
+    if (
+      !patterns.some(
+        (known) =>
+          known.dailyStart === pattern.dailyStart &&
+          known.dailyEnd === pattern.dailyEnd &&
+          known.weekdays.join(',') === pattern.weekdays.join(','),
+      )
+    ) {
+      patterns.push(pattern)
+    }
+  }
+
+  const fromLocal = toZonedTime(from, ONCALL_TIMEZONE)
+  const toLocal = toZonedTime(to, ONCALL_TIMEZONE)
+
+  // The local Monday of the week that holds `from`.
+  const weekStart = new Date(fromLocal.getFullYear(), fromLocal.getMonth(), fromLocal.getDate())
+  weekStart.setDate(weekStart.getDate() - oncallWeekdayOrder(weekStart.getDay()))
+
+  const lastDay = new Date(toLocal.getFullYear(), toLocal.getMonth(), toLocal.getDate())
+
+  while (weekStart <= lastDay) {
+    let first: Date | undefined
+    let last: Date | undefined
+
+    for (const pattern of patterns) {
+      for (let offset = 0; offset < 7; offset += 1) {
+        const day = new Date(weekStart.getTime())
+        day.setDate(day.getDate() + offset)
+
+        if (!pattern.weekdays.includes(day.getDay())) {
+          continue
+        }
+
+        const [startHour, startMinute] = pattern.dailyStart.split(':').map((part) => Number(part))
+        const endMinutes = oncallTimeMinutes(pattern.dailyEnd)
+        const startLocal = new Date(
+          day.getFullYear(),
+          day.getMonth(),
+          day.getDate(),
+          startHour,
+          startMinute,
+          0,
+          0,
+        )
+        const endLocal = new Date(
+          day.getFullYear(),
+          day.getMonth(),
+          day.getDate(),
+          Math.floor(endMinutes / 60) % 24,
+          endMinutes % 60,
+          0,
+          0,
+        )
+
+        if (endMinutes >= 24 * 60) {
+          endLocal.setDate(endLocal.getDate() + 1)
+        }
+
+        // The wall clock decides, so the order survives a change of the offset.
+        if (first === undefined || startLocal < first) {
+          first = startLocal
+        }
+
+        if (last === undefined || endLocal > last) {
+          last = endLocal
+        }
+      }
+    }
+
+    if (first !== undefined && last !== undefined) {
+      const startsAt = fromZonedTime(first, ONCALL_TIMEZONE)
+      const endsAt = fromZonedTime(last, ONCALL_TIMEZONE)
+
+      if (startsAt < to && endsAt > from) {
+        slots.push({ startsAt, endsAt, patterns })
+      }
+    }
+
+    weekStart.setDate(weekStart.getDate() + 7)
+  }
+
+  return slots
+}
+
 /**
  * The pattern of a shift as it is stored (`weekdays`, `daily_start`,
  * `daily_end` — `specs/04-oncall.md` §4a.3.3).
@@ -672,6 +801,8 @@ export type StoredOncallPattern = {
   weekdays: string | null
   dailyStart: string | null
   dailyEnd: string | null
+  /** The pattern list of a weekly shift (`pattern_blocks`, ADR-0080). */
+  patternBlocks?: unknown
 }
 
 /**
@@ -703,26 +834,47 @@ export function parseOncallPattern(stored: StoredOncallPattern): OncallBlockPatt
 }
 
 /**
- * Answers whether the `instant` lies inside the duty of a shift
- * (`specs/04-oncall.md` §4a.3.3, ADR-0040 decision 5): the instant lies in the
- * span of the shift, its local weekday belongs to the pattern and its local
- * time lies in the daily window. A shift without a pattern covers its whole
- * span.
+ * Reads the patterns of a shift (ADR-0080): the list `pattern_blocks` of a
+ * weekly shift, else the single stored pattern of an older shift. A shift
+ * without a pattern has none and covers its whole span; a malformed entry is
+ * skipped.
  */
-export function isCoveredByPattern(
-  shift: { startsAt: Date; endsAt: Date; pattern?: OncallBlockPattern | null },
-  instant: Date,
-): boolean {
-  if (instant < shift.startsAt || instant >= shift.endsAt) {
-    return false
+export function parseOncallPatterns(stored: StoredOncallPattern): OncallBlockPattern[] {
+  if (Array.isArray(stored.patternBlocks)) {
+    const blocks = stored.patternBlocks.flatMap((entry): OncallBlockPattern[] => {
+      const item = entry as Partial<OncallBlockPattern> | null
+
+      if (
+        item === null ||
+        typeof item !== 'object' ||
+        !Array.isArray(item.weekdays) ||
+        typeof item.dailyStart !== 'string' ||
+        typeof item.dailyEnd !== 'string'
+      ) {
+        return []
+      }
+
+      const weekdays = item.weekdays.filter(
+        (day): day is number => Number.isInteger(day) && day >= 0 && day <= 6,
+      )
+
+      return weekdays.length === 0
+        ? []
+        : [{ weekdays, dailyStart: item.dailyStart, dailyEnd: item.dailyEnd }]
+    })
+
+    if (blocks.length > 0) {
+      return blocks
+    }
   }
 
-  const pattern = shift.pattern
+  const single = parseOncallPattern(stored)
 
-  if (pattern === undefined || pattern === null || pattern.weekdays.length === 0) {
-    return true
-  }
+  return single === null ? [] : [single]
+}
 
+/** Whether the local weekday and time of `instant` lie inside one block. */
+function coveredByBlock(pattern: OncallBlockPattern, instant: Date): boolean {
   const local = toZonedTime(instant, ONCALL_TIMEZONE)
 
   if (!pattern.weekdays.includes(local.getDay())) {
@@ -735,4 +887,39 @@ export function isCoveredByPattern(
     minutes >= oncallTimeMinutes(pattern.dailyStart) &&
     minutes < oncallTimeMinutes(pattern.dailyEnd)
   )
+}
+
+/**
+ * Answers whether the `instant` lies inside the duty of a shift
+ * (`specs/04-oncall.md` §4a.3.3, ADR-0040 decision 5, ADR-0080): the instant
+ * lies in the span of the shift and inside **one** block of its pattern — its
+ * local weekday belongs to the block and its local time lies in the daily
+ * window. A shift without a pattern covers its whole span.
+ */
+export function isCoveredByPattern(
+  shift: {
+    startsAt: Date
+    endsAt: Date
+    pattern?: OncallBlockPattern | readonly OncallBlockPattern[] | null
+  },
+  instant: Date,
+): boolean {
+  if (instant < shift.startsAt || instant >= shift.endsAt) {
+    return false
+  }
+
+  const pattern = shift.pattern
+
+  if (pattern === undefined || pattern === null) {
+    return true
+  }
+
+  const blocks = (Array.isArray(pattern) ? pattern : [pattern]) as OncallBlockPattern[]
+  const real = blocks.filter((block) => block.weekdays.length > 0)
+
+  if (real.length === 0) {
+    return true
+  }
+
+  return real.some((block) => coveredByBlock(block, instant))
 }

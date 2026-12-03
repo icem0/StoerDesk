@@ -305,9 +305,7 @@ describe('the one-time password of the administration', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Neues Passwort' }))
 
     expect(confirm).toHaveBeenCalled()
-    expect(
-      fetchMock.mock.calls.find(([, init]) => init?.method === 'POST'),
-    ).toBeUndefined()
+    expect(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')).toBeUndefined()
     expect(screen.queryByText('cPhiW8kWNtdnXzvHHxGS')).toBeNull()
   })
 

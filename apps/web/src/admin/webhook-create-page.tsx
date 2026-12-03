@@ -122,7 +122,11 @@ export function WebhookCreatePage() {
           onToggle={(event) => setEvents((current) => toggleEvent(current, event))}
         />
         <label className="flex items-center gap-2 text-sm">
-          <input checked={active} onChange={(event) => setActive(event.target.checked)} type="checkbox" />
+          <input
+            checked={active}
+            onChange={(event) => setActive(event.target.checked)}
+            type="checkbox"
+          />
           {t('webhooks.activeLabel')}
         </label>
         {mutation.isError ? (

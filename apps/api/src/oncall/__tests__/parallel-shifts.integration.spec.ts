@@ -133,25 +133,29 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('creates both shifts of two equal blocks and nothing on a second run', async () => {
-      expect((await generate(parallelPoolId)).json()).toEqual({ created: 2, skipped: 0 })
-      expect((await generate(parallelPoolId)).json()).toEqual({ created: 0, skipped: 2 })
+    it('creates one shift of two equal blocks and nothing on a second run', async () => {
+      // The plan of a pool is one shift per week (ADR-0080); equal blocks are one.
+      expect((await generate(parallelPoolId)).json()).toEqual({ created: 1, skipped: 0 })
+      expect((await generate(parallelPoolId)).json()).toEqual({ created: 0, skipped: 1 })
       expect((await generate(otherPoolId)).json()).toEqual({ created: 1, skipped: 0 })
     })
 
     it('creates a single parallel shift beside an existing one', async () => {
-      const created = await app.inject({
-        method: 'POST',
-        url: '/api/v1/oncall/shifts',
-        headers: { cookie: cookies['admin'] },
-        payload: {
-          poolId: otherPoolId,
-          startsAt: '2031-06-02T05:00:00.000Z',
-          endsAt: '2031-06-05T15:00:00.000Z',
-        },
-      })
+      // The parallel shifts of the same hours are created by hand (WP-M53-09).
+      for (const pool of [otherPoolId, parallelPoolId]) {
+        const created = await app.inject({
+          method: 'POST',
+          url: '/api/v1/oncall/shifts',
+          headers: { cookie: cookies['admin'] },
+          payload: {
+            poolId: pool,
+            startsAt: '2031-06-02T05:00:00.000Z',
+            endsAt: '2031-06-05T15:00:00.000Z',
+          },
+        })
 
-      expect(created.statusCode).toBe(201)
+        expect(created.statusCode).toBe(201)
+      }
     })
 
     it('answers the parallel shifts in a fixed order: start, pool name, slot', async () => {

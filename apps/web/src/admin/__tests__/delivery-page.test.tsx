@@ -212,9 +212,7 @@ describe('DeliveryPage', () => {
     stub({ me: meResponse(['notification.read']), delivery: { problems: [], failures: [] } })
     renderPage()
 
-    expect(
-      await screen.findByText('Keine gestörte Zustellung: alle Kanäle liefern.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Keine gestörte Zustellung: alle Kanäle liefern.')).toBeTruthy()
   })
 
   it('shows the protocol of the delivery beside the problems', async () => {

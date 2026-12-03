@@ -138,9 +138,13 @@ describe('OncallPage', () => {
 
     // The rule of the duty block stands in the panel of the ⓘ of the schedule.
     fireEvent.click(await screen.findByRole('button', { name: 'Erklärung zu Dienstzeiten je Pool' }))
-    expect(screen.getByRole('note').textContent).toContain(
-      'Aufeinanderfolgende Tage mit derselben Dienstzeit bilden einen Dienstblock: Die Woche hält dann eine Schicht statt einer Schicht je Tag.',
-    )
+    const note = screen.getByRole('note').textContent ?? ''
+
+    // All blocks of a pool make one shift per week, planned in one piece (ADR-0080).
+    expect(note).toContain('Alle Blöcke zusammen ergeben eine Schicht pro Woche, die am Stück geplant wird')
+    expect(note).toContain('von Montag 07:00 bis Freitag 12:00')
+    expect(note).toContain('Aufeinanderfolgende Tage mit derselben Dienstzeit bilden einen Dienstblock.')
+    expect(note).toContain('Lösche die künftigen, bevor du den Zeitraum neu erzeugst.')
   })
 
   it('writes the duty blocks of the pool', async () => {

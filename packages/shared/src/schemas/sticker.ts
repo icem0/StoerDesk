@@ -20,10 +20,11 @@ export const stickerSheetFormatSchema = z.enum(['a4', 'a6'])
 export type StickerSheetFormat = z.infer<typeof stickerSheetFormatSchema>
 
 /** The size of the sheet formats in millimetres. */
-export const STICKER_SHEET_SIZE_MM: Record<StickerSheetFormat, { width: number; height: number }> = {
-  a4: { width: 210, height: 297 },
-  a6: { width: 105, height: 148 },
-}
+export const STICKER_SHEET_SIZE_MM: Record<StickerSheetFormat, { width: number; height: number }> =
+  {
+    a4: { width: 210, height: 297 },
+    a6: { width: 105, height: 148 },
+  }
 
 export const stickerGeometrySchema = z.object({
   page: stickerSheetFormatSchema,
@@ -231,10 +232,7 @@ const STICKER_AUTOMATIC_QR_BORDER_MM = 4
  * says „automatisch" — the smaller of the free width of the label and the share
  * of its height.
  */
-export function stickerQrSizeMm(
-  geometry: StickerGeometry,
-  appearance: StickerAppearance,
-): number {
+export function stickerQrSizeMm(geometry: StickerGeometry, appearance: StickerAppearance): number {
   if (appearance.qrSizeMm !== null) {
     return appearance.qrSizeMm
   }

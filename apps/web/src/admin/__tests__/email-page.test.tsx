@@ -40,7 +40,9 @@ const channelBody = {
  * test reads the same source the page reads, so the test names the field and
  * the placeholders, not a copy of the text.
  */
-function standardText(kind: 'ticket' | 'readiness' | 'test' | 'registration' | 'passwordReset' | 'customerTicket') {
+function standardText(
+  kind: 'ticket' | 'readiness' | 'test' | 'registration' | 'passwordReset' | 'customerTicket',
+) {
   return i18n.t(`admin.email.standard${kind.charAt(0).toUpperCase()}${kind.slice(1)}`, {
     ns: 'settings',
   })
@@ -167,12 +169,17 @@ describe('EmailPage', () => {
     stubRoutes(['notification.read'])
     renderPage()
 
-    expect(await screen.findByText('Für die Verwaltung des Postfachs fehlt dir die Berechtigung.')).toBeTruthy()
+    expect(
+      await screen.findByText('Für die Verwaltung des Postfachs fehlt dir die Berechtigung.'),
+    ).toBeTruthy()
     expect(screen.queryAllByRole('button', { name: 'Standard zurücksetzen' })).toHaveLength(0)
   })
 
   it('names the reason of a failing test send instead of the machine code (WP-M41-01)', async () => {
-    stubRoutes(['notification.read', 'notification.write'], { delivered: false, code: 'send_failed' })
+    stubRoutes(['notification.read', 'notification.write'], {
+      delivered: false,
+      code: 'send_failed',
+    })
     renderPage()
 
     const field = await screen.findByLabelText('Empfänger der Testnachricht')

@@ -23,12 +23,8 @@ export const notificationChannelKindSchema = z.enum(NOTIFICATION_CHANNEL_KINDS)
  * installation (WP-M48-04): the administration lists them as „coming soon“,
  * offers no configuration for them and cannot make them mandatory.
  */
-export const COMING_SOON_CHANNEL_KINDS: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
-  'signal',
-  'telegram',
-  'matrix',
-  'whatsapp',
-]
+export const COMING_SOON_CHANNEL_KINDS: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> =
+  ['signal', 'telegram', 'matrix', 'whatsapp']
 
 /** The order of the administration: the ready channels first, then the announced ones. */
 export const ADMIN_CHANNEL_ORDER: ReadonlyArray<(typeof NOTIFICATION_CHANNEL_KINDS)[number]> = [
@@ -593,15 +589,12 @@ export type NotificationAccountListResponse = z.infer<typeof notificationAccount
 export type StoreNotificationAccountRequest = z.infer<typeof storeNotificationAccountRequestSchema>
 export type WebPushSubscriptionRequest = z.infer<typeof webPushSubscriptionRequestSchema>
 export type WebPushUnsubscribeRequest = z.infer<typeof webPushUnsubscribeRequestSchema>
-export type WebPushSubscriptionCheckRequest = z.infer<
-  typeof webPushSubscriptionCheckRequestSchema
->
+export type WebPushSubscriptionCheckRequest = z.infer<typeof webPushSubscriptionCheckRequestSchema>
 export type WebPushSubscriptionCheckResponse = z.infer<
   typeof webPushSubscriptionCheckResponseSchema
 >
 export type WebPushConfigResponse = z.infer<typeof webPushConfigResponseSchema>
 export type WebPushSubscriptionResponse = z.infer<typeof webPushSubscriptionResponseSchema>
-
 
 /**
  * One addressee of the answer of the inbox (WP-M14-141a): the user and the
@@ -627,9 +620,7 @@ export const notificationUnreadCountResponseSchema = z.object({
   count: z.number().int().nonnegative(),
 })
 
-export type NotificationUnreadCountResponse = z.infer<
-  typeof notificationUnreadCountResponseSchema
->
+export type NotificationUnreadCountResponse = z.infer<typeof notificationUnreadCountResponseSchema>
 
 /**
  * The task of a user (`specs/10-notifications.md` §11.18, ADR-0052): one row

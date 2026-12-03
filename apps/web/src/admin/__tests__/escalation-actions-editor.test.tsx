@@ -96,8 +96,24 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
     if (path.includes('/v1/oncall/pools')) {
       return Response.json({
         pools: [
-          { id: POOL_ID, name: 'Bereitschaft Alpha', groupId: null, active: true, shiftCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
-          { id: '00000000-0000-4000-8000-000000000000', name: '  ', groupId: null, active: true, shiftCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+          {
+            id: POOL_ID,
+            name: 'Bereitschaft Alpha',
+            groupId: null,
+            active: true,
+            shiftCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          {
+            id: '00000000-0000-4000-8000-000000000000',
+            name: '  ',
+            groupId: null,
+            active: true,
+            shiftCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
         ],
       })
     }
@@ -131,9 +147,42 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
     if (path.includes('/v1/admin/statuses')) {
       return Response.json({
         statuses: [
-          { key: 'NEW', nameDe: 'Neu', nameEn: 'New', color: '#6b7280', position: 0, active: true, isTerminal: false, ticketCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
-          { key: 'IN_REVIEW', nameDe: 'In Prüfung', nameEn: 'In Review', color: '#6b7280', position: 1, active: true, isTerminal: false, ticketCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
-          { key: 'DORMANT', nameDe: 'Inaktive', nameEn: 'Dormant', color: '#6b7280', position: 2, active: false, isTerminal: false, ticketCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+          {
+            key: 'NEW',
+            nameDe: 'Neu',
+            nameEn: 'New',
+            color: '#6b7280',
+            position: 0,
+            active: true,
+            isTerminal: false,
+            ticketCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          {
+            key: 'IN_REVIEW',
+            nameDe: 'In Prüfung',
+            nameEn: 'In Review',
+            color: '#6b7280',
+            position: 1,
+            active: true,
+            isTerminal: false,
+            ticketCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          {
+            key: 'DORMANT',
+            nameDe: 'Inaktive',
+            nameEn: 'Dormant',
+            color: '#6b7280',
+            position: 2,
+            active: false,
+            isTerminal: false,
+            ticketCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
         ],
       })
     }
@@ -148,7 +197,7 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
   render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={ ['/admin/workflow'] }>
+        <MemoryRouter initialEntries={['/admin/workflow']}>
           <Routes>
             <Route path="/admin/workflow" element={<EscalationPage />} />
           </Routes>
@@ -160,8 +209,7 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
   return saved
 }
 
-function openStagesTab() {
-}
+function openStagesTab() {}
 
 describe('the action editor of the escalation page', () => {
   it('changes an action to a webhook action and saves it', async () => {
@@ -171,15 +219,19 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'webhook' } })
 
-    const endpoints = screen.getByTestId('escalation-action-list').querySelector('select[multiple]') as HTMLSelectElement
+    const endpoints = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select[multiple]') as HTMLSelectElement
     fireEvent.change(endpoints, { target: { value: [ENDPOINT_ID] } })
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const firstBody = (saved[0] ?? {}) as { rules?: unknown[] }
-    const firstRule = { ...((firstBody.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const firstRule = { ...(((firstBody.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(firstRule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
@@ -197,10 +249,14 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'status_change' } })
 
-    const targetSelect = screen.getByTestId('escalation-action-status-target') as unknown as HTMLSelectElement
+    const targetSelect = screen.getByTestId(
+      'escalation-action-status-target',
+    ) as unknown as HTMLSelectElement
     const offered = Array.from(targetSelect.options).map((option) => [
       (option as { value: string }).value,
       option.textContent,
@@ -214,7 +270,7 @@ describe('the action editor of the escalation page', () => {
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
@@ -230,7 +286,9 @@ describe('the action editor of the escalation page', () => {
 
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'history' } })
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Bitte prüfen' } })
 
@@ -240,11 +298,7 @@ describe('the action editor of the escalation page', () => {
     fireEvent.change(visibility, { target: { value: 'internal' } })
 
     await waitFor(() =>
-      expect(
-        saved.some((body) =>
-          JSON.stringify(body).includes('"internal":true'),
-        ),
-      ).toBe(true),
+      expect(saved.some((body) => JSON.stringify(body).includes('"internal":true'))).toBe(true),
     )
     const last = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
 
@@ -286,7 +340,9 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const numbers = screen.getAllByTestId('escalation-condition-number').map((node) => node.textContent)
+    const numbers = screen
+      .getAllByTestId('escalation-condition-number')
+      .map((node) => node.textContent)
 
     // The display condition of the rule counts on its own, the conditions of an action after it.
     expect(numbers).toEqual(['Bedingung #1', 'Bedingung #2#1', 'Bedingung #2#2'])
@@ -344,7 +400,7 @@ describe('the action editor of the escalation page', () => {
       expect(latest.rules?.[0]?.actions?.[0]?.text).toBe('Das Büro wurde informiert.')
     })
     const body = (saved.at(-1) ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
 
     expect(rule.actions).toEqual([
       {
@@ -362,15 +418,19 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'status_change' } })
 
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
-      escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', toStatus: '', condition: { all: [] } }).success,
-    ).toBe(false)
-    expect(
-      escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'status_change', condition: { all: [] } }).success,
+      escalationActionConfigSchema.safeParse({
+        key: NOTIFY_ACTION.key,
+        type: 'status_change',
+        toStatus: '',
+        condition: { all: [] },
+      }).success,
     ).toBe(false)
   })
 
@@ -401,37 +461,6 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('offers the ticket to a readiness pool and saves its target', async () => {
-    const saved = renderPage(['settings.read', 'settings.write'])
-
-    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
-    openStagesTab()
-    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
-
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
-    fireEvent.change(typeSelect, { target: { value: 'offer' } })
-
-    const kindSelect = screen.getByTestId('escalation-action-target-kind') as unknown as HTMLSelectElement
-    expect(Array.from(kindSelect.options).map((option) => (option as { value: string }).value)).toEqual(['pool', 'group', 'user'])
-
-    const targetSelect = screen.getByTestId('escalation-action-target') as unknown as HTMLSelectElement
-    const offered = Array.from(targetSelect.options).map((option) => (option as { value: string }).value)
-    expect(offered).toEqual(['', POOL_ID])
-    fireEvent.change(targetSelect, { target: { value: POOL_ID } })
-
-    await waitFor(() => expect(saved).toHaveLength(1))
-    const body = (saved[0] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
-    expect(rule.actions).toEqual([
-      {
-        key: NOTIFY_ACTION.key,
-        type: 'offer',
-        target: { kind: 'pool', id: POOL_ID },
-        condition: { all: [] },
-      },
-    ])
-  })
-
   it('assigns the ticket to a target of the installation (WP-M32-04)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
@@ -439,34 +468,36 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'assign' } })
 
-    const kindSelect = screen.getByTestId('escalation-assign-target-kind') as unknown as HTMLSelectElement
-    expect(Array.from(kindSelect.options).map((option) => (option as { value: string }).value)).toEqual([
-      'pool',
-      'group',
-      'user',
-    ])
+    const kindSelect = screen.getByTestId(
+      'escalation-assign-target-kind',
+    ) as unknown as HTMLSelectElement
+    expect(
+      Array.from(kindSelect.options).map((option) => (option as { value: string }).value),
+    ).toEqual(['pool', 'group', 'user'])
     expect(kindSelect.value).toBe('pool')
 
-    const targetSelect = screen.getByTestId('escalation-assign-target') as unknown as HTMLSelectElement
-    const offered = Array.from(targetSelect.options).map((option) => (option as { value: string }).value)
+    const targetSelect = screen.getByTestId(
+      'escalation-assign-target',
+    ) as unknown as HTMLSelectElement
+    const offered = Array.from(targetSelect.options).map(
+      (option) => (option as { value: string }).value,
+    )
     expect(offered).toEqual(['', POOL_ID])
     fireEvent.change(targetSelect, { target: { value: POOL_ID } })
 
-    const acceptance = screen.getByTestId('escalation-assign-acceptance') as unknown as HTMLInputElement
-    expect(acceptance.checked).toBe(true)
-
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
         type: 'assign',
         target: { kind: 'pool', id: POOL_ID },
-        acceptance: true,
         condition: { all: [] },
       },
     ])
@@ -479,26 +510,33 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'assign' } })
 
-    const kindSelect = screen.getByTestId('escalation-assign-target-kind') as unknown as HTMLSelectElement
+    const kindSelect = screen.getByTestId(
+      'escalation-assign-target-kind',
+    ) as unknown as HTMLSelectElement
     fireEvent.change(kindSelect, { target: { value: 'user' } })
 
-    const userSelect = screen.getByTestId('escalation-assign-target') as unknown as HTMLSelectElement
-    const offered = Array.from(userSelect.options).map((option) => (option as { value: string }).value)
+    const userSelect = screen.getByTestId(
+      'escalation-assign-target',
+    ) as unknown as HTMLSelectElement
+    const offered = Array.from(userSelect.options).map(
+      (option) => (option as { value: string }).value,
+    )
     expect(offered).toEqual(['', USER_ID])
     fireEvent.change(userSelect, { target: { value: USER_ID } })
 
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
         type: 'assign',
         target: { kind: 'user', id: USER_ID },
-        acceptance: true,
         condition: { all: [] },
       },
     ])
@@ -511,14 +549,18 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const kindSelect = screen.getByTestId('escalation-notify-target-kind') as unknown as HTMLSelectElement
-    const kinds = Array.from(kindSelect.options).map((option) => (option as { value: string }).value)
+    const kindSelect = screen.getByTestId(
+      'escalation-notify-target-kind',
+    ) as unknown as HTMLSelectElement
+    const kinds = Array.from(kindSelect.options).map(
+      (option) => (option as { value: string }).value,
+    )
     expect(kinds).toEqual(['user', 'pool', 'assigned', 'assigner'])
     fireEvent.change(kindSelect, { target: { value: 'assigned' } })
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
@@ -539,7 +581,9 @@ describe('the action editor of the escalation page', () => {
     const list = screen.getByTestId('escalation-action-list')
 
     // Without a target the action is the broadcast of the installation.
-    expect(within(list).getByText('Kein Ziel — Rundsendung an die Kanäle der Installation')).toBeTruthy()
+    expect(
+      within(list).getByText('Kein Ziel — Rundsendung an die Kanäle der Installation'),
+    ).toBeTruthy()
     expect(list.querySelector('select[multiple]')).toBeTruthy()
 
     const target = screen.getByTestId('escalation-notify-target') as unknown as HTMLSelectElement
@@ -549,11 +593,13 @@ describe('the action editor of the escalation page', () => {
     // recipient names the way of the message.
     await waitFor(() => expect(list.querySelector('select[multiple]')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Erklärung zu Ziel' }))
-    expect(screen.getByRole('note').textContent).toContain('die Kanäle, die es selbst ausgewählt hat')
+    expect(screen.getByRole('note').textContent).toContain(
+      'die Kanäle, die es selbst ausgewählt hat',
+    )
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,
@@ -564,19 +610,26 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('refuses an offer action without a target', async () => {
+  it('refuses an assign action without a target', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
-    fireEvent.change(typeSelect, { target: { value: 'offer' } })
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'assign' } })
 
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
-      escalationActionConfigSchema.safeParse({ key: NOTIFY_ACTION.key, type: 'offer', target: { kind: 'pool', id: '' }, condition: { all: [] } }).success,
+      escalationActionConfigSchema.safeParse({
+        key: NOTIFY_ACTION.key,
+        type: 'assign',
+        target: { kind: 'pool', id: '' },
+        condition: { all: [] },
+      }).success,
     ).toBe(false)
   })
 
@@ -587,13 +640,15 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const channelsSelect = screen.getByTestId('escalation-action-list').querySelector('select[multiple]') as HTMLSelectElement
+    const channelsSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select[multiple]') as HTMLSelectElement
     fireEvent.change(channelsSelect, { target: { value: [] } })
 
     await waitFor(() => expect(saved).toHaveLength(0))
-    expect(
-      escalationActionConfigSchema.safeParse({ ...NOTIFY_ACTION, channels: [] }).success,
-    ).toBe(false)
+    expect(escalationActionConfigSchema.safeParse({ ...NOTIFY_ACTION, channels: [] }).success).toBe(
+      false,
+    )
   })
 
   it('notifies a user with the selected ntfy priority', async () => {
@@ -608,7 +663,9 @@ describe('the action editor of the escalation page', () => {
     expect(offered).toContain(USER_ID)
     fireEvent.change(target, { target: { value: USER_ID } })
 
-    const priority = screen.getByTestId('escalation-notify-priority') as unknown as HTMLSelectElement
+    const priority = screen.getByTestId(
+      'escalation-notify-priority',
+    ) as unknown as HTMLSelectElement
     const levels = Array.from(priority.options).map((option) => (option as { value: string }).value)
     expect(levels).toEqual(['', 'min', 'low', 'default', 'high', 'urgent'])
     fireEvent.change(priority, { target: { value: 'urgent' } })
@@ -618,7 +675,7 @@ describe('the action editor of the escalation page', () => {
       expect(latest.rules?.[0]?.actions?.[0]?.priority).toBe('urgent')
     })
     const body = (saved.at(-1) ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       {
         key: NOTIFY_ACTION.key,

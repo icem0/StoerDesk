@@ -14,6 +14,7 @@ import {
 import { usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { apiFetch } from '../lib/api'
+import { copyText } from '../lib/clipboard'
 
 /**
  * The audit log of the installation (ADR-0075): the filter, the level of the
@@ -71,37 +72,6 @@ function toQuery(filters: Filters, before?: string): string {
   return params.toString()
 }
 
-/**
- * Writes the text to the clipboard. `navigator.clipboard` exists only in a
- * secure context (HTTPS or localhost); an installation served over plain HTTP
- * falls back to the selection of a hidden field.
- */
-async function copyText(text: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText !== undefined) {
-    try {
-      await navigator.clipboard.writeText(text)
-
-      return
-    } catch {
-      // Denied or unavailable: try the selection below.
-    }
-  }
-
-  const field = document.createElement('textarea')
-  field.value = text
-  field.setAttribute('readonly', '')
-  field.style.position = 'fixed'
-  field.style.opacity = '0'
-  document.body.appendChild(field)
-  field.select()
-
-  try {
-    if (!document.execCommand('copy')) throw new Error('copy refused')
-  } finally {
-    document.body.removeChild(field)
-  }
-}
-
 function CopyButton(props: { entry: LogEntry }) {
   const { t } = useTranslation('settings')
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -124,7 +94,11 @@ function CopyButton(props: { entry: LogEntry }) {
       onClick={() => void copy()}
       type="button"
     >
-      {state === 'copied' ? t('logs.copied') : state === 'failed' ? t('logs.copyFailed') : t('logs.copy')}
+      {state === 'copied'
+        ? t('logs.copied')
+        : state === 'failed'
+          ? t('logs.copyFailed')
+          : t('logs.copy')}
     </button>
   )
 }
@@ -133,8 +107,7 @@ function Entry(props: { entry: LogEntry }) {
   const { t } = useTranslation('settings')
   const { entry } = props
   const viaApiKey = entry.details.viaApiKey === true
-  const actor =
-    entry.actorName ?? (viaApiKey ? t('logs.entry.apiKey') : t('logs.entry.anonymous'))
+  const actor = entry.actorName ?? (viaApiKey ? t('logs.entry.apiKey') : t('logs.entry.anonymous'))
   const hasDetails = Object.keys(entry.details).length > 0
 
   return (
@@ -180,7 +153,10 @@ function Entry(props: { entry: LogEntry }) {
         ) : null}
       </p>
       {hasDetails ? (
-        <pre className="overflow-x-auto text-xs text-slate-500" aria-label={t('logs.entry.details')}>
+        <pre
+          className="overflow-x-auto text-xs text-slate-500"
+          aria-label={t('logs.entry.details')}
+        >
           {JSON.stringify(entry.details)}
         </pre>
       ) : null}

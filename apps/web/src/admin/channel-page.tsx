@@ -97,7 +97,12 @@ export function ChannelPage() {
     <section className="mt-6 flex flex-col gap-6">
       {back}
       <h1 className="text-xl font-semibold">{name}</h1>
-      <ChannelCard channel={channel} key={stored === undefined ? 'new' : 'stored'} mayWrite={mayWrite} showTitle={false} />
+      <ChannelCard
+        channel={channel}
+        key={stored === undefined ? 'new' : 'stored'}
+        mayWrite={mayWrite}
+        showTitle={false}
+      />
     </section>
   )
 }

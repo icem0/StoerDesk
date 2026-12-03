@@ -17,18 +17,21 @@ export const statsRangeInvalidCode = 'stats_range_invalid'
 const calendarDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
-    const parts = value.split('-')
-    const year = Number(parts[0])
-    const month = Number(parts[1])
-    const day = Number(parts[2])
-    const date = new Date(Date.UTC(year, month - 1, day))
-    return (
-      date.getUTCFullYear() === year &&
-      date.getUTCMonth() + 1 === month &&
-      date.getUTCDate() === day
-    )
-  }, { message: 'not a valid calendar date' })
+  .refine(
+    (value) => {
+      const parts = value.split('-')
+      const year = Number(parts[0])
+      const month = Number(parts[1])
+      const day = Number(parts[2])
+      const date = new Date(Date.UTC(year, month - 1, day))
+      return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() + 1 === month &&
+        date.getUTCDate() === day
+      )
+    },
+    { message: 'not a valid calendar date' },
+  )
 
 export const statsFilterSchema = z
   .object({
@@ -45,10 +48,10 @@ export const statsFilterSchema = z
      * an object, `undefined` keeps both (WP-M18-07, ADR-0042). */
     withoutObject: z.boolean().optional(),
   })
-  .refine(
-    (data) => data.from === undefined || data.to === undefined || data.from <= data.to,
-    { message: 'from must not be after to', path: ['from'] },
-  )
+  .refine((data) => data.from === undefined || data.to === undefined || data.from <= data.to, {
+    message: 'from must not be after to',
+    path: ['from'],
+  })
   .refine(
     (data) => {
       if (data.from === undefined || data.to === undefined) {
@@ -131,7 +134,6 @@ export const trendsResponseSchema = z.object({
 })
 
 export type TrendsResponse = z.infer<typeof trendsResponseSchema>
-
 
 export const topObjectSchema = z.object({
   objectNo: z.string(),

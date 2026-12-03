@@ -6,12 +6,7 @@ import type { CreateRoleRequest, RoleSummary } from '@stoerdesk/shared'
 
 import { useMe, usePermission } from '../auth/usePermission'
 import { apiFetch } from '../lib/api'
-import {
-  PermissionCheckboxes,
-  errorMessage,
-  jsonHeaders,
-  toggleKey,
-} from './role-form-parts'
+import { PermissionCheckboxes, errorMessage, jsonHeaders, toggleKey } from './role-form-parts'
 import { AdminLayout } from '../components/admin-layout'
 
 /**

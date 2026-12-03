@@ -135,7 +135,6 @@ describe('the access of the escalation administration', () => {
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
 
-
     expect(await screen.findByTestId('escalation-stage-list')).toBeTruthy()
   })
 

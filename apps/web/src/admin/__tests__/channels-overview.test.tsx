@@ -106,7 +106,9 @@ describe('ChannelsPage — the overview (WP-M48-04)', () => {
     stub(all)
     renderPage()
 
-    const anna = (await screen.findByRole('rowheader', { name: 'Anna Office' })).closest('tr') as HTMLElement
+    const anna = (await screen.findByRole('rowheader', { name: 'Anna Office' })).closest(
+      'tr',
+    ) as HTMLElement
     expect(within(anna).getByRole('img', { name: 'eingerichtet und bestätigt' })).toBeTruthy()
     expect(within(anna).getByRole('img', { name: 'verknüpft, noch nicht bestätigt' })).toBeTruthy()
     expect(within(anna).getByText('erfüllt die Vorgabe')).toBeTruthy()
@@ -146,9 +148,13 @@ describe('ChannelsPage — the overview (WP-M48-04)', () => {
     const puts = stub(all)
     renderPage()
 
-    const mail = (await screen.findByLabelText('E-Mail', { selector: '#policy-required-email' })) as HTMLInputElement
+    const mail = (await screen.findByLabelText('E-Mail', {
+      selector: '#policy-required-email',
+    })) as HTMLInputElement
     await waitFor(() => expect(mail.checked).toBe(true))
-    expect((document.getElementById('policy-required-signal') as HTMLInputElement).disabled).toBe(true)
+    expect((document.getElementById('policy-required-signal') as HTMLInputElement).disabled).toBe(
+      true,
+    )
 
     fireEvent.click(document.getElementById('policy-required-ntfy') as HTMLInputElement)
     await waitFor(() => expect(puts).toHaveLength(1))

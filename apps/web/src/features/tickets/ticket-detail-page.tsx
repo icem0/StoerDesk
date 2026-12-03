@@ -99,20 +99,6 @@ const ACTION_SEGMENTS: Record<string, string> = {
 }
 
 /**
- * The stage selection offers the events that reach a stage; each event carries
- * the label of its workflow step (`specs/07-escalation.md` §7.10, WP-M13-09).
- */
-const ACTION_LABELS: Record<string, string> = {
-  review_started: 'detail.action.review',
-  work_order_set: 'detail.action.workOrder',
-  assigned: 'detail.action.assign',
-  offered: 'detail.action.offer',
-  claimed: 'detail.action.assign',
-  accepted: 'detail.action.accept',
-  acknowledged: 'detail.action.acknowledge',
-}
-
-/**
  * The four results of the acknowledge step, in the order of the API contract
  * (`ACK_RESULT` of `apps/api/src/tickets/workflow-routes.ts`, PLAN.md §7). The
  * panel offers them as a selection, so the office cannot mistype the value.
@@ -617,16 +603,11 @@ export function TicketDetailPage() {
    * name of the milestone, or the name of the step when one milestone is
    * reached by several steps.
    */
-  const stageButtons = availableStages.flatMap((stage) =>
-    stage.events.map((event) => ({
-      key: `${stage.key}:${event}`,
-      event,
-      label:
-        stage.events.length === 1 || ACTION_LABELS[event] === undefined
-          ? stageName(stage)
-          : t(ACTION_LABELS[event]),
-    })),
-  )
+  const stageButtons = availableStages.map((stage) => ({
+    key: stage.key,
+    event: stage.event,
+    label: stageName(stage),
+  }))
   const req = (name: string) => (fields[name] ?? '').trim()
 
   async function submitComment() {

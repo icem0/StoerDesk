@@ -6,6 +6,7 @@ import { AUDIT_SOURCES, type AuditEntry, type AuditListResponse } from '@stoerde
 
 import { usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
+import { CopyEntryButton } from './copy-entry-button'
 
 /**
  * The protocol of the instance — „Protokoll (Log)“ (ADR-0071,
@@ -92,7 +93,9 @@ export function AuditPage() {
       return t(`ticket:status.events.${entry.action}`, { defaultValue: entry.action })
     }
 
-    return t(`admin.audit.actions.${entry.action.replace(/\./g, '_')}`, { defaultValue: entry.action })
+    return t(`admin.audit.actions.${entry.action.replace(/\./g, '_')}`, {
+      defaultValue: entry.action,
+    })
   }
 
   const areaOf = (entry: AuditEntry): string =>
@@ -193,7 +196,10 @@ export function AuditPage() {
               />
             </label>
 
-            <button className="min-h-11 rounded bg-accent-600 px-3 text-sm text-white" type="submit">
+            <button
+              className="min-h-11 rounded bg-accent-600 px-3 text-sm text-white"
+              type="submit"
+            >
               {t('admin.audit.filter.apply')}
             </button>
             <button
@@ -220,11 +226,17 @@ export function AuditPage() {
             <ul className="flex flex-col gap-2">
               {entries.map((entry) => {
                 const key = `${entry.source}:${entry.id}`
-                const expandable = entry.changes.length > 0 || Object.keys(entry.details).length > 0 || entry.route !== null
+                const expandable =
+                  entry.changes.length > 0 ||
+                  Object.keys(entry.details).length > 0 ||
+                  entry.route !== null
                 const isOpen = open === key
 
                 return (
-                  <li className="rounded-xl border border-slate-700 bg-slate-900/40 p-3" key={key}>
+                  <li className="relative rounded-xl border border-slate-700 bg-slate-900/40 p-3 pr-28" key={key}>
+                    <div className="absolute right-2 top-2">
+                      <CopyEntryButton entry={entry} />
+                    </div>
                     <button
                       aria-expanded={expandable ? isOpen : undefined}
                       className="flex w-full flex-col gap-1 text-left"
@@ -238,20 +250,30 @@ export function AuditPage() {
                           {areaOf(entry)}
                         </span>
                         <span className="font-medium text-slate-100">{actionOf(entry)}</span>
-                        {entry.target !== null ? <span className="text-slate-300">{entry.target}</span> : null}
+                        {entry.target !== null ? (
+                          <span className="text-slate-300">{entry.target}</span>
+                        ) : null}
                         <span className={`text-xs ${outcomeClass[entry.outcome]}`}>
                           {t(`admin.audit.outcome.${entry.outcome}`)}
-                          {entry.statusCode !== null && entry.outcome !== 'ok' ? ` (${entry.statusCode})` : ''}
+                          {entry.statusCode !== null && entry.outcome !== 'ok'
+                            ? ` (${entry.statusCode})`
+                            : ''}
                         </span>
                       </span>
                       <span className="flex flex-wrap gap-x-3 text-xs text-slate-400">
                         <span>
                           {entry.actorLabel ??
-                            t(`admin.audit.actorKinds.${entry.actorKind}`, { defaultValue: entry.actorKind })}
+                            t(`admin.audit.actorKinds.${entry.actorKind}`, {
+                              defaultValue: entry.actorKind,
+                            })}
                         </span>
-                        {entry.ip !== null ? <span>{t('admin.audit.ip', { ip: entry.ip })}</span> : null}
+                        {entry.ip !== null ? (
+                          <span>{t('admin.audit.ip', { ip: entry.ip })}</span>
+                        ) : null}
                         {entry.changes.length > 0 ? (
-                          <span>{t('admin.audit.changeCount', { count: entry.changes.length })}</span>
+                          <span>
+                            {t('admin.audit.changeCount', { count: entry.changes.length })}
+                          </span>
                         ) : null}
                       </span>
                     </button>
@@ -269,10 +291,17 @@ export function AuditPage() {
                             </thead>
                             <tbody>
                               {entry.changes.map((change) => (
-                                <tr className="border-t border-slate-800 align-top" key={change.field}>
+                                <tr
+                                  className="border-t border-slate-800 align-top"
+                                  key={change.field}
+                                >
                                   <td className="break-words p-1 text-slate-300">{change.field}</td>
-                                  <td className="break-words p-1 text-rose-200">{show(change.before)}</td>
-                                  <td className="break-words p-1 text-emerald-200">{show(change.after)}</td>
+                                  <td className="break-words p-1 text-rose-200">
+                                    {show(change.before)}
+                                  </td>
+                                  <td className="break-words p-1 text-emerald-200">
+                                    {show(change.after)}
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>

@@ -135,7 +135,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         to: WEEK_TO,
       })
       expect(office.statusCode).toBe(200)
-      expect(office.json<{ created: number }>().created).toBe(2)
+      // The plan of a pool is one shift per week (ADR-0080).
+      expect(office.json<{ created: number }>().created).toBe(1)
 
       const technician = await postGenerate({
         poolId: technicianPoolId,
@@ -155,7 +156,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('holds two shifts in the week of the office and one in the week of the technician', async () => {
+    it('holds one shift in the week of the office and one in the week of the technician', async () => {
       const officeShifts = await db
         .select({ startsAt: oncallShifts.startsAt, endsAt: oncallShifts.endsAt })
         .from(oncallShifts)
@@ -169,8 +170,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           }))
           .sort((left, right) => left.startsAt.localeCompare(right.startsAt)),
       ).toEqual([
-        { startsAt: '2026-11-02T06:00:00.000Z', endsAt: '2026-11-05T16:00:00.000Z' },
-        { startsAt: '2026-11-06T06:00:00.000Z', endsAt: '2026-11-06T11:00:00.000Z' },
+        // Monday 07:00 to Friday 12:00, in one piece.
+        { startsAt: '2026-11-02T06:00:00.000Z', endsAt: '2026-11-06T11:00:00.000Z' },
       ])
     })
 
@@ -200,8 +201,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         poolId: officePoolId,
       })
 
+      const fridayMorning = await resolveOnCallPerson(db, {
+        at: new Date('2026-11-06T08:00:00.000Z'),
+        poolId: officePoolId,
+      })
+      const mondayNight = await resolveOnCallPerson(db, {
+        at: new Date('2026-11-02T20:00:00.000Z'),
+        poolId: officePoolId,
+      })
+
       expect(inside.kind).toBe('planned')
       expect(inside.userId).toBe(technicianId)
+      // The one weekly shift covers the Friday block as well ...
+      expect(fridayMorning.kind).toBe('planned')
+      expect(fridayMorning.userId).toBe(technicianId)
+      // ... and stays silent outside its blocks.
+      expect(mondayNight.kind).toBe('unstaffed')
       expect(friday.kind).toBe('unstaffed')
       expect(saturday.kind).toBe('unstaffed')
     })

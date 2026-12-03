@@ -711,7 +711,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(twice.json<ErrorResponseBody>().code).toBe('invalid_request')
     })
 
-    it('creates one shift per duty window', async () => {
+    it('creates one shift for the duty windows of a week', async () => {
       await patchPool(cookies['admin'], poolId, {
         weeklyWindows: [
           { weekday: 1, start: '07:30', end: '17:00' },
@@ -726,7 +726,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       expect(generated.statusCode).toBe(200)
-      expect(generated.json<{ created: number }>().created).toBe(2)
+      expect(generated.json<{ created: number }>().created).toBe(1)
 
       const shifts = await db
         .select({ startsAt: oncallShifts.startsAt, endsAt: oncallShifts.endsAt })
@@ -745,9 +745,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         )
         .sort((left, right) => left.startsAt.localeCompare(right.startsAt))
 
+      // Monday 07:30 to Friday 12:00: the plan of a pool is one shift (ADR-0080).
       expect(windowShifts).toEqual([
-        { startsAt: '2026-11-09T06:30:00.000Z', endsAt: '2026-11-09T16:00:00.000Z' },
-        { startsAt: '2026-11-13T06:00:00.000Z', endsAt: '2026-11-13T11:00:00.000Z' },
+        { startsAt: '2026-11-09T06:30:00.000Z', endsAt: '2026-11-13T11:00:00.000Z' },
       ])
 
       // The continuous plan is the plan again - the pool keeps no window.

@@ -15,7 +15,7 @@ import { enqueueOncallOutbox } from '../notifications/outbox'
 import { appendOncallEvent } from './events'
 import { resolveGroupMemberIds, resolvePoolMemberIds } from './members'
 import {
-  generateOncallBlockSlots,
+  generateOncallWeekSlots,
   mergeOncallBlocks,
   generateOncallSlots,
   resolveOncallBlocks,
@@ -29,7 +29,7 @@ type Db = Database['database']
 
 /** A generated slot: a shift of a block carries its pattern, a shift of the
  * continuous plan covers its whole span and has none. */
-type GeneratedSlot = OncallSlot & { pattern?: OncallBlockPattern }
+type GeneratedSlot = OncallSlot & { patterns?: OncallBlockPattern[] }
 
 const CREATABLE_STATES = new Set<OnCallShiftState>(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
 
@@ -275,7 +275,7 @@ export async function generateShifts(
 
   const slots: GeneratedSlot[] =
     blocks.length > 0
-      ? generateOncallBlockSlots({ from, to, blocks })
+      ? generateOncallWeekSlots({ from, to, blocks })
       : generateOncallSlots({
           from,
           to,
@@ -296,9 +296,10 @@ export async function generateShifts(
           poolId,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
-          // Equal blocks of one plan are parallel shifts (WP-M53-09): the
-          // n-th equal slot of the run is slot n, so a second run of the same
-          // range finds every slot and creates nothing.
+          // The week plan makes one slot per week (ADR-0080), so the slot is 0
+          // and a second run of the same range finds every slot and creates
+          // nothing. Parallel shifts of the same hours are created by hand
+          // (WP-M53-09).
           slot: slots
             .slice(0, index)
             .filter(
@@ -308,14 +309,17 @@ export async function generateShifts(
             ).length,
           state: 'UNFILLED',
           createdByUserId: createdByUserId ?? null,
-          // A shift of a block carries its pattern; a shift of the continuous
-          // plan covers its whole span and has none.
-          ...(slot.pattern === undefined
+          // A shift of the week plan carries every block of the plan as its
+          // pattern (ADR-0080); a shift of the continuous plan covers its whole
+          // span and has none. The single columns keep the first block for the
+          // readers of an older version.
+          ...(slot.patterns === undefined || slot.patterns.length === 0
             ? {}
             : {
-                weekdays: slot.pattern.weekdays.join(','),
-                dailyStart: slot.pattern.dailyStart,
-                dailyEnd: slot.pattern.dailyEnd,
+                patternBlocks: slot.patterns,
+                weekdays: slot.patterns[0]!.weekdays.join(','),
+                dailyStart: slot.patterns[0]!.dailyStart,
+                dailyEnd: slot.patterns[0]!.dailyEnd,
               }),
         })),
       )

@@ -55,7 +55,7 @@ type ConfigBody = {
 }
 
 type DetailBody = {
-  availableStages: { key: string; names: Record<string, string>; events: string[] }[]
+  availableStages: { key: string; names: Record<string, string>; event: string }[]
   events: { type: string; payload: Record<string, unknown> }[]
 }
 
@@ -97,7 +97,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     async function roleIdFor(key: string): Promise<string> {
       return onlyRow(
-        await db.select({ id: schema.roles.id }).from(schema.roles).where(eq(schema.roles.key, key)),
+        await db
+          .select({ id: schema.roles.id })
+          .from(schema.roles)
+          .where(eq(schema.roles.key, key)),
         key,
       ).id
     }
@@ -125,7 +128,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
-    function pressStage(path: string, payload: Record<string, unknown> = {}, no: string = ticketNo) {
+    function pressStage(
+      path: string,
+      payload: Record<string, unknown> = {},
+      no: string = ticketNo,
+    ) {
       return app.inject({
         method: 'POST',
         url: `/api/v1/tickets/${no}/${path}`,
@@ -265,6 +272,24 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(JSON.stringify(workOrder?.condition)).toContain('review_started')
     })
 
+    it('creates the one empty inactive rule of a new stage (WP-M52-04)', async () => {
+      const response = await getConfig()
+      const body = response.json<ConfigBody>()
+      const rules = body.rules.filter((rule) => rule.stageKey === 'night_review')
+
+      expect(rules).toHaveLength(1)
+      expect(rules[0]).toMatchObject({
+        key: 'night_review#1',
+        condition: { all: [] },
+        actions: [],
+        active: false,
+      })
+      // Every stage has exactly one rule.
+      for (const stage of body.stages) {
+        expect(body.rules.filter((rule) => rule.stageKey === stage.key)).toHaveLength(1)
+      }
+    })
+
     it('writes the rule of the new stage', async () => {
       const response = await putRules({
         rules: [
@@ -285,7 +310,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const body = response.json<ConfigBody>()
 
-      expect(body.rules.map((rule) => rule.key)).toEqual(['night_review#1'])
+      // The stage keeps its one rule; every other stage has its empty rule (WP-M52-04).
+      expect(body.rules.filter((rule) => rule.stageKey === 'night_review')).toHaveLength(1)
+      expect(body.rules.map((rule) => rule.key)).toContain('night_review#1')
     })
 
     it('runs the rule of the stage once on the press of its button and offers the stages of the chain (ADR-0073)', async () => {
@@ -309,8 +336,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const before = (await getDetail()).json<DetailBody>()
       const byKey = new Map(before.availableStages.map((stage) => [stage.key, stage]))
 
-      expect(byKey.get('night_review')?.events).toEqual(['work_order_set'])
-      expect(byKey.get('work_order')?.events).toEqual(['work_order_set'])
+      expect(byKey.get('night_review')?.event).toBe('work_order_set')
+      expect(byKey.get('work_order')?.event).toBe('work_order_set')
 
       const pressed = await pressStage('work-order', { text: 'Leuchte tauschen' })
 
@@ -333,7 +360,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(
         after.events.filter(
-          (event) => event.type === 'comment' && event.payload.text === 'Die Nachtprüfung wurde gesetzt.',
+          (event) =>
+            event.type === 'comment' && event.payload.text === 'Die Nachtprüfung wurde gesetzt.',
         ),
       ).toHaveLength(1)
     })
@@ -439,7 +467,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const removed = await putStages({ stages: defaultStages })
 
       expect(removed.statusCode).toBe(200)
-      expect(removed.json<ConfigBody>().stages.map((stage) => stage.key)).not.toContain('extra_root')
+      expect(removed.json<ConfigBody>().stages.map((stage) => stage.key)).not.toContain(
+        'extra_root',
+      )
     })
 
     it('refuses to delete or demote the first stage', async () => {
@@ -484,7 +514,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       )
       // The predecessors are untouched: the order is only the view.
       expect(
-        Object.fromEntries(response.json<ConfigBody>().stages.map((stage) => [stage.key, stage.predecessor])),
+        Object.fromEntries(
+          response.json<ConfigBody>().stages.map((stage) => [stage.key, stage.predecessor]),
+        ),
       ).toEqual(Object.fromEntries(current.map((stage) => [stage.key, stage.predecessor])))
     })
 
