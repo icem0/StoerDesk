@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The protocol of the instance „Protokoll (Log)“ (WP-M49-01 … WP-M49-03, ADR-0071).** Every change of the administration — users, roles, groups, statuses, workflow, deadlines, channels, mailbox, webhooks, API keys, settings — is recorded with who, when, from which IP address, the target and every changed field with its value before and after (secrets read `***`); sign-in, failed sign-in, sign-out and password resets are recorded with the IP address. The table `audit_events` is append-only and keeps a row for 365 days. `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket history, the readiness, the purged tickets, the escalation firings, the BMAcloud sync and the updates, filtered by source, user, time and a search. The entry stands first in the administration of the settings, with the new right `audit.read` (the admin role holds it).
 
 ### Fixed
+- **The Microsoft sign-in failed after the code (WP-M48-06).** The server read the account
+  with `GET /me`, which needs `User.Read`; it now reads it from the ID token. A refused
+  sign-in shows the AADSTS number of Microsoft.
+- **No mail to a user who never confirmed an address (WP-M48-05, ADR-0075).** The
+  broadcast of a ticket sent mail to the login address of every active user, and a user
+  without a channel got mail as a fallback. Mail now goes to confirmed addresses only.
 - **The alarm tone waits for the silence of the user (WP-M25-12).** After a reload the silence was not loaded yet, so the band played the tone before the server answered whether the user was silent for one hour. The tone now waits until that query has settled; a failed query does not hold the tone back.
 - **A system disruption has its own frame in the inbox (ADR-0074).** A failed delivery stands in a red frame with the badge „Systemstörung“; a ticket message never takes it.
 - **The button of a stage runs the actions of the stage (ADR-0073).** A rule of

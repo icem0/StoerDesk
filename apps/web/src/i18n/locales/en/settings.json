@@ -769,7 +769,9 @@
           "m365_login_expired_code": "The code has expired. Start the sign-in again.",
           "m365_login_declined": "The sign-in was declined.",
           "m365_login_failed": "The sign-in failed. Try again.",
-          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented)."
+          "m365_login_no_refresh": "Microsoft did not allow a lasting sign-in (“offline_access” is missing or not consented).",
+          "m365_login_public_client": "Microsoft asks for a client secret. In the app registration under “Authentication”, set “Allow public client flows” to “Yes” and sign in again.",
+          "m365_login_no_account": "The sign-in worked, but Microsoft named no mail address of the account. Check that the account has a mailbox."
         }
       },
       "failures": {
@@ -923,7 +925,8 @@
       "loginNone": "Not signed in yet.",
       "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
       "loginWaiting": "Open this page and enter the code:",
-      "loginDone": "Signed in as {{account}}."
+      "loginDone": "Signed in as {{account}}.",
+      "loginDetail": "(Microsoft says: {{detail}})"
     },
     "customers": {
       "title": "Customer portal",
