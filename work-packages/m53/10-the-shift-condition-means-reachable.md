@@ -1,7 +1,7 @@
 # WP-M53-10: the condition „Bereitschafts-Schicht“ means a reachable duty
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-09
 phase: 53
 milestone: m53

@@ -33,7 +33,9 @@ calendar beside the duty of each user, so the colleagues reach each other fast.
      count,
    - has a technician who fulfils the channel rule of the administration
      (`specs/10-notifications.md` §11.9: the required channels and the minimum
-     number of confirmed channels).
+     number of confirmed channels) **and** has at least one confirmed channel —
+     without a rule of the administration everybody would fulfil it, but a
+     technician without any channel reaches nobody.
    With parallel shifts one reachable technician is enough. The operator `ne`
    matches a pool without such a shift.
 2. **The target of a `notify` action keeps ADR-0030 decision 3**: it reaches

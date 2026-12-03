@@ -14,7 +14,7 @@ import {
 
 import type { Database } from '../db/client'
 import { dispatchEscalationActions } from '../escalation/actions'
-import { escalateOnCallOffers, resolveStaffedPoolIds } from '../oncall/coupling'
+import { escalateOnCallOffers, resolveReachablePoolIds } from '../oncall/coupling'
 import {
   escalationFirings,
   escalationRules,
@@ -468,9 +468,10 @@ export async function evaluateEscalations(
 
   const externalTypeByObject = new Map(objectRows.map((row) => [row.id, row.externalType]))
   const nowMs = now.getTime()
-  // The readiness of the scan (§7.4, ADR-0030): the pools with a staffed shift
-  // at this moment. One query for the whole scan, not one per ticket.
-  const staffedPools = await resolveStaffedPoolIds(database, now)
+  // The readiness of the scan (§7.4, ADR-0079): the pools with a reachable
+  // duty at this moment — a confirmed shift that covers it and a technician
+  // with the required channels. One read for the whole scan, not per ticket.
+  const staffedPools = await resolveReachablePoolIds(database, now)
   let fired = 0
 
   for (const ticket of candidates) {
@@ -525,7 +526,7 @@ export async function evaluateTicketEscalations(
     readEscalationStageChain(database),
   ])
 
-  const staffedPools = await resolveStaffedPoolIds(database, now)
+  const staffedPools = await resolveReachablePoolIds(database, now)
 
   return await evaluateOne(
     database,

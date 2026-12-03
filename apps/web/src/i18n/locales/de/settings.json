@@ -388,7 +388,7 @@
           "deadlinePercent": "Frist in %",
           "elapsedMinutes": "Verstrichene Minuten",
           "stageReached": "Erreichte Stufe",
-          "shift": "Bereitschafts-Schicht",
+          "shift": "Bereitschafts-Schicht erreichbar",
           "time_of_day": "Zeitfenster (Tageszeit)",
           "timer_expired": "Wartezeit abgelaufen"
         },

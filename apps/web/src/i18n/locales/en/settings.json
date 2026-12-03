@@ -388,7 +388,7 @@
           "deadlinePercent": "Deadline in %",
           "elapsedMinutes": "Elapsed minutes",
           "stageReached": "Stage reached",
-          "shift": "Readiness shift",
+          "shift": "Readiness shift reachable",
           "time_of_day": "Time of day",
           "timer_expired": "Waiting time expired"
         },

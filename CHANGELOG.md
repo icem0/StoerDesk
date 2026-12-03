@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The condition „Bereitschafts-Schicht“ means a reachable duty (WP-M53-10, ADR-0079).** A rule with the condition fires only when the chosen pool has, at that moment, a confirmed shift (taken over, green) that covers the moment — span and daily window — and whose technician fulfils the channel rule of the administration with at least one confirmed channel. A planned shift or a technician without channels no longer counts. The field reads „Bereitschafts-Schicht erreichbar“.
+
 ### Added
 - **Phase 53 continues (ADR-0079).** The condition „Bereitschafts-Schicht“ shall mean a reachable duty, the new action „Bereitschaftslage notieren“ writes the readiness of the moment into the ticket, and the calendar names the mobile numbers — WP-M53-10 … WP-M53-12 in `work-packages/m53/`.
 

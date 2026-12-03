@@ -722,10 +722,11 @@ export type EscalationFacts = {
    */
   timeOfDay?: string | null
   /**
-   * The readiness pools that are staffed at the moment of the evaluation
-   * (§7.4, ADR-0030): the ids of the pools with a shift that covers now. A
-   * `shift` leaf matches a pool of this list. Without the fact the leaf never
-   * matches — a rule that asks for a staffed pool needs the readiness of the scan.
+   * The readiness pools with a reachable duty at the moment of the evaluation
+   * (§7.4, ADR-0079): a confirmed shift that covers now and a technician who
+   * fulfils the channel rule of the administration. A `shift` leaf matches a
+   * pool of this list. Without the fact the leaf never matches — a rule that
+   * asks for a reachable pool needs the readiness of the scan.
    */
   staffedPools?: readonly string[]
   /**

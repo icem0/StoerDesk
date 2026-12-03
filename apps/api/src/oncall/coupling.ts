@@ -11,6 +11,7 @@ import {
 } from '../db/schema'
 import { TicketTransitionError } from '../tickets/workflow'
 import { enqueueOncallOutbox } from '../notifications/outbox'
+import { readCompliance } from '../notifications/compliance'
 import { readOncallSettings } from './settings'
 import {
   isCoveredByPattern,
@@ -141,19 +142,28 @@ export async function resolveOnCallPerson(
 }
 
 /**
- * The pools with a staffed shift at `at` (`specs/04-oncall.md` §4a.6,
- * ADR-0030): a `CONFIRMED`, a `SWAP_REQUESTED` or a `PLANNED` shift that
- * covers the moment and has a technician. The scan of the escalation reads the
- * pools once, so the condition `shift` of a rule can ask for the readiness
- * service (§7.4).
+ * The pools with a **reachable** duty at `at` (ADR-0079, amends ADR-0030
+ * decision 1): the facts of the condition `shift` of a workflow rule (§7.4).
+ *
+ * A pool counts when it has a shift that
+ * - covers the moment — its span and, for a duty block, its weekdays and its
+ *   daily window (ADR-0040),
+ * - is `CONFIRMED` — taken over by a technician, green in the calendar; a
+ *   planned, drafted, swapped, declined or unstaffed shift does not count,
+ * - has a technician who fulfils the channel rule of the administration
+ *   (`specs/10-notifications.md` §11.9) and has at least one confirmed channel.
+ *
+ * With parallel shifts one reachable technician is enough. The scan of the
+ * escalation reads the pools once, not once per ticket.
  */
-export async function resolveStaffedPoolIds(
+export async function resolveReachablePoolIds(
   database: Db,
   at: Date = new Date(),
 ): Promise<string[]> {
   const rows = await database
     .select({
       poolId: oncallShifts.poolId,
+      userId: oncallShifts.userId,
       startsAt: oncallShifts.startsAt,
       endsAt: oncallShifts.endsAt,
       weekdays: oncallShifts.weekdays,
@@ -163,26 +173,38 @@ export async function resolveStaffedPoolIds(
     .from(oncallShifts)
     .where(
       and(
-        inArray(oncallShifts.state, ONCALL_STAFFED_STATES),
+        eq(oncallShifts.state, 'CONFIRMED'),
         isNotNull(oncallShifts.userId),
         lte(oncallShifts.startsAt, at),
         gt(oncallShifts.endsAt, at),
       ),
     )
 
+  const active = rows.filter((row) =>
+    isCoveredByPattern(
+      { startsAt: row.startsAt, endsAt: row.endsAt, pattern: parseOncallPattern(row) },
+      at,
+    ),
+  )
+
+  if (active.length === 0) {
+    return []
+  }
+
+  // The channel rule of the administration (§11.9): a technician without the
+  // required channels or with too few confirmed channels cannot be reached —
+  // and without any confirmed channel nobody reaches him, even when the
+  // administration set no rule (ADR-0079).
+  const reachable = new Set(
+    (await readCompliance(database))
+      .filter((entry) => entry.compliant && entry.channelCount > 0)
+      .map((entry) => entry.userId),
+  )
+
   return [
     ...new Set(
-      rows
-        .filter((row) =>
-          isCoveredByPattern(
-            {
-              startsAt: row.startsAt,
-              endsAt: row.endsAt,
-              pattern: parseOncallPattern(row),
-            },
-            at,
-          ),
-        )
+      active
+        .filter((row) => row.userId !== null && reachable.has(row.userId))
         .map((row) => row.poolId),
     ),
   ]
