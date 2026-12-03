@@ -1984,7 +1984,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-11b | the editor offers „Bereitschaftslage notieren“ in the type choice of an action (web) | done | yes |
 | WP-M53-12 | the readiness calendar names the mobile number beside the technician | done | yes |
 | WP-M53-13 | the plan of a pool is one shift per week — one weekly shift with every block as pattern, `pattern_blocks`, ADR-0080 | done | yes |
-| WP-M53-13b | the readiness note and the year report read the pattern list | planned | yes |
+| WP-M53-13b | the readiness note and the year report read the pattern list | done | yes |
 | WP-M53-13c | the texts of the duty plan name one shift per week (web) | planned | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office

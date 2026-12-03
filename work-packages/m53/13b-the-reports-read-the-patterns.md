@@ -1,7 +1,7 @@
 # WP-M53-13b: the readiness note and the year report read the pattern list
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M53-13
 phase: 53
 milestone: m53
@@ -23,8 +23,8 @@ files-write:
 - apps/api/src/oncall/pattern-text.ts
 - apps/api/src/oncall/readiness-report.ts
 - apps/api/src/oncall/year-report.ts
+- apps/api/src/oncall/__tests__/pattern-text.spec.ts
 - apps/api/src/oncall/__tests__/readiness-report.integration.spec.ts
-- apps/api/src/oncall/__tests__/year-report.integration.spec.ts
 
 interfaces:
 

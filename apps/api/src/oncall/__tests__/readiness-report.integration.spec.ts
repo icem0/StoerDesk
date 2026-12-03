@@ -80,6 +80,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await pool('E Inaktiv Notiz', false)
 
+      // A weekly shift with two blocks (ADR-0080): Monday to Thursday 07:00–17:00
+      // and Friday 07:00–12:00 — Wednesday 10:00 lies inside the first block.
+      const woche = await pool('F Woche Notiz')
+
+      await shift({
+        poolId: woche,
+        userId: erika,
+        state: 'CONFIRMED',
+        startsAt: new Date(at.getTime() - 2 * 24 * HOUR),
+        endsAt: new Date(at.getTime() + 2 * 24 * HOUR),
+        patternBlocks: [
+          { weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' },
+          { weekdays: [5], dailyStart: '07:00', dailyEnd: '12:00' },
+        ],
+      })
+
       await shift({ poolId: verwaltung, userId: erika, state: 'CONFIRMED' })
       await shift({ poolId: elektro, userId: max, state: 'PLANNED' })
       await shift({ poolId: sicherheit, userId: null, state: 'UNFILLED', offeredAt: new Date() })
@@ -118,6 +134,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(text).toContain('C Sicherheit Notiz: 14.01.32, 08:00 – 14.01.32, 16:00 · Unbesetzt · nicht besetzt')
       expect(text).toContain('• D Ohne Schicht Notiz: keine aktive Schicht')
       expect(text).not.toContain('E Inaktiv Notiz')
+      // The weekly shift names both of its blocks.
+      expect(text).toContain('F Woche Notiz: Mo–Do 07:00–17:00, Fr 07:00–12:00 (')
     })
 
     it('writes the note as an internal comment of the system when the action fires', async () => {

@@ -4,13 +4,14 @@ import { resolve } from 'node:path'
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 import { fromZonedTime } from 'date-fns-tz'
 import PDFDocument from 'pdfkit'
-import { ONCALL_TIMEZONE, parseOncallPattern, t } from '@stoerdesk/shared'
+import { ONCALL_TIMEZONE, parseOncallPatterns, t } from '@stoerdesk/shared'
 
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { oncallPools, oncallShifts, users } from '../db/schema'
 import { listComments } from './comments'
 import { readShiftHistory, type ShiftHistoryEntry } from './events'
+import { patternsText } from './pattern-text'
 
 type Db = Database['database']
 
@@ -103,12 +104,6 @@ export async function renderYearReport(database: Db, input: YearReportInput): Pr
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-  const weekdayName = (day: number) =>
-    new Intl.DateTimeFormat(intlLocale, { weekday: 'short', timeZone: 'UTC' }).format(
-      // 2023-01-01 was a Sunday: day 0 of the pattern.
-      new Date(Date.UTC(2023, 0, 1 + day)),
-    )
-
   const from = fromZonedTime(`${year}-01-01T00:00:00`, ONCALL_TIMEZONE)
   const to = fromZonedTime(`${year + 1}-01-01T00:00:00`, ONCALL_TIMEZONE)
 
@@ -123,6 +118,7 @@ export async function renderYearReport(database: Db, input: YearReportInput): Pr
       weekdays: oncallShifts.weekdays,
       dailyStart: oncallShifts.dailyStart,
       dailyEnd: oncallShifts.dailyEnd,
+      patternBlocks: oncallShifts.patternBlocks,
       confirmedAt: oncallShifts.confirmedAt,
       offeredAt: oncallShifts.offeredAt,
     })
@@ -209,7 +205,7 @@ export async function renderYearReport(database: Db, input: YearReportInput): Pr
     }
 
     const technician = shift.userId === null ? undefined : technicians.get(shift.userId)
-    const pattern = parseOncallPattern(shift)
+    const patterns = parseOncallPatterns(shift)
 
     document
       .moveTo(MARGIN, document.y)
@@ -234,11 +230,8 @@ export async function renderYearReport(database: Db, input: YearReportInput): Pr
 
     line(tr('state'), tr(`states.${shift.state}`))
 
-    if (pattern !== null) {
-      line(
-        tr('pattern'),
-        `${pattern.weekdays.map(weekdayName).join(', ')} · ${pattern.dailyStart}–${pattern.dailyEnd}`,
-      )
+    if (patterns.length > 0) {
+      line(tr('pattern'), patternsText(patterns, intlLocale))
     }
 
     line(
