@@ -8,7 +8,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
-import { oncallPools, oncallShiftComments, oncallShifts, outbox } from '../../db/schema'
+import {
+  notificationAccounts,
+  oncallPools,
+  oncallShiftComments,
+  oncallShifts,
+  outbox,
+} from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -118,6 +124,18 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         { userId: otherId, roleId: await roleIdFor('office') },
         { userId: strangerId, roleId: await roleIdFor('customer') },
       ])
+
+      // A mention reaches a confirmed channel only — the fallback never names
+      // the mail (ADR-0073). Every user confirms one, so the guard against the
+      // author and the stranger is a real one.
+      await db.insert(notificationAccounts).values(
+        [adminId, techId, otherId, strangerId].map((userId, index) => ({
+          userId,
+          channel: 'telegram',
+          externalId: `-55500050${index}`,
+          verifiedAt: new Date(),
+        })),
+      )
 
       const [pool] = await db
         .insert(oncallPools)

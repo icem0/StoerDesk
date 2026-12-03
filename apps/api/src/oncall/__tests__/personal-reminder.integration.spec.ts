@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
-import { oncallPools, oncallShifts, outbox } from '../../db/schema'
+import { notificationAccounts, oncallPools, oncallShifts, outbox } from '../../db/schema'
 import { loadEnv } from '../../config/env'
 import { sendPersonalShiftReminders } from '../personal-reminder'
 import { messageOf } from '../../notifications/outbox'
@@ -113,6 +113,17 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         { userId: otherId, roleId: await roleIdFor('oncall') },
         { userId: strangerId, roleId: await roleIdFor('customer') },
       ])
+
+      // A reminder reaches a confirmed channel only — the fallback never names
+      // the mail (ADR-0073).
+      await db.insert(notificationAccounts).values(
+        [techId, otherId].map((userId, index) => ({
+          userId,
+          channel: 'telegram',
+          externalId: `-55500060${index}`,
+          verifiedAt: new Date(),
+        })),
+      )
 
       const [pool] = await db
         .insert(oncallPools)
