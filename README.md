@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/install-docker%20compose-blue)](docs/DEPLOYMENT.md)
 [![Postgres](https://img.shields.io/badge/postgres-16-blue)](https://www.postgresql.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
-[![status: v0.1](https://img.shields.io/badge/status-v0.1%20foundation-orange)](CHANGELOG.md)
+[![Changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-informational)](CHANGELOG.md)
 
 </div>
 
@@ -23,266 +23,289 @@
 
 ## What it is about
 
-StörDesk is a web system for caretakers, facility management teams and technical
-services. **Technical malfunctions** in buildings and assets are reported in a
-structured way, handled as tickets through a state machine, escalated to the right
-on-call shift and recorded in a traceable audit trail. Emergency service dispatch
-(fire brigade, ambulance, police) is out of scope by design.
+StörDesk is a self-hosted web app for caretakers, facility management teams and
+technical services (fire alarm, nurse call, smoke vent, burglar alarm and similar
+systems). **Anyone on site scans the QR code of an object and reports a fault in
+seconds — no account needed.** The office reviews the report, creates the work
+order, and offers or assigns it to the on-call technician. Deadlines, escalation
+and a tamper-proof history keep every report traceable.
+
+<p align="center">
+  <img src="docs/screenshots/report-form.png" alt="The report form on a phone" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/status.png" alt="The public status page of a report" width="260" />
+</p>
+<p align="center"><sub>Left: the report form behind a QR code. Right: the status page the reporter gets.</sub></p>
 
 ## Features
 
-### Reporting — public QR form, no login
+### Reporting — QR code, no login
 
-- The QR code of an object opens the report form at `/m/<token>`. The token is the
-  only credential, so anyone on site can report a fault without an account.
-- Fault types from the live catalogue as chips, free text, optional contact details
-  and up to **six photos** (compressed in the browser, verified on the server).
-- **Offline capable**: a report made without a connection is stored in the browser
-  (IndexedDB) and sent later — exactly once, thanks to the idempotent client id.
-- Spam protection: a hidden honeypot, a throttle per IP and per QR token and an
-  optional Altcha proof of work that is only demanded for suspicious reports.
-- Duplicate hint: open tickets of the same object are shown, so the reporter can
-  comment on an existing ticket instead of opening a second one.
-- Confirmation with the ticket number and a link to the public status page
-  `/s/<token>`; the status page shows the state and the public timeline only.
-- The 112 emergency notice sits directly above the send button.
+- The QR code of an object opens a landing page (`/m/<token>`) with the object, its
+  open tickets and the history of earlier reports. The report form is one tap away.
+- Fault types as chips (the catalogue is yours to edit), free text, up to **six
+  photos** (shrunk in the browser), contact data and the confirmation of the trained
+  person (DIN 14675).
+- **Works offline**: a report made without a connection waits in the browser and is
+  sent later — exactly once.
+- Spam protection: honeypot, throttle per IP and per QR token and an optional
+  proof-of-work captcha (Altcha) that is only demanded of suspicious reports.
+- The reporter gets the ticket number and a public **status page** (`/s/<token>`)
+  that shows the state and the public timeline only.
+- The notice "In case of fire or danger call 112" always stands above the send button.
+- Optional **customer portal** (`/portal`): customers register, see their own open
+  tickets and get their stored contacts offered. Off until you switch it on
+  under _Settings → Customers_.
 
 ### Tickets and workflow
 
-- Nine states — new, in review, work order created, offered, assigned, accepted,
-  acknowledged, closed, cancelled — plus reopen and uncancel. Every transition is
-  validated server side and written to the history; an invalid one is refused.
-- Twelve workflow actions: review, work order, assign, offer, claim, accept,
-  decline, acknowledge, close, reopen, cancel, uncancel.
-- Four priorities (low, normal, high, critical) with a deadline per priority —
-  168 h / 72 h / 24 h / 8 h by default, configurable in the administration — and a
-  timeline bar from green to red in the ticket list and in the ticket view.
-- Pauses with a reason: the paused time does not count towards the deadline.
-- Escalation: rules on the reaction time and on the deadline (80 % and 100 %) write
-  escalation events into the history; an on-call offer that is not accepted in time
-  falls back to the group.
-- Audit trail: an append-only event log per ticket, protected by a database
-  trigger. A permanent deletion is recorded separately with its reason.
-- Internal creation of tickets (object, fault types, priority, contact), comments,
-  and a branded e-mail preview with a prefilled `mailto:` for the reporter.
+<p align="center"><img src="docs/screenshots/tickets.png" alt="The ticket list with deadline bars" width="760" /></p>
+
+- Every report becomes a ticket (`ST-0001`, …) with a status (new, in review, work
+  order created, offered, assigned, accepted, acknowledged, closed, cancelled),
+  priority and a **deadline bar** from green to red.
+- Workflow steps, statuses, who may do what and the texts are configurable in the
+  administration (_Workflow_, _Statuses_). Pauses with a reason stop the clock.
+- The office creates tickets internally too, writes comments (internal ones never
+  reach the customer), and sends a prepared mail to the reporter.
+- **Escalation**: rules on timers and conditions notify the right people or pools —
+  for example when a ticket is not reviewed, not accepted or about to miss its deadline.
+  An offer that nobody accepts falls back from the on-call person to the group.
+- Every change lands in an append-only history per ticket.
+
+<p align="center"><img src="docs/screenshots/ticket.png" alt="A ticket with timeline, workflow steps and history" width="760" /></p>
 
 ### Objects, QR codes and stickers
 
-- Object list with search and filters, object number, name, address, contact, notes.
-- A QR token per object, regenerable; a retired token stays resolvable for 30 days.
-- Printable sticker sheets (A6 or A4) with the QR code, the object data, the report
-  call and the 112 notice — one sheet per object.
+- Object list with search, contacts per object, a QR token per object (regenerable;
+  the old one keeps working for 30 days) and CSV import.
+- Printable QR sticker sheets (A6 or A4) with the object data, the report call and the
+  112 notice. The layout is edited under _Settings → Sticker template_.
+
+<p align="center"><img src="docs/screenshots/stickers.png" alt="QR sticker sheet" width="760" /></p>
 
 ### On-call
 
-- Pools, weekly slot grid, shift planning and generation, confirm and decline of a
-  shift, including offline.
-- Swaps: request, accept, approve, reject, cancel.
-- Personal iCal feed of the own shifts.
-- Coupling: a new ticket is offered to the on-call shift, the responsible
-  technician is resolved and the offer is time-limited.
+- Pools, a calendar with shifts, planning and generation of shifts, confirm/decline,
+  swap requests with approval, and a personal iCal feed.
+- A new ticket is offered to the person on call; the offer is time-limited.
 
-### Administration
+<p align="center"><img src="docs/screenshots/oncall.png" alt="The on-call calendar" width="760" /></p>
 
-- Users (name, locale, theme, active, roles, password), roles (system roles are
-  read-only, custom roles pick from 39 permission keys) and groups.
-- Fault type catalogue with German and English texts, deadline and reaction
-  settings, branding with company name, logo and the title switch.
-- BMAcloud sync: a read-only daily import of assets into the object list, with run
-  history, conflicts and a manual trigger. Nothing is ever written back.
-- Update control: the header shows the installed version and starts a deployment
-  through a webhook after a check on GitHub.
+### Statistics, dashboard and TV
 
-### Dashboard
+- Reaction times (median, average, P90), frequency per object, system type and
+  priority, deadline compliance, trends — filterable, with **CSV export**.
+- A start page with the counts the office needs, and a big-screen view for a wall
+  monitor (_Settings → Dashboard & TV_).
 
-- The start page carries the primary action "new malfunction" and the counts the
-  office needs at a glance: total, open, overdue and not yet reviewed. Every tile
-  is a link to the filtered ticket list.
+<p align="center"><img src="docs/screenshots/stats.png" alt="The statistics page" width="760" /></p>
 
 ### Notifications — optional
 
-- The API holds an outbox; the worker sends the message, retries it and falls back
-  to the next channel. The ticket history shows `notification_sent` and
-  `notification_failed`.
-- Channels: **e-mail** (SMTP), **ntfy**, **Telegram**, **Signal**, **Matrix** and
-  **Web Push**. Each channel stays disabled while its address in `.env` is empty —
-  StörDesk ships no notification server of its own.
-- Today the outbox is filled by the public QR report; an internally created ticket
-  does not notify yet. The browser registration for Web Push is not implemented
-  yet — the channel sends to the subscriptions that are already stored.
+Messages go through an outbox with retries and fall back to the next channel.
+Every channel stays off until you configure it; StörDesk ships no mail, chat or push
+server of its own (except an optional ntfy server, see below).
+
+| Channel  | Needs                                                              |
+| -------- | ------------------------------------------------------------------ |
+| E-mail   | SMTP, or Microsoft 365 over Graph (`MAIL_TRANSPORT=m365`)          |
+| ntfy     | an ntfy server (ntfy.sh, your own, or the bundled compose profile) |
+| Telegram | a bot token and a chat id                                          |
+| Signal   | an existing signal-cli JSON-RPC bridge                             |
+| Matrix   | a homeserver, a room and an access token                           |
+| WhatsApp | an external bridge you run (HTTP contract, see ADR-0020)           |
+| Web Push | VAPID keys, served over HTTPS                                      |
+
+The channels, their test buttons and the per-user settings live in the app
+(_Settings → Notification channels_ / _Notifications_).
+
+### Administration
+
+<p align="center"><img src="docs/screenshots/settings.png" alt="The settings menu" width="760" /></p>
+
+- **Users, roles, groups**: five system roles (reporter, office, on-call, manager,
+  admin) plus a customer role; custom roles pick from the permission list.
+- Fault types, status and workflow, deadlines, escalation, text templates,
+  detected errors, branding (name, logo, colours) and sticker template.
+- **BMAcloud sync**: a daily, read-only import of assets into the object list;
+  contacts can optionally be written back.
+- **Integrations**: API keys, webhooks and an OpenAPI description (`/api/docs`).
+- **Protocol and log**: who changed what (with before/after), sign-ins, and a
+  searchable application log (kept 90 days).
+- **Update control**: shows the installed version, checks GitHub and starts a
+  deployment through a webhook.
 
 ### Offline, PWA and languages
 
-- Installable PWA with an offline report form, offline acknowledge, comment and
-  decline of a ticket. A rejected write stays visible as a conflict and is never
-  retried silently.
-- German (default) and English, both complete. The code base is English; only
-  user-facing text is translated.
+- Installable PWA: report offline; acknowledge, comment and decline tickets offline.
+  A rejected write stays visible as a conflict and is never retried silently.
+- German (default) and English, switchable per user.
 
 ### Security
 
-- Sessions in an httpOnly cookie, password hashes with Argon2id, a login rate limit
-  per IP, helmet, CORS, a global rate limit and error answers as `{ code, params }`.
-- No personal data in the logs, no secrets in the repository, `.env` is ignored.
+- httpOnly session cookie, Argon2id password hashes, login rate limit, helmet, CORS.
+- A permission model with explicit permission keys; no personal data in the logs.
 
 ## Installation
 
-Docker Compose is the supported way to run StörDesk — Docker is the only
-prerequisite. Database, migrations, API and web frontend come up as one stack.
-**You only adjust the variables in `.env` and deploy the compose file**; the
-compose file itself is never edited and Node.js is not needed on the host.
+**Requirements:** a Linux server (or any machine) with Docker and the Docker Compose
+plugin. Node.js is not needed.
+
+### 1. Get the code and create `.env`
 
 ```bash
 git clone https://github.com/icem0/StoerDesk.git
 cd StoerDesk
-cp .env.example .env        # 1. copy the configuration template
-$EDITOR .env                # 2. set the secrets (see below)
-docker compose up -d --build  # 3. deploy the stack
+cp .env.example .env
 ```
 
-Then open **http://localhost:3080** — the port comes from `WEB_PORT` (3080 by
-default, because 8080 collides with many other tools).
+### 2. Edit `.env`
 
-### 2. The `.env` file
+Open `.env` in an editor and set at least these values. **Do not keep the template
+values** — they are public:
 
-Two variables are required; the stack refuses to start without them:
+| Variable              | What to put there                                                     |
+| --------------------- | --------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`   | a long random password (`openssl rand -hex 18`)                       |
+| `SESSION_SECRET`      | a random secret, at least 32 characters (`openssl rand -hex 32`)      |
+| `SEED_ADMIN_EMAIL`    | the e-mail address of the first administrator                         |
+| `SEED_ADMIN_PASSWORD` | the password of the first administrator, at least 12 characters       |
+| `CORS_ORIGIN`         | the address you open the app at, e.g. `https://stoerdesk.example.org` |
+| `PWA_URL`             | the same address — used in notification links                         |
+| `WEB_PORT`            | the host port, default `3080`                                         |
+| `TZ`                  | your timezone, default `Europe/Berlin`                                |
 
-```env
-POSTGRES_PASSWORD=...    # password of the database user
-SESSION_SECRET=...       # signs the session cookies, minimum 32 characters
-```
+The administrator is created on the first start only. If you leave both `SEED_ADMIN_*`
+variables empty, no account exists and you cannot sign in — so set them.
 
-Generate them, for example:
+> **No editor at hand?** On a machine with Node.js ≥ 22.12, `npm run env:create`
+> writes a `.env` with generated secrets and a generated administrator password
+> instead of the `cp` step.
+
+Everything else is optional; every variable is explained in [`.env.example`](.env.example).
+
+### 3. Start
 
 ```bash
-openssl rand -hex 18   # POSTGRES_PASSWORD
-openssl rand -hex 32   # SESSION_SECRET
+docker compose up -d --build
+docker compose ps        # wait until db, api and web are "healthy"/"running"
 ```
 
-Recommended — the first administrator account. The API creates it on the first
-start and never touches it again:
+The first build takes a few minutes. Database migrations run automatically at every
+start, after a safety dump of the database.
 
-```env
-SEED_ADMIN_EMAIL=admin@example.org
-SEED_ADMIN_PASSWORD=...      # at least 12 characters
+### 4. Sign in
+
+Open **http://localhost:3080** (or your `WEB_PORT`) and sign in with
+`SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
+
+> [!IMPORTANT]
+> **Use HTTPS for everything except `localhost`.** The session cookie is always sent
+> with the `Secure` flag by the compose stack, so browsers only accept it over HTTPS
+> (or on `http://localhost`). A plain `http://<server-ip>:3080` shows the login page
+> but you will not stay signed in. Put a reverse proxy with a certificate (Caddy,
+> nginx, Traefik) in front of `WEB_PORT` and point `CORS_ORIGIN` and `PWA_URL` at its
+> address. Web Push and the PWA install need HTTPS as well.
+
+Example with Caddy (automatic certificates):
+
+```
+stoerdesk.example.org {
+    reverse_proxy localhost:3080
+}
 ```
 
-> **Change the seed password before the first start.** The template ships
-> `SEED_ADMIN_PASSWORD=change-me-admin-password`; a stack that keeps it has a
-> publicly known administrator password. Empty the two `SEED_ADMIN_*` variables
-> instead and create the account in the administration.
+### 5. First steps in the app
 
-`npm run env:create` writes the same file with generated secrets (a plain Node
-script, no `npm install` needed, Node ≥ 22.12) — a convenience, not a
-prerequisite.
+1. Change the administrator password under _Settings → My settings_.
+2. Create your **objects** (_Objects_, or import a CSV / connect BMAcloud).
+3. Print the **QR stickers** (_Objects → QR stickers_) and put them on site.
+4. Create **users** and assign roles (_Users_); create **groups** and **on-call pools**.
+5. Review the **fault types**, **deadlines** and **escalation** to your needs.
+6. Connect a **notification channel** and use its test button.
+7. Scan a sticker with a phone and send a test report.
 
-### 3. The variables that matter
+## Configuration reference
 
-| Variable                                                            | Default                   | Meaning                                                    |
-| ------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                                                 | —                         | **required** — password of the database user               |
-| `SESSION_SECRET`                                                    | —                         | **required** — signs the session cookies (≥ 32 characters) |
-| `SEED_ADMIN_EMAIL`                                                  | `admin@example.org`       | e-mail of the bootstrap administrator                      |
-| `SEED_ADMIN_PASSWORD`                                               | —                         | password of the bootstrap administrator (≥ 12 characters)  |
-| `WEB_PORT`                                                          | `3080`                    | published port of the web frontend                         |
-| `WEB_BIND_ADDRESS`                                                  | `0.0.0.0`                 | address the web frontend binds to                          |
-| `CORS_ORIGIN`                                                       | `http://localhost:5173,…` | allowed browser origins — the public URL of the frontend   |
-| `COOKIE_SECURE`                                                     | `false`                   | set to `true` behind an HTTPS reverse proxy                |
-| `TZ`                                                                | `Europe/Berlin`           | timezone of the containers                                 |
-| `IMAGE_BUILD_CONTEXT`                                               | `.`                       | Git URL for a panel that clones the repository itself      |
-| `PGDATA_VOLUME`                                                     | `stoerdesk_pgdata`        | volume of the database                                     |
-| `UPLOADS_VOLUME`                                                    | `stoerdesk_uploads`       | volume of the uploaded photos                              |
-| `BACKUP_VOLUME`                                                     | `stoerdesk_backups`       | volume of the database dumps                               |
-| `BACKUP_INTERVAL_SECONDS`                                           | `86400`                   | seconds between two dumps                                  |
-| `BACKUP_RETENTION_DAYS`                                             | `14`                      | days a dump is kept                                        |
-| `ALTCHA_SECRET`                                                     | empty                     | enables the proof-of-work captcha                          |
-| `SMTP_*`, `NTFY_*`, `TELEGRAM_*`, `SIGNAL_*`, `MATRIX_*`, `VAPID_*` | empty                     | notification channels — a channel stays off while empty    |
-| `BMA_API_BASE_URL`, `BMA_API_KEY`                                   | `…/api/v2/`, empty        | BMAcloud sync                                              |
-| `GITHUB_REPO`, `GITHUB_BRANCH`                                      | empty, `main`             | the update check                                           |
-| `UPDATE_WEBHOOK_URL`, `UPDATE_WEBHOOK_TOKEN`                        | empty                     | the deploy hook the update starts                          |
+Compose reads `.env`; the compose file itself is never edited. Important groups:
 
-An access-controlled ntfy server needs more than `NTFY_TOPIC` — both for the
-sender and for the recipient, because the personal topics are
-`stoerdesk-<random>`:
+| Variable                                                                | Default           | Meaning                                                     |
+| ----------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
+| `WEB_PORT`, `WEB_BIND_ADDRESS`                                          | `3080`, `0.0.0.0` | published port and bind address of the web frontend         |
+| `CORS_ORIGIN`                                                           | `…localhost:3080` | allowed browser origin = the public address                 |
+| `TZ`                                                                    | `Europe/Berlin`   | timezone of the containers                                  |
+| `SESSION_TTL_HOURS`                                                     | `72`              | lifetime of a login                                         |
+| `UPLOAD_MAX_BYTES`                                                      | `10485760`        | maximum size of one photo                                   |
+| `ALTCHA_SECRET`                                                         | empty             | enables the proof-of-work captcha                           |
+| `SMTP_*` / `MAIL_TRANSPORT`, `M365_*`                                   | empty             | e-mail (SMTP or Microsoft 365)                              |
+| `NTFY_*`, `TELEGRAM_*`, `SIGNAL_*`, `MATRIX_*`, `WHATSAPP_*`, `VAPID_*` | empty             | notification channels; a channel stays off while empty      |
+| `BMA_API_BASE_URL`, `BMA_API_KEY`, `BMA_SYNC_*`                         | BMAcloud API v2   | BMAcloud sync (the key can also be set in the app)          |
+| `GITHUB_REPO`, `GITHUB_BRANCH`                                          | empty, `main`     | update check                                                |
+| `UPDATE_WEBHOOK_URL`, `UPDATE_WEBHOOK_TOKEN`                            | empty             | deploy hook started by the update button                    |
+| `BACKUP_INTERVAL_SECONDS`, `BACKUP_RETENTION_DAYS`                      | `86400`, `14`     | periodic backups                                            |
+| `*_VOLUME`, `COMPOSE_PROJECT_NAME`                                      | `stoerdesk_*`     | names of volumes/project — change them to run two instances |
 
-- **Write:** the user of `NTFY_TOKEN` needs read-write on the prefix
-  `stoerdesk-*`. With only `NTFY_TOPIC` allowed the test message still arrives,
-  while every real notification fails with `403`.
-- **Read:** `everyone` (or a dedicated recipient user) needs read-only on the
-  same prefix, otherwise the publish succeeds and StörDesk says "gesendet", but
-  the recipient's link answers `403` and the phone shows nothing.
+An access-controlled ntfy server needs read-write for the sender **and** read for the
+recipient on the prefix `stoerdesk-*`; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#ntfy).
+Web Push needs VAPID keys: [`docs/VAPID-SETUP.md`](docs/VAPID-SETUP.md).
 
-See [Notifications](docs/DEPLOYMENT.md#ntfy) for the `ntfy access` commands.
+## Operating the stack
 
-Every variable the stack understands is documented in
-[`.env.example`](.env.example). The version of the application is **not** a
-variable: the commit hooks write it into [`VERSION`](VERSION) and tag exactly that
-value, so every commit and every image carries the version of the development
-workflow.
-
-### 4. What comes up
-
-| Service         | URL                                 | Purpose                             |
-| --------------- | ----------------------------------- | ----------------------------------- |
-| Web (PWA)       | http://localhost:3080               | the app; nginx also proxies `/api/` |
-| API (proxied)   | http://localhost:3080/api/v1/health | health of API and database          |
-| Frontend health | http://localhost:3080/healthz       | health of the frontend              |
-
-Only the web frontend publishes a host port. The API and Postgres stay inside the
-internal network and are reached by container name, so the stack cannot collide
-with other projects on the same Docker host.
-
-Before the API applies pending migrations, the one-shot `db-backup-pre-migrate`
-service writes a compressed dump into the `backups` volume. The API container is
-not created until that dump exists, so a failed dump stops the deployment instead
-of migrating an unprotected database.
-
-### 5. Operating the stack
+What comes up: `db` (PostgreSQL 16), `db-backup-pre-migrate` (dump before every
+migration), `api` (Fastify) and `web` (nginx: the PWA and a proxy for `/api/`). Only
+`web` publishes a port. Health: `http://localhost:3080/api/v1/health`.
 
 ```bash
-docker compose ps                # status of all services
-docker compose logs -f api       # API log
-docker compose down              # stops the stack, keeps the volumes
-docker compose down -v           # stops the stack and DELETES all data
+docker compose ps                  # status
+docker compose logs -f api         # API log
+docker compose down                # stop, keep the data
+docker compose down -v             # stop and DELETE all data
 ```
 
-Periodic database dumps run as an opt-in profile:
-
-```bash
-docker compose --profile backup up -d
-```
-
-An update is a pull and a rebuild:
+**Update**
 
 ```bash
 git pull
 docker compose up -d --build --remove-orphans
 ```
 
-The administration can do the same from the browser: the version badge in the
-header checks GitHub and starts the deployment through a webhook. Services,
-volumes, backups, HTTPS, panels and troubleshooting:
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+The same can be started from the browser (version badge in the header) when the
+update webhook is set up — see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-### 6. HTTPS
+**Backups.** Periodic dumps of the database and the photos run as a profile:
 
-The stack serves plain HTTP. Put a reverse proxy (nginx, Caddy, Traefik) in front
-of `WEB_PORT` for a public installation and set
-
-```env
-COOKIE_SECURE=true
-CORS_ORIGIN=https://stoerdesk.example.org
+```bash
+docker compose --profile backup up -d
 ```
+
+Restoring is described in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#backups). Copy the
+`backups` volume off the server — a backup on the same disk is no backup.
+
+**Optional profiles**
+
+```bash
+docker compose --profile ntfy up -d                       # own ntfy server (no host port)
+docker compose --profile ntfy --profile tunnel up -d      # + Cloudflare Tunnel for ntfy
+```
+
+### Troubleshooting
+
+| Symptom                                        | Cause and fix                                                                                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD is missing`                 | `.env` is missing or the value is empty — repeat step 1 and 2                                                                                                        |
+| Login page appears, but sign-in does not stick | you use plain HTTP on a non-localhost address — use HTTPS (see above)                                                                                                |
+| Cannot sign in at all                          | `SEED_ADMIN_*` was empty at the first start — set them and restart the API (`docker compose up -d`); on an installation that already has users the seed does nothing |
+| `port is already allocated`                    | change `WEB_PORT`                                                                                                                                                    |
+| API refuses requests from the browser          | `CORS_ORIGIN` does not match the address in the browser                                                                                                              |
+| Notification says "sent" but nothing arrives   | see the ntfy access note above and use the channel test                                                                                                              |
+
+More in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#troubleshooting).
 
 ### Smoke test
 
-A repeatable smoke test builds the images from the current checkout, starts the
-core stack, checks both health endpoints and removes the project with its volumes
-again. It uses its own Compose project, its own volumes and its own web port
-(`3180`), so a running stack on `3080` is untouched:
-
 ```bash
-sh scripts/docker-smoke.sh       # needs Docker + Compose plugin; exits 0 when healthy
+sh scripts/docker-smoke.sh   # builds, starts on port 3180, checks health, cleans up
 ```
 
 ## Architecture
@@ -348,13 +371,11 @@ API integration tests run against a real database via `TEST_DATABASE_URL`
 
 ## Status
 
-The plan is implemented work package by work package; the phases 0 to 8 are
-complete, phase 9 (dashboard and statistics) is in progress. The start page with
-the counts is live, the statistics pages are still planned. The history is in
-[`CHANGELOG.md`](CHANGELOG.md).
+The product is developed work package by work package; the current version is in
+[`VERSION`](VERSION) and every change is listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 - Build plan: [`PLAN.md`](PLAN.md) (binding scope, stack, phases, WP limits)
-- Expanded slices: [`specs/`](specs/) (17 chapters; placeholders fall back to `PLAN.md`)
+- Expanded slices: [`specs/`](specs/) (the expanded chapters)
 - Work plan: [`work-packages/`](work-packages/) (M0 … M9)
 - Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md) and `docs/DECISIONS/`
 

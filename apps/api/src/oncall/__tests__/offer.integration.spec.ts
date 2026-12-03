@@ -331,6 +331,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .returning({ id: groups.id })
 
       await db.insert(userGroups).values({ userId: strangerId, groupId: electric!.id })
+      // The offer reaches a confirmed channel only (ADR-0073).
+      await confirmAccount(strangerId, 'telegram', '-555000333')
 
       const shiftId = await shiftAt(11)
 

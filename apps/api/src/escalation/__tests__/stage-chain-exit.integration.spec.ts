@@ -463,6 +463,31 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.json()).toMatchObject({ code: 'invalid_request' })
     })
 
+    it('saves a new arrangement in which a stage stands before its predecessor (WP-M52-03)', async () => {
+      const current = (await getConfig()).json<ConfigBody>().stages
+      const [first, ...rest] = current
+
+      if (first === undefined || rest.length < 2) {
+        throw new Error('expected a start stage and at least two further stages')
+      }
+
+      // The view order: the start stage on top, the other stages reversed.
+      const arranged = [first, ...rest.reverse()].map((stage, index) => ({
+        ...stage,
+        position: index + 1,
+      }))
+      const response = await putStages({ stages: arranged })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<ConfigBody>().stages.map((stage) => stage.key)).toEqual(
+        arranged.map((stage) => stage.key),
+      )
+      // The predecessors are untouched: the order is only the view.
+      expect(
+        Object.fromEntries(response.json<ConfigBody>().stages.map((stage) => [stage.key, stage.predecessor])),
+      ).toEqual(Object.fromEntries(current.map((stage) => [stage.key, stage.predecessor])))
+    })
+
     it('removes the stage and its rule but keeps the firing and the event', async () => {
       const response = await putStages({ stages: defaultStages })
 
