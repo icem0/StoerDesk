@@ -91,6 +91,18 @@
         "shift_claimed": "Taken from the pool",
         "unknown": "Step"
       }
+    },
+    "readinessNote": {
+      "title": "Readiness at {{time}}:",
+      "noPools": "There is no active readiness pool.",
+      "noShift": "{{pool}}: no active shift",
+      "shift": "{{pool}}: {{period}} · {{state}} · {{holder}}",
+      "person": "{{name}}, mobile {{phone}}, {{reach}}",
+      "noPhone": "no mobile number stored",
+      "reachable": "reachable",
+      "notReachable": "not reachable (the channels do not meet the rule)",
+      "unstaffed": "not staffed",
+      "offered": "offered to the pool, not taken yet"
     }
   }
 }

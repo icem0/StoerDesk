@@ -1722,7 +1722,7 @@ export const escalationActions = pgTable(
     index('escalation_actions_rule_key_idx').on(table.ruleKey),
     check(
       'escalation_actions_type_check',
-      sql`${table.type} IN ('notify','webhook','history','status_change','offer','assign')`,
+      sql`${table.type} IN ('notify','webhook','history','status_change','offer','assign','notify_reporter','readiness_note')`,
     ),
   ],
 )

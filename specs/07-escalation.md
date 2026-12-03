@@ -143,13 +143,17 @@ is included, the end excluded, so `06:00–22:00` and `22:00–06:00` partition 
 day and an interval may cross midnight. Without a wall-clock fact the evaluator
 reads the current time; an interval that names no clock time never matches.
 
-`shift` (WP-M14-147, ADR-0030) names a readiness pool of the on-call calendar:
-it matches when the pool has a staffed shift at the moment of the evaluation —
-a `CONFIRMED`, a `SWAP_REQUESTED` or a `PLANNED` shift that covers now, the rule
-of `specs/04-oncall.md` §4a.6. `eq` matches a staffed pool, `ne` an unstaffed
-one, so a rule may also ask for the pool without a shift. The evaluation stays a
-pure function: the facts of the ticket carry the pools that are staffed at that
-moment.
+`shift` (WP-M14-147, ADR-0030, ADR-0079) names a readiness pool of the
+on-call calendar: it matches when the pool has a **reachable duty** at the
+moment of the evaluation — a `CONFIRMED` shift (taken over, green in the
+calendar) that covers the moment with its span and, for a duty block, its
+weekdays and daily window, and whose technician fulfils the channel rule of the
+administration (§11.9 of `specs/10-notifications.md`) with at least one confirmed
+channel. A planned, drafted, swapped, declined or unstaffed shift does not
+count; with parallel shifts one reachable technician is enough. `eq` matches a
+reachable pool, `ne` a pool without one. The evaluation stays a pure function:
+the facts of the ticket carry the reachable pools of that moment
+(`staffedPools`, `resolveReachablePoolIds`), read once per scan.
 
 `timer_expired` (ADR-0064) is the waiting clock as a condition. The value
 `{ reference, minutes }` names a start value — one of `received_at`,
@@ -195,6 +199,16 @@ the task in the inbox (§11.18), also when no channel carries the message. A tic
 broadcast of the
 installation. The optional `priority` is the ntfy level of the notification and
 overrides the ticket-based default (`critical` = `urgent`, otherwise `default`).
+
+**The readiness note (ADR-0079, WP-M53-11).** The action `readiness_note`
+(„Bereitschaftslage notieren“) carries no configuration. When it fires, the
+dispatcher writes one `internal_comment` event (`actor_kind = 'system'`) whose
+`text` states the readiness of the moment: every active pool by name; per pool
+every shift that covers the moment (span and pattern) with its period, its
+state and its technician — display name, mobile number and „erreichbar“ when he
+fulfils the channel rule with at least one confirmed channel — or „nicht
+besetzt“, „dem Pool angeboten“; a pool without such a shift reads „keine
+aktive Schicht“. The note names people and numbers, so it is always internal.
 
 **Note visibility and the stage target (WP-M52-02).** A `history` action carries
 `internal` (boolean, default `false`): `true` writes an `internal_comment` the

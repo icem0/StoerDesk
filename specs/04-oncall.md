@@ -551,7 +551,10 @@ of cooperation (phase 53).
   with name and mobile number, and every other shift whose span overlaps the
   span of the shift and whose technician holds or is about to hold the duty
   (`DRAFT`, `PLANNED`, `CONFIRMED`, `SWAP_REQUESTED`) — pool, period, state,
-  technician and number — ordered by start. The dialog of a shift shows them as
+  technician and number — ordered by start. The shift list of the calendar
+  (`GET /api/v1/oncall/shifts`) adds `technician.mobilePhone` for a role with
+  `oncall.read_names`, and the calendar cell names it as a `tel:` link beside
+  the technician (ADR-0079, WP-M53-12). The dialog of a shift shows them as
   „Kontakte“ with `tel:` links to a role with `oncall.read_names`.
 
 ### 4a.11.3 Comments and mentions

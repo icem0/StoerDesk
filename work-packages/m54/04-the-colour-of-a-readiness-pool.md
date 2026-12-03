@@ -19,7 +19,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0082_pool_and_stage_colors.sql
+- apps/api/src/db/migrations/0083_pool_and_stage_colors.sql
 - packages/shared/src/schemas/oncall.ts
 - apps/api/src/oncall/pools.ts
 - apps/web/src/admin/oncall-pool-create-page.tsx
@@ -54,4 +54,4 @@ npm run wp:check
 
 ## Handoff
 
-- Verified: oncall and db API tests, web tests, `npm run check:static`. Migration `0082` adds the colour column of the stages as well; WP-M54-05 uses it.
+- Verified: oncall and db API tests, web tests, `npm run check:static`. Migration `0083` adds the colour column of the stages as well; WP-M54-05 uses it.

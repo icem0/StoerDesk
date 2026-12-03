@@ -392,7 +392,7 @@
           "deadlinePercent": "Deadline in %",
           "elapsedMinutes": "Elapsed minutes",
           "stageReached": "Stage reached",
-          "shift": "Readiness shift",
+          "shift": "Readiness shift reachable",
           "time_of_day": "Time of day",
           "timer_expired": "Waiting time expired"
         },
@@ -481,7 +481,8 @@
           "status_change": "Status change",
           "offer": "Offer ticket",
           "assign": "Assign ticket",
-          "notify_reporter": "Report to the reporter"
+          "notify_reporter": "Report to the reporter",
+          "readiness_note": "Note the readiness"
         },
         "number": "Action #{{number}}",
         "channels": "Channels",

@@ -96,6 +96,40 @@ describe('ReadinessCalendar', () => {
     expect(screen.getAllByText('Geplant').length).toBeGreaterThan(0)
   })
 
+  it('names the mobile number of the technician as a tel link (WP-M53-12)', () => {
+    const startsAt = new Date()
+
+    startsAt.setHours(9, 0, 0, 0)
+
+    const shift = {
+      id: '88888888-8888-4888-8888-888888888888',
+      poolId,
+      userId: '99999999-9999-4999-8999-999999999999',
+      state: 'CONFIRMED' as const,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000),
+      createdAt: startsAt,
+      updatedAt: startsAt,
+      technician: {
+        id: '99999999-9999-4999-8999-999999999999',
+        givenName: 'Erika',
+        familyName: 'Muster',
+        email: 'erika@example.org',
+        mobilePhone: '+49 30 23125 031',
+      },
+    }
+
+    const { unmount } = renderCalendar([shift], true)
+    const link = screen.getByRole('link', { name: '+49 30 23125 031' })
+
+    expect(link.getAttribute('href')).toBe('tel:+493023125031')
+
+    unmount()
+    renderCalendar([shift], false)
+
+    expect(screen.queryByRole('link', { name: '+49 30 23125 031' })).toBeNull()
+  })
+
   it('keeps parallel shifts of the same start in a fixed order — start, pool name (WP-M53-09)', () => {
     const startsAt = new Date()
 
