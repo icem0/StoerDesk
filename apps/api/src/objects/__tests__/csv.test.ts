@@ -55,6 +55,16 @@ describe('parseObjectCsv (WP-M10-12)', () => {
     expect(values(document, 0).name).toBe('He said "hello"')
   })
 
+  it('reads an HTML-escaped cell as plain text and keeps a plain ampersand', () => {
+    const document = parseObjectCsv(
+      'objectNo;name;city\nA-4;"Müller &amp; Söhne";"K&ouml;ln"\nA-5;A & B;Berlin',
+    )
+
+    expect(values(document, 0).name).toBe('Müller & Söhne')
+    expect(values(document, 0).city).toBe('Köln')
+    expect(values(document, 1).name).toBe('A & B')
+  })
+
   it('maps the German aliases of §9.4 case-insensitively', () => {
     const document = parseObjectCsv(
       'Objektnummer;BEZEICHNUNG;Strasse;Hausnummer;PLZ;Ort;Ansprechpartner;Telefon;Email;Notiz\n' +

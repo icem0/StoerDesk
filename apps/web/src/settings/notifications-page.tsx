@@ -467,7 +467,7 @@ const testReason = (code: string): string => {
       ) : null}
 
       <section
-        className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+        className="mt-6 flex flex-col gap-3 panel p-4"
         aria-labelledby="overview-heading"
       >
         <div className="flex items-center gap-1">
@@ -531,7 +531,7 @@ const testReason = (code: string): string => {
           return (
             <li
               key={kind}
-              className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-3 text-sm"
+              className="flex flex-col gap-2 panel p-3 text-sm"
             >
               <span className="flex items-center gap-2">
                 <span aria-hidden="true" className={stateClass[state]}>
@@ -588,7 +588,7 @@ const testReason = (code: string): string => {
         ) : null}
 
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           id={`channel-panel-ntfy`}
           aria-labelledby="ntfy-heading"
         >
@@ -648,7 +648,7 @@ const testReason = (code: string): string => {
       {openKind === 'telegram' ? (
         <>
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           id={`channel-panel-telegram`}
           aria-labelledby="telegram-heading"
         >
@@ -728,7 +728,7 @@ const testReason = (code: string): string => {
       {openKind === 'email' ? (
         <>
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           id={`channel-panel-email`}
           aria-labelledby="email-heading"
         >
@@ -793,7 +793,7 @@ const testReason = (code: string): string => {
       {openKind === 'matrix' ? (
         <>
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           id={`channel-panel-matrix`}
           aria-labelledby="matrix-heading"
         >
@@ -890,7 +890,7 @@ const testReason = (code: string): string => {
       {openKind === 'whatsapp' ? (
         <>
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           id={`channel-panel-whatsapp`}
           aria-labelledby="whatsapp-heading"
         >
@@ -968,7 +968,7 @@ const testReason = (code: string): string => {
       ) : null}
       {openKind !== null && openKind !== 'signal' ? (
         <section
-          className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+          className="mt-6 flex flex-col gap-3 panel p-4"
           aria-labelledby="verification-heading"
         >
           <div className="flex items-center gap-1">

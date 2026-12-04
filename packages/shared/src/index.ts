@@ -1,3 +1,4 @@
+export * from './html-entities.js'
 export * from './i18n/t.js'
 export * from './oncall.js'
 export * from './permissions.js'

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
+
+### Fixed
+- **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
+
+### Changed
+- **The offered shifts sit with the own shifts (WP-M53-14).** The section „Angebotene Schichten“ with „Übernehmen“ moved from the top of the readiness page to „Meine Bereitschaftsschichten“, above the own shifts. It stays hidden without an offer.
+
 ### Fixed
 
 - **The duty plan of a pool is one shift per week (WP-M53-13, ADR-0080).** A pool whose plan has several blocks — Monday to Thursday 07:00–17:00 and Friday 07:00–12:00 — received one shift per block, so the office planned and confirmed two shifts a week. The plan now creates **one** shift from Monday 07:00 to Friday 12:00 that carries every block as its pattern (`pattern_blocks`, migration `0084`): one technician, one confirmation, one swap, one entry in the calendar. The coupling, the reachable duty and the iCal feed (one recurring entry per block) read the list; the time between the blocks stays uncovered. The shifts of the older plan are not changed — delete the future ones before you generate the range again. Parallel shifts of the same hours are created by hand. The readiness note and the year report name every block of a weekly shift („Mo–Do 07:00–17:00, Fr 07:00–12:00“, WP-M53-13b). The explanation of „Dienstzeiten je Pool“ says so and names that the shifts of the older plan have to be deleted before the range is generated again (WP-M53-13c).
@@ -65,7 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The protocol of the instance „Protokoll (Log)“ (WP-M49-01 … WP-M49-03, ADR-0071).** Every change of the administration — users, roles, groups, statuses, workflow, deadlines, channels, mailbox, webhooks, API keys, settings — is recorded with who, when, from which IP address, the target and every changed field with its value before and after (secrets read `***`); sign-in, failed sign-in, sign-out and password resets are recorded with the IP address. The table `audit_events` is append-only and keeps a row for 365 days. `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket history, the readiness, the purged tickets, the escalation firings, the BMAcloud sync and the updates, filtered by source, user, time and a search. The entry stands first in the administration of the settings, with the new right `audit.read` (the admin role holds it).
 
 ### Fixed
-
+- **An ampersand stays an ampersand (`&` instead of `&amp;`).** BMAcloud hands some texts over HTML-escaped (`Müller &amp; Söhne`); they were stored as they came and escaped once more on the way out, so the sticker next to the QR code, the QR landing page, the ticket and the mail read `&amp;`. The BMAcloud sync (name, location, address, contact names, type name) and the CSV object import now decode HTML entities before they store a text; the next sync repairs the names already stored. Text is escaped exactly once, where it enters HTML.
 - **The Microsoft sign-in failed after the code (WP-M48-06).** The server read the account
   with `GET /me`, which needs `User.Read`; it now reads it from the ID token. A refused
   sign-in shows the AADSTS number of Microsoft.

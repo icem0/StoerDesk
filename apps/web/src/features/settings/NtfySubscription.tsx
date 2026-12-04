@@ -72,7 +72,7 @@ export function NtfySubscription(options: NtfySubscriptionOptions = {}) {
   }
 
   return (
-    <section className="inline-block flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="inline-block flex flex-col gap-2 panel p-4">
       <h2 className="mt-2 text-lg font-semibold">{t('ntfy.subscribe')}</h2>
         <QRCodeSVG
           aria-label={t('ntfy.qrLabel')}

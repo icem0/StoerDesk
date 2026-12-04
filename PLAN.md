@@ -775,7 +775,8 @@ Requirements:
   theme as a tint so the text keeps its contrast), a background gradient
   (none, linear, radial) with its colour, the logo of the header and the app
   icon of the tab and the home screen; the page is ordered in the sections
-  Marke, Farben and Ticketansicht (WP-M54-03),
+  Marke, Farben and Ticketansicht (WP-M54-03); every page sits in one frame
+  whose colour is set under Darstellung (WP-M55-01),
 - the colours of a part of the domain stand where that part is set up: the
   colour of a readiness pool in the pool, of a workflow stage in the stage, of
   a notification kind in the notification settings (WP-M54-04 … WP-M54-06),

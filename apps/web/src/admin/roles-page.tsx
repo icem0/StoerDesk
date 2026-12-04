@@ -92,7 +92,7 @@ function EditRoleForm({ role, members }: { role: RoleSummary; members: UserSumma
 
   return (
     <form
-      className="mt-4 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4"
+      className="mt-4 flex flex-col gap-3 panel p-4"
       onSubmit={(event) => {
         event.preventDefault()
         mutation.mutate()

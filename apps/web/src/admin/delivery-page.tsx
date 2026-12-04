@@ -277,7 +277,7 @@ export function DeliveryPage() {
             <ul className="flex flex-col gap-2">
               {problems.map((problem) => (
                 <li
-                  className="flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+                  className="flex flex-col gap-1 panel p-4"
                   key={problem.channel}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -344,7 +344,7 @@ export function DeliveryPage() {
               <ul className="flex flex-col gap-2">
                 {failures.map((failure) => (
                   <li
-                    className="flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900/40 p-3"
+                    className="flex flex-col gap-1 panel p-3"
                     key={failure.id}
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -501,7 +501,7 @@ export function DeliveryPage() {
             <ul className="flex flex-col gap-2">
               {(protocol.data?.attempts ?? []).map((attempt) => (
                 <li
-                  className="flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-900/40 p-3"
+                  className="flex flex-col gap-1 panel p-3"
                   key={attempt.id}
                 >
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

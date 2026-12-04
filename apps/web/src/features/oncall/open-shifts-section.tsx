@@ -85,7 +85,7 @@ export function OpenShiftsSection(props: {
 
   if (openShifts.length === 0) {
     return (
-      <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+      <section className="mt-6 panel p-4">
         <h2 className="text-lg font-semibold">{t('admin.openShifts.title')}</h2>
         <p className="mt-1 text-sm text-slate-400">{t('admin.openShifts.none')}</p>
       </section>
@@ -93,7 +93,7 @@ export function OpenShiftsSection(props: {
   }
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.openShifts.title')}</h2>
         <HelpPopover

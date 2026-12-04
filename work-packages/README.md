@@ -63,6 +63,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m52](m52/) | Phase 52: the polish of the workflow page — the display condition of a stage decides its button on the ticket (ADR-0073), rules are added, switched and removed per stage, a note action chooses internal or normal and a status change names a workflow stage, the stages have IDs and no hierarchy and the conditions are numbered after their action (WP-M52-01 … WP-M52-03) | 3 |
 | [m53](m53/) | Phase 53: the readiness works together — the admin offers a shift to the pool and the first member takes it, every user stores his mobile number and an open shift names its technician and the parties of the overlapping shifts, a shift carries comments from its planning on and notifies only users named with `@`, every user sets his own reminder before his shifts with his own priority, and the year of the readiness prints as a PDF for the audit (WP-M53-01 … WP-M53-13c, ADR-0078, ADR-0079, ADR-0080) — **closed** | 16 |
 | [m54](m54/) | Phase 54: the design is set up further and the phone comes first — touch of iOS and Android, redrawn symbols, background, gradient, logo and app icon under „Darstellung“, the colours of the readiness pools, the workflow stages and the notification kinds at their own settings (WP-M54-01 … WP-M54-06) | 6 |
+| [m55](m55/) | Phase 55: one frame for every page and its colour under „Darstellung“ (WP-M55-01) | 1 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -1990,6 +1991,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-13 | the plan of a pool is one shift per week — one weekly shift with every block as pattern, `pattern_blocks`, ADR-0080 | done | yes |
 | WP-M53-13b | the readiness note and the year report read the pattern list | done | yes |
 | WP-M53-13c | the texts of the duty plan name one shift per week (web) | done | yes |
+| WP-M53-14 | the offers sit with the own shifts — the section „Angebotene Schichten“ with „Übernehmen“ moves under „Meine Bereitschaftsschichten“ (web) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

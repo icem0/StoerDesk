@@ -214,8 +214,6 @@ function MyShiftsPageContent({
         showNames={mayShowNames}
       />
 
-      <OfferedShiftsSection mayClaim={mayConfirm} pools={pools} />
-
       {mayAdmin ? (
         <OpenShiftsSection
           pools={pools}
@@ -235,6 +233,9 @@ function MyShiftsPageContent({
 
       <h2 className="mt-8 text-xl font-semibold">{t('admin.myShifts.title')}</h2>
       <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.hint')}</p>
+
+      {/* The offers to the own pools sit where the own shifts are (WP-M53-14). */}
+      <OfferedShiftsSection mayClaim={mayConfirm} pools={pools} />
 
       <ReminderSection />
 
@@ -403,7 +404,7 @@ function ShiftCard({
     openSwap.requestedByUserId === meUserId
 
   return (
-    <article className="rounded border border-slate-700 bg-slate-900 p-3">
+    <article className="panel p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 text-sm">
         <span className="font-semibold">
           {t('admin.myShifts.startsAt')}: {formatLocal(new Date(shift.startsAt), i18n.language)}
