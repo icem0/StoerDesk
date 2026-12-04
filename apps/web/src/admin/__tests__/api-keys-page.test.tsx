@@ -74,7 +74,7 @@ describe('ApiKeysPage', () => {
 
     expect(await screen.findByText('Monitoring')).toBeTruthy()
     expect(screen.queryByText('Neuen Schlüssel anlegen')).toBeNull()
-    expect(screen.getByText(/apikey.write/)).toBeTruthy()
+    expect(screen.getByText(/API-Schlüssel verwalten/)).toBeTruthy()
   })
 
   it('offers the button of the own page of a new key with apikey.write', async () => {

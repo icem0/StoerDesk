@@ -31,7 +31,7 @@
     "hint": "Manage pools, duty times, warnings, shift swaps and settings. The weekly planning lives in the readiness view. Times use Europe/Berlin.",
     "loading": "Loading on-call plan …",
     "sessionNotice": "The session has expired. Please sign in again.",
-    "forbiddenNotice": "The on-call plan needs the oncall.read permission.",
+    "forbiddenNotice": "The on-call plan needs the “Read the on-call plan” permission.",
     "pools": {
       "title": "Pools",
       "hint": "A pool is one on-call calendar. Only a pool without shifts can be deleted.",
@@ -241,7 +241,7 @@
       "deleteLocked": "The shift has already started and stays in the history.",
       "deletePast": {
         "pastTitle": "The shift lies in the past",
-        "pastText": "The shift has already started and belongs to the history of the readiness. With your permission oncall.delete_past you can delete it anyway.",
+        "pastText": "The shift has already started and belongs to the history of the readiness. With your permission “Delete past shifts” you can delete it anyway.",
         "continue": "Continue anyway",
         "finalTitle": "Last warning",
         "finalText": "The shift and its entire history will be deleted permanently. The technician is not notified. This cannot be undone.",

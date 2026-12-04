@@ -22,7 +22,7 @@
       "close": "Schließen",
       "errors": {
         "session_invalid": "Die Sitzung ist abgelaufen.",
-        "forbidden": "Für das Update fehlt die Berechtigung system.update.",
+        "forbidden": "Für das Update fehlt die Berechtigung „System aktualisieren“.",
         "update_not_configured": "Es ist kein Repository konfiguriert.",
         "update_check_failed": "GitHub ist nicht erreichbar.",
         "update_github_rate_limited": "GitHub hat die Anfrage gedrosselt.",
@@ -600,7 +600,7 @@
       "ntfyTokenHint": "No key saved yet: a self-hosted ntfy server needs its access token in the secret field — without it every publication is refused.",
       "webpushIncompleteTrio": "The row of this card is incomplete: Either the public key is saved without the private key (the Secret field) — the values of the .env still apply beside it and the push service rejects every send. Generate one key pair and save public key, private key and Subject together, or delete the row.",
       "webpushGuide": "Anleitung: Web Push (VAPID) einrichten",
-      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung notification.write.",
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Eigene Benachrichtigungen ändern“.",
       "verification": {
         "heading": "ntfy-Verbindung prüfen",
         "hint": "StörDesk sendet einen sechsstelligen Code an das Thema. Erst wenn der Code hier eingetragen ist, gilt ntfy als konfiguriert und erhält Ticket-Benachrichtigungen.",
@@ -990,7 +990,7 @@
     "audit": {
       "title": "Protokoll (Log)",
       "lead": "Wer hat wann was getan – Verwaltung, Anmeldungen, Tickets, Bereitschaft, Löschungen, Eskalationen, Abgleich und Updates. Neueste zuerst.",
-      "forbidden": "Ihnen fehlt die Berechtigung audit.read.",
+      "forbidden": "Ihnen fehlt die Berechtigung „Historie der Installation lesen“.",
       "loading": "Protokoll wird geladen …",
       "empty": "Kein Eintrag für diese Filter.",
       "error": "Das Protokoll konnte nicht geladen werden (Fehlercode {{code}}).",
@@ -1200,7 +1200,7 @@
   "logs": {
     "title": "System-Log",
     "back": "Zurück",
-    "forbidden": "Ihnen fehlt die Berechtigung log.read.",
+    "forbidden": "Ihnen fehlt die Berechtigung „Protokoll lesen“.",
     "level": {
       "heading": "Protokollstufe",
       "hint": "Einträge unterhalb der Stufe werden nicht mehr geschrieben.",
@@ -1209,7 +1209,7 @@
       "info": "Info (info)",
       "debug": "Debug (debug)",
       "saved": "Die Stufe wurde gespeichert.",
-      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung log.write."
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Protokoll schreiben“."
     },
     "filter": {
       "heading": "Filter",
@@ -1271,7 +1271,7 @@
     "revokeConfirm": "Wirklich widerrufen?",
     "cancel": "Abbrechen",
     "revoked": "Widerrufen",
-    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung apikey.write.",
+    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „API-Schlüssel verwalten“.",
     "loading": "Schlüssel werden geladen …",
     "empty": "Noch keine Schlüssel angelegt.",
     "scopeLabels": {
@@ -1316,7 +1316,7 @@
     "close": "Schließen",
     "secretTitle": "Signatur-Schlüssel einmalig sichtbar",
     "secretHint": "Der Schlüssel für „{{url}}“ wird nur jetzt angezeigt. Bitte sicher hinterlegen.",
-    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung settings.write.",
+    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Einstellungen ändern“.",
     "loading": "Endpunkte werden geladen …",
     "empty": "Noch keine Endpunkte angelegt.",
     "errors": {

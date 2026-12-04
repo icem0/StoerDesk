@@ -22,7 +22,7 @@
       "close": "Close",
       "errors": {
         "session_invalid": "The session has expired.",
-        "forbidden": "The update needs the permission system.update.",
+        "forbidden": "The update needs the “Update the system” permission.",
         "update_not_configured": "No repository is configured.",
         "update_check_failed": "GitHub is not reachable.",
         "update_github_rate_limited": "GitHub throttled the request.",
@@ -596,7 +596,7 @@
       "curlCommand": "cURL command (copy to terminal)",
       "copy": "Copy",
       "copyToClipboard": "Copy to clipboard",
-      "readOnly": "Read-only: you lack the notification.write permission.",
+      "readOnly": "Read-only: you lack the “Change own notifications” permission.",
       "verification": {
         "heading": "Verify the ntfy connection",
         "hint": "StörDesk sends a six-character code to the topic. Only after the code is entered here does ntfy count as configured and receive ticket notifications.",
@@ -990,7 +990,7 @@
     "audit": {
       "title": "Protocol (log)",
       "lead": "Who did what and when – administration, sign-ins, tickets, readiness, deletions, escalations, sync and updates. Newest first.",
-      "forbidden": "You lack the permission audit.read.",
+      "forbidden": "You lack the “Read the installation history” permission.",
       "loading": "Loading the protocol …",
       "empty": "No entry for these filters.",
       "error": "The protocol could not be loaded (error code {{code}}).",
@@ -1200,7 +1200,7 @@
   "logs": {
     "title": "System log",
     "back": "Back",
-    "forbidden": "You lack the log.read permission.",
+    "forbidden": "You lack the “Read the log” permission.",
     "level": {
       "heading": "Log level",
       "hint": "Entries below the level are no longer written.",
@@ -1209,7 +1209,7 @@
       "info": "Info (info)",
       "debug": "Debug (debug)",
       "saved": "The level was saved.",
-      "readOnly": "Read-only: you lack the log.write permission."
+      "readOnly": "Read-only: you lack the “Write to the log” permission."
     },
     "filter": {
       "heading": "Filter",
@@ -1271,7 +1271,7 @@
     "revokeConfirm": "Revoke now?",
     "cancel": "Cancel",
     "revoked": "Revoked",
-    "readOnly": "Read-only: you lack the apikey.write permission.",
+    "readOnly": "Read-only: you lack the “Manage API keys” permission.",
     "loading": "Loading keys …",
     "empty": "No keys created yet.",
     "scopeLabels": {
@@ -1316,7 +1316,7 @@
     "close": "Close",
     "secretTitle": "Signing secret shown once",
     "secretHint": "The secret for “{{url}}” is shown only now. Store it securely.",
-    "readOnly": "Read-only: you lack the settings.write permission.",
+    "readOnly": "Read-only: you lack the “Change settings” permission.",
     "loading": "Loading endpoints …",
     "empty": "No endpoints created yet.",
     "errors": {
