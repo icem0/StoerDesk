@@ -22,18 +22,18 @@ enters the values (company name, commercial register, …).
 
 | Topic                            | State                                                                                                         | Gap                                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Imprint (§ 5 DDG)                | none; `docs/COMPLIANCE.md` lists „name the responsible party“ as open                                         | **missing** — a public page reachable from every page                                                                |
+| Imprint (Art. 5 Directive 2000/31/EC; national implementation)                | none; `docs/COMPLIANCE.md` lists „name the responsible party“ as open                                         | **missing** — a public page reachable from every page                                                                |
 | Privacy notice (Art. 13/14 GDPR) | one sentence under the report form (`report.contact.privacy`); retention, export and erasure exist (ADR-0014) | **missing** — no full notice, no link from the login, the portal, the registration, the QR landing page              |
-| Cookie banner (§ 25 TDDDG)       | none                                                                                                          | **not needed today**, see below                                                                                      |
+| Cookie banner (Art. 5(3) Directive 2002/58/EC)       | none                                                                                                          | **not needed today**, see below                                                                                      |
 | Record of processing (Art. 30)   | `PLAN.md` promises a template in `docs/`; only a placeholder exists                                           | **missing**                                                                                                          |
 | Processors and third countries   | Microsoft 365 mailbox (ADR-0069/0072), BMAcloud (7systems), optional ntfy, Telegram, Web Push                 | not listed anywhere for the operator or the user; public `ntfy.sh` is a US service                                   |
 | IP addresses                     | `app_logs` (ADR-0075, 90 days), `audit_events` (365 days), `report_throttle` (30 days)                        | must appear in the notice; legal basis Art. 6(1)(f) security                                                         |
 | Contacts of an object (ADR-0076) | stored until the office deletes them or the object is deleted                                                 | **no retention window** (Art. 5(1)(e)); the named person did not give the data themself (**Art. 14** duty to inform) |
-| Mails of the instance            | no legal footer                                                                                               | company mails need the business-letter data (§ 35a GmbHG, § 37a HGB)                                                 |
+| Mails of the instance            | no legal footer                                                                                               | company mails need the business-letter data (national company law of the operator, entered as data)                                                 |
 
 ### Cookies and local storage — why no banner
 
-§ 25 TDDDG needs consent only for storing or reading information on the device
+Art. 5(3) of Directive 2002/58/EC (ePrivacy) needs consent only for storing or reading information on the device
 that is **not strictly necessary** for a service the user asked for. The
 instance stores:
 
@@ -120,3 +120,8 @@ section in the privacy notice instead.** A guard test keeps it true (below).
   `users.privacy_accepted_*`), a guard test, `docs/privacy/` templates.
 - `docs/COMPLIANCE.md` becomes the inventory (done with this ADR).
 - Work packages: phase 56, `work-packages/m56/` (WP-M56-01 … WP-M56-05).
+
+
+## Update: configurable and EU-level
+
+No legal value is built into the code. Every value, extra imprint rows and a full text override per page and language are entered in the administration; the generated texts rest on EU law (Directive 2000/31/EC Art. 5, Regulation (EU) 2016/679 Art. 13/14, Directive 2002/58/EC Art. 5(3)) and the national specifics of the operator are data. Assumptions: operator = controller, own customers, B2B. Settings row `legal` (`{data, version, updatedAt}`), WP-M56-01.

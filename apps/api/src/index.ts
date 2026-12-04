@@ -20,6 +20,7 @@ import { privacyRoutes } from './privacy/routes'
 import { sessionPlugin } from './auth/sessionPlugin'
 import { bmaSyncRoutes } from './integrations/bmacloud/routes'
 import { settingsBrandingRoutes } from './settings/branding'
+import { settingsLegalRoutes } from './settings/legal'
 import { settingsDashboardRoutes } from './settings/dashboard'
 import { settingsDeadlineRoutes } from './settings/deadlines'
 import { settingsCustomerRoutes } from './settings/customers'
@@ -170,6 +171,7 @@ export async function buildServer() {
   await app.register(m365LoginRoutes, { database })
   await app.register(webhookRoutes, { database })
   await app.register(settingsBrandingRoutes, { database })
+  await app.register(settingsLegalRoutes, { database, env })
   await app.register(settingsDashboardRoutes, { database })
   await app.register(settingsDeadlineRoutes, { database })
   await app.register(settingsTicketDefaultsRoutes, { database })

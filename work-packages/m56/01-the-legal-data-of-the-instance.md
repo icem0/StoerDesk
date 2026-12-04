@@ -1,7 +1,7 @@
 # WP-M56-01: the legal data of the instance (contract, API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: none
 phase: 56
 milestone: m56
@@ -23,6 +23,10 @@ files-write:
 - apps/api/src/settings/legal.ts
 - apps/api/src/settings/**tests**/legal.integration.spec.ts
 - apps/api/src/index.ts
+- packages/shared/src/legal-render.ts
+- packages/shared/src/index.ts
+- packages/shared/src/i18n/server.de.json
+- packages/shared/src/i18n/server.en.json
 
 interfaces:
 
@@ -48,3 +52,8 @@ npm run check
 ## Handoff
 
 - Open.
+
+## Handoff
+
+- Row `legal` in `settings`: `{ data, version, updatedAt }`; `readLegal`, `legalIsComplete(database)` (for WP-M56-04) and `readLegalLive` are exported from `apps/api/src/settings/legal.ts`.
+- Renderer `renderImprint` / `renderPrivacy` in `packages/shared/src/legal-render.ts`; texts under `legal.*` in `server.{de,en}.json`. Nothing is hardcoded: all values, extra rows and a full override come from the data.

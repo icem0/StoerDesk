@@ -104,5 +104,95 @@
       "unstaffed": "not staffed",
       "offered": "offered to the pool, not taken yet"
     }
+  },
+  "legal": {
+    "label": {
+      "name": "Name",
+      "legalForm": "Legal form",
+      "address": "Address",
+      "country": "Country",
+      "representedBy": "Represented by",
+      "phone": "Phone",
+      "email": "E-mail",
+      "website": "Website",
+      "contactForm": "Contact form",
+      "registerCourt": "Register",
+      "registerNumber": "Register number",
+      "vatId": "VAT ID",
+      "shareCapital": "Share capital",
+      "supervisoryAuthority": "Supervisory authority",
+      "authority": "Data protection supervisory authority",
+      "authorityUrl": "Website of the authority"
+    },
+    "imprint": {
+      "title": "Legal notice",
+      "basis": "Information under Article 5 of Directive 2000/31/EC (e-Commerce Directive) and the national law of the member state of the provider.",
+      "section": {
+        "provider": "Provider",
+        "register": "Register, tax and supervision",
+        "extra": "Further information",
+        "more": "Additions"
+      }
+    },
+    "privacy": {
+      "title": "Privacy notice",
+      "intro": "This notice informs you under Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR) about the personal data processed when you use this malfunction desk.",
+      "section": {
+        "controller": "Controller",
+        "dpo": "Data protection officer",
+        "data": "Which data we process and why",
+        "recipients": "Recipients",
+        "transfer": "Transfers to third countries",
+        "retention": "Retention",
+        "rights": "Your rights",
+        "storage": "Cookies and local storage",
+        "more": "Additions"
+      },
+      "data": {
+        "report": "Malfunction report: your description, optional photos, optional name, phone number and e-mail address and the time of the report. Purpose: to handle the malfunction and to reach you with questions. Legal basis: Article 6(1)(b) or (f) GDPR (legitimate interest in operating the installation). Giving contact data is voluntary.",
+        "contact": "Contact people of an installation: whoever names a contact person in a report may have their name and contact data stored for the installation; they are offered again in later reports. Legal basis: Article 6(1)(f) GDPR. The reporting person informs the named person (Article 14 GDPR); that person may ask for access, rectification and erasure.",
+        "account": "Customer account: name, e-mail address, password (as a hash only), time and version of the privacy notice you acknowledged and your reports. Purpose: your access to the customer portal. Legal basis: Article 6(1)(b) GDPR.",
+        "logs": "Technical logs: IP address, requested address, time and result of every request and the changes of the administration. Purpose: security, protection against abuse and accountability. Legal basis: Article 6(1)(f) GDPR. Retention: system log {{logDays}} days, change log {{auditDays}} days, spam protection {{throttleDays}} days.",
+        "photos": "Please do not photograph people. Photos serve only to assess the malfunction."
+      },
+      "recipients": {
+        "base": "Your data is seen only by the staff of the controller who handle the malfunction. Service providers that process data on our behalf are bound by a contract under Article 28 GDPR.",
+        "email": "Sending e-mails through {{provider}}.",
+        "emailM365": "Microsoft 365 (Microsoft Ireland Operations Ltd.)",
+        "emailOwn": "the mail server set up by the controller",
+        "ntfy": "Notifying staff through the ntfy server {{host}}.",
+        "telegram": "Notifying staff through Telegram.",
+        "webpush": "Browser notifications (Web Push) for staff through the push service of the browser (Google, Apple, Mozilla).",
+        "signal": "Notifying staff through Signal.",
+        "matrix": "Notifying staff through Matrix.",
+        "whatsapp": "Notifying staff through WhatsApp."
+      },
+      "transfer": {
+        "none": "We do not transfer your data to countries outside the European Union and the European Economic Area.",
+        "some": "The named services (Telegram, Web Push, a public ntfy service) may involve a transfer to third countries. It takes place only under Chapter V GDPR, for example on the basis of an adequacy decision or standard contractual clauses."
+      },
+      "retention": {
+        "contact": "The contact data of a report is anonymised {{months}} months after the report is closed.",
+        "photos": "Photos are deleted {{months}} months after the report is closed.",
+        "contacts": "Contact people of an installation that came from reports are deleted when they have not been used for {{months}} months."
+      },
+      "rights": {
+        "list": "You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to object (Art. 21 GDPR). Where you gave consent, you may withdraw it at any time (Art. 7(3)).",
+        "complaint": "You have the right to lodge a complaint with a data protection supervisory authority (Art. 77 GDPR).",
+        "provision": "You are not obliged to provide personal data. Without contact data we cannot reach you with questions. There is no automated decision-making, including profiling."
+      },
+      "storage": {
+        "intro": "This application stores only what is strictly necessary for the service you asked for or what you set yourself (Article 5(3) of Directive 2002/58/EC). There is no analytics, no advertising and no third-party embeds, so no consent banner is needed.",
+        "session": "Session cookie “session”: keeps you signed in after the sign-in; set only after signing in.",
+        "language": "Language: your chosen language is kept in the local storage of the browser.",
+        "alarm": "Alarm tone: your alarm tone setting is kept in the local storage of the browser.",
+        "pwa": "Offline storage (service worker): enables use without a connection and installation as an app.",
+        "push": "Web Push: only if you allow notifications in the browser."
+      }
+    },
+    "footer": {
+      "imprint": "Legal notice",
+      "privacy": "Privacy"
+    }
   }
 }

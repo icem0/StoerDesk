@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **The legal data of the instance is configurable (WP-M56-01).** Provider, controller, data protection officer, supervisory authority, extra imprint rows and a full text override per language are stored in the settings; `GET/PUT /api/v1/admin/legal` and the public `GET /api/v1/public/legal` render the imprint and the privacy notice from them and from the live configuration (EU law, nothing built in).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
 
 ### Fixed
