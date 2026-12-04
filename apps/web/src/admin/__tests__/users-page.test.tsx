@@ -71,6 +71,32 @@ afterEach(() => {
 })
 
 describe('UsersPage', () => {
+  it('hides customers by default and shows them after switching the filter', async () => {
+    const customer = {
+      ...adminUser,
+      id: '22222222-2222-4222-8222-222222222222',
+      email: 'kunde@example.com',
+      roleKeys: ['customer'],
+    }
+
+    stubRoutes({
+      '/v1/groups': { groups: [] },
+      '/v1/me': meResponse(['user.read']),
+      '/v1/users': { users: [adminUser, customer] },
+    })
+
+    renderPage()
+
+    expect(await screen.findByText('admin@example.com')).toBeTruthy()
+    expect(screen.queryByText('kunde@example.com')).toBeNull()
+
+    fireEvent.change(screen.getByRole('combobox', { name: /Anzeigen/ }), {
+      target: { value: 'all' },
+    })
+
+    expect(await screen.findByText('kunde@example.com')).toBeTruthy()
+  })
+
   it('renders the user table for a session with user.read', async () => {
     const groupId = '77777777-7777-4777-8777-777777777777'
 

@@ -44,6 +44,11 @@
       "title": "User management",
       "loading": "Loading …",
       "sessionNotice": "User management requires a valid sign-in.",
+      "filter": {
+        "label": "Show",
+        "users": "Users only",
+        "all": "Users and customers"
+      },
       "forbiddenNotice": "No permission for user management.",
       "table": {
         "email": "E-mail",
