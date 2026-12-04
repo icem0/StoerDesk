@@ -28,6 +28,7 @@ import { enqueueReport, outboxAvailable, queuedReports, replayOutbox } from '../
 import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { usePublicFaultCatalog, type FaultCatalogEntry } from './use-fault-catalog'
+import { LegalFooter } from '../legal/legal-footer'
 
 /**
  * Public report form at `/m/:token` (`specs/06-report-form.md` §7.1–§7.3, WP-M2-05).
@@ -1099,6 +1100,7 @@ export function ReportFormPage() {
           </>
         ) : null}
       </div>
+      <LegalFooter />
     </main>
   )
 }

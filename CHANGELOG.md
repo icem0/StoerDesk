@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Public legal pages and footer (WP-M56-03).** `/impressum` and `/datenschutz` render the legal data of the instance; „Impressum · Datenschutz“ sits on the QR landing page, the report form and the portal login. The business-letter lines of the entered provider are appended to the mails of the instance.
 - **The page „Rechtliches“ (WP-M56-02).** `/admin/legal` edits the legal data, shows a preview of imprint and privacy notice and warns about missing fields and the public ntfy.sh service.
 - **The legal data of the instance is configurable (WP-M56-01).** Provider, controller, data protection officer, supervisory authority, extra imprint rows and a full text override per language are stored in the settings; `GET/PUT /api/v1/admin/legal` and the public `GET /api/v1/public/legal` render the imprint and the privacy notice from them and from the live configuration (EU law, nothing built in).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.

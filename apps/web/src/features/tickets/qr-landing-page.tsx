@@ -5,6 +5,7 @@ import { qrTokenSchema } from '@stoerdesk/shared'
 import type { PublicOpenTickets, PublicQrObject, QrResolveResponse } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { LegalFooter } from '../legal/legal-footer'
 
 /**
  * The landing page of a QR code at `/m/:token` (`specs/06-report-form.md`
@@ -193,6 +194,7 @@ export function QrLandingPage() {
           </section>
         ) : null}
       </div>
+      <LegalFooter />
     </main>
   )
 }

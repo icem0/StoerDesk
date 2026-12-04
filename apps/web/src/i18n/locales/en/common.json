@@ -639,5 +639,16 @@
     },
     "hintQrSize": "Without a size of its own the QR code follows the height of the label.",
     "previewLabel": "The grid of the template"
+  },
+  "legalFooter": {
+    "imprint": "Legal notice",
+    "privacy": "Privacy"
+  },
+  "legalPage": {
+    "back": "Back",
+    "loading": "Loading …",
+    "unavailable": "This page is not available right now.",
+    "updated": "As of: {{date}}",
+    "incomplete": "The details are still incomplete. Please contact the operator."
   }
 }

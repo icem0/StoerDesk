@@ -62,6 +62,7 @@ import { TicketSendPage } from '../features/tickets/ticket-send-page'
 import { ReportFormPage } from '../features/tickets/report-form-page'
 import { ObjectTicketPage } from '../features/tickets/object-ticket-page'
 import { QrLandingPage } from '../features/tickets/qr-landing-page'
+import { PublicLegalPage } from '../features/legal/legal-page'
 import { QrHistoryPage } from '../features/tickets/qr-history-page'
 import { StatusPage } from '../features/tickets/status-page'
 
@@ -626,6 +627,9 @@ export const routes: RouteObject[] = [
   // outside the shell, like the report form — a customer never sees the menu of
   // the office.
   { path: '/portal/auth', element: <PortalAuthPage /> },
+  // The public legal pages (ADR-0081 §2, WP-M56-03): outside the shell, no session.
+  { path: '/impressum', element: <PublicLegalPage kind="imprint" /> },
+  { path: '/datenschutz', element: <PublicLegalPage kind="privacy" /> },
   // The landing page of the customer (ADR-0061): the open tickets first, the
   // closed ones below — and exactly one open ticket opens its detail.
   { path: '/portal', element: <PortalTicketsPage /> },

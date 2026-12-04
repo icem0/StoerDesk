@@ -639,5 +639,16 @@
     },
     "hintQrSize": "Ohne eigene Größe richtet sich der QR-Code nach der Höhe des Etiketts.",
     "previewLabel": "Das Raster der Vorlage"
+  },
+  "legalFooter": {
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "legalPage": {
+    "back": "Zurück",
+    "loading": "Lädt …",
+    "unavailable": "Diese Seite ist gerade nicht verfügbar.",
+    "updated": "Stand: {{date}}",
+    "incomplete": "Die Angaben sind noch unvollständig. Bitte wende dich an den Betrieb."
   }
 }

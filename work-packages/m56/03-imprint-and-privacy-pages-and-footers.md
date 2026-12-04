@@ -1,7 +1,7 @@
 # WP-M56-03: the public pages /impressum and /datenschutz, the footers and the mail footer
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M56-01
 phase: 56
 milestone: m56
@@ -50,3 +50,10 @@ npm run check
 ## Handoff
 
 - Open.
+
+## Handoff
+
+- Public pages `/impressum` and `/datenschutz` (`PublicLegalPage`, `features/legal/legal-page.tsx`), rendered by `GET /api/v1/public/legal`, with „Stand“ date and an incomplete notice.
+- `LegalFooter` on the QR landing page, the report form and the portal auth page. Not yet on the shell and the TV page (not in this WP's files-write); follow-up in the same phase.
+- Mail footer: `EmailConfig.footer` is appended to text and HTML; filled from the legal data in `channels/index.ts` and `notifications/confirmation.ts` (`readLegalMailFooter`, German lines). The customer mails in `apps/api/src/customers/mail.ts` take a mailbox config and do not carry the footer yet.
+- The plan named `apps/api/src/notifications/mail.ts`; the mail sender is `notifications/channels/email.ts`.

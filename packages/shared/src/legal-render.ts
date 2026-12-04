@@ -209,3 +209,26 @@ export function renderPrivacy(data: LegalData, live: LegalLive, lang: LegalLangu
   sections.push(...addition(lang, text.addition))
   return { title, sections }
 }
+
+/**
+ * The business-letter footer of the mails of the instance (ADR-0081 §3): the
+ * provider with its address and the data of the register, one line per fact.
+ * Empty fields are left out; the footer never contains a value the operator
+ * did not enter.
+ */
+export function renderLegalFooterLines(data: LegalData, lang: LegalLanguage): string[] {
+  const p = data.provider
+  const lines: string[] = []
+  const add = (...parts: string[]) => {
+    const line = parts.filter((part) => part !== '').join(', ')
+    if (line !== '') lines.push(line)
+  }
+  add(p.name, p.legalForm)
+  add(p.street, [p.postalCode, p.city].filter(Boolean).join(' '), p.country)
+  add(p.email, p.phone)
+  add(p.registerCourt, p.registerNumber)
+  if (p.vatId !== '') {
+    lines.push(`${t(lang, 'legal.label.vatId')}: ${p.vatId}`)
+  }
+  return lines
+}

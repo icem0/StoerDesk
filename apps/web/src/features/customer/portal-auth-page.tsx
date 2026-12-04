@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { MeResponse } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { LegalFooter } from '../legal/legal-footer'
 
 /**
  * The sign in of the customer portal (`specs/19-customer-portal.md` §19.3,
@@ -246,6 +247,7 @@ export function PortalAuthPage() {
           {t(`auth.errors.${error}`)}
         </p>
       ) : null}
+      <LegalFooter />
     </main>
   )
 }
