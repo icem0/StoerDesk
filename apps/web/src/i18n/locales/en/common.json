@@ -90,7 +90,8 @@
       "backgroundColor": "Background colour",
       "backgroundGradient": "Background gradient",
       "gradientColor": "Gradient colour",
-      "icon": "App icon"
+      "icon": "App icon",
+      "panelColor": "Frame colour"
     },
     "hintLogo": "PNG or JPEG, at most 500 kB. Replaces the StörDesk logo in the page header and appears in PDFs and e-mails.",
     "hintInternalCommentColor": "The background of the field and of the entry in the history of the ticket view. A hex value like #7f1d1d; the default is a dark red.",
@@ -100,7 +101,8 @@
       "internalCommentColor": "Picker (internal comment)",
       "accentColor": "Picker (interface)",
       "backgroundColor": "Picker (background)",
-      "gradientColor": "Picker (gradient)"
+      "gradientColor": "Picker (gradient)",
+      "panelColor": "Pick the frame colour"
     },
     "hintPicker": "Open the picker to choose a colour visually; the field beside it stays available for the exact hex value (like #0ea5e9).",
     "logoRemove": "Remove logo",
@@ -135,7 +137,8 @@
     "previewTheme": {
       "dark": "Dark",
       "light": "Light"
-    }
+    },
+    "hintPanelColor": "Tints the frames around all pages. Leave empty for the neutral grey."
   },
   "auth": {
     "title": "Sign in",

@@ -90,7 +90,8 @@
       "backgroundColor": "Hintergrundfarbe",
       "backgroundGradient": "Farbverlauf im Hintergrund",
       "gradientColor": "Farbe des Verlaufs",
-      "icon": "App-Symbol"
+      "icon": "App-Symbol",
+      "panelColor": "Rahmenfarbe"
     },
     "hintLogo": "PNG oder JPEG, höchstens 500 kB. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
     "hintInternalCommentColor": "Der Hintergrund des Feldes und des Eintrags im Verlauf der Ticketansicht. Ein Hex-Wert wie #7f1d1d; Standard ist ein dunkles Rot.",
@@ -100,7 +101,8 @@
       "internalCommentColor": "Picker (internen Kommentar)",
       "accentColor": "Picker (Interface)",
       "backgroundColor": "Farbwähler (Hintergrund)",
-      "gradientColor": "Farbwähler (Verlauf)"
+      "gradientColor": "Farbwähler (Verlauf)",
+      "panelColor": "Rahmenfarbe wählen"
     },
     "hintPicker": "Der Farbwähler wählt einen Ton per Auge; das Feld daneben nimmt den genauen Hex-Wert (z. B. #0ea5e9).",
     "logoRemove": "Logo entfernen",
@@ -135,7 +137,8 @@
     "previewTheme": {
       "dark": "Dunkel",
       "light": "Hell"
-    }
+    },
+    "hintPanelColor": "Tönt die Rahmen um alle Seiten. Leer lassen für das neutrale Grau."
   },
   "auth": {
     "title": "Anmeldung",

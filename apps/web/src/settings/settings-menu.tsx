@@ -85,7 +85,7 @@ export function SettingsMenu({ sections }: SettingsMenuProps) {
         </label>
         <input
           id="settings-search"
-          className="min-h-11 rounded border border-slate-700 bg-slate-900/60 px-4 text-sm text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+          className="min-h-11 panel px-4 text-sm text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
           placeholder={t('app.settings.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}

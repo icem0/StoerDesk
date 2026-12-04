@@ -233,7 +233,7 @@ export function AuditPage() {
                 const isOpen = open === key
 
                 return (
-                  <li className="relative rounded-xl border border-slate-700 bg-slate-900/40 p-3 pr-28" key={key}>
+                  <li className="relative panel p-3 pr-28" key={key}>
                     <div className="absolute right-2 top-2">
                       <CopyEntryButton entry={entry} />
                     </div>

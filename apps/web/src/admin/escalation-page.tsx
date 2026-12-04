@@ -400,7 +400,7 @@ export function EscalationPage() {
 
       {plan !== null ? (
         <div
-          className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-3"
+          className="flex flex-col gap-2 panel p-3"
           data-testid="escalation-import-preview"
         >
           <p className="text-sm text-slate-200">

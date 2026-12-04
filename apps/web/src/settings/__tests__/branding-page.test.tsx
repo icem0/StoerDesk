@@ -97,7 +97,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
+        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
       }),
     )
   })
@@ -126,7 +126,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
       }),
     )
   })
@@ -158,7 +158,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
       }),
     )
   })
@@ -251,6 +251,7 @@ describe('BrandingPage', () => {
           backgroundColor: '',
           backgroundGradient: 'none',
           gradientColor: '',
+          panelColor: '',
         }),
       }),
     )
@@ -323,6 +324,7 @@ describe('BrandingPage', () => {
           backgroundColor: '',
           backgroundGradient: 'none',
           gradientColor: '',
+          panelColor: '',
         }),
       }),
     )
@@ -424,6 +426,7 @@ describe('BrandingPage', () => {
           backgroundColor: '',
           backgroundGradient: 'none',
           gradientColor: '',
+          panelColor: '',
         }),
       }),
     )
@@ -463,6 +466,7 @@ describe('BrandingPage', () => {
           backgroundColor: '',
           backgroundGradient: 'none',
           gradientColor: '',
+          panelColor: '',
         }),
       }),
     )
@@ -505,6 +509,7 @@ describe('BrandingPage', () => {
           backgroundColor: '',
           backgroundGradient: 'none',
           gradientColor: '',
+          panelColor: '',
         }),
       }),
     )

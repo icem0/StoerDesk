@@ -189,7 +189,7 @@ function ObjectHeader({ object }: { object: PublicQrObject }) {
   const address = addressLine(object)
 
   return (
-    <section className="flex flex-col gap-1 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+    <section className="flex flex-col gap-1 panel p-4">
       <p className="text-xs uppercase tracking-wide text-slate-400">{object.objectNo}</p>
       <h1 className="text-xl font-semibold">{object.name}</h1>
       {address !== '' ? <p className="text-sm text-slate-400">{address}</p> : null}

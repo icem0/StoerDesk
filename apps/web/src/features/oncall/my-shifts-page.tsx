@@ -404,7 +404,7 @@ function ShiftCard({
     openSwap.requestedByUserId === meUserId
 
   return (
-    <article className="rounded border border-slate-700 bg-slate-900 p-3">
+    <article className="panel p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 text-sm">
         <span className="font-semibold">
           {t('admin.myShifts.startsAt')}: {formatLocal(new Date(shift.startsAt), i18n.language)}

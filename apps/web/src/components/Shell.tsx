@@ -157,6 +157,13 @@ export function Shell() {
   if (branding?.gradientColor) {
     look['--brand-gradient'] = branding.gradientColor
   }
+  // The colour of the frames (WP-M55-01): the tints stay 0 % without a pick, so
+  // the frame keeps its neutral slate.
+  if (branding?.panelColor) {
+    look['--brand-panel'] = branding.panelColor
+    look['--panel-tint'] = '14%'
+    look['--panel-border-tint'] = '55%'
+  }
   const gradient = branding?.backgroundGradient ?? 'none'
   const logo = branding?.logo ? branding.logo : '/logo.png'
   useAppIcon(branding?.icon ?? '')
@@ -237,7 +244,11 @@ export function Shell() {
       <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
         {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
         {me.isError ? <LoginForm /> : null}
-        {me.data ? <Outlet /> : null}
+        {me.data ? (
+          <div className="page-panel" data-testid="page-panel">
+            <Outlet />
+          </div>
+        ) : null}
       </main>
     </div>
   )

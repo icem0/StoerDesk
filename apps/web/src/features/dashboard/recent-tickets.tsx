@@ -60,7 +60,7 @@ export function RecentTickets(props: { rows: DashboardSnapshot['recentTickets'] 
   const { t } = useTranslation('ticket')
 
   return (
-    <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-6">
+    <div className="panel p-6">
       <h2 className="text-lg font-semibold uppercase tracking-wide text-slate-400">
         {t('dashboard.recentTickets.title')}
       </h2>
