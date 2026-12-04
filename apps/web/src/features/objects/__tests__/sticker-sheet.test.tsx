@@ -62,6 +62,18 @@ function renderSheet(template: StickerTemplate, objects: ObjectSummary[] = OBJEC
 }
 
 describe('StickerSheet', () => {
+  it('prints an ampersand of the name next to the QR as one ampersand', () => {
+    const { container } = renderSheet(preset('a4-21'), [
+      object('D-4', 'Müller & Söhne', 'Zx8Q_-3vLm2pQ7tYw4KdBe'),
+    ])
+
+    const label = container.querySelector('.sticker-label')
+
+    expect(label?.querySelector('.sticker-label__name')?.textContent).toBe('Müller & Söhne')
+    expect(label?.innerHTML).not.toContain('&amp;amp;')
+    expect(label?.textContent).not.toContain('&amp;')
+  })
+
   it('writes one label per object with the QR, the lines and the 112 notice', () => {
     const { container } = renderSheet(preset('a4-21'))
 
@@ -138,9 +150,7 @@ describe('StickerSheet', () => {
     expect(stickerQrSizeMm(template.geometry, template.appearance)).toBe(
       Math.min(63.5 - 4, 38.1 * 0.45),
     )
-    expect(
-      stickerQrSizeMm(template.geometry, { ...template.appearance, qrSizeMm: 25 }),
-    ).toBe(25)
+    expect(stickerQrSizeMm(template.geometry, { ...template.appearance, qrSizeMm: 25 })).toBe(25)
   })
 
   it('names the object of every label', async () => {

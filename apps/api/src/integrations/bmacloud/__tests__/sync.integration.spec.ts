@@ -58,10 +58,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('syncBmaAnlagen (integrat
     expect(run.deactivated).toBe(0)
     expect(run.conflicts).toEqual([])
 
-    const [first] = await database
-      .select()
-      .from(objects)
-      .where(eq(objects.objectNo, '10372_01'))
+    const [first] = await database.select().from(objects).where(eq(objects.objectNo, '10372_01'))
 
     expect(first).toMatchObject({
       name: 'Musterfirma GmbH – Haus A',
@@ -129,6 +126,35 @@ describe.skipIf(testDatabase.status === 'unavailable')('syncBmaAnlagen (integrat
     })
   })
 
+  it('stores an HTML-escaped name as plain text and repairs a stored escaped one', async () => {
+    await database
+      .update(objects)
+      .set({ name: 'Müller &amp; Söhne – Haus A' })
+      .where(eq(objects.objectNo, '10372_01'))
+
+    const run = await syncBmaAnlagen(database, [
+      anlage({
+        firma: 'Müller &amp; Söhne',
+        str: 'Gro&szlig;e Stra&szlig;e 1',
+        status: 'inactive',
+      }),
+      anlage({ aid: 'aid-2', nr: '10372_02', anlagenort: 'Haus B', str: null }),
+    ])
+
+    expect(run.updated).toBe(1)
+
+    const [row] = await database.select().from(objects).where(eq(objects.objectNo, '10372_01'))
+
+    expect(row?.name).toBe('Müller & Söhne – Haus A')
+    expect(row?.street).toBe('Große Straße 1')
+
+    // Restore the state the following cases expect.
+    await syncBmaAnlagen(database, [
+      anlage({ firma: 'Neue Firma GmbH', str: 'Anderer Weg 2', status: 'inactive' }),
+      anlage({ aid: 'aid-2', nr: '10372_02', anlagenort: 'Haus B', str: null }),
+    ])
+  })
+
   it('reports a local object with the same number as a conflict and never overwrites it', async () => {
     await database.insert(objects).values({ objectNo: '10372_03', name: 'Lokales Objekt' })
 
@@ -186,10 +212,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('syncBmaAnlagen (integrat
   })
 
   it('keeps tickets of a deactivated object', async () => {
-    const [object] = await database
-      .select()
-      .from(objects)
-      .where(eq(objects.objectNo, '10372_02'))
+    const [object] = await database.select().from(objects).where(eq(objects.objectNo, '10372_02'))
 
     if (object === undefined) {
       throw new Error('expected the synced object')
@@ -272,9 +295,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('syncBmaAnlagen (integrat
       .from(objects)
       .where(inArray(objects.objectNo, ['10372_09', '10372_10']))
 
-    expect(named.find((row) => row.objectNo === '10372_09')?.externalType).toBe(
-      'Brandmeldeanlage',
-    )
+    expect(named.find((row) => row.objectNo === '10372_09')?.externalType).toBe('Brandmeldeanlage')
     // a typ the reference list does not know stays null instead of a SONSTIGE guess
     expect(named.find((row) => row.objectNo === '10372_10')?.externalType).toBeNull()
 

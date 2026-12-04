@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
 
 import {
   ESCALATION_REFERENCE_EVENTS,
@@ -122,7 +122,13 @@ function pauseMillis(pauses: readonly PauseRow[], from: number, to: number): num
  * fell with the migration `0069`.
  */
 export async function readEscalationRules(database: Db): Promise<EscalationRuleConfig[]> {
-  const rows = await database.select().from(escalationRules).where(eq(escalationRules.active, true))
+  // A fixed order: a table without ORDER BY answers its rows in any order, and
+  // the order of the firing decides which rule of a ticket fires first.
+  const rows = await database
+    .select()
+    .from(escalationRules)
+    .where(eq(escalationRules.active, true))
+    .orderBy(asc(escalationRules.key))
 
   return escalationRuleConfigSchema.array().parse(
     rows.map((row) => ({

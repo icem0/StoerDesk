@@ -1,6 +1,7 @@
 import { inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
+  decodeHtmlEntities,
   CSV_IMPORT_MAX_BYTES,
   CSV_IMPORT_MAX_ROWS,
   OBJECT_IMPORT_HEADER_TARGETS,
@@ -244,7 +245,9 @@ export function parseObjectCsv(csv: string, mapping?: ObjectImportMapping): Obje
     const values: Record<string, string> = {}
 
     for (const { column, target } of columns) {
-      if (target !== null) values[target] = cells[column] ?? ''
+      // A CSV exported from a web tool may carry HTML-escaped text (`A &amp; B`);
+      // the stored value is plain text, escaped once where it enters HTML.
+      if (target !== null) values[target] = decodeHtmlEntities(cells[column] ?? '')
     }
 
     return { line, values }
