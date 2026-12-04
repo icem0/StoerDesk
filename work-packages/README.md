@@ -1992,6 +1992,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-13b | the readiness note and the year report read the pattern list | done | yes |
 | WP-M53-13c | the texts of the duty plan name one shift per week (web) | done | yes |
 | WP-M53-14 | the offers sit with the own shifts — the section „Angebotene Schichten“ with „Übernehmen“ moves under „Meine Bereitschaftsschichten“ (web) | done | yes |
+| WP-M53-15 | the answer waits on top — „Warten auf deine Antwort“ at the top of `/oncall`, „Bestätigen“/„Übernehmen“ in the shift dialog, offers of a pool without a group reach every user with `oncall.confirm` (API + web) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

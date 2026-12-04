@@ -23,6 +23,15 @@
       "hint": "These shifts were offered to your pool. Whoever takes a shift first holds it — it counts as confirmed.",
       "claim": "Take over",
       "taken": "Someone else has already taken the shift."
+    },
+    "answer": {
+      "title": "Waiting for your answer",
+      "hint": "These shifts are assigned to you and not yet confirmed. Confirm or decline them.",
+      "ownHint": "This shift is assigned to you and waits for your confirmation.",
+      "offerHint": "This shift is offered and not staffed yet. Whoever claims it first takes it.",
+      "confirmed": "Shift confirmed.",
+      "claimed": "Shift claimed.",
+      "notMember": "This shift was offered to a pool or group you do not belong to."
     }
   },
   "admin": {

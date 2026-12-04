@@ -10,6 +10,7 @@ import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
 import { ShiftAdminActions } from './shift-admin-actions'
+import { ShiftAnswerActions } from './shift-answer-actions'
 import { ShiftComments } from './shift-comments'
 import { ShiftContacts } from './shift-contacts'
 
@@ -155,6 +156,8 @@ export function ShiftDetailDialog(props: {
             ) : null}
           </dd>
         </dl>
+
+        <ShiftAnswerActions onChanged={props.onChanged} shift={props.shift} />
 
         {props.showNames ? <ShiftContacts shiftId={props.shift.id} /> : null}
 
