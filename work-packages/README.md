@@ -1990,6 +1990,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-13 | the plan of a pool is one shift per week — one weekly shift with every block as pattern, `pattern_blocks`, ADR-0080 | done | yes |
 | WP-M53-13b | the readiness note and the year report read the pattern list | done | yes |
 | WP-M53-13c | the texts of the duty plan name one shift per week (web) | done | yes |
+| WP-M53-14 | the offers sit with the own shifts — the section „Angebotene Schichten“ with „Übernehmen“ moves under „Meine Bereitschaftsschichten“ (web) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

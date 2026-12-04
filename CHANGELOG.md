@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
+
+### Changed
+- **The offered shifts sit with the own shifts (WP-M53-14).** The section „Angebotene Schichten“ with „Übernehmen“ moved from the top of the readiness page to „Meine Bereitschaftsschichten“, above the own shifts. It stays hidden without an offer.
+
+### Fixed
 - **The duty plan of a pool is one shift per week (WP-M53-13, ADR-0080).** A pool whose plan has several blocks — Monday to Thursday 07:00–17:00 and Friday 07:00–12:00 — received one shift per block, so the office planned and confirmed two shifts a week. The plan now creates **one** shift from Monday 07:00 to Friday 12:00 that carries every block as its pattern (`pattern_blocks`, migration `0084`): one technician, one confirmation, one swap, one entry in the calendar. The coupling, the reachable duty and the iCal feed (one recurring entry per block) read the list; the time between the blocks stays uncovered. The shifts of the older plan are not changed — delete the future ones before you generate the range again. Parallel shifts of the same hours are created by hand. The readiness note and the year report name every block of a weekly shift („Mo–Do 07:00–17:00, Fr 07:00–12:00“, WP-M53-13b). The explanation of „Dienstzeiten je Pool“ says so and names that the shifts of the older plan have to be deleted before the range is generated again (WP-M53-13c).
 
 ### Changed
