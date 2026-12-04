@@ -207,6 +207,13 @@ export function createGitHubClient(
         throw new GitHubError('update_check_failed', 'GitHub answered an unexpected comparison')
       }
 
+      // A diverged ref (a version tag that lives on a side branch, not in the
+      // history of the branch) shares only an old ancestor with the head: its
+      // `ahead_by` counts the whole branch and says nothing about the update.
+      if (payload.status === 'diverged') {
+        return null
+      }
+
       const commits: GitHubCommit[] = []
 
       if (Array.isArray(payload.commits)) {
