@@ -3,6 +3,7 @@ import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
   createUserRequestSchema,
+  isPermissionKey,
   PERMISSIONS,
   resetPasswordResponseSchema,
   updateUserRequestSchema,
@@ -14,7 +15,7 @@ import { generateTemporaryPassword, hashPassword } from '../auth/password'
 import { requirePermission } from '../auth/requirePermission'
 import { destroyUserSessions } from '../auth/session'
 import type { Database } from '../db/client'
-import { roles, userRoles, users } from '../db/schema'
+import { permissions, roles, userPermissions, userRoles, users } from '../db/schema'
 
 type Transaction = Parameters<Parameters<Database['database']['transaction']>[0]>[0]
 
@@ -47,8 +48,85 @@ function invalidRequest(fields: string[]) {
   return { code: 'invalid_request', params: { fields } }
 }
 
-function parseUser(row: UserRow, roleKeys: string[]) {
-  return userSummarySchema.parse({ ...row, roleKeys: [...roleKeys].sort() })
+type Overrides = { allow: string[]; deny: string[] }
+
+const noOverrides: Overrides = { allow: [], deny: [] }
+
+function parseUser(row: UserRow, roleKeys: string[], overrides: Overrides = noOverrides) {
+  return userSummarySchema.parse({
+    ...row,
+    roleKeys: [...roleKeys].sort(),
+    permissionAllow: [...overrides.allow].sort(),
+    permissionDeny: [...overrides.deny].sort(),
+  })
+}
+
+/** The explicit rights of one user, read from `user_permissions` (§3.10). */
+async function loadOverrides(database: Transaction, userId: string): Promise<Overrides> {
+  const rows = await database
+    .select({ key: permissions.key, effect: userPermissions.effect })
+    .from(userPermissions)
+    .innerJoin(permissions, eq(permissions.id, userPermissions.permissionId))
+    .where(eq(userPermissions.userId, userId))
+
+  return {
+    allow: rows.filter((row) => row.effect === 'allow').map((row) => row.key),
+    deny: rows.filter((row) => row.effect === 'deny').map((row) => row.key),
+  }
+}
+
+/**
+ * Replaces the explicit rights of a user. Unknown keys answer `422` like the
+ * role API (§3.4); a key that is allowed and denied at once is refused, since
+ * the denial would silently win.
+ */
+async function replaceOverrides(
+  database: Transaction,
+  userId: string,
+  overrides: Overrides,
+): Promise<void> {
+  const unknown = [...overrides.allow, ...overrides.deny]
+    .filter((key) => !isPermissionKey(key))
+    .sort()
+
+  if (unknown.length > 0) {
+    throw new UserRouteError(422, 'unknown_permission_key', {
+      fields: ['permissionAllow'],
+      permissionKeys: unknown,
+    })
+  }
+
+  if (overrides.allow.some((key) => overrides.deny.includes(key))) {
+    throw new UserRouteError(400, 'invalid_request', {
+      fields: ['permissionAllow', 'permissionDeny'],
+    })
+  }
+
+  await database.delete(userPermissions).where(eq(userPermissions.userId, userId))
+
+  const keys = [...overrides.allow, ...overrides.deny]
+
+  if (keys.length === 0) {
+    return
+  }
+
+  const rows = await database
+    .select({ id: permissions.id, key: permissions.key })
+    .from(permissions)
+    .where(inArray(permissions.key, keys))
+
+  const effectByKey = new Map<string, 'allow' | 'deny'>([
+    ...overrides.allow.map((key): [string, 'allow' | 'deny'] => [key, 'allow']),
+    ...overrides.deny.map((key): [string, 'allow' | 'deny'] => [key, 'deny']),
+  ])
+
+  await database.insert(userPermissions).values(
+    rows.map((row) => ({
+      userId,
+      permissionId: row.id,
+      effect: effectByKey.get(row.key) ?? 'allow',
+    })),
+  )
 }
 
 async function loadRoleKeys(database: Transaction, userId: string): Promise<string[]> {
@@ -127,7 +205,17 @@ export const adminUsersRoutes = fp<AdminUsersRouteOptions>(
           .from(userRoles)
           .innerJoin(roles, eq(roles.id, userRoles.roleId))
 
+        const overrideRows = await database
+          .select({
+            userId: userPermissions.userId,
+            key: permissions.key,
+            effect: userPermissions.effect,
+          })
+          .from(userPermissions)
+          .innerJoin(permissions, eq(permissions.id, userPermissions.permissionId))
+
         const roleKeysByUser = new Map<string, string[]>()
+        const overridesByUser = new Map<string, Overrides>()
 
         for (const row of roleRows) {
           const existing = roleKeysByUser.get(row.userId) ?? []
@@ -135,8 +223,24 @@ export const adminUsersRoutes = fp<AdminUsersRouteOptions>(
           roleKeysByUser.set(row.userId, existing)
         }
 
+        for (const row of overrideRows) {
+          const existing = overridesByUser.get(row.userId) ?? { allow: [], deny: [] }
+          if (row.effect === 'allow') {
+            existing.allow.push(row.key)
+          } else {
+            existing.deny.push(row.key)
+          }
+          overridesByUser.set(row.userId, existing)
+        }
+
         return userListResponseSchema.parse({
-          users: userRows.map((row) => parseUser(row, (roleKeysByUser.get(row.id) ?? []).sort())),
+          users: userRows.map((row) =>
+            parseUser(
+              row,
+              (roleKeysByUser.get(row.id) ?? []).sort(),
+              overridesByUser.get(row.id) ?? noOverrides,
+            ),
+          ),
         })
       },
     )
@@ -303,6 +407,14 @@ export const adminUsersRoutes = fp<AdminUsersRouteOptions>(
             }
           }
 
+          if (body.permissionAllow !== undefined || body.permissionDeny !== undefined) {
+            const current = await loadOverrides(tx, targetId)
+            await replaceOverrides(tx, targetId, {
+              allow: body.permissionAllow ?? current.allow,
+              deny: body.permissionDeny ?? current.deny,
+            })
+          }
+
           return parseUser(
             {
               id: target.id,
@@ -315,6 +427,7 @@ export const adminUsersRoutes = fp<AdminUsersRouteOptions>(
               mustChangePassword: target.mustChangePassword,
             },
             nextRoleKeys,
+            await loadOverrides(tx, targetId),
           )
         })
 

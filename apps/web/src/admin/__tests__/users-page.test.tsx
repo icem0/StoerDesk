@@ -14,6 +14,8 @@ const adminUser = {
   theme: 'auto',
   active: true,
   roleKeys: ['admin'],
+  permissionAllow: [],
+  permissionDeny: [],
 }
 
 function stubRoutes(routes: Record<string, unknown>) {
@@ -108,6 +110,8 @@ describe('UsersPage', () => {
       theme: 'auto',
       active: true,
       roleKeys: ['oncall'],
+      permissionAllow: [],
+      permissionDeny: [],
     }
 
     stubRoutes({
@@ -236,6 +240,8 @@ describe('the one-time password of the administration', () => {
     theme: 'auto',
     active: true,
     roleKeys: ['oncall'],
+    permissionAllow: [],
+    permissionDeny: [],
     mustChangePassword: false,
   }
 

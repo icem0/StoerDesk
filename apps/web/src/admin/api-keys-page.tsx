@@ -34,7 +34,9 @@ function KeyRow(props: {
           {props.entry.name}{' '}
           <span className="font-mono text-xs text-slate-400">{props.entry.prefix}…</span>
         </p>
-        <p className="text-xs text-slate-400">{props.entry.scopes.join(', ')}</p>
+        <p className="text-xs text-slate-400">
+          {props.entry.scopes.map((scope) => t(`apiKeys.scopeLabels.${scope}`)).join(', ')}
+        </p>
         <p className="text-xs text-slate-500">
           {props.entry.lastUsedAt === null
             ? t('apiKeys.neverUsed')

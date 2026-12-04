@@ -19,7 +19,12 @@ export function RoleCreatePage() {
   const canWrite = usePermission('role.write')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [values, setValues] = useState<CreateRoleRequest>({ key: '', permissionKeys: [] })
+  const [values, setValues] = useState<CreateRoleRequest>({
+    key: '',
+    labelDe: '',
+    labelEn: '',
+    permissionKeys: [],
+  })
 
   const mutation = useMutation({
     mutationFn: (body: CreateRoleRequest) =>
@@ -78,6 +83,28 @@ export function RoleCreatePage() {
             required
             value={values.key}
             onChange={(event) => setValues({ ...values, key: event.target.value })}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t('admin.roles.fields.labelDe')}
+          <input
+            className="rounded bg-slate-900 p-2 text-slate-100"
+            type="text"
+            required
+            maxLength={64}
+            value={values.labelDe}
+            onChange={(event) => setValues({ ...values, labelDe: event.target.value })}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t('admin.roles.fields.labelEn')}
+          <input
+            className="rounded bg-slate-900 p-2 text-slate-100"
+            type="text"
+            required
+            maxLength={64}
+            value={values.labelEn}
+            onChange={(event) => setValues({ ...values, labelEn: event.target.value })}
           />
         </label>
         <PermissionCheckboxes

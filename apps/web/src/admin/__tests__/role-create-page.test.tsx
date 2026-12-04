@@ -75,6 +75,8 @@ describe('RoleCreatePage', () => {
         return Response.json({
           id: '22222222-2222-4222-8222-222222222222',
           key: 'office',
+          labelDe: 'Büro',
+          labelEn: 'Office',
           isSystem: false,
           permissionKeys: [],
           userCount: 0,
@@ -90,6 +92,12 @@ describe('RoleCreatePage', () => {
 
     fireEvent.change(await screen.findByLabelText('Schlüssel'), {
       target: { value: 'office' },
+    })
+    fireEvent.change(screen.getByLabelText('Bezeichnung (Deutsch)'), {
+      target: { value: 'Büro' },
+    })
+    fireEvent.change(screen.getByLabelText('Bezeichnung (Englisch)'), {
+      target: { value: 'Office' },
     })
     fireEvent.click(screen.getByText('Anlegen'))
 

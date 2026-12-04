@@ -130,8 +130,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('constrains the locale of a user', async () => {
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "users" ("email", "password_hash", "locale")
             values (${`locale-${randomUUID()}@example.invalid`}, 'hash', 'fr')
           `,
@@ -143,8 +145,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
         await client`insert into "users" ("email", "password_hash") values (${email}, 'hash')`
 
-        await expectPgError('23505', () =>
-          client`insert into "users" ("email", "password_hash") values (${email}, 'hash')`,
+        await expectPgError(
+          '23505',
+          () => client`insert into "users" ("email", "password_hash") values (${email}, 'hash')`,
         )
       })
     })
@@ -165,7 +168,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('refuses a second grant of the same permission to the same role', async () => {
-        const [role] = await client`insert into "roles" ("key") values (${`r-${randomUUID()}`}) returning id`
+        const [role] =
+          await client`insert into "roles" ("key", "label_de", "label_en") values (${`r-${randomUUID()}`}, 'Rolle', 'Role') returning id`
         const [permission] = await client`
           insert into "permissions" ("key") values (${`p-${randomUUID()}`}) returning id
         `
@@ -175,8 +179,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           values (${role?.id}, ${permission?.id})
         `
 
-        await expectPgError('23505', () =>
-          client`
+        await expectPgError(
+          '23505',
+          () =>
+            client`
             insert into "role_permissions" ("role_id", "permission_id")
             values (${role?.id}, ${permission?.id})
           `,
@@ -189,8 +195,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           insert into "permissions" ("key") values (${`p-${randomUUID()}`}) returning id
         `
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "user_permissions" ("user_id", "permission_id", "effect")
             values (${userId}, ${permission?.id}, 'maybe')
           `,
@@ -198,14 +206,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('protects the role of the administration against a delete', async () => {
-        await client`insert into "roles" ("key", "is_system") values ('admin', true)`
+        await client`insert into "roles" ("key", "label_de", "label_en", "is_system") values ('admin', 'Administration', 'Administration', true)`
 
         await expectPgError('P0001', () => client`delete from "roles" where "key" = 'admin'`)
       })
 
       it('takes the grants of a user with the user', async () => {
         const userId = await newUser()
-        const [role] = await client`insert into "roles" ("key") values (${`r-${randomUUID()}`}) returning id`
+        const [role] =
+          await client`insert into "roles" ("key", "label_de", "label_en") values (${`r-${randomUUID()}`}, 'Rolle', 'Role') returning id`
 
         await client`insert into "user_roles" ("user_id", "role_id") values (${userId}, ${role?.id})`
         await client`delete from "users" where id = ${userId}`
@@ -221,7 +230,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         const names = await tables()
 
         expect(names).toEqual(
-          expect.arrayContaining(['tickets', 'ticket_events', 'ticket_photos', 'ticket_no_counter']),
+          expect.arrayContaining([
+            'tickets',
+            'ticket_events',
+            'ticket_photos',
+            'ticket_no_counter',
+          ]),
         )
       })
 
@@ -260,17 +274,21 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           values (${ticketId}, 'created', 'system') returning id
         `
 
-        await expectPgError('P0001', () =>
-          client`update "ticket_events" set "type" = 'other' where id = ${event?.id}`,
+        await expectPgError(
+          'P0001',
+          () => client`update "ticket_events" set "type" = 'other' where id = ${event?.id}`,
         )
-        await expectPgError('P0001', () =>
-          client`delete from "ticket_events" where id = ${event?.id}`,
+        await expectPgError(
+          'P0001',
+          () => client`delete from "ticket_events" where id = ${event?.id}`,
         )
       })
 
       it('keeps the report attached to its object', async () => {
-        await expectPgError('23503', () =>
-          client`
+        await expectPgError(
+          '23503',
+          () =>
+            client`
             insert into "tickets" ("object_id", "source", "reported_at", "deadline_at")
             values (${randomUUID()}, 'INTERNAL', now(), now() + interval '1 hour')
           `,
@@ -280,8 +298,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       it('refuses a source that the instance does not know', async () => {
         const objectId = await newObject()
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "tickets" ("object_id", "source", "reported_at", "deadline_at")
             values (${objectId}, 'MAIL', now(), now() + interval '1 hour')
           `,
@@ -292,8 +312,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         const objectId = await newObject()
         const ticketId = await newTicket(objectId)
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "ticket_photos" ("ticket_id", "file_path", "mime_type", "size_bytes")
             values (${ticketId}, '/tmp/photo.pdf', 'application/pdf', 12)
           `,
@@ -316,8 +338,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('refuses a pool name that is empty', async () => {
-        await expectPgError('23514', () =>
-          client`insert into "oncall_pools" ("name") values ('  ')`,
+        await expectPgError(
+          '23514',
+          () => client`insert into "oncall_pools" ("name") values ('  ')`,
         )
       })
 
@@ -326,8 +349,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           insert into "oncall_pools" ("name") values (${`pool-${randomUUID()}`}) returning id
         `
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "oncall_shifts" ("pool_id", "starts_at", "ends_at", "state")
             values (
               ${pool?.id},
@@ -356,8 +381,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           )
         `
 
-        await expectPgError('23505', () =>
-          client`
+        await expectPgError(
+          '23505',
+          () =>
+            client`
             insert into "oncall_shifts" ("pool_id", "starts_at", "ends_at", "state")
             values (
               ${pool?.id},
@@ -410,8 +437,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           values (${shift?.id}, 'system', '{}') returning id
         `
 
-        await expectPgError('P0001', () =>
-          client`update "oncall_events" set "payload" = '{}' where id = ${event?.id}`,
+        await expectPgError(
+          'P0001',
+          () => client`update "oncall_events" set "payload" = '{}' where id = ${event?.id}`,
         )
       })
     })
@@ -441,8 +469,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         const objectId = await newObject()
         const ticketId = await newTicket(objectId)
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "outbox" ("ticket_id", "channel", "event_type", "state")
             values (${ticketId}, 'ntfy', 'ticket.created', 'SENDING')
           `,
@@ -454,8 +484,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           insert into "notification_channels" ("kind", "name") values ('ntfy', ${`n-${randomUUID()}`})
         `
 
-        await expectPgError('23505', () =>
-          client`
+        await expectPgError(
+          '23505',
+          () =>
+            client`
             insert into "notification_channels" ("kind", "name") values ('ntfy', ${`n-${randomUUID()}`})
           `,
         )
@@ -495,8 +527,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('refuses a theme that the instance does not know', async () => {
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "users" ("email", "password_hash", "theme")
             values (${`theme-${randomUUID()}@example.invalid`}, 'hash', 'neon')
           `,
@@ -504,14 +538,17 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('derives the family name of a user from the mail address', async () => {
-        const [row] = await client`select derive_user_family_name('jane.doe@example.invalid') as name`
+        const [row] =
+          await client`select derive_user_family_name('jane.doe@example.invalid') as name`
 
         expect(String(row?.name)).toBe('Janedoe')
       })
 
       it('refuses a name that is longer than 64 characters', async () => {
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "users" ("email", "password_hash", "family_name")
             values (${`long-${randomUUID()}@example.invalid`}, 'hash', ${'x'.repeat(65)})
           `,
@@ -528,8 +565,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('refuses a scope that the instance does not know', async () => {
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "api_keys" ("name", "prefix", "token_hash", "scopes")
             values (${`k-${randomUUID()}`}, 'abcd', 'hash', '{everything}')
           `,
@@ -547,8 +586,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       it('refuses a channel of the reporter that the instance does not know', async () => {
         const objectId = await newObject()
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "tickets" (
               "object_id", "source", "reported_at", "deadline_at", "reporter_channel"
             ) values (${objectId}, 'INTERNAL', now(), now() + interval '1 hour', 'carrier-pigeon')
@@ -571,8 +612,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       it('refuses an event of a webhook that the instance does not know', async () => {
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "webhook_endpoints" ("url", "secret", "events")
             values ('https://example.invalid/hook', 'secret', '{ticket.deleted}')
           `,
@@ -585,8 +628,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           values ('https://example.invalid/hook', 'secret', '{ticket.created}') returning id
         `
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "webhook_deliveries" ("endpoint_id", "event_id", "event_type", "status")
             values (${endpoint?.id}, ${randomUUID()}, 'ticket.created', 'QUEUED')
           `,
@@ -601,16 +646,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           ) values (${userId}, 'ST-0001', 'OBJ-01', 0, 0, 'test') returning id
         `
 
-        await expectPgError('P0001', () =>
-          client`update "ticket_purges" set "reason" = 'other' where id = ${purge?.id}`,
+        await expectPgError(
+          'P0001',
+          () => client`update "ticket_purges" set "reason" = 'other' where id = ${purge?.id}`,
         )
       })
 
       it('refuses a reason of a purge that is longer than 1000 characters', async () => {
         const userId = await newUser()
 
-        await expectPgError('23514', () =>
-          client`
+        await expectPgError(
+          '23514',
+          () =>
+            client`
             insert into "ticket_purges" (
               "actor_user_id", "ticket_no", "object_no", "deleted_events_count", "deleted_photos_count", "reason"
             ) values (${userId}, 'ST-0002', 'OBJ-02', 0, 0, ${'x'.repeat(1001)})
@@ -621,7 +669,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     describe('the configuration of the instance', () => {
       it('knows the statuses of the workflow', async () => {
-        const rows = await client<{ key: string }[]>`select "key" from "ticket_statuses" order by "key"`
+        const rows = await client<
+          { key: string }[]
+        >`select "key" from "ticket_statuses" order by "key"`
 
         expect(rows.map((row) => row.key)).toEqual(
           expect.arrayContaining(['NEW', 'IN_REVIEW', 'WORK_ORDER_CREATED', 'ASSIGNED', 'CLOSED']),

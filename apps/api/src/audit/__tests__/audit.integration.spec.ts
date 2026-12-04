@@ -137,7 +137,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         method: 'POST',
         url: '/api/v1/roles',
         headers: { cookie: adminCookie },
-        payload: { key: 'audit_viewer', permissionKeys: ['ticket.read'] },
+        payload: {
+          key: 'audit_viewer',
+          labelDe: 'Prüfer',
+          labelEn: 'Auditor',
+          permissionKeys: ['ticket.read'],
+        },
       })
       expect(create.statusCode).toBe(201)
 
