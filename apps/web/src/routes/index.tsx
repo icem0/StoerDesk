@@ -32,6 +32,7 @@ import { GroupCreatePage } from '../admin/group-create-page'
 import { RouteErrorPage } from '../components/route-error-page'
 import { DeadlinesPage } from '../admin/deadlines-page'
 import { ContactsPage } from '../admin/contacts-page'
+import { LegalPage } from '../admin/legal-page'
 import { EscalationPage } from '../admin/escalation-page'
 import { EscalationStageCreatePage } from '../admin/escalation-stage-create-page'
 import { TicketDefaultsPage } from '../admin/ticket-defaults-page'
@@ -214,6 +215,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <ChannelPage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The legal data of the instance (ADR-0081, WP-M56-02).
+        path: '/admin/legal',
+        element: (
+          <RequireSession>
+            <LegalPage />
           </RequireSession>
         ),
       },

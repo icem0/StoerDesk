@@ -1,7 +1,7 @@
 # WP-M56-02: the page „Rechtliches“ in the administration (UI)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M56-01
 phase: 56
 milestone: m56
@@ -46,4 +46,4 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Page `/admin/legal` (menu entry „Rechtliches“, `settings.read`): form, preview of both generated pages, incomplete-data and `ntfy.sh` warnings inline on the page (no shell-wide band).

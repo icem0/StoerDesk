@@ -55,7 +55,8 @@
       "logs": "System log",
       "bmaSync": "BMAcloud sync",
       "customers": "Customer portal",
-      "contacts": "Contacts"
+      "contacts": "Contacts",
+      "legal": "Legal"
     },
     "notFound": {
       "title": "Page not found",

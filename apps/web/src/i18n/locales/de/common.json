@@ -55,7 +55,8 @@
       "logs": "System-Log",
       "bmaSync": "BMAcloud-Abgleich",
       "customers": "Kundenportal",
-      "contacts": "Ansprechpartner"
+      "contacts": "Ansprechpartner",
+      "legal": "Rechtliches"
     },
     "notFound": {
       "title": "Seite nicht gefunden",
