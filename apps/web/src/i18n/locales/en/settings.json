@@ -69,7 +69,9 @@
         "theme": "Appearance",
         "activeLabel": "Active",
         "rolesLabel": "Roles",
-        "customerHint": "A user with the role „Customer“ reports his faults in the customer portal and sees his open reports there. The office assigns his installations in the edit page of the object."
+        "customerHint": "A user with the role „Customer“ reports his faults in the customer portal and sees his open reports there. The office assigns his installations in the edit page of the object.",
+        "overridesHint": "Rights on top of the role. A denial always wins over the role.",
+        "permissionsLabel": "Rights of the user"
       },
       "themeValues": {
         "auto": "Auto (system)",
@@ -88,7 +90,8 @@
         "last_admin": "The last active administrator cannot be deactivated or saved without a role.",
         "unknown_role_key": "Unknown role in the selection.",
         "unknown": "Saving failed.",
-        "user_not_found": "This user does not exist (any more)."
+        "user_not_found": "This user does not exist (any more).",
+        "unknown_permission_key": "Unknown permission in the selection."
       },
       "resetPassword": {
         "action": "New password",
@@ -99,6 +102,11 @@
         "copied": "Copied",
         "close": "Close",
         "badge": "One-time password active"
+      },
+      "overrides": {
+        "roleDefault": "As the role",
+        "allow": "Allow",
+        "deny": "Deny"
       }
     },
     "roles": {
@@ -112,7 +120,8 @@
         "kind": "Kind",
         "permissions": "Permissions",
         "users": "Users",
-        "actions": "Actions"
+        "actions": "Actions",
+        "label": "Label"
       },
       "system": "system",
       "custom": "custom",
@@ -125,7 +134,9 @@
       "delete": "Delete",
       "fields": {
         "key": "Key",
-        "permissionsLabel": "Permissions"
+        "permissionsLabel": "Permissions",
+        "labelDe": "Label (German)",
+        "labelEn": "Label (English)"
       },
       "errors": {
         "session_invalid": "Session expired – please sign in again.",
@@ -138,14 +149,10 @@
         "unknown_permission_key": "Unknown permission in the selection.",
         "unknown": "Saving failed."
       },
-      "keys": {
-        "reporter_internal": "Reporting staff",
-        "office": "Office",
-        "oncall": "On-call",
-        "manager": "Manager",
-        "admin": "Administration",
-        "customer": "Customer"
-      }
+      "members": "Colleagues with this role",
+      "membersHint": "Whoever holds the role gets its rights. Colleagues can also be picked in the user edit form.",
+      "noUsers": "No colleagues yet.",
+      "permissionsHint": "The permissions are grouped by area."
     },
     "groups": {
       "title": "Group administration",
@@ -1123,6 +1130,71 @@
         "bma_request_failed": "BMAcloud did not accept the change; nothing was changed.",
         "bma_not_configured": "No API key is stored for BMAcloud."
       }
+    },
+    "permissionGroups": {
+      "ticket": "Tickets",
+      "object": "Objects",
+      "oncall": "On-call",
+      "user": "Users",
+      "role": "Roles",
+      "settings": "Settings",
+      "apikey": "API keys",
+      "stats": "Statistics",
+      "notification": "Notifications",
+      "system": "System",
+      "log": "Log",
+      "audit": "History"
+    },
+    "permissions": {
+      "ticket_read": "Read tickets",
+      "ticket_create": "Create tickets",
+      "ticket_review": "Review tickets",
+      "ticket_assign": "Assign tickets",
+      "ticket_offer": "Offer tickets",
+      "ticket_claim": "Claim tickets",
+      "ticket_accept": "Accept tickets",
+      "ticket_decline": "Decline tickets",
+      "ticket_acknowledge": "Acknowledge tickets",
+      "ticket_close": "Close tickets",
+      "ticket_reopen": "Reopen tickets",
+      "ticket_cancel": "Cancel tickets",
+      "ticket_delete": "Delete tickets",
+      "ticket_comment": "Write comments",
+      "ticket_comment_internal": "Write internal notes",
+      "ticket_photo_read": "View photos",
+      "ticket_photo_write": "Upload photos",
+      "ticket_customer_read": "View the customer’s tickets",
+      "object_read": "Read objects",
+      "object_write": "Edit objects",
+      "object_delete": "Delete objects",
+      "object_regenerate_qr": "Regenerate QR codes",
+      "object_import": "Import objects",
+      "object_customer_read": "View the customer’s objects",
+      "object_assign": "Assign a trained person",
+      "oncall_read": "Read the on-call plan",
+      "oncall_plan": "Plan on-call shifts",
+      "oncall_confirm": "Confirm on-call shifts",
+      "oncall_swap": "Swap shifts",
+      "oncall_admin": "Administer on-call",
+      "oncall_read_names": "See the on-call names",
+      "oncall_delete_past": "Delete past shifts",
+      "user_read": "Read users",
+      "user_write": "Create and edit users",
+      "role_read": "Read roles",
+      "role_write": "Edit roles",
+      "settings_read": "Read settings",
+      "settings_write": "Change settings",
+      "apikey_read": "Read API keys",
+      "apikey_write": "Manage API keys",
+      "stats_read": "Read statistics",
+      "stats_export": "Export statistics",
+      "notification_read": "Read own notifications",
+      "notification_write": "Change own notifications",
+      "notification_read_all": "Read other people’s notifications",
+      "system_update": "Update the system",
+      "log_read": "Read the log",
+      "log_write": "Write to the log",
+      "audit_read": "Read the installation history"
     }
   },
   "logs": {

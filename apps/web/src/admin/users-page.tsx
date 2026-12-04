@@ -7,6 +7,7 @@ import type {
   NotificationComplianceListResponse,
   GroupMemberListResponse,
   ResetPasswordResponse,
+  RoleSummary,
   UserListResponse,
   UserSummary,
 } from '@stoerdesk/shared'
@@ -17,14 +18,17 @@ import { HelpPopover } from '../components/help-popover'
 import { helpTriggerClass } from '../components/help-trigger'
 import { apiFetch } from '../lib/api'
 import {
+  PermissionOverrideGroups,
   RoleCheckboxes,
   errorMessage,
   jsonHeaders,
   useRoles,
+  type PermissionOverrides,
   type UserFormValues,
   type UserLocale,
   type UserTheme,
 } from './user-form-parts'
+import { roleLabel } from './role-labels'
 import { AdminLayout } from '../components/admin-layout'
 
 function useUsers() {
@@ -113,7 +117,7 @@ function TemporaryPasswordPanel(props: { email: string; password: string; onClos
   )
 }
 
-function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[] }) {
+function EditUserForm({ user, roles }: { user: UserSummary; roles: RoleSummary[] }) {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const [values, setValues] = useState<UserFormValues>({
@@ -125,6 +129,10 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
     theme: user.theme,
     active: user.active,
     roleKeys: user.roleKeys,
+  })
+  const [overrides, setOverrides] = useState<PermissionOverrides>({
+    allow: user.permissionAllow,
+    deny: user.permissionDeny,
   })
 
   const mutation = useMutation({
@@ -139,6 +147,8 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
           theme: values.theme,
           active: values.active,
           roleKeys: values.roleKeys,
+          permissionAllow: overrides.allow,
+          permissionDeny: overrides.deny,
           ...(values.password === '' ? {} : { password: values.password }),
         }),
       }),
@@ -221,7 +231,7 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
       </label>
       <RoleCheckboxes
         selected={values.roleKeys}
-        roleKeys={roleKeys}
+        roles={roles}
         onToggle={(key) =>
           setValues({
             ...values,
@@ -231,6 +241,7 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
           })
         }
       />
+      <PermissionOverrideGroups value={overrides} onChange={setOverrides} />
       {mutation.isError ? (
         <p role="alert" className="text-sm text-red-400">
           {errorMessage(t, mutation.error)}
@@ -250,10 +261,11 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
 }
 
 export function UsersPage() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const me = useMe()
   const canRead = usePermission('user.read')
   const canWrite = usePermission('user.write')
+  const mayReadRoles = usePermission('role.read')
   const mayReadNotifications = usePermission('notification.read')
   const queryClient = useQueryClient()
   const [editingUser, setEditingUser] = useState<UserSummary | null>(null)
@@ -264,7 +276,9 @@ export function UsersPage() {
 
   const users = useUsers()
   const memberships = useMemberships()
-  const roles = useRoles(canWrite)
+  const roles = useRoles(mayReadRoles)
+  const roleList = roles.data?.roles ?? []
+  const roleByKey = new Map(roleList.map((role) => [role.key, role]))
 
   /** The channels of the users (§11.9) — the state, never the address. */
   const compliance = useQuery({
@@ -312,8 +326,6 @@ export function UsersPage() {
       </p>
     )
   }
-
-  const roleKeys = roles.data?.roles.map((role) => role.key) ?? []
 
   return (
     <AdminLayout>
@@ -378,7 +390,14 @@ export function UsersPage() {
               </td>
               <td>{t(`admin.users.locales.${user.locale}`)}</td>
               <td>{user.active ? t('admin.users.active') : t('admin.users.inactive')}</td>
-              <td>{user.roleKeys.join(', ')}</td>
+              <td>
+                {user.roleKeys
+                  .map((key) => {
+                    const role = roleByKey.get(key)
+                    return role === undefined ? key : roleLabel(role, i18n.language)
+                  })
+                  .join(', ')}
+              </td>
               <td>{(memberships.data?.[user.id] ?? []).join(', ')}</td>
               {mayReadNotifications ? (
                 <td>
@@ -441,7 +460,9 @@ export function UsersPage() {
           ))}
         </tbody>
       </table>
-      {canWrite && editingUser ? <EditUserForm user={editingUser} roleKeys={roleKeys} /> : null}
+      {canWrite && editingUser ? (
+        <EditUserForm key={editingUser.id} user={editingUser} roles={roleList} />
+      ) : null}
     </AdminLayout>
   )
 }

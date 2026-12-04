@@ -8,9 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+
 - **The duty plan of a pool is one shift per week (WP-M53-13, ADR-0080).** A pool whose plan has several blocks — Monday to Thursday 07:00–17:00 and Friday 07:00–12:00 — received one shift per block, so the office planned and confirmed two shifts a week. The plan now creates **one** shift from Monday 07:00 to Friday 12:00 that carries every block as its pattern (`pattern_blocks`, migration `0084`): one technician, one confirmation, one swap, one entry in the calendar. The coupling, the reachable duty and the iCal feed (one recurring entry per block) read the list; the time between the blocks stays uncovered. The shifts of the older plan are not changed — delete the future ones before you generate the range again. Parallel shifts of the same hours are created by hand. The readiness note and the year report name every block of a weekly shift („Mo–Do 07:00–17:00, Fr 07:00–12:00“, WP-M53-13b). The explanation of „Dienstzeiten je Pool“ says so and names that the shifts of the older plan have to be deleted before the range is generated again (WP-M53-13c).
 
 ### Changed
+
+- **Roles and permissions are labelled and grouped (`specs/01-rbac.md` §3.10, §3.11).** Every role carries a key and a label in German and English, like the other keyed records (migration `0088`); the role list, the user list and the forms show the label of the language in use. Every permission has a German and an English name and is grouped by its area (tickets, objects, on-call, users, roles, settings, API keys, statistics, notifications, system, log, history).
+- **A user gets explicit rights (`specs/01-rbac.md` §3.10).** The user form sets per permission _as the role_, _allow_ or _deny_; a denial wins over every role. The role form sets the colleagues who hold the role (`PUT /api/v1/roles/:key/users`, needs `role.write` and `user.write`).
 - **A stage reaches one event and its button carries its name (WP-M52-06).** The ticket view shows one button per stage, labelled with the stage name; the fixed labels „Zuweisen“/„Anbieten“ of the web code are gone. A stage names at most one workflow event, migration `0087` keeps the first event of an older stage.
 - **One action „Zuweisen“ replaces „Anbieten“ and „Zuweisen“ (WP-M52-05).** An action has a target — a readiness pool, a user group or one technician — and the technician always accepts: the first of a group or pool who accepts gets the ticket, a single technician is asked directly. The flag „Annahme erforderlich“ is gone, stored `offer` actions are converted by migration `0086`, the default stage is called „Zuweisen“.
 - **A stage has exactly one rule (WP-M52-04).** The rule is the display condition of the stage button plus the actions of its click, so „Regel hinzufügen“, „Regel entfernen“ and „Regel n“ are gone from `/admin/workflow`. A new stage gets its empty, inactive rule at once and can be configured; the import adds the rule of a new stage and skips a second rule of a stage. Older installations are merged by a migration: the actions of further active rules move into the first rule with their condition joined to the condition of each action. The default workflow no longer has a second rule on the stage „Angenommen“.
@@ -23,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The condition „Bereitschafts-Schicht“ means a reachable duty (WP-M53-10, ADR-0079).** A rule with the condition fires only when the chosen pool has, at that moment, a confirmed shift (taken over, green) that covers the moment — span and daily window — and whose technician fulfils the channel rule of the administration with at least one confirmed channel. A planned shift or a technician without channels no longer counts. The field reads „Bereitschafts-Schicht erreichbar“.
 
 ### Added
+
 - **The readiness calendar names the mobile number (WP-M53-12, ADR-0079).** Beside the technician of a shift the calendar shows his mobile number as a link that dials it, so the colleagues reach each other at once. The shift list answers the number only to a role with the right `oncall.read_names`.
 - **The action „Bereitschaftslage notieren“ (WP-M53-11, ADR-0079).** A workflow rule can write the readiness of the moment into the ticket as an internal comment: every active pool, the shifts that are active now with their period and state, who has them with display name and mobile number and whether he is reachable — or that a shift is not staffed, offered to the pool, or that a pool has no active shift. Migration `0082` admits the new action type. The editor of a rule offers it in the type choice, with an ⓘ that says what the note contains (WP-M53-11b).
 - **Phase 53 continues (ADR-0079).** The condition „Bereitschafts-Schicht“ shall mean a reachable duty, the new action „Bereitschaftslage notieren“ writes the readiness of the moment into the ticket, and the calendar names the mobile numbers — WP-M53-10 … WP-M53-12 in `work-packages/m53/`.
@@ -60,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The protocol of the instance „Protokoll (Log)“ (WP-M49-01 … WP-M49-03, ADR-0071).** Every change of the administration — users, roles, groups, statuses, workflow, deadlines, channels, mailbox, webhooks, API keys, settings — is recorded with who, when, from which IP address, the target and every changed field with its value before and after (secrets read `***`); sign-in, failed sign-in, sign-out and password resets are recorded with the IP address. The table `audit_events` is append-only and keeps a row for 365 days. `GET /api/v1/audit` and the page `/admin/protocol` show it together with the ticket history, the readiness, the purged tickets, the escalation firings, the BMAcloud sync and the updates, filtered by source, user, time and a search. The entry stands first in the administration of the settings, with the new right `audit.read` (the admin role holds it).
 
 ### Fixed
+
 - **The Microsoft sign-in failed after the code (WP-M48-06).** The server read the account
   with `GET /me`, which needs `User.Read`; it now reads it from the ID token. A refused
   sign-in shows the AADSTS number of Microsoft.
@@ -96,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A failed delivery in the notifications leads to the delivery page (ADR-0068).** Its text opens `/admin/delivery` with the failed attempts of the channel; every ticket entry shows the ticket number as a link into the ticket.
 
 ### Changed
+
 - **`/admin/channels` is an overview (WP-M48-04).** A table shows which user has set up
   which channel; every channel of the server has a „konfigurieren“ button to its own
   page; the rule of the administration lists every channel. The mailbox form no longer
@@ -144,6 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   „Fristen“ in the settings menu).
 
 ### Added
+
 - **The mailbox sends over SMTP or Microsoft 365 (WP-M48-01, WP-M48-02, ADR-0069).**
   Exchange Online ends the password login for SMTP in December 2026. `/admin/email` now
   has a „Versandart“: standard SMTP (default) or Microsoft 365 over Graph with an app
@@ -152,6 +160,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `MAIL_TRANSPORT` and `M365_*` are the environment fallback.
 
 ### Fixed
+
 - **The SMTP password could not be saved on `/admin/email`.** The field was never sent;
   it is now write-only and sent only when typed.
 
@@ -188,6 +197,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   switched on (`403 customer_portal_disabled`).
 
 ### Changed
+
 - **The waiting clock of an escalation rule is a condition (WP-M45-01 … WP-M45-04,
   ADR-0064).** The condition of a rule knows the leaf `timer_expired`: a start
   value of the ticket (report, review, work order, offer, assignment,
@@ -245,6 +255,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its query; `/admin/delivery` and its quittature stay.
 
 ### Fixed
+
 - **The ntfy and the web push of the administration count everywhere.** The
   registry of the channels read the VAPID keys from the environment only, so an
   installation whose keys live in `/admin/channels` had no web push in the
@@ -334,6 +345,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its own text in the confirm step (`specs/18-self-update.md` §18.2, §18.4).
 
 ### Added
+
 - **The public view of an open ticket of the object (WP-M38-02, ADR-0061).** The holder
   of the QR code of an object stands at that object: the code is the capability
   of a **narrow** view of a ticket that is open there
@@ -405,6 +417,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   untouched.
 
 ### Changed
+
 - The criterion of the phase (**WP-M30-06**, phase 30, ADR-0052): the
   integration test `phase30-exit.integration.spec.ts` names every acceptance
   item of the phase and proves it against the real database — one message over
@@ -502,6 +515,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   target and nothing else.
 
 ### Fixed
+
 - The publish run is dispatched even when GitHub stumbles (no work package): the
   run `v1.2.225` (2026-11-25) failed in the job `Dispatch publish run` with the
   server error `500` of GitHub (`Failed to run workflow dispatch`), although
@@ -513,6 +527,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   by hand (PLAN.md §18.3).
 
 ### Added
+
 - The customer portal (**WP-M31-01 … WP-M31-13**, phase 31, ADR-0053 … ADR-0056):
   the customer of an installation is a **user with the role `customer`** and
   the trained person of an object is the **assignment** of the object to that
@@ -545,6 +560,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   writes the session and navigates nowhere.
 
 ### Fixed
+
 - The local hooks run the same quality gate as CI (phase 31, tooling): the
   `pre-commit` hook calls `npm run check:static` (typecheck, lint, i18n, wp)
   instead of `lint` alone, and the `pre-push` hook calls `npm run check:push`
@@ -560,6 +576,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`PLAN.md` §17).
 
 ### Changed
+
 - The task of the user exists (**WP-M30-02**, phase 30, ADR-0052): the new
   table `notification_items` holds **one row per user and event** — the
   migration `0064` creates the table and the column
@@ -569,7 +586,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   channels has one task and not three. The params of the task carry the
   machine-readable params of the message — never the topic of ntfy and never
   the target of an account (§11.13). The new routes `GET
-  /api/v1/notifications/items`, `GET /api/v1/notifications/items/unread-count`
+/api/v1/notifications/items`, `GET /api/v1/notifications/items/unread-count`
   and `PATCH /api/v1/notifications/items/:id/read` answer the tasks of the
   signed-in user, count the unhandled ones and write the read receipt; a task
   of another user answers `404 message_not_found`. The inbox of the interface
@@ -677,6 +694,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   databases of the runs that died are removed.
 
 ### Added
+
 - The criterion of the phase of the stickers (**WP-M27-06**, phase 27, ADR-0050):
   the Playwright probe measures the label of the sheet in the browser and reads
   the 112 notice from every label of the sheet.
@@ -710,6 +728,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   installation in the settings row `sticker.template`.
 
 ### Fixed
+
 - The typecheck of the web in the check run of the version v1.2.132
   (**WP-M26-03**, phase 26): the new test of the statistics page read the path
   of a request with `url.split("?")[0].replace(...)` — the index of a split is
@@ -718,6 +737,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   in **WP-M26-04**.
 
 ### Fixed
+
 - The axis of the diagrams of the statistics shows round numbers
   (**WP-M26-06**, phase 26, ADR-0049): the scale of the axis had the rounded
   gridlines of a fixed number of steps (0, 2, 3, 5) and the durations of more
@@ -726,6 +746,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   hours.
 
 ### Fixed
+
 - The code of a user reaches the channel of the installation
   (**WP-M24-21**, phase 24, ADR-0022): the one-time code of the own page went
   to the environment alone — a ntfy server that the administration configured in
@@ -738,6 +759,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   cause (`502 send_failed` with `params.reason`), and the page explains it.
 
 ### Added
+
 - The diagrams of the statistics carry an axis (**WP-M26-05**, phase 26, ADR-0049):
   the diagram of the count shows the scale, the date of every n-th bucket and
   the number of the tickets in the tooltip, the summary of the range names the
@@ -752,6 +774,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   writes the section `trends`.
 
 ### Changed
+
 - The statistics name the readable text (**WP-M26-03**, phase 26, ADR-0049):
   the groupings of the frequency answer the label of the fault type and of the
   detected error beside the key, and the page shows the readable text — the
@@ -772,6 +795,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   of the versions v1.2.84 … v1.2.128 and their publish runs are green.
 
 ### Added
+
 - The alarm of the instance (**WP-M25-01** … **WP-M25-08**, phase 25, ADR-0048):
   the sound and the interval of its repetition are settings of the installation,
   the silence of one hour is the decision of the user and silences the sound
@@ -795,6 +819,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   sets it (**WP-M23-09c**).
 
 ### Changed
+
 - The admin hands a shift over (**WP-M23-10**, phase 23): the transitions of the
   readiness promised that an admin may reassign a shift after it started, but
   the service refused every handover with `409 oncall_shift_invalid_transition`.
@@ -860,6 +885,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   mailbox of the instance is administered in `/admin/email`.
 
 ### Removed
+
 - The readiness selection of the user leaves the web (**WP-M24-06d**, phase 24,
   ADR-0045): the test of the readiness block on the own page is gone — the
   block itself left the page with WP-M24-06a — and the labels of the block in
@@ -872,11 +898,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   technician instead of a list.
 
 ### Changed
+
 - The own page loses the selection of the channels per event type (**WP-M24-06a**,
   phase 24, ADR-0045): every event goes over the channels of the user, so the
   seven switches are gone.
 
 ### Changed
+
 - The exit criterion of phase 14 names a channel the instance has
   (**WP-M24-06f**, phase 24): the rule of the administration is refused with
   `422` when it names a channel the instance does not have (§11.9) — the probe
@@ -893,8 +921,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   tickets are gone.
 
 ### Added
+
 - The log of the mailbox (**WP-M24-20**, phase 24, ADR-0046): the page
-   shows the last deliveries with the time, the event, the
+  shows the last deliveries with the time, the event, the
   masked recipient and the result — the mail path is the only channel whose
   failure was invisible otherwise.
 - The exit criterion of phase 24 (**WP-M24-19**, phase 24, ADR-0045): the
@@ -915,16 +944,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   escaped, so a report of a customer can never carry markup into the mail of
   the office.
 - The own page names the channels of the user (**WP-M24-16**, phase 24,
-  ADR-0045): every channel carries its state and a symbol — *eingerichtet*
-  (green), *verknüpft, nicht bestätigt* (amber), *nicht eingerichtet* (red). The
+  ADR-0045): every channel carries its state and a symbol — _eingerichtet_
+  (green), _verknüpft, nicht bestätigt_ (amber), _nicht eingerichtet_ (red). The
   button "Code senden" sends the one-time code over the channel itself and the
   field below takes the code the user copied. A user who does not fulfil the
   rule of the administration sees a permanent warning that names the missing
   channels and links to the setup. The e-mail section stores the own mail
   address.
 - The compliance of the users (**WP-M24-15**, phase 24, ADR-0045): the
-  administration sees for every user the state of every channel — *missing*,
-  *linked*, *ready* — the required channels he does not have set up and the
+  administration sees for every user the state of every channel — _missing_,
+  _linked_, _ready_ — the required channels he does not have set up and the
   number of the channels he has set up. The address of a user never reaches
   the answer.
 - The mail address of the user and the room of the user (**WP-M24-07**,
@@ -947,8 +976,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   without a recipient is refused.
 - The own accounts of the user carry their state (**WP-M24-05**, phase 24, ADR-0045):
   `GET /api/v1/notifications/accounts` answers the accounts of the signed-in
-  user with the state of every channel — *ready* when a code over the channel
-  confirmed the address, *linked* while it was never confirmed. The interface
+  user with the state of every channel — _ready_ when a code over the channel
+  confirmed the address, _linked_ while it was never confirmed. The interface
   stops guessing the state of a channel.
 - The rule of the administration is a route (**WP-M24-04**, phase 24, ADR-0045):
   `GET`/`PUT /api/v1/settings/notifications/channel-policy` holds the channels
@@ -960,7 +989,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (**WP-M24-02**, **WP-M24-03**, phase 24, ADR-0045): the account of a user
   knows the target of the user at the channel (the room of the user for
   Matrix) and the time of its confirmation, so the interface can tell a
-  channel that is *linked* from one that is *set up*. The shared contracts of
+  channel that is _linked_ from one that is _set up_. The shared contracts of
   the rule of the administration, of the state of a channel and of the
   compliance of a user come with it.
 - The inbox works as an alarm (**WP-M14-177**, `specs/10-notifications.md` §11.12):
@@ -1066,6 +1095,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   row is backfilled.
 
 ### Fixed
+
 - The acceptance test of the accent colour waits for the colour of the
   instance (**WP-M24-06g**, phase 24, ADR-0036): the shell writes the saved
   colour into `--brand-accent` when its branding request has answered — the
@@ -1141,6 +1171,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the CommonJS package differently and could not see the defect.
 
 ### Changed
+
 - The alarm tone of this browser has a test (**WP-M14-178**, out of band in
   phase 14): the module `apps/web/src/lib/alarm-tone.ts` of the inbox worked
   without a unit test of its own — the choice of the tone, the change of the
@@ -1326,6 +1357,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the codes.
 
 ### Fixed
+
 - The workflow E2E expected the audit trail in the wrong order
   (**WP-M16-11d**): the history of the ticket shows the newest entry on top
   (`ticketSortDirection` `desc`), but `apps/web/e2e/workflow.spec.ts` still
@@ -1343,13 +1375,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `0054_ticket_without_object` was missing in the journal as well, so it never
   ran on a fresh database and the column `tickets.object_info_text` was never
   added; every integration test of the API answered `column
-  "object_info_text" of relation "tickets" does not exist`. The uuid is a
+"object_info_text" of relation "tickets" does not exist`. The uuid is a
   valid v4 now, the journal registers the migration with a later timestamp and
   the demo seed expects the reserved object. The check runs of the versions
   `v1.2.7` … `v1.2.14` stay red, because they predate the repair and a
   published tag cannot be changed afterwards.
 
 ### Removed
+
 - The transition table `ticket_transitions` and its administration page
   `/admin/transitions` are removed (ADR-0041, migration `0053`). A workflow event
   sets its target status in code, and a `status_change` action of an escalation
@@ -1359,6 +1392,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ADR-0025 is superseded.
 
 ### Added
+
 - The users page shows the groups of a user (**WP-M4-15c**, out of band in phase
   4): a `Groups` column names the groups of every row, read through
   `GET /api/v1/groups` and the member list of every group and sorted by group
@@ -1525,7 +1559,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   implemented (WP-M16-01, v1.1.315): `accentColor` travels in the `branding` row,
   the branding route keeps a stored colour when the body carries none and answers
   the default `#0ea5e9` before anything is configured, and `GET
-  /api/v1/settings/display` answers it beside the colour of the internal comment. The page of the Darstellung
+/api/v1/settings/display` answers it beside the colour of the internal comment. The page of the Darstellung
   gets the field (WP-M16-02, v1.1.317): „Akzentcolor“ with its own swatch,
   prefilled from the instance, and one save writes the whole row — a colour that
   is no hex value never leaves the browser. The inbox of the unread messages leaves
@@ -1551,8 +1585,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and the dispatcher delivered a targeted escalation over ntfy only — and only to
   a recipient who had ticked ntfy for `ticket.escalated` in their own settings:
   a technician with Telegram received nothing, a technician who never touched
-  the selection received nothing, silently. The target answers the *who*, the
-  selection of the recipient answers the *how*: an escalation that names a
+  the selection received nothing, silently. The target answers the _who_, the
+  selection of the recipient answers the _how_: an escalation that names a
   technician, a readiness pool or the assignees of the ticket writes one row per
   recipient and per channel that recipient selected; a recipient without a
   selection keeps their own ntfy topic, and the channels of the installation
@@ -1602,8 +1636,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   problems (`GET /api/v1/notifications/delivery`, `notification.read`) names the
   failing channels with the time of the last failure, the machine code of the
   failure and the messages that never arrived; `POST
-  /api/v1/notifications/delivery/acknowledge` (`notification.write`) quits a
-  problem: the acknowledgement stores the *time* of the quittature (the
+/api/v1/notifications/delivery/acknowledge` (`notification.write`) quits a
+  problem: the acknowledgement stores the _time_ of the quittature (the
   `settings` row `notifications.delivery_acknowledged`), so every failure after
   it opens the problem again — a solved problem stays solved and a new one is
   never silent (v1.1.283).
@@ -2023,6 +2057,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   **WP-M14-132**.
 
 ### Changed
+
 - The send view button of the ticket detail shows a clean paper plane (out of
   band): the header icon was the Lucide "send" glyph (`m22 2-11 16-7-12 22-4z`),
   whose nose overshoots the 24 grid and whose outline crosses itself, so the
@@ -2269,6 +2304,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the first stage (WP-M14-91).
 
 ### Fixed
+
 - The accent colour of the instance paints the interface again (**WP-M16-07**,
   phase 16, ADR-0036): the classes `text-accent-300`, `bg-accent-600/10` and
   `ring-accent-400` were in the markup of the header and of the settings menu,
@@ -2336,6 +2372,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   editor with its own state, so the grants of a role never leak into another one.
 
 ### Added
+
 - The bell opens the messages of the inbox (WP-M14-122, out of band in phase
   14): a click on the bell opens a panel with the latest messages of the
   inbox — title, channel, state and moment — the unread ones marked and a
@@ -2571,7 +2608,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   reconnects with a random topic — the server never rewrites topics; the number of
   such accounts is a SQL count over the instance database
   (`SELECT COUNT(*) FROM notification_accounts WHERE channel = 'ntfy' AND external_id
-  = ('stoerdesk-' || user_id::text)`), unverified here because the development
+= ('stoerdesk-' || user_id::text)`), unverified here because the development
   container has no instance database. `docker-compose.yml`, the `backup` service: the
   named volume `ntfydata` is mounted read-only at `/data/ntfy` and archived into
   `stoerdesk-<stamp>-ntfy.tar.gz`, so the ntfy user database and its access control
@@ -2618,7 +2655,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `deny-all` (the script never widens a looser server); it creates the user
   `stoerdesk-api` with role `user` only when `ntfy user list` does not know it, then
   sets `ntfy access stoerdesk-api "stoerdesk-*" read-write` and `ntfy access
-  everyone "stoerdesk-*" read-only` — idempotent, a second run changes nothing, and
+everyone "stoerdesk-*" read-only` — idempotent, a second run changes nothing, and
   the anonymous read entry is what lets a phone subscribe through the QR code without
   a login (ADR-0024 point 6). Only while the `NTFY_TOKEN` line of `.env` is empty it
   runs `ntfy token add stoerdesk-api` and writes the printed `tk_…` value into `.env`
@@ -2641,7 +2678,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   line with the same link and the hint `notifications.administration.hint`. The two
   i18n keys are added to `de` and `en` of `apps/web/src/i18n/locales/*/common.json`
   (`Kanal-Administration (Administration → Channels)` / `Channel administration
-  (Administration → Channels)`); the pages are not merged — the administration keeps
+(Administration → Channels)`); the pages are not merged — the administration keeps
   the secrets, the test send and the minimum channels behind `notification.write`
   (`PLAN.md` §17 layer rule) — and `specs/10-notifications.md` §11.12 records the
   one-page-per-direction cross-link. `apps/web/src/settings/__tests__/notifications-page.test.tsx`
@@ -2752,7 +2789,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The workflow engine reads the transition rows (WP-M14-38c, the third child of WP-M14-38):
   `transitionTicket()` in `apps/api/src/tickets/workflow.ts` loads the rows of `ticket_transitions`
   once per call with `readTicketTransitions(database)` and resolves the step of `(current status,
-  event)` with `resolveTransition(transitions, fromStatus, event)`; `undefined` throws the existing
+event)` with `resolveTransition(transitions, fromStatus, event)`; `undefined` throws the existing
   `INVALID_TRANSITION` (409 `invalid_transition` with `from` and `event` in `params`), the UPDATE
   inside the transaction still re-checks `status = <from>` (the atomic acceptance rule of `PLAN.md`
   §12), the workflow columns stay keyed by `event_key` and the new status comes from the `toStatus`
@@ -2766,14 +2803,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The transition rows are read and resolved as configuration (WP-M14-38b, the second
   child of WP-M14-38): `packages/shared/src/schemas/ticket.ts` gains the row contract of
   `specs/07-escalation.md` §7.13 — `TicketTransition { id, fromStatus, toStatus, eventKey,
-  condition, active }` behind `ticketTransitionSchema` with both statuses bound to the key
+condition, active }` behind `ticketTransitionSchema` with both statuses bound to the key
   format of `ticketStatusKeySchema`, the event key bound to
   `ticketTransitionEventKeySchema` (`^[a-z][a-z0-9_]{0,39}$`, the form of the events of
   `PLAN.md` §7) and the error code `transition_not_found` — and the new service
   `apps/api/src/tickets/transition-service.ts` exposes `readTicketTransitions(database)`,
   which answers every row of `ticket_transitions` (active and inactive) ordered by
   `from_status` and `event_key`, and the pure `resolveTransition(transitions, fromStatus,
-  eventKey)`, which returns the row that performs the step or `undefined` when no **active**
+eventKey)`, which returns the row that performs the step or `undefined` when no **active**
   row does. The rows are loaded once per call, so `transitionTicket()` (WP-M14-38c) resolves
   them there; there is still no create, update or delete function (WP-M14-39), no evaluation
   of `condition` (WP-M14-41) and the engine still reads the code map `TRANSITIONS`.
@@ -2883,7 +2920,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ntfy as an optional Compose profile (WP-M14-69, ADR-0024): `docker-compose.yml`
   gains the service `ntfy` with `profiles: [ntfy]`, the image pinned by
   `${NTFY_IMAGE:-binwiederhier/ntfy}`, the command `serve`, `restart:
-  unless-stopped`, the json-file logging of the other services and the `backend`
+unless-stopped`, the json-file logging of the other services and the `backend`
   network without any `ports:` entry, so a deployment that does not select the
   profile starts nothing and the external ntfy path of `NTFY_URL` /
   `NTFY_PUBLIC_URL` keeps working. `ntfy/server.yml` is mounted read-only at
@@ -2895,7 +2932,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   holds `/var/lib/ntfy`. `.env.example` gains `NTFY_IMAGE`, `NTFY_BASE_URL` and
   `NTFY_HOSTNAME` next to the empty `NTFY_TOKEN`, which the setup script of
   WP-M14-70 fills; no secret is in a file of the repository. `docker compose
-  config` with and without `--profile ntfy` is unverified in the development
+config` with and without `--profile ntfy` is unverified in the development
   container (no Docker daemon) and proven by the CI Docker smoke test.
 - The allocation and a swap request enqueue their rows (WP-M14-29): `createShift`
   and the assign branch of `updateShift` in `apps/api/src/oncall/service.ts`
@@ -3022,7 +3059,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   removed the request body, while the page kept sending
   `content-type: application/json`. Fastify 5 rejects an empty body with that
   content type before the route runs, so neither the test message nor the one-time
-  ntfy code reached the API and the target stayed *unverified* without outbox rows.
+  ntfy code reached the API and the target stayed _unverified_ without outbox rows.
   Both requests now send `{}`; the routes, their schemas and the saved row as the
   test target (WP-M14-51) stay unchanged.
 - The ntfy publish request carries a timeout (WP-M14-53): `fetch` has none by
@@ -3059,13 +3096,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   carries the same reason in its answer params.
 
 ### Changed
+
 - The record of WP-M14-79 is closed (record correction in phase 14): commit
   `6820920` implemented the spec and decision package of the offer and assign
   actions — `specs/07-escalation.md` §7.5 and §7.14, `specs/02-data-model.md`
   §4.13, ADR-0026 with its index row in `docs/DECISIONS.md` and the children
   WP-M14-80 … WP-M14-85 created in the same commit — and the whole chain
   WP-M14-80 … WP-M14-85b is shipped, but the document still carried `status:
-  planned` and the backlog table of `work-packages/README.md` still listed the
+planned` and the backlog table of `work-packages/README.md` still listed the
   row as `planned`. Both now read `done`, `PLAN.md` §16 names the correction
   and the phase-14 entry of `docs/REPO-MAP.md` carries the out-of-band office
   items WP-M14-76 … WP-M14-87. No product code, schema, route, UI,
@@ -3085,6 +3123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   decision of the phase.
 
 ### Fixed
+
 - The acknowledge result is a selection (WP-M14-86, the follow-up of WP-M14-78):
   the acknowledge panel of the ticket view asked the result as a free text input
   whose placeholder listed the four values of the API (`fixed`,
@@ -3129,7 +3168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   syntax of `depends_on` requires the `condition` beside the `required`, and the
   service `cloudflared` carried only `required: false` — `docker compose` rejected
   the file with `services.cloudflared.depends_on.ntfy missing property
-  'condition'`. The service now names `condition: service_started`: the ntfy
+'condition'`. The service now names `condition: service_started`: the ntfy
   server stays optional (the tunnel can start on its own while only the profile
   `tunnel` is enabled) and the file passes the schema of the Compose
   specification. The three other compose files of the repository were valid
@@ -3188,6 +3227,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   queues the ntfy channel twice.
 
 ### Added
+
 - The ntfy deep link of the subscription QR carries its host (WP-M14-33, out of
   band in phase 14): the ntfy app opens and subscribes a topic only with the
   host-carrying form `ntfy://<host>/<topic>` (the docs state that a
@@ -3222,12 +3262,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and the send prefers the row `whatsapp` of `notification_channels`
   (`config.baseUrl`, `config.chatId`, write-only `secret`) over the
   environment (§11.2) over its own short-lived pool. No compose service, no
-   user account and no pairing — that stays WP-M14-15.
+  user account and no pairing — that stays WP-M14-15.
 - The chats of the bridge and the WhatsApp Web account (WP-M14-15):
   `apps/api/src/notifications/whatsapp-linking.ts` reads the chats of the bridge
   over `GET {baseUrl}/status` with `Authorization: Bearer <token>` (the ADR-0020
   contract of §11.6) — `readBridgeStatus(config)` answers `{ connected, chats:
-  [{ id, label }] }` and a missing base URL, an unreachable bridge, a non-ok answer
+[{ id, label }] }` and a missing base URL, an unreachable bridge, a non-ok answer
   or an invalid JSON answer all resolve to `{ connected: false, chats: [] }`, never
   an error of the administration; the bearer never enters an answer, a log or an
   error message. `GET /api/v1/notifications/accounts/whatsapp/status` (session)
@@ -3250,7 +3290,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   deletes the rows of the user and writes the given selection in one
   transaction, so the selection of another user is never touched and a
   repeated `(event_type, channel)` pair is written once. `GET` and `PUT
-  /api/v1/notifications/preferences` are session routes answering
+/api/v1/notifications/preferences` are session routes answering
   `{ preferences: [{ eventType, channel }] }`; the accepted values are the
   seven event types of §11.4 (ADR-0021) and the channel kinds of §11.1, an
   unknown event type or channel is a `422 invalid_request` and writes
@@ -3261,6 +3301,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   types is widened by migration `0039` of WP-M14-27.
 
 ### Changed
+
 - The ntfy onboarding with the subscription QR (WP-M14-13): the ntfy adapter
   gains an optional `userTopic` and prefers the topic of the ntfy account of
   the user of a message when the caller set one, otherwise the configured
@@ -3416,7 +3457,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   The step now writes `Acquire::Retries "4"`, `Acquire::http::Timeout`,
   `Acquire::ftp::Timeout` and `DPkg::Lock::Timeout` into `/etc/apt/apt.conf.d`, caps one
   attempt with `timeout 300`, repeats the whole `npx playwright install --with-deps
-  chromium` once 30 seconds later and, if the mirror stays unreachable, takes the browser
+chromium` once 30 seconds later and, if the mirror stays unreachable, takes the browser
   alone from the Playwright CDN and writes a `## Chromium without browser dependencies`
   block into the run summary. A mirror outage costs minutes, not a version without images.
   The gate stays strict: without a browser from apt and from the CDN the step fails, the
@@ -3435,6 +3476,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   phase 13 implements the decision.
 
 ### Added
+
 - The working plan of the messenger channels (WP-M14-03): `specs/10-notifications.md`
   carries the reviewed contract of the channels — the configuration in the
   database with the environment as the fallback, the accounts of the users, the
@@ -3486,7 +3528,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   stage; the settings service stores the catalog in `ticket.escalation_stages`,
   `GET /api/v1/escalation-stages` serves it to every holder of `ticket.read` and the
   `settings.read`/`settings.write` pair under `/api/v1/settings/escalation-stages`
-   administers it.
+  administers it.
 - One display for both surfaces (WP-M10-36): the wall monitor no longer has its own
   view — `/tv/:token` renders the shared `DashboardDisplay` the start page renders
   (statistics first, then the open tickets). On the wall nothing is clickable: the
@@ -3568,7 +3610,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The comment field checks the spelling with the dictionary of the browser (WP-M5-18): it
   carries the interface language (`de` or `en`) and `spellCheck`, and a line under the
   field names the browser spell check. It works offline and ships no extra download.
-
 
 - Dashboard evaluation block on the start page (WP-M10-19b): below the tiles the page
   shows the four averages of the snapshot's `evaluations` block — review, first response,
@@ -3979,7 +4020,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `PLAN.md` §12 "then the next channel in the escalation chain"), ends the row `FAILED`
   with its `notification_failed` event and queues one `PENDING` fallback row for that
   channel in the same transaction — same ticket, same machine-readable `{ ticketNo,
-  priority, objectName }` target params, no photo, no contact data — but only if the ticket
+priority, objectName }` target params, no photo, no contact data — but only if the ticket
   has no pending row for that channel already, so a channel is never notified twice. The
   drain loop claims the fallback row in the same run, which the chain length bounds.
   `OutboxDrainResult` gained `fallback` (log code `channel_fallback`). Covered by a
@@ -3994,11 +4035,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `t(config.locale ?? 'de', 'notification.action_label')` through the shared server
   `t()`, so the hard-coded German literal of WP-M7-01 never reaches a payload again
   (`PLAN.md` §3.1); an unset locale keeps the `de` default and
-   `configuredChannels(env)` stays unchanged, because the environment carries no channel
-   locale yet. The package announced as "the outbox worker and the localized ntfy action
-   label" was split before any code was written (`PLAN.md` §17 file limit): the drain
-   worker, its retries and the `notification_sent`/`notification_failed` events moved to
-   **WP-M7-04c**.
+  `configuredChannels(env)` stays unchanged, because the environment carries no channel
+  locale yet. The package announced as "the outbox worker and the localized ntfy action
+  label" was split before any code was written (`PLAN.md` §17 file limit): the drain
+  worker, its retries and the `notification_sent`/`notification_failed` events moved to
+  **WP-M7-04c**.
 
 - The outbox drain worker (WP-M7-04c): `apps/api/src/notifications/outbox.ts` claims the
   oldest `PENDING` outbox row atomically (`UPDATE ... WHERE state = 'PENDING'` plus the
@@ -4167,7 +4208,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `online` event and reports both queues through `pendingWrites()`. The rows
   wait for their endpoints (WP-M5-02 … WP-M5-04); nothing sends yet beyond the
   delivery skeleton.
-- Phase 5 (offline internal actions) is planned in nine work packages  (WP-M5-01 … WP-M5-09 in `work-packages/m5/`): the Dexie v2 internal action
+- Phase 5 (offline internal actions) is planned in nine work packages (WP-M5-01 … WP-M5-09 in `work-packages/m5/`): the Dexie v2 internal action
   queue, the `internal_action_receipts` table with its replay-safe helper, the
   `clientUuid` idempotency on the acknowledge/decline routes plus an internal
   comment route, the offline queue and conflict UI, stale-while-revalidate
@@ -5212,6 +5253,7 @@ database …`. Without that variable the runner prints its skip notice and `npm 
   implemented.
 
 ### Fixed
+
 - The click on a pushed alarm opens the ticket in the app that is already
   running (**WP-M14-179**, phase 14): the service worker compared the whole
   url of an open window with the target of the click. The app is a
@@ -5226,6 +5268,7 @@ database …`. Without that variable the runner prints its skip notice and `npm 
   opens in the running app and the browser keeps one window.
 
 ### Fixed
+
 - The band of the alarm asks the API without a second prefix (**WP-M25-10**,
   phase 25, ADR-0048): the three queries of the band wrote their path with the
   prefix of the base already — `/api/v1/notifications/…` — while `apiFetch`
@@ -5234,4 +5277,3 @@ database …`. Without that variable the runner prints its skip notice and `npm 
   stood, the tone of the browser never played and the silence of the user was
   never read. The paths of the band carry no prefix any more — the bell of the
   shell asked the same number without one and worked.
-

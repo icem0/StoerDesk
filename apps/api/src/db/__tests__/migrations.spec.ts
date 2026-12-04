@@ -31,9 +31,7 @@ let journal: Journal | undefined
  */
 function readJournal(): Journal {
   if (journal === undefined) {
-    journal = JSON.parse(
-      readFileSync(`${migrationsDir}/meta/_journal.json`, 'utf8'),
-    ) as Journal
+    journal = JSON.parse(readFileSync(`${migrationsDir}/meta/_journal.json`, 'utf8')) as Journal
   }
 
   return journal
@@ -103,7 +101,21 @@ describe('the base schema', () => {
     )
 
     expect(columnsByTable).toEqual([
-      ['id', 'email', 'givenName', 'familyName', 'passwordHash', 'locale', 'theme', 'active', 'mustChangePassword', 'createdVia', 'mobilePhone', 'createdAt', 'updatedAt'],
+      [
+        'id',
+        'email',
+        'givenName',
+        'familyName',
+        'passwordHash',
+        'locale',
+        'theme',
+        'active',
+        'mustChangePassword',
+        'createdVia',
+        'mobilePhone',
+        'createdAt',
+        'updatedAt',
+      ],
       ['id', 'userId', 'tokenHash', 'expiresAt', 'createdAt'],
       ['id', 'name', 'createdAt', 'updatedAt'],
       ['userId', 'groupId', 'createdAt'],
@@ -127,7 +139,7 @@ describe('the rbac schema', () => {
     )
 
     expect(columnsByTable).toEqual([
-      ['id', 'key', 'isSystem', 'createdAt', 'updatedAt'],
+      ['id', 'key', 'labelDe', 'labelEn', 'isSystem', 'createdAt', 'updatedAt'],
       ['id', 'key', 'createdAt'],
       ['roleId', 'permissionId', 'createdAt'],
       ['userId', 'roleId', 'createdAt'],

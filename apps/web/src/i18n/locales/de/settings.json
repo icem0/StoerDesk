@@ -69,7 +69,9 @@
         "theme": "Design",
         "activeLabel": "Aktiv",
         "rolesLabel": "Rollen",
-        "customerHint": "Ein Benutzer mit der Rolle „Kunde“ meldet seine Störungen im Kundenportal und sieht dort seine offenen Meldungen. Seine Anlagen weist die Büro in der Bearbeitung des Objekts zu."
+        "customerHint": "Ein Benutzer mit der Rolle „Kunde“ meldet seine Störungen im Kundenportal und sieht dort seine offenen Meldungen. Seine Anlagen weist die Büro in der Bearbeitung des Objekts zu.",
+        "overridesHint": "Die Rechte zusätzlich zur Rolle. Eine Verweigerung gewinnt immer gegenüber der Rolle.",
+        "permissionsLabel": "Rechte des Benutzers"
       },
       "themeValues": {
         "auto": "Automatik (System)",
@@ -88,7 +90,8 @@
         "last_admin": "Der letzte aktive Administrator darf nicht deaktiviert oder ohne Rolle gespeichert werden.",
         "unknown_role_key": "Unbekannte Rolle in der Auswahl.",
         "unknown": "Speichern fehlgeschlagen.",
-        "user_not_found": "Dieser Benutzer existiert nicht (mehr)."
+        "user_not_found": "Dieser Benutzer existiert nicht (mehr).",
+        "unknown_permission_key": "Unbekannte Berechtigung in der Auswahl."
       },
       "resetPassword": {
         "action": "Neues Passwort",
@@ -99,6 +102,11 @@
         "copied": "Kopiert",
         "close": "Schließen",
         "badge": "Einmalpasswort aktiv"
+      },
+      "overrides": {
+        "roleDefault": "Wie die Rolle",
+        "allow": "Erlauben",
+        "deny": "Verweigern"
       }
     },
     "roles": {
@@ -112,7 +120,8 @@
         "kind": "Art",
         "permissions": "Berechtigungen",
         "users": "Benutzer",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "label": "Bezeichnung"
       },
       "system": "System",
       "custom": "benutzerdefiniert",
@@ -125,7 +134,9 @@
       "delete": "Löschen",
       "fields": {
         "key": "Schlüssel",
-        "permissionsLabel": "Berechtigungen"
+        "permissionsLabel": "Berechtigungen",
+        "labelDe": "Bezeichnung (Deutsch)",
+        "labelEn": "Bezeichnung (Englisch)"
       },
       "errors": {
         "session_invalid": "Sitzung abgelaufen – bitte neu anmelden.",
@@ -138,14 +149,10 @@
         "unknown_permission_key": "Unbekannte Berechtigung in der Auswahl.",
         "unknown": "Speichern fehlgeschlagen."
       },
-      "keys": {
-        "reporter_internal": "Meldender Mitarbeiter",
-        "office": "Büro",
-        "oncall": "Bereitschaft",
-        "manager": "Leitung",
-        "admin": "Administration",
-        "customer": "Kunde"
-      }
+      "members": "Mitarbeiter mit dieser Rolle",
+      "membersHint": "Wer die Rolle trägt, bekommt ihre Rechte. Mitarbeiter lassen sich auch in der Bearbeitung des Benutzers wählen.",
+      "noUsers": "Noch keine Mitarbeiter angelegt.",
+      "permissionsHint": "Die Berechtigungen sind nach Bereich gruppiert."
     },
     "groups": {
       "title": "Gruppenverwaltung",
@@ -1123,6 +1130,71 @@
         "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; nichts wurde geändert.",
         "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt."
       }
+    },
+    "permissionGroups": {
+      "ticket": "Tickets",
+      "object": "Objekte",
+      "oncall": "Bereitschaft",
+      "user": "Benutzer",
+      "role": "Rollen",
+      "settings": "Einstellungen",
+      "apikey": "API-Schlüssel",
+      "stats": "Statistik",
+      "notification": "Benachrichtigungen",
+      "system": "System",
+      "log": "Protokoll",
+      "audit": "Historie"
+    },
+    "permissions": {
+      "ticket_read": "Tickets lesen",
+      "ticket_create": "Tickets anlegen",
+      "ticket_review": "Tickets prüfen",
+      "ticket_assign": "Tickets zuweisen",
+      "ticket_offer": "Tickets anbieten",
+      "ticket_claim": "Tickets übernehmen",
+      "ticket_accept": "Tickets annehmen",
+      "ticket_decline": "Tickets ablehnen",
+      "ticket_acknowledge": "Tickets quittieren",
+      "ticket_close": "Tickets abschließen",
+      "ticket_reopen": "Tickets wieder öffnen",
+      "ticket_cancel": "Tickets stornieren",
+      "ticket_delete": "Tickets löschen",
+      "ticket_comment": "Kommentare schreiben",
+      "ticket_comment_internal": "Interne Notizen schreiben",
+      "ticket_photo_read": "Fotos ansehen",
+      "ticket_photo_write": "Fotos hochladen",
+      "ticket_customer_read": "Tickets des Kunden sehen",
+      "object_read": "Objekte lesen",
+      "object_write": "Objekte bearbeiten",
+      "object_delete": "Objekte löschen",
+      "object_regenerate_qr": "QR-Codes neu erzeugen",
+      "object_import": "Objekte importieren",
+      "object_customer_read": "Objekte des Kunden sehen",
+      "object_assign": "Eingewiesene Person zuweisen",
+      "oncall_read": "Bereitschaftsplan lesen",
+      "oncall_plan": "Bereitschaft planen",
+      "oncall_confirm": "Bereitschaft bestätigen",
+      "oncall_swap": "Dienste tauschen",
+      "oncall_admin": "Bereitschaft verwalten",
+      "oncall_read_names": "Namen der Bereitschaft sehen",
+      "oncall_delete_past": "Vergangene Dienste löschen",
+      "user_read": "Benutzer lesen",
+      "user_write": "Benutzer anlegen und ändern",
+      "role_read": "Rollen lesen",
+      "role_write": "Rollen bearbeiten",
+      "settings_read": "Einstellungen lesen",
+      "settings_write": "Einstellungen ändern",
+      "apikey_read": "API-Schlüssel lesen",
+      "apikey_write": "API-Schlüssel verwalten",
+      "stats_read": "Statistik lesen",
+      "stats_export": "Statistik exportieren",
+      "notification_read": "Eigene Benachrichtigungen lesen",
+      "notification_write": "Eigene Benachrichtigungen ändern",
+      "notification_read_all": "Benachrichtigungen anderer lesen",
+      "system_update": "System aktualisieren",
+      "log_read": "Protokoll lesen",
+      "log_write": "Protokoll schreiben",
+      "audit_read": "Historie der Installation lesen"
     }
   },
   "logs": {
