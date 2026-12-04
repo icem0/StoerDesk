@@ -44,6 +44,11 @@
       "title": "Benutzerverwaltung",
       "loading": "Lädt …",
       "sessionNotice": "Die Benutzerverwaltung benötigt eine gültige Anmeldung.",
+      "filter": {
+        "label": "Anzeigen",
+        "users": "Nur Benutzer",
+        "all": "Benutzer und Kunden"
+      },
       "forbiddenNotice": "Keine Berechtigung für die Benutzerverwaltung.",
       "table": {
         "email": "E-Mail",
