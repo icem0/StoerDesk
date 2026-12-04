@@ -304,7 +304,11 @@ export function LegalPage() {
       {(['imprint', 'privacy'] as const).map((page) => (
         <fieldset key={page} className="flex flex-col gap-2">
           <legend className="mb-1 font-medium">{t(`admin.legal.texts.${page}`)}</legend>
-          <p className="text-xs text-slate-400">{t('admin.legal.textsHint')}</p>
+          <HelpPopover
+            className={popoverClass}
+            label={t('help:triggerFor', { name: t('admin.legal.texts.imprint') })}
+            text={t('admin.legal.textsHint')}
+          />
           {LEGAL_LANGUAGES.map((lang) => (
             <div key={lang} className="grid gap-2 sm:grid-cols-2">
               <label className="text-xs text-slate-400">
@@ -365,7 +369,11 @@ export function LegalPage() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-400">{t('admin.legal.previewHint')}</p>
+        <HelpPopover
+          className={popoverClass}
+          label={t('help:triggerFor', { name: t('admin.legal.preview') })}
+          text={t('admin.legal.previewHint')}
+        />
         {preview.data ? (
           <>
             <PreviewDocument document={preview.data.imprint} />
