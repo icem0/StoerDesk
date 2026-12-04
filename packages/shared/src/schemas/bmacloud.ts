@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { decodeHtmlEntities } from '../html-entities.js'
+
 /**
  * Schemas of the BMAcloud object sync (`specs/17-bmacloud-sync.md` §17.3–§17.4,
  * ADR-0003). The API validates every Anlage of a pull with `bmaAnlageSchema`
@@ -17,15 +19,23 @@ const bmaAidSchema = z
   .transform((aid) => String(aid).trim())
   .refine((aid) => aid !== '', 'aid must not be empty')
 
+/**
+ * A text of BMAcloud. The API hands some values over HTML-escaped
+ * (`Müller &amp; Söhne`); StörDesk stores plain text and escapes it once on the
+ * way out, so the entities are decoded here — otherwise the sticker, the QR
+ * landing page and the mail show `&amp;` instead of `&`.
+ */
+const bmaTextSchema = z.string().transform(decodeHtmlEntities)
+
 /** One Anlage as far as StörDesk reads it (§17.3). */
 export const bmaAnlageSchema = z.object({
   aid: bmaAidSchema,
-  nr: z.string().min(1),
-  firma: z.string().default(''),
-  anlagenort: z.string().nullish(),
-  str: z.string().nullish(),
-  plz: z.string().nullish(),
-  ort: z.string().nullish(),
+  nr: z.string().min(1).transform(decodeHtmlEntities),
+  firma: bmaTextSchema.default(''),
+  anlagenort: bmaTextSchema.nullish(),
+  str: bmaTextSchema.nullish(),
+  plz: bmaTextSchema.nullish(),
+  ort: bmaTextSchema.nullish(),
   status: z.string().nullish(),
   /** `Anlage-Typ` id of the wire format; resolved through `/anlagentypen` (§17.2). */
   typ: z.number().int().nullish(),
@@ -33,12 +43,12 @@ export const bmaAnlageSchema = z.object({
    * The Ansprechpartner and the Auftraggeber of the Anlage (ADR-0076,
    * WP-M51-04) — one slot each in BMAcloud, mirrored into `object_contacts`.
    */
-  ansprechpVN: z.string().nullish(),
-  ansprechpNN: z.string().nullish(),
+  ansprechpVN: bmaTextSchema.nullish(),
+  ansprechpNN: bmaTextSchema.nullish(),
   mail: z.string().nullish(),
   tel: z.string().nullish(),
-  ansprechpAGVN: z.string().nullish(),
-  ansprechpAGNN: z.string().nullish(),
+  ansprechpAGVN: bmaTextSchema.nullish(),
+  ansprechpAGNN: bmaTextSchema.nullish(),
   mailAG: z.string().nullish(),
   telAG: z.string().nullish(),
 })
@@ -48,8 +58,8 @@ export type BmaAnlagePayload = z.infer<typeof bmaAnlageSchema>
 /** One row of `GET /anlagentypen` — the reference list of the Anlage types (§17.2). */
 export const bmaAnlagentypSchema = z.object({
   typid: z.number().int(),
-  descr: z.string().min(1),
-  herstellername: z.string().nullish(),
+  descr: z.string().min(1).transform(decodeHtmlEntities),
+  herstellername: bmaTextSchema.nullish(),
 })
 
 export type BmaAnlagentyp = z.infer<typeof bmaAnlagentypSchema>
