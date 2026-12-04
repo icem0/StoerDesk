@@ -11,7 +11,7 @@
       "checking": "Prüfung läuft …",
       "upToDate": "Die installierte Version ist aktuell.",
       "notComparable": "Die Versionen lassen sich nicht vergleichen.",
-      "notComparableHint": "Ob eine neuere Version vorliegt, ist damit nicht bekannt. Ein Update startet trotzdem den neuesten Stand des Branches.",
+      "notComparableHint": "Die installierte Version liegt nicht im Verlauf des Branches — das passiert, wenn der Stand aus einem Merge stammt. Ein Update startet den neuesten Stand des Branches und ist harmlos, auch wenn schon alles aktuell ist.",
       "available": "{{count}} Commits seit der installierten Version.",
       "changes": "{{count}} inhaltliche Änderungen (Merges und Versionsvermerke ausgeblendet)",
       "showAll": "Alle {{count}} anzeigen",

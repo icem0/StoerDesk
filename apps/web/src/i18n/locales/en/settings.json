@@ -11,7 +11,7 @@
       "checking": "Checking …",
       "upToDate": "The installed version is up to date.",
       "notComparable": "The versions cannot be compared.",
-      "notComparableHint": "Whether a newer version exists is therefore unknown. An update still starts the newest state of the branch.",
+      "notComparableHint": "The installed version is not part of the branch history — this happens when the state comes from a merge. An update starts the newest state of the branch and is harmless even if everything is current.",
       "available": "{{count}} commits since the installed version.",
       "changes": "{{count}} changes (merges and version records hidden)",
       "showAll": "Show all {{count}}",
