@@ -26,6 +26,8 @@
 set -eu
 
 REPO_SLUG="${STOERDESK_REPO_SLUG:-icem0/StoerDesk}"
+# The branch an update deploys.
+BRANCH="${STOERDESK_BRANCH:-main}"
 # The image names docker-compose.yml gives the built services. Pulled images such
 # as postgres are deliberately not part of the clean-up.
 OWN_IMAGES="${STOERDESK_OWN_IMAGES:-stoerdesk-api:latest stoerdesk-web:latest}"
@@ -81,43 +83,29 @@ fetch() {
   fi
 }
 
-# The highest vMAJOR.MINOR.PATCH tag, git first (no API rate limit), then the
-# GitHub API for a panel folder without a checkout.
-remote_version() {
-  if command -v git >/dev/null 2>&1 &&
-    git -C "$ROOT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    tags=$(git -C "$ROOT_DIR" ls-remote --tags --refs \
-      "https://github.com/$REPO_SLUG.git" 'v*' 2>/dev/null || true)
-    version=$(printf '%s\n' "$tags" |
-      sed -n 's#.*refs/tags/\(v[0-9][0-9.]*\)$#\1#p' |
-      sed 's/^v//' |
-      sort -t. -k1,1n -k2,2n -k3,3n |
-      tail -n 1)
+# The newest commit of the branch on GitHub. The commit, not a version tag, is
+# what an update compares: the per-commit version tags are scrambled by merges
+# and do not tell whether the running stack is the newest one.
+remote_commit() {
+  if command -v git >/dev/null 2>&1; then
+    sha=$(git ls-remote "https://github.com/$REPO_SLUG.git" "refs/heads/$BRANCH" 2>/dev/null |
+      cut -f1 | head -n 1 || true)
 
-    if [ -n "$version" ]; then
-      printf 'v%s\n' "$version"
+    if [ -n "$sha" ]; then
+      printf '%s\n' "$sha"
       return 0
     fi
   fi
 
-  body=$(fetch "https://api.github.com/repos/$REPO_SLUG/releases/latest" 2>/dev/null || true)
-  version=$(printf '%s\n' "$body" |
-    sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(v[0-9][^"]*\)".*/\1/p' |
+  body=$(fetch "https://api.github.com/repos/$REPO_SLUG/commits/$BRANCH") ||
+    die 'cannot read the newest commit from GitHub'
+  sha=$(printf '%s\n' "$body" |
+    sed -n 's/^  "sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]\{40\}\)".*/\1/p' |
     head -n 1)
-
-  if [ -z "$version" ]; then
-    body=$(fetch "https://api.github.com/repos/$REPO_SLUG/tags?per_page=100") ||
-      die 'cannot read the tags from GitHub'
-    version=$(printf '%s\n' "$body" |
-      sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\(v[0-9][^"]*\)".*/\1/p' |
-      sed 's/^v//' |
-      sort -t. -k1,1n -k2,2n -k3,3n |
-      tail -n 1)
-    [ -n "$version" ] && version="v$version"
-  fi
-
-  [ -n "$version" ] || die 'GitHub returned no version tag'
-  printf '%s\n' "$version"
+  [ -n "$sha" ] || sha=$(printf '%s' "$body" | tr ',' '\n' |
+    sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]\{40\}\)".*/\1/p' | head -n 1)
+  [ -n "$sha" ] || die 'GitHub returned no commit'
+  printf '%s\n' "$sha"
 }
 
 require_compose() {
@@ -153,18 +141,19 @@ detect_project() {
   fi
 }
 
-# The version the stack really runs: the `/app/VERSION` of the api container of
-# this project. The folder may be newer than the containers (a synced panel folder),
-# so the folder never decides alone. Empty when nothing runs or the image is older
-# than the version file: the caller then rebuilds.
-running_version() {
+# The commit the stack really runs: the build argument `GIT_COMMIT` of the api
+# container of this project. Empty when nothing runs or the image was built
+# without it: the caller then rebuilds.
+running_commit() {
   [ -n "$project" ] || return 1
   container=$(docker ps \
     --filter 'label=com.docker.compose.service=api' \
     --filter "label=com.docker.compose.project=$project" \
     --format '{{.Names}}' 2>/dev/null | head -n 1)
   [ -n "$container" ] || return 1
-  docker exec "$container" cat /app/VERSION 2>/dev/null | tr -d '[:space:]'
+  commit=$(docker exec "$container" printenv GIT_COMMIT 2>/dev/null | tr -d '[:space:]')
+  [ "$commit" != unknown ] || return 1
+  printf '%s\n' "$commit"
 }
 
 # The image name patterns this deployment owns: its own repositories and the
@@ -245,24 +234,19 @@ clean_images() {
 
 if [ "$MODE" != cleanup ]; then
   detect_project
-  local_version=$(running_version || true)
-  latest=$(remote_version)
+  local_commit=$(running_commit || true)
+  latest=$(remote_commit)
 
-  say "Laufend: ${local_version:-unbekannt}"
-  say "GitHub:  $latest"
+  say "Laufend: ${local_commit:-unbekannt}"
+  say "GitHub:  $latest ($BRANCH)"
 
-  if [ "$MODE" = check ]; then
-    if [ -n "$local_version" ] && [ "$local_version" = "$latest" ]; then
-      say 'Der Server ist bereits auf der neuesten Version.'
-      exit 0
-    fi
-
-    say "Update verfügbar: $latest"
+  if [ -n "$local_commit" ] && [ "$local_commit" = "$latest" ]; then
+    say 'Der Server ist bereits auf dem neuesten Stand.'
     exit 0
   fi
 
-  if [ -n "$local_version" ] && [ "$local_version" = "$latest" ]; then
-    say 'Der Server ist bereits auf der neuesten Version.'
+  if [ "$MODE" = check ]; then
+    say "Update verfügbar: $latest"
     exit 0
   fi
 
@@ -284,15 +268,23 @@ if [ "$MODE" != cleanup ]; then
     say 'Ziehe das Repository …'
     git -C "$ROOT_DIR" -c "safe.directory=$ROOT_DIR" pull --ff-only --autostash ||
       die 'git pull failed'
+    # The image is built from the checkout: its HEAD is the installed commit.
+    latest=$(git -C "$ROOT_DIR" -c "safe.directory=$ROOT_DIR" rev-parse HEAD)
   else
     say 'Kein Git-Checkout (z. B. Arcane): der Compose-Build holt die Quellen selbst.'
 
     if ! grep -q '^IMAGE_BUILD_CONTEXT=\(https\?\|git\|ssh\)' .env 2>/dev/null; then
-      IMAGE_BUILD_CONTEXT="${STOERDESK_BUILD_CONTEXT:-https://github.com/$REPO_SLUG.git#main}"
+      # Pinned to the commit just read, so the image is exactly that commit.
+      IMAGE_BUILD_CONTEXT="${STOERDESK_BUILD_CONTEXT:-https://github.com/$REPO_SLUG.git#$latest}"
       export IMAGE_BUILD_CONTEXT
       say "IMAGE_BUILD_CONTEXT zeigt auf keine Git-URL — baue aus $IMAGE_BUILD_CONTEXT."
     fi
   fi
+
+  # The image learns the commit it is built from; the update menu of the
+  # administration compares it with the newest commit of the branch.
+  GIT_COMMIT=$latest
+  export GIT_COMMIT
 fi
 
 require_compose
@@ -335,4 +327,4 @@ if [ "$built" -ne 1 ]; then
   die 'docker compose up failed'
 fi
 
-say "Fertig. Version auf dem Server: $(tr -d '[:space:]' <VERSION 2>/dev/null || printf 'unbekannt')"
+say "Fertig. Commit auf dem Server: ${GIT_COMMIT:-unbekannt}"
