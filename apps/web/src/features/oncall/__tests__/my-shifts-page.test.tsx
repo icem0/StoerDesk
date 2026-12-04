@@ -42,6 +42,9 @@ function currentWeekIso(): string {
 
 const calendarIso = currentWeekIso()
 
+/** Shifts a single test adds to the stubbed plan (WP-M53-15). */
+let extraShifts: Record<string, unknown>[] = []
+
 function stubRoutes(permissions: string[]) {
   vi.stubGlobal(
     'fetch',
@@ -133,6 +136,7 @@ function stubRoutes(permissions: string[]) {
                 email: 'erika@example.com',
               },
             },
+            ...extraShifts,
           ],
         })
       }
@@ -235,6 +239,7 @@ async function waitForCount(text: string, count: number, timeout = 10000): Promi
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  extraShifts = []
 })
 
 describe('MyShiftsPage', () => {
@@ -385,5 +390,49 @@ describe('MyShiftsPage', () => {
     const field = screen.getByLabelText('Kalender-URL') as HTMLInputElement
 
     expect(field.value).toBe('http://localhost:3000/api/v1/oncall/ical/token.ics')
+  })
+
+  it('puts an own planned shift on top and lets the dialog confirm it (WP-M53-15)', async () => {
+    const startsAt = new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000).toISOString()
+
+    extraShifts = [
+      {
+        id: '88888888-8888-4888-8888-888888888888',
+        poolId,
+        userId: techId,
+        state: 'PLANNED',
+        startsAt,
+        endsAt: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: startsAt,
+        updatedAt: startsAt,
+        technician: {
+          id: techId,
+          givenName: 'Erika',
+          familyName: 'Example',
+          email: 'erika@example.com',
+        },
+      },
+    ]
+    renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
+
+    await waitForText('Warten auf deine Antwort')
+    const top = screen.getByText('Warten auf deine Antwort').closest('section')!
+
+    expect(top.textContent).toContain('Bestätigen')
+
+    const details = Array.from(top.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Details / Verlauf',
+    )!
+
+    fireEvent.click(details)
+
+    await waitForText('Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.')
+  })
+
+  it('shows no answer block without a shift that waits (WP-M53-15)', async () => {
+    renderPage(['oncall.read', 'oncall.confirm'])
+
+    await waitForText('Kommende Schichten')
+    expect(screen.queryByText('Warten auf deine Antwort')).toBeNull()
   })
 })

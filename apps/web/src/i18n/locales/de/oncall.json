@@ -23,6 +23,15 @@
       "hint": "Diese Schichten wurden deinem Pool angeboten. Wer zuerst übernimmt, hat die Schicht — sie gilt damit als bestätigt.",
       "claim": "Übernehmen",
       "taken": "Die Schicht wurde bereits von jemand anderem übernommen."
+    },
+    "answer": {
+      "title": "Warten auf deine Antwort",
+      "hint": "Diese Schichten sind dir zugewiesen und noch nicht bestätigt. Bestätige oder lehne sie ab.",
+      "ownHint": "Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.",
+      "offerHint": "Diese Schicht ist angeboten und noch nicht besetzt. Wer zuerst übernimmt, hat sie.",
+      "confirmed": "Schicht bestätigt.",
+      "claimed": "Schicht übernommen.",
+      "notMember": "Diese Schicht wurde einem Pool oder einer Gruppe angeboten, zu der du nicht gehörst."
     }
   },
   "admin": {

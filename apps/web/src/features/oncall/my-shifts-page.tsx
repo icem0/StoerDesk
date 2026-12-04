@@ -150,7 +150,11 @@ function MyShiftsPageContent({
   )
 
   const rows = (shiftsQuery.data?.shifts ?? []).filter((shift) => shift.userId === meUserId)
-  const upcoming = rows.filter((shift) => new Date(shift.startsAt).getTime() >= now)
+  const upcomingAll = rows.filter((shift) => new Date(shift.startsAt).getTime() >= now)
+  // The own shifts that wait for an answer stand at the top of the page
+  // (WP-M53-15); the list „Kommende Schichten“ keeps the answered ones.
+  const awaiting = upcomingAll.filter((shift) => shift.state === 'DRAFT' || shift.state === 'PLANNED')
+  const upcoming = upcomingAll.filter((shift) => !awaiting.includes(shift))
   const past = rows.filter((shift) => new Date(shift.startsAt).getTime() < now)
 
   const invalidate = () => {
@@ -207,6 +211,36 @@ function MyShiftsPageContent({
         ) : null}
       </div>
 
+      {/* What waits for the own answer comes first (WP-M53-15). */}
+      {awaiting.length > 0 ? (
+        <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+          <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
+          <p className="mt-1 text-sm text-slate-400">{t('readiness.answer.hint')}</p>
+          <div className="mt-2 flex flex-col gap-2">
+            {awaiting.map((shift) => (
+              <ShiftCard
+                key={shift.id}
+                shift={{
+                  ...shift,
+                  poolName: poolNames[shift.poolId] ?? null,
+                }}
+                mayConfirm={mayConfirm}
+                maySwap={maySwap}
+                membersOf={membersOf}
+                meUserId={meUserId}
+                onRequestSwap={(shiftId, targetUserId) =>
+                  void requestSwapFn(shiftId, targetUserId).then(() => void invalidate())
+                }
+                onCancelSwap={(swapId) => void cancelSwapFn(swapId).then(() => void invalidate())}
+                onShowDetails={(shift) => setDetailShift(shift)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <OfferedShiftsSection mayClaim={mayConfirm} pools={pools} />
+
       <ReadinessCalendar
         icalUrl={ical.data?.url}
         pools={pools}
@@ -233,9 +267,6 @@ function MyShiftsPageContent({
 
       <h2 className="mt-8 text-xl font-semibold">{t('admin.myShifts.title')}</h2>
       <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.hint')}</p>
-
-      {/* The offers to the own pools sit where the own shifts are (WP-M53-14). */}
-      <OfferedShiftsSection mayClaim={mayConfirm} pools={pools} />
 
       <ReminderSection />
 

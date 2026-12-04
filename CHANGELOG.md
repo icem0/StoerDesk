@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **The answer waits on top of the readiness page (WP-M53-15).** The own shifts that wait for a confirmation stand at the top of `/oncall` under „Warten auf deine Antwort“ with „Bestätigen“ and „Ablehnen“, the offered shifts right below. The shift dialog confirms an own shift and claims an offered one. An offer of a pool without a group reaches every user who may confirm shifts, the administrator too.
 - **The offered shifts sit with the own shifts (WP-M53-14).** The section „Angebotene Schichten“ with „Übernehmen“ moved from the top of the readiness page to „Meine Bereitschaftsschichten“, above the own shifts. It stays hidden without an offer.
 
 ### Fixed
