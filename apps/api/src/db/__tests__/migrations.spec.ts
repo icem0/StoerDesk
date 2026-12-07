@@ -113,6 +113,8 @@ describe('the base schema', () => {
         'mustChangePassword',
         'createdVia',
         'mobilePhone',
+        'privacyAcceptedVersion',
+        'privacyAcceptedAt',
         'createdAt',
         'updatedAt',
       ],
