@@ -93,7 +93,7 @@
     },
     "photos": {
       "label": "Fotos",
-      "hint": "Bis zu {{max}} Fotos — sie werden auf dem Gerät verkleinert, bevor sie gesendet werden.",
+      "hint": "Bis zu {{max}} Fotos — sie werden auf dem Gerät verkleinert, bevor sie gesendet werden. Bitte keine Personen fotografieren.",
       "add": "Foto hinzufügen",
       "remove": "Foto entfernen",
       "previewAlt": "Vorschau von Foto {{index}}",
@@ -108,7 +108,7 @@
       "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht.",
       "stored": "Gespeicherter Ansprechpartner",
       "storedPlaceholder": "Ansprechpartner übernehmen …",
-      "save": "Diesen Ansprechpartner für die Anlage speichern, damit er bei der nächsten Meldung angeboten wird.",
+      "save": "Diesen Ansprechpartner für die Anlage speichern, damit er bei der nächsten Meldung angeboten wird. Ich habe die genannte Person darüber informiert.",
       "loginHint": "Schon ein Kundenkonto? Mit der Anmeldung werden die gespeicherten Ansprechpartner angeboten – freiwillig."
     },
     "spam": {
@@ -216,7 +216,8 @@
       },
       "errors": {
         "registration_unavailable": "Die Registrierung ist gerade nicht möglich.",
-        "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
+        "unknown": "Das hat nicht geklappt. Bitte erneut versuchen.",
+        "legal_incomplete": "Die Registrierung ist gerade nicht möglich, weil die Rechtstexte der Installation unvollständig sind."
       },
       "phone": "Telefon (optional)",
       "otherContact": "Für dieses Objekt ist ein anderer Ansprechpartner eingetragen. Sind Sie der neue Ansprechpartner?",

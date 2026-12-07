@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Privacy notice in the forms (WP-M56-04b).** The registration forms ask for the privacy notice, „save contact“ carries the Art. 14 confirmation, the photo field warns not to photograph people, and both boxes stay away while the legal data is incomplete.
 - **Privacy notice version and contact retention (WP-M56-04).** Registrations require the accepted privacy notice and store its version; contacts a report saved are deleted by the daily retention run after the configured months without use; registration and contact saving answer `409 legal_incomplete` while the legal data is incomplete, the fault report stays open.
 - **„Sind Sie der neue Ansprechpartner?“ (WP-M57-03b).** After the registration a reporter whose details differ from the stored Ansprechpartner is asked whether he is the new one; the office sees the proposals on the contacts page and approves or rejects them.
 - **The new Ansprechpartner, approved by the office (WP-M57-03).** A registration at the QR code is matched against the Ansprechpartner of the object; a reporter can propose to be the new one. The office approves or rejects; an approval writes the Ansprechpartner into BMAcloud and pulls the Anlage again, and BMAcloud stays the system of record.

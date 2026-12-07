@@ -566,6 +566,20 @@ function useRegistrationAvailable(): boolean {
   return query.data?.available === true
 }
 
+/**
+ * Whether the operator filled in the legal data (ADR-0081 §5): without it the
+ * server ignores „save contact“ and the registration, so the boxes stay away.
+ */
+function useLegalComplete(): boolean {
+  const query = useQuery({
+    queryKey: ['legal', 'complete'],
+    queryFn: () => apiFetch<{ complete: boolean }>('/v1/public/legal'),
+    retry: false,
+  })
+
+  return query.data?.complete === true
+}
+
 export function ReportFormPage() {
   const { t, i18n } = useTranslation('ticket')
   const { token: pathToken } = useParams<{ token: string }>()
@@ -639,6 +653,7 @@ export function ReportFormPage() {
   const [emailNotifications, setEmailNotifications] = useState(false)
   /** The registration exists only with a mailbox of the instance (§19.3). */
   const registrationAvailable = useRegistrationAvailable()
+  const legalComplete = useLegalComplete()
   /** The optional short title of WP-M2-90c — only rendered when `titleEnabled`. */
   const [title, setTitle] = useState('')
 
@@ -985,16 +1000,18 @@ export function ReportFormPage() {
                 }
               />
               <ContactFields contact={contact} onChange={setContact} />
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={saveContact}
-                  data-testid="report-save-contact"
-                  onChange={(event) => setSaveContact(event.target.checked)}
-                />
-                <span>{t('report.contact.save')}</span>
-              </label>
+              {legalComplete ? (
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={saveContact}
+                    data-testid="report-save-contact"
+                    onChange={(event) => setSaveContact(event.target.checked)}
+                  />
+                  <span>{t('report.contact.save')}</span>
+                </label>
+              ) : null}
 
               {/* §19.6: the three answers of the reporter — the confirmation of
                   the trained person is always mandatory, the registration needs
@@ -1010,7 +1027,7 @@ export function ReportFormPage() {
                 <span>{t('report.trainedPerson.confirmation')}</span>
               </label>
 
-              {registrationAvailable ? (
+              {registrationAvailable && legalComplete ? (
                 <label className="flex items-start gap-2 text-sm">
                   <input
                     type="checkbox"

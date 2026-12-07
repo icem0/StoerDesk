@@ -1,7 +1,7 @@
 # WP-M56-04b: the notice at the point of collection in the web forms
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M56-04
 phase: 56
 milestone: m56
@@ -46,4 +46,4 @@ npm run check
 
 ## Handoff
 
-- Open.
+- The photo warning and the Art. 14 sentence extend the existing `report.photos.hint` and `report.contact.save` texts (no new inline help element).

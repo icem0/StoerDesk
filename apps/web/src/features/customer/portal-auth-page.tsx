@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { qrTokenSchema, type MeResponse } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
@@ -48,6 +48,7 @@ export function PortalAuthPage() {
   const [password, setPassword] = useState('')
   const [givenName, setGivenName] = useState('')
   const [familyName, setFamilyName] = useState('')
+  const [privacyRead, setPrivacyRead] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -85,7 +86,7 @@ export function PortalAuthPage() {
       apiFetch<unknown>('/v1/public/auth/register', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ email, givenName, familyName }),
+        body: JSON.stringify({ email, givenName, familyName, privacyAccepted: privacyRead }),
       }),
     onSuccess: () => {
       setError(null)
@@ -241,6 +242,20 @@ export function PortalAuthPage() {
                   onChange={(event) => setFamilyName(event.target.value)}
                 />
               </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={privacyRead}
+                  onChange={(event) => setPrivacyRead(event.target.checked)}
+                />
+                <span>
+                  {t('auth.register.privacy')}{' '}
+                  <Link className="text-accent-700 underline" target="_blank" to="/datenschutz">
+                    {t('auth.register.privacyLink')}
+                  </Link>
+                </span>
+              </label>
               <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
             </>
           ) : null}
@@ -248,7 +263,13 @@ export function PortalAuthPage() {
           <button
             type="submit"
             className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            disabled={login.isPending || register.isPending || reset.isPending || email === ''}
+            disabled={
+              login.isPending ||
+              register.isPending ||
+              reset.isPending ||
+              email === '' ||
+              (tab === 'register' && !privacyRead)
+            }
           >
             {tab === 'login'
               ? login.isPending
