@@ -1,7 +1,7 @@
 # WP-M57-03b: the new Ansprechpartner (web)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M57-03
 phase: 57
 milestone: m57
@@ -18,7 +18,11 @@ files-read:
 files-write:
 
 - apps/web/src/features/tickets/report-registration.tsx
+- apps/web/src/features/tickets/__tests__/report-registration.test.tsx
+- apps/web/src/features/tickets/report-form-page.tsx
 - apps/web/src/admin/contacts-page.tsx
+- apps/web/src/i18n/locales/de/ticket.json
+- apps/web/src/i18n/locales/en/ticket.json
 - apps/web/src/i18n/locales/de/settings.json
 - apps/web/src/i18n/locales/en/settings.json
 
@@ -43,4 +47,5 @@ npm run check
 
 ## Handoff
 
-- Open.
+- `ReportRegistration` asks for an optional phone (prefilled from the report) and, when the answer is `ansprechpartner: 'other'`, asks „Für dieses Objekt ist ein anderer Ansprechpartner eingetragen. Sind Sie der neue Ansprechpartner?“ — „Ja“ sends the proposal, „Nein“ hides the question. The stored person is never named.
+- The contacts page shows „Vorgeschlagene Ansprechpartner“ above the list: proposal beside the stored contact, „Freigeben“/„Ablehnen“ with `object.write`; BMAcloud errors keep the proposal open.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import type { ObjectContact } from '@stoerdesk/shared'
+import type { ContactChangeRequest, ObjectContact } from '@stoerdesk/shared'
 
 import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
@@ -68,6 +68,102 @@ function ContactFields({ draft, onChange }: { draft: Draft; onChange: (draft: Dr
         </label>
       ))}
     </>
+  )
+}
+
+/**
+ * The open proposals „Ich bin der neue Ansprechpartner“ (ADR-0082 §5, WP-M57-03b):
+ * the proposed person beside the stored one. „Freigeben“ writes into BMAcloud
+ * for an object of BMAcloud — BMAcloud stays the system of record.
+ */
+function ContactRequests({ canWrite }: { canWrite: boolean }) {
+  const { t } = useTranslation('settings')
+  const queryClient = useQueryClient()
+  const requests = useQuery({
+    queryKey: ['contact-requests'],
+    queryFn: () => apiFetch<{ requests: ContactChangeRequest[] }>('/v1/contact-requests'),
+    retry: false,
+  })
+  const decide = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
+      apiFetch<unknown>(`/v1/contact-requests/${id}/${action}`, { method: 'POST' }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['contact-requests'] })
+      void queryClient.invalidateQueries({ queryKey: ['object-contacts'] })
+    },
+  })
+  const list = requests.data?.requests ?? []
+  if (list.length === 0) return null
+  const code =
+    decide.error instanceof ApiError &&
+    ['bma_request_failed', 'bma_not_configured', 'contact_request_decided'].includes(
+      decide.error.code ?? '',
+    )
+      ? decide.error.code
+      : 'unknown'
+
+  return (
+    <section
+      className="flex flex-col gap-2 rounded-lg border border-amber-600 p-3"
+      data-testid="contact-requests"
+    >
+      <h2 className="font-semibold">
+        {t('admin.contacts.requests.title', { count: list.length })}
+      </h2>
+      {decide.isError ? (
+        <p role="alert" className="text-sm text-rose-400">
+          {t(`admin.contacts.requests.errors.${code}`)}
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-2">
+        {list.map((request) => (
+          <li
+            key={request.id}
+            className="flex flex-col gap-1 rounded border border-slate-800 p-2 text-sm"
+          >
+            <p className="text-xs text-slate-400">
+              {request.objectNo} · {request.objectName}
+              {request.bma ? ` · ${t('admin.contacts.requests.bma')}` : ''}
+            </p>
+            <p>
+              <span className="text-slate-400">{t('admin.contacts.requests.proposed')}: </span>
+              <span className="font-semibold">
+                {`${request.givenName} ${request.familyName}`.trim()}
+              </span>
+              {[request.email, request.phone].filter(Boolean).map((value) => ` · ${value}`)}
+            </p>
+            <p className="text-slate-400">
+              {t('admin.contacts.requests.current')}:{' '}
+              {request.current === null
+                ? t('admin.contacts.requests.none')
+                : [request.current.name, request.current.email, request.current.phone]
+                    .filter(Boolean)
+                    .join(' · ')}
+            </p>
+            {canWrite ? (
+              <div className="flex gap-2">
+                <button
+                  className={`${buttonClass} bg-accent-600 text-white`}
+                  disabled={decide.isPending}
+                  type="button"
+                  onClick={() => decide.mutate({ id: request.id, action: 'approve' })}
+                >
+                  {t('admin.contacts.requests.approve')}
+                </button>
+                <button
+                  className={`${buttonClass} border border-slate-700`}
+                  disabled={decide.isPending}
+                  type="button"
+                  onClick={() => decide.mutate({ id: request.id, action: 'reject' })}
+                >
+                  {t('admin.contacts.requests.reject')}
+                </button>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -153,6 +249,8 @@ export function ContactsPage() {
           {t(`admin.contacts.errors.${errorCode(failed) || 'unknown'}`)}
         </p>
       ) : null}
+
+      <ContactRequests canWrite={canWrite} />
 
       {canWrite ? (
         <form

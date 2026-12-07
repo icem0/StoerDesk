@@ -1138,6 +1138,21 @@
         "object_contact_managed_by_bma": "This contact comes from BMAcloud. Change it there — or switch on „Write contacts back“ in the BMAcloud sync. It can be deleted in BMAcloud only.",
         "bma_request_failed": "BMAcloud did not accept the change; nothing was changed.",
         "bma_not_configured": "No API key is stored for BMAcloud."
+      },
+      "requests": {
+        "title": "Proposed contact people ({{count}})",
+        "bma": "from BMAcloud",
+        "proposed": "Proposed",
+        "current": "Stored",
+        "none": "nobody",
+        "approve": "Approve",
+        "reject": "Reject",
+        "errors": {
+          "bma_request_failed": "BMAcloud did not accept the change; the proposal stays open.",
+          "bma_not_configured": "No API key is stored for BMAcloud.",
+          "contact_request_decided": "This proposal has already been decided.",
+          "unknown": "That did not work. Please try again."
+        }
       }
     },
     "legal": {

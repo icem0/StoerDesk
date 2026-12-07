@@ -901,6 +901,7 @@ export function ReportFormPage() {
               prefill={{
                 name: `${contact.givenName ?? ''} ${contact.familyName ?? ''}`.trim(),
                 email: (contact.email ?? '').trim(),
+                phone: (contact.phone ?? '').trim(),
               }}
             />
           ) : null}

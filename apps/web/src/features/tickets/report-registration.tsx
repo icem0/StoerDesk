@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { qrRegisterRequestSchema } from '@stoerdesk/shared'
+import { qrRegisterRequestSchema, type ContactMatchState } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
 
@@ -30,23 +30,45 @@ export function ReportRegistration({
   prefill,
 }: {
   qrToken: string
-  prefill: { name: string; email: string }
+  prefill: { name: string; email: string; phone?: string }
 }) {
   const { t } = useTranslation('ticket')
   const initial = splitName(prefill.name)
   const [givenName, setGivenName] = useState(initial.givenName)
   const [familyName, setFamilyName] = useState(initial.familyName)
   const [email, setEmail] = useState(prefill.email)
+  const [phone, setPhone] = useState(prefill.phone ?? '')
+  const [declined, setDeclined] = useState(false)
   const [password, setPassword] = useState('')
   const [privacyRead, setPrivacyRead] = useState(false)
   const [invalid, setInvalid] = useState<string[]>([])
 
   const register = useMutation({
     mutationFn: () =>
-      apiFetch<unknown>(`/v1/public/m/${encodeURIComponent(qrToken)}/register`, {
+      apiFetch<{ status: string; ansprechpartner?: ContactMatchState }>(
+        `/v1/public/m/${encodeURIComponent(qrToken)}/register`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            givenName,
+            familyName,
+            email,
+            password,
+            phone: phone.trim() || undefined,
+          }),
+        },
+      ),
+  })
+
+  // ADR-0082 §4, §5: someone else is stored as the Ansprechpartner — the
+  // reporter may propose himself; the office decides.
+  const propose = useMutation({
+    mutationFn: () =>
+      apiFetch<unknown>(`/v1/public/m/${encodeURIComponent(qrToken)}/contact-request`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ givenName, familyName, email, password }),
+        body: JSON.stringify({ givenName, familyName, email, phone: phone.trim() || undefined }),
       }),
   })
 
@@ -60,14 +82,53 @@ export function ReportRegistration({
   }
 
   if (register.isSuccess) {
+    const other = register.data?.ansprechpartner === 'other'
     return (
-      <section
-        className="flex flex-col gap-2 rounded border border-emerald-700 bg-emerald-950/60 p-4"
-        data-testid="report-registration-sent"
-      >
-        <h2 className="font-semibold">{t('report.registration.sentTitle')}</h2>
-        <p className="text-sm">{t('report.registration.sent', { email })}</p>
-      </section>
+      <div className="flex flex-col gap-3">
+        <section
+          className="flex flex-col gap-2 rounded border border-emerald-700 bg-emerald-950/60 p-4"
+          data-testid="report-registration-sent"
+        >
+          <h2 className="font-semibold">{t('report.registration.sentTitle')}</h2>
+          <p className="text-sm">{t('report.registration.sent', { email })}</p>
+        </section>
+        {other && !declined ? (
+          <section
+            className="flex flex-col gap-2 rounded border border-amber-600 p-4"
+            data-testid="report-registration-ansprechpartner"
+          >
+            {propose.isSuccess ? (
+              <p className="text-sm">{t('report.registration.proposed')}</p>
+            ) : (
+              <>
+                <p className="text-sm">{t('report.registration.otherContact')}</p>
+                {propose.isError ? (
+                  <p role="alert" className="text-sm text-rose-400">
+                    {t('report.registration.errors.unknown')}
+                  </p>
+                ) : null}
+                <div className="flex gap-2">
+                  <button
+                    className="min-h-11 flex-1 rounded bg-accent-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+                    disabled={propose.isPending}
+                    type="button"
+                    onClick={() => propose.mutate()}
+                  >
+                    {t('report.registration.yesNewContact')}
+                  </button>
+                  <button
+                    className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-sm"
+                    type="button"
+                    onClick={() => setDeclined(true)}
+                  >
+                    {t('report.registration.noNewContact')}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        ) : null}
+      </div>
     )
   }
 
@@ -113,6 +174,16 @@ export function ReportRegistration({
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label className="text-xs text-slate-400">
+        {t('report.registration.phone')}
+        <input
+          className={input}
+          autoComplete="tel"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
         />
       </label>
       <label className="text-xs text-slate-400">

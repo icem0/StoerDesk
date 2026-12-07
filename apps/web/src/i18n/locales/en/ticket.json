@@ -217,7 +217,12 @@
       "errors": {
         "registration_unavailable": "Registration is not possible right now.",
         "unknown": "That did not work. Please try again."
-      }
+      },
+      "phone": "Phone (optional)",
+      "otherContact": "Another contact person is stored for this object. Are you the new contact person?",
+      "yesNewContact": "Yes, I am the new contact person",
+      "noNewContact": "No",
+      "proposed": "Thank you. The office checks your details and then enters you as the contact person."
     }
   },
   "internal": {

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **„Sind Sie der neue Ansprechpartner?“ (WP-M57-03b).** After the registration a reporter whose details differ from the stored Ansprechpartner is asked whether he is the new one; the office sees the proposals on the contacts page and approves or rejects them.
 - **The new Ansprechpartner, approved by the office (WP-M57-03).** A registration at the QR code is matched against the Ansprechpartner of the object; a reporter can propose to be the new one. The office approves or rejects; an approval writes the Ansprechpartner into BMAcloud and pulls the Anlage again, and BMAcloud stays the system of record.
 - **First and last name in the forms (WP-M57-02b).** The report form and the contact administration ask for first and last name, in the shape BMAcloud expects.
 - **Contacts with first and last name, like BMAcloud (WP-M57-02).** Contacts of an object store first and last name; the BMAcloud sync takes them over unsplit and writes them back the same way. A shared matcher compares contacts by e-mail, phone and name.

@@ -57,4 +57,37 @@ describe('the registration after the report (WP-M57-01)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Datenschutzerklärung')
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('asks whether the reporter is the new Ansprechpartner and sends the proposal (WP-M57-03b)', async () => {
+    await i18n.changeLanguage('de')
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'accepted', ansprechpartner: 'other' }), { status: 202 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'accepted' }), { status: 202 }))
+    renderForm()
+    fireEvent.change(screen.getByLabelText(/Passwort/), { target: { value: 'ein-langes-passwort' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Konto anlegen' }))
+
+    const yes = await screen.findByRole('button', { name: 'Ja, ich bin der neue Ansprechpartner' })
+    fireEvent.click(yes)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(`/v1/public/m/${TOKEN}/contact-request`)
+    expect((await screen.findByTestId('report-registration-ansprechpartner')).textContent).toContain('Büro prüft')
+  })
+
+  it('does not ask when the reporter already is the Ansprechpartner', async () => {
+    await i18n.changeLanguage('de')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: 'accepted', ansprechpartner: 'match' }), { status: 202 }),
+    )
+    renderForm()
+    fireEvent.change(screen.getByLabelText(/Passwort/), { target: { value: 'ein-langes-passwort' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Konto anlegen' }))
+    await waitFor(() => expect(screen.queryByTestId('report-registration-sent')).not.toBeNull())
+    expect(screen.queryByTestId('report-registration-ansprechpartner')).toBeNull()
+  })
 })

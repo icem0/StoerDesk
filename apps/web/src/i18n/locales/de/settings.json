@@ -1138,6 +1138,21 @@
         "object_contact_managed_by_bma": "Dieser Ansprechpartner kommt aus BMAcloud. Ändern Sie ihn dort – oder schalten Sie „Ansprechpartner zurückschreiben“ im BMAcloud-Abgleich ein. Löschen geht nur in BMAcloud.",
         "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; nichts wurde geändert.",
         "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt."
+      },
+      "requests": {
+        "title": "Vorgeschlagene Ansprechpartner ({{count}})",
+        "bma": "aus BMAcloud",
+        "proposed": "Vorschlag",
+        "current": "Eingetragen",
+        "none": "niemand",
+        "approve": "Freigeben",
+        "reject": "Ablehnen",
+        "errors": {
+          "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; der Vorschlag bleibt offen.",
+          "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt.",
+          "contact_request_decided": "Über diesen Vorschlag wurde schon entschieden.",
+          "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
+        }
       }
     },
     "legal": {

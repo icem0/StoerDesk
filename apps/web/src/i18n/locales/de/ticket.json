@@ -217,7 +217,12 @@
       "errors": {
         "registration_unavailable": "Die Registrierung ist gerade nicht möglich.",
         "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
-      }
+      },
+      "phone": "Telefon (optional)",
+      "otherContact": "Für dieses Objekt ist ein anderer Ansprechpartner eingetragen. Sind Sie der neue Ansprechpartner?",
+      "yesNewContact": "Ja, ich bin der neue Ansprechpartner",
+      "noNewContact": "Nein",
+      "proposed": "Danke. Das Büro prüft Ihre Angabe und trägt Sie dann als Ansprechpartner ein."
     }
   },
   "internal": {
