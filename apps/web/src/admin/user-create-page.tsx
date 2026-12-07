@@ -75,7 +75,7 @@ export function UserCreatePage() {
     )
   }
 
-  const roleKeys = roles.data?.roles.map((role) => role.key) ?? []
+  const roleList = roles.data?.roles ?? []
 
   return (
     <AdminLayout>
@@ -168,7 +168,7 @@ export function UserCreatePage() {
         </label>
         <RoleCheckboxes
           selected={values.roleKeys}
-          roleKeys={roleKeys}
+          roles={roleList}
           onToggle={(key) =>
             setValues({
               ...values,

@@ -275,6 +275,9 @@ export const roles = pgTable(
   {
     id: uuid('id').primaryKey().default(uuidDefault),
     key: text('key').notNull(),
+    /** Bezeichnung in beiden Sprachen (`specs/01-rbac.md` §3.8, migration 0088). */
+    labelDe: text('label_de').notNull(),
+    labelEn: text('label_en').notNull(),
     isSystem: boolean('is_system').notNull().default(false),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
@@ -1478,7 +1481,10 @@ export const oncallShiftComments = pgTable(
       .references(() => oncallShifts.id, { onDelete: 'cascade' }),
     authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
     body: text('body').notNull(),
-    mentions: uuid('mentions').array().notNull().default(sql`'{}'`),
+    mentions: uuid('mentions')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
   },
   (table) => [
@@ -1821,7 +1827,9 @@ export const appLogs = pgTable(
     actorId: uuid('actor_id'),
     code: text('code'),
     requestId: text('request_id'),
-    details: jsonb('details').notNull().default(sql`'{}'::jsonb`),
+    details: jsonb('details')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
   },
   (table) => [
     index('app_logs_created_at_idx').on(table.createdAt),

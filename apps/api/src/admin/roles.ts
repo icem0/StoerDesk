@@ -9,12 +9,13 @@ import {
   roleListResponseSchema,
   roleSummarySchema,
   SYSTEM_ROLE_KEYS,
+  updateRoleMembersRequestSchema,
   updateRoleRequestSchema,
 } from '@stoerdesk/shared'
 
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
-import { permissions, rolePermissions, roles, userRoles } from '../db/schema'
+import { permissions, rolePermissions, roles, userRoles, users } from '../db/schema'
 
 /**
  * Admin role API (`specs/01-rbac.md` §3.8): the only runtime path that creates or
@@ -30,7 +31,17 @@ type Transaction = Parameters<Parameters<Database['database']['transaction']>[0]
 type RoleRow = {
   id: string
   key: string
+  labelDe: string
+  labelEn: string
   isSystem: boolean
+}
+
+const roleColumns = {
+  id: roles.id,
+  key: roles.key,
+  labelDe: roles.labelDe,
+  labelEn: roles.labelEn,
+  isSystem: roles.isSystem,
 }
 
 class RoleRouteError extends Error {
@@ -145,11 +156,7 @@ async function replaceGrants(
 }
 
 async function findRole(database: Transaction, key: string): Promise<RoleRow> {
-  const rows = await database
-    .select({ id: roles.id, key: roles.key, isSystem: roles.isSystem })
-    .from(roles)
-    .where(eq(roles.key, key))
-    .limit(1)
+  const rows = await database.select(roleColumns).from(roles).where(eq(roles.key, key)).limit(1)
 
   const [row] = rows
 
@@ -174,10 +181,7 @@ export const adminRolesRoutes = fp<AdminRolesRouteOptions>(
       '/api/v1/roles',
       { preHandler: requirePermission(database, PERMISSIONS.role.read) },
       async () => {
-        const roleRows = await database
-          .select({ id: roles.id, key: roles.key, isSystem: roles.isSystem })
-          .from(roles)
-          .orderBy(roles.key)
+        const roleRows = await database.select(roleColumns).from(roles).orderBy(roles.key)
 
         const grantRows = await database
           .select({ roleId: rolePermissions.roleId, key: permissions.key })
@@ -219,7 +223,7 @@ export const adminRolesRoutes = fp<AdminRolesRouteOptions>(
           return reply.code(400).send(invalidRequest(fieldPaths(parsed.error)))
         }
 
-        const { key, permissionKeys } = parsed.data
+        const { key, labelDe, labelEn, permissionKeys } = parsed.data
 
         if (isSystemRoleKey(key)) {
           return reply.code(409).send({ code: 'role_key_taken', params: { fields: ['key'] } })
@@ -240,8 +244,8 @@ export const adminRolesRoutes = fp<AdminRolesRouteOptions>(
             const permissionIds = await loadPermissionIds(tx, permissionKeys)
             const inserted = await tx
               .insert(roles)
-              .values({ key, isSystem: false })
-              .returning({ id: roles.id, key: roles.key, isSystem: roles.isSystem })
+              .values({ key, labelDe, labelEn, isSystem: false })
+              .returning(roleColumns)
 
             const [row] = inserted
 
@@ -300,7 +304,84 @@ export const adminRolesRoutes = fp<AdminRolesRouteOptions>(
             permissionKeys = parsed.data.permissionKeys
           }
 
-          await tx.update(roles).set({ updatedAt: new Date() }).where(eq(roles.id, role.id))
+          const labels = {
+            ...(parsed.data.labelDe === undefined ? {} : { labelDe: parsed.data.labelDe }),
+            ...(parsed.data.labelEn === undefined ? {} : { labelEn: parsed.data.labelEn }),
+          }
+          const current = await tx
+            .update(roles)
+            .set({ ...labels, updatedAt: new Date() })
+            .where(eq(roles.id, role.id))
+            .returning(roleColumns)
+          const [row] = current
+
+          if (row === undefined) {
+            throw new RoleRouteError(404, 'role_not_found', { fields: ['key'] })
+          }
+
+          return summarize(row, permissionKeys, await countUsers(tx, role.id))
+        })
+
+        return reply.code(200).send(updated)
+      },
+    )
+
+    /**
+     * The holders of a role (`specs/01-rbac.md` §3.8): the body is the complete
+     * list of user ids that carry the role afterwards. Assigning a role can
+     * grant every right of it, so the route needs `role.write` and `user.write`
+     * together — a role editor alone cannot hand a role to a colleague.
+     */
+    app.put<{ Params: { key: string } }>(
+      '/api/v1/roles/:key/users',
+      {
+        preHandler: [
+          requirePermission(database, PERMISSIONS.role.write),
+          requirePermission(database, PERMISSIONS.user.write),
+        ],
+      },
+      async (request, reply) => {
+        const parsedKey = parseRoleKey(request.params.key)
+
+        if (!parsedKey.success) {
+          return reply.code(400).send(invalidRequest(['key']))
+        }
+
+        const parsed = updateRoleMembersRequestSchema.safeParse(request.body)
+
+        if (!parsed.success) {
+          return reply.code(400).send(invalidRequest(fieldPaths(parsed.error)))
+        }
+
+        const updated = await database.transaction(async (tx) => {
+          const role = await findRole(tx, parsedKey.data)
+
+          if (role.key === 'admin') {
+            throw new RoleRouteError(409, 'system_role_protected', { fields: ['key'] })
+          }
+
+          const userIds = parsed.data.userIds
+
+          if (userIds.length > 0) {
+            const found = await tx
+              .select({ id: users.id })
+              .from(users)
+              .where(inArray(users.id, userIds))
+
+            if (found.length !== userIds.length) {
+              throw new RoleRouteError(400, 'invalid_request', { fields: ['userIds'] })
+            }
+          }
+
+          await tx.delete(userRoles).where(eq(userRoles.roleId, role.id))
+
+          if (userIds.length > 0) {
+            await tx
+              .insert(userRoles)
+              .values(userIds.map((userId) => ({ userId, roleId: role.id })))
+          }
+
+          const permissionKeys = await loadGrantKeys(tx, role.id)
 
           return summarize(role, permissionKeys, await countUsers(tx, role.id))
         })

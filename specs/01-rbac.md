@@ -16,13 +16,13 @@
 `reporter_anon` is **not** a database role; it is the public capability of the
 report form (`/m/<qr_token>`). Authenticated users hold exactly one of six roles:
 
-| Role                | Purpose                                                              |
-| ------------------- | -------------------------------------------------------------------- |
-| `reporter_internal` | Facility staff; creates reports, sees own tickets                    |
-| `office`            | Reviews tickets, sets AA/SA, distributes, closes, maintains objects  |
-| `oncall`            | Accepts, declines and acknowledges assigned or offered tickets       |
-| `manager`           | Read access to everything, statistics, export, escalation oversight  |
-| `admin`             | Users, roles, groups, settings, on-call planning, channels, API keys |
+| Role                | Purpose                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `reporter_internal` | Facility staff; creates reports, sees own tickets                                                                    |
+| `office`            | Reviews tickets, sets AA/SA, distributes, closes, maintains objects                                                  |
+| `oncall`            | Accepts, declines and acknowledges assigned or offered tickets                                                       |
+| `manager`           | Read access to everything, statistics, export, escalation oversight                                                  |
+| `admin`             | Users, roles, groups, settings, on-call planning, channels, API keys                                                 |
 | `customer`          | The customer of an installation: his own tickets and his own objects (`specs/19-customer-portal.md` §19.1, ADR-0053) |
 
 All six are **system roles** (`roles.is_system = true`). They are created by the
@@ -51,56 +51,56 @@ Short names: `ri` = `reporter_internal`, `of` = `office`, `oc` = `oncall`,
 `mg` = `manager`, `ad` = `admin`, `cu` = `customer`. `ad` holds **every**
 permission.
 
-| Key                    | ri  | of  | oc  | mg  | ad  | cu  |
-| ---------------------- | --- | --- | --- | --- | --- | --- |
-| `ticket.read`          | x   | x   | x   | x   | x   |
-| `ticket.create`        | x   | x   |     |     | x   |
-| `ticket.review`        |     | x   |     |     | x   |
-| `ticket.assign`        |     | x   |     |     | x   |
-| `ticket.offer`         |     | x   |     |     | x   |
-| `ticket.claim`         |     |     | x   |     | x   |
-| `ticket.accept`        |     |     | x   |     | x   |
-| `ticket.decline`       |     |     | x   |     | x   |
-| `ticket.acknowledge`   |     |     | x   |     | x   |
-| `ticket.close`         |     | x   |     |     | x   |
-| `ticket.reopen`        |     | x   |     | x   | x   |
-| `ticket.cancel`        |     | x   |     |     | x   |
-| `ticket.delete`        |     |     |     |     | x   |
-| `ticket.comment`       | x   | x   | x   | x   | x   |
-| `ticket.comment.internal` |  |     |     |     | x   |
-| `ticket.photo.read`    | x   | x   | x   | x   | x   |
-| `ticket.photo.write`   | x   | x   | x   |     | x   |
-| `ticket.customer.read` |     |     |     |     | x   | x   |
-| `object.read`          | x   | x   | x   | x   | x   |
-| `object.write`         |     | x   |     |     | x   |
-| `object.import`        |     | x   |     |     | x   |
-| `object.delete`        |     |     |     |     | x   |
-| `object.regenerate_qr` |     |     |     |     | x   |
-| `object.customer.read` |     |     |     |     | x   | x   |
-| `object.assign`        |     |     |     |     | x   |
-| `oncall.read`          |     | x   | x   | x   | x   |
-| `oncall.confirm`       |     |     | x   |     | x   |
-| `oncall.swap`          |     |     | x   |     | x   |
-| `oncall.plan`          |     |     |     |     | x   |
-| `oncall.admin`         |     |     |     |     | x   |
-| `oncall.read_names`    |     |     |     |     | x   |
-| `oncall.delete_past`   |     |     |     |     | x   |
-| `user.read`            |     | x   |     | x   | x   |
-| `user.write`           |     |     |     |     | x   |
-| `role.read`            |     |     |     |     | x   |
-| `role.write`           |     |     |     |     | x   |
-| `settings.read`        |     | x   | x   | x   | x   |
-| `settings.write`       |     |     |     |     | x   |
-| `apikey.read`          |     |     |     |     | x   |
-| `apikey.write`         |     |     |     |     | x   |
-| `stats.read`           |     |     |     | x   | x   |
-| `stats.export`         |     |     |     | x   | x   |
-| `notification.read`    | x   | x   | x   | x   | x   |
-| `notification.write`   | x   | x   | x   | x   | x   |
-| `notification.read_all` |    |     |     |     | x   |
-| `log.read`             |     |     |     |     | x   |
-| `log.write`            |     |     |     |     | x   |
-| `system.update`        |     |     |     |     | x   |
+| Key                       | ri  | of  | oc  | mg  | ad  | cu  |
+| ------------------------- | --- | --- | --- | --- | --- | --- |
+| `ticket.read`             | x   | x   | x   | x   | x   |
+| `ticket.create`           | x   | x   |     |     | x   |
+| `ticket.review`           |     | x   |     |     | x   |
+| `ticket.assign`           |     | x   |     |     | x   |
+| `ticket.offer`            |     | x   |     |     | x   |
+| `ticket.claim`            |     |     | x   |     | x   |
+| `ticket.accept`           |     |     | x   |     | x   |
+| `ticket.decline`          |     |     | x   |     | x   |
+| `ticket.acknowledge`      |     |     | x   |     | x   |
+| `ticket.close`            |     | x   |     |     | x   |
+| `ticket.reopen`           |     | x   |     | x   | x   |
+| `ticket.cancel`           |     | x   |     |     | x   |
+| `ticket.delete`           |     |     |     |     | x   |
+| `ticket.comment`          | x   | x   | x   | x   | x   |
+| `ticket.comment.internal` |     |     |     |     | x   |
+| `ticket.photo.read`       | x   | x   | x   | x   | x   |
+| `ticket.photo.write`      | x   | x   | x   |     | x   |
+| `ticket.customer.read`    |     |     |     |     | x   | x   |
+| `object.read`             | x   | x   | x   | x   | x   |
+| `object.write`            |     | x   |     |     | x   |
+| `object.import`           |     | x   |     |     | x   |
+| `object.delete`           |     |     |     |     | x   |
+| `object.regenerate_qr`    |     |     |     |     | x   |
+| `object.customer.read`    |     |     |     |     | x   | x   |
+| `object.assign`           |     |     |     |     | x   |
+| `oncall.read`             |     | x   | x   | x   | x   |
+| `oncall.confirm`          |     |     | x   |     | x   |
+| `oncall.swap`             |     |     | x   |     | x   |
+| `oncall.plan`             |     |     |     |     | x   |
+| `oncall.admin`            |     |     |     |     | x   |
+| `oncall.read_names`       |     |     |     |     | x   |
+| `oncall.delete_past`      |     |     |     |     | x   |
+| `user.read`               |     | x   |     | x   | x   |
+| `user.write`              |     |     |     |     | x   |
+| `role.read`               |     |     |     |     | x   |
+| `role.write`              |     |     |     |     | x   |
+| `settings.read`           |     | x   | x   | x   | x   |
+| `settings.write`          |     |     |     |     | x   |
+| `apikey.read`             |     |     |     |     | x   |
+| `apikey.write`            |     |     |     |     | x   |
+| `stats.read`              |     |     |     | x   | x   |
+| `stats.export`            |     |     |     | x   | x   |
+| `notification.read`       | x   | x   | x   | x   | x   |
+| `notification.write`      | x   | x   | x   | x   | x   |
+| `notification.read_all`   |     |     |     |     | x   |
+| `log.read`                |     |     |     |     | x   |
+| `log.write`               |     |     |     |     | x   |
+| `system.update`           |     |     |     |     | x   |
 
 Totals: 46 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 46, `cu` 2.
 
@@ -228,19 +228,22 @@ Reviewed for WP-M1-09b, taken from §3.1, §3.4, §3.5 and `PLAN.md` §16. The r
 is the only runtime path that creates or changes roles; the seed stays the authority
 for the six system roles (§3.1, §3.5).
 
-| Concern                             | Decision                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity                            | `roles.key` addresses a role in routes and payloads — keys are unique (§4.1) and are what the seed, the guard and the UI use; the UUID stays internal **(plan)**                                                                                                                                           |
-| `GET /api/v1/roles` (`role.read`)   | all roles ordered by key with `key`, `isSystem`, the sorted `permissionKeys` and `userCount` (holders from `user_roles`); keys only, never translated text **(plan)**                                                                                                                                      |
-| `POST /api/v1/roles` (`role.write`) | creates a **custom** role (`is_system = false`): `key` matches `^[a-z][a-z0-9_]{1,63}$`, `permissionKeys` de-duplicated; an existing or reserved key answers `409 { code: 'role_key_taken' }`; `201` with the role summary **(plan)**                                                                      |
-| Permission validation               | every key must be in the catalog (`isPermissionKey`, §3.4) before anything is written: `422 { code: 'unknown_permission_key', params: { fields: ['permissionKeys'], permissionKeys } }` **(plan)**                                                                                                         |
-| `PATCH /api/v1/roles/:key`          | replaces `permissionKeys` when supplied; `key` and `isSystem` are immutable; `admin` answers `409 { code: 'system_role_protected' }` because it always keeps all rights, every other role may be edited, an unknown role `404 { code: 'role_not_found' }` **(plan)**                                        |
+| Concern                             | Decision                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity                            | `roles.key` addresses a role in routes and payloads — keys are unique (§4.1) and are what the seed, the guard and the UI use; the UUID stays internal **(plan)**                                                                                                                                                                              |
+| `GET /api/v1/roles` (`role.read`)   | all roles ordered by key with `key`, `isSystem`, the sorted `permissionKeys` and `userCount` (holders from `user_roles`); keys only, never translated text **(plan)**                                                                                                                                                                         |
+| `POST /api/v1/roles` (`role.write`) | creates a **custom** role (`is_system = false`): `key` matches `^[a-z][a-z0-9_]{1,63}$`, `permissionKeys` de-duplicated; an existing or reserved key answers `409 { code: 'role_key_taken' }`; `201` with the role summary **(plan)**                                                                                                         |
+| Permission validation               | every key must be in the catalog (`isPermissionKey`, §3.4) before anything is written: `422 { code: 'unknown_permission_key', params: { fields: ['permissionKeys'], permissionKeys } }` **(plan)**                                                                                                                                            |
+| `PATCH /api/v1/roles/:key`          | replaces `permissionKeys` when supplied; `key` and `isSystem` are immutable; `admin` answers `409 { code: 'system_role_protected' }` because it always keeps all rights, every other role may be edited, an unknown role `404 { code: 'role_not_found' }` **(plan)**                                                                          |
 | `DELETE /api/v1/roles/:key`         | `admin` answers `409 system_role_protected` (the service guard of §3.5, the `protect_system_roles` trigger stays the backstop); every other role may be deleted when it is no longer held by users (`409 { code: 'role_in_use', params: { fields: ['key'], userCount } }` otherwise); success `204` and `role_permissions` cascade **(plan)** |
-| Effect                              | grants are resolved per request (§3.2), so a changed role acts on the next request without a new login — asserted through `GET /api/v1/me` **(plan)**                                                                                                                                                      |
-| Body and path errors                | parsed manually like the user API: `400 { code: 'invalid_request', params: { fields } }` with field paths, never e-mail addresses or secrets **(plan)**                                                                                                                                                    |
+| Effect                              | grants are resolved per request (§3.2), so a changed role acts on the next request without a new login — asserted through `GET /api/v1/me` **(plan)**                                                                                                                                                                                         |
+| Body and path errors                | parsed manually like the user API: `400 { code: 'invalid_request', params: { fields } }` with field paths, never e-mail addresses or secrets **(plan)**                                                                                                                                                                                       |
 
-Out of scope: per-user `user_permissions` overrides over HTTP (the table stays
-seed-only), role renames, role copying and any audit trail (§3.5).
+| `PUT /api/v1/roles/:key/users` (`role.write` **and** `user.write`) | sets the holders of a role: the body `{ userIds }` is the complete list of users that carry the role afterwards; unknown users answer `400 invalid_request` with `fields: ['userIds']`, `admin` answers `409 system_role_protected`. The second right is required because a role can grant every right of its permission set, so a role editor alone cannot hand a role to a colleague (§3.10) **(plan)** |
+| Labels | `labelDe` and `labelEn` (1–64 characters, trimmed) are required on `POST` and optional on `PATCH`; every role summary carries both (§3.11). `admin` stays read-only, labels included **(plan)** |
+
+Out of scope: role renames by key, role copying and any audit trail (§3.5).
+The explicit rights of a user are §3.10.
 
 ### 3.9 The one-time password of the administration
 
@@ -248,34 +251,72 @@ The office hands a new colleague an account without inventing a password for
 them: the administration sets a **one-time password**, the colleague replaces it
 with a secret of their own at the first login (ADR-0031).
 
-| Concern                | Decision                                                                                                                                                                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The flag               | `users.must_change_password` (boolean, not null, default `false`, migration `0051_users_must_change_password.sql`) — `true` means: the password of the account is a one-time password                                                                                                                |
-| The one-time password  | the server generates it: 20 characters out of an alphabet without the ambiguous characters `O`, `0`, `I`, `l`, `1` — it is read aloud, copied and typed by hand, so it stays unambiguous (`generateTemporaryPassword`, WP-M14-148d)                              |
-| The reset              | `POST /api/v1/users/:id/password` behind `user.write`: the hash of the new password is written, the flag is set and the sessions of that user are deleted — the old password and every open session of the account die with the reset (WP-M14-148d)                     |
-| The answer of the reset | `{ temporaryPassword }` — the plaintext of the one-time password. It exists once, in this answer; it is never stored, never logged and never answered a second time (the rule of the write-only secrets of ADR-0005)                                             |
-| The session            | the login answer and `GET /api/v1/me` carry `mustChangePassword`; the session reads the flag per request, so a reset takes effect without a new login (WP-M14-148c)                                                                                                                       |
-| The block              | while the flag is set, every guarded route answers `403 { code: 'password_change_required' }` — the account exists and may log in, but it may not work before the password belongs to the user (WP-M14-148c)                                                                                              |
-| The own password       | `PATCH /api/v1/users/me` with a `password` writes the own password and clears the flag; the route stays reachable while the flag is set, and `GET /api/v1/me` stays readable — both are the two exemptions of the block (WP-M14-148c)                                                                                                  |
-| The sessions           | the reset deletes every session of the target user, the own change deletes every session except the current one — a password change ends the sessions of the other devices                                                                                                                                    |
-| The user list          | `GET /api/v1/users` carries `mustChangePassword` per row, so the administration sees which colleagues still hold a one-time password (WP-M14-148d)                                                                                                                                                                          |
+| Concern                 | Decision                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The flag                | `users.must_change_password` (boolean, not null, default `false`, migration `0051_users_must_change_password.sql`) — `true` means: the password of the account is a one-time password                                                               |
+| The one-time password   | the server generates it: 20 characters out of an alphabet without the ambiguous characters `O`, `0`, `I`, `l`, `1` — it is read aloud, copied and typed by hand, so it stays unambiguous (`generateTemporaryPassword`, WP-M14-148d)                 |
+| The reset               | `POST /api/v1/users/:id/password` behind `user.write`: the hash of the new password is written, the flag is set and the sessions of that user are deleted — the old password and every open session of the account die with the reset (WP-M14-148d) |
+| The answer of the reset | `{ temporaryPassword }` — the plaintext of the one-time password. It exists once, in this answer; it is never stored, never logged and never answered a second time (the rule of the write-only secrets of ADR-0005)                                |
+| The session             | the login answer and `GET /api/v1/me` carry `mustChangePassword`; the session reads the flag per request, so a reset takes effect without a new login (WP-M14-148c)                                                                                 |
+| The block               | while the flag is set, every guarded route answers `403 { code: 'password_change_required' }` — the account exists and may log in, but it may not work before the password belongs to the user (WP-M14-148c)                                        |
+| The own password        | `PATCH /api/v1/users/me` with a `password` writes the own password and clears the flag; the route stays reachable while the flag is set, and `GET /api/v1/me` stays readable — both are the two exemptions of the block (WP-M14-148c)               |
+| The sessions            | the reset deletes every session of the target user, the own change deletes every session except the current one — a password change ends the sessions of the other devices                                                                          |
+| The user list           | `GET /api/v1/users` carries `mustChangePassword` per row, so the administration sees which colleagues still hold a one-time password (WP-M14-148d)                                                                                                  |
 
 Out of scope: a password reset by e-mail, a link with a token, a password
 policy beyond the minimum length of 12 characters and an audit trail of the
 password changes (§3.5).
+
+### 3.10 Explicit rights of a user
+
+A colleague may get a right on top of his roles, or lose one that his roles
+grant. The administration sets both on the user form (`PATCH /api/v1/users/:id`
+behind `user.write`):
+
+- `permissionAllow` — keys that are granted in addition to the roles,
+- `permissionDeny` — keys that are refused whatever the roles grant.
+
+The bodies replace the stored rows of `user_permissions` (§3.2) when supplied; the
+other list stays. Unknown keys answer `422 unknown_permission_key`; a key that is
+allowed and denied at once answers `400 invalid_request`, because the denial would
+silently win. The user list (`GET /api/v1/users`) answers both lists per row. The
+resolution of the effective rights is §3.2 and §3.7 and does not change **(plan)**.
+
+The user form shows every permission of the catalog with one choice: _as the role_
+(default), _allow_ or _deny_. The roles form lists the colleagues of the installation
+and sets the holders of the role (`PUT` of §3.8). Both are two sides of one
+assignment: a user can be chosen in the role and the role in the user.
+
+### 3.11 Labels and grouping in the administration
+
+Roles and permissions are keyed records, like the other catalogs of the installation
+(`detected_errors` is the pattern, §4.1):
+
+- **Roles** carry a key (the stable identifier, §3.8) and a label in German and English
+  (`labelDe`, `labelEn`). The six system roles are labelled by migration `0088` and
+  reset by no seed run; a custom role gets its labels on creation. The interface shows
+  the label of the current language and the key as a secondary text.
+- **Permissions** are translated in `admin.permissions` of the web namespace `settings`,
+  with the dots of the key replaced by underscores (`ticket.comment.internal` →
+  `ticket_comment_internal`, because the i18n library reads dots as nesting). The group
+  of a permission is `admin.permissionGroups`. Both languages are complete (`i18n:check`).
+- The permission lists of the roles and of the user form are grouped by the categories
+  of the catalog (`PERMISSIONS` in `packages/shared/src/permissions.ts`): tickets,
+  objects, on-call, users, roles, settings, API keys, statistics, notifications,
+  system, log and history. Every key is shown with its label and, in small print, the key.
 
 ## 4.1 — Tables (RBAC)
 
 All tables use UUID v7 primary keys (ADR-0002) and UTC timestamps; join tables use
 composite keys.
 
-| Table              | Columns                                                       | Notes                                     |
-| ------------------ | ------------------------------------------------------------- | ----------------------------------------- |
-| `roles`            | `id`, `key` (unique), `is_system`, `created_at`, `updated_at` | six system roles from the seed            |
-| `permissions`      | `id`, `key` (unique), `created_at`                            | catalog, 40 rows                          |
-| `role_permissions` | `role_id`, `permission_id`, `created_at`                      | composite PK, FK `cascade`                |
-| `user_roles`       | `user_id`, `role_id`, `created_at`                            | composite PK, index on `role_id`          |
-| `user_permissions` | `user_id`, `permission_id`, `effect`, `created_at`            | `effect IN ('allow','deny')`, denial wins |
+| Table              | Columns                                                                               | Notes                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `roles`            | `id`, `key` (unique), `label_de`, `label_en`, `is_system`, `created_at`, `updated_at` | six system roles from the seed; labels (§3.11), migration `0088` |
+| `permissions`      | `id`, `key` (unique), `created_at`                                                    | catalog, 40 rows                                                 |
+| `role_permissions` | `role_id`, `permission_id`, `created_at`                                              | composite PK, FK `cascade`                                       |
+| `user_roles`       | `user_id`, `role_id`, `created_at`                                                    | composite PK, index on `role_id`                                 |
+| `user_permissions` | `user_id`, `permission_id`, `effect`, `created_at`                                    | `effect IN ('allow','deny')`, denial wins                        |
 
 Out of scope for WP-M1-05: `api_keys` (phase 10), object groups (no work package),
 role change history, group-based permissions.

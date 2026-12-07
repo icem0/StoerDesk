@@ -7,6 +7,7 @@ import type {
   NotificationComplianceListResponse,
   GroupMemberListResponse,
   ResetPasswordResponse,
+  RoleSummary,
   UserListResponse,
   UserSummary,
 } from '@stoerdesk/shared'
@@ -17,14 +18,17 @@ import { HelpPopover } from '../components/help-popover'
 import { helpTriggerClass } from '../components/help-trigger'
 import { apiFetch } from '../lib/api'
 import {
+  PermissionOverrideGroups,
   RoleCheckboxes,
   errorMessage,
   jsonHeaders,
   useRoles,
+  type PermissionOverrides,
   type UserFormValues,
   type UserLocale,
   type UserTheme,
 } from './user-form-parts'
+import { roleLabel } from './role-labels'
 import { AdminLayout } from '../components/admin-layout'
 
 function useUsers() {
@@ -113,7 +117,7 @@ function TemporaryPasswordPanel(props: { email: string; password: string; onClos
   )
 }
 
-function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[] }) {
+function EditUserForm({ user, roles }: { user: UserSummary; roles: RoleSummary[] }) {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const [values, setValues] = useState<UserFormValues>({
@@ -125,6 +129,10 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
     theme: user.theme,
     active: user.active,
     roleKeys: user.roleKeys,
+  })
+  const [overrides, setOverrides] = useState<PermissionOverrides>({
+    allow: user.permissionAllow,
+    deny: user.permissionDeny,
   })
 
   const mutation = useMutation({
@@ -139,6 +147,8 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
           theme: values.theme,
           active: values.active,
           roleKeys: values.roleKeys,
+          permissionAllow: overrides.allow,
+          permissionDeny: overrides.deny,
           ...(values.password === '' ? {} : { password: values.password }),
         }),
       }),
@@ -221,7 +231,7 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
       </label>
       <RoleCheckboxes
         selected={values.roleKeys}
-        roleKeys={roleKeys}
+        roles={roles}
         onToggle={(key) =>
           setValues({
             ...values,
@@ -231,6 +241,7 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
           })
         }
       />
+      <PermissionOverrideGroups value={overrides} onChange={setOverrides} />
       {mutation.isError ? (
         <p role="alert" className="text-sm text-red-400">
           {errorMessage(t, mutation.error)}
@@ -250,13 +261,15 @@ function EditUserForm({ user, roleKeys }: { user: UserSummary; roleKeys: string[
 }
 
 export function UsersPage() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const me = useMe()
   const canRead = usePermission('user.read')
   const canWrite = usePermission('user.write')
+  const mayReadRoles = usePermission('role.read')
   const mayReadNotifications = usePermission('notification.read')
   const queryClient = useQueryClient()
   const [editingUser, setEditingUser] = useState<UserSummary | null>(null)
+  const [showCustomers, setShowCustomers] = useState(false)
   const [temporaryPassword, setTemporaryPassword] = useState<{
     email: string
     password: string
@@ -264,7 +277,9 @@ export function UsersPage() {
 
   const users = useUsers()
   const memberships = useMemberships()
-  const roles = useRoles(canWrite)
+  const roles = useRoles(mayReadRoles)
+  const roleList = roles.data?.roles ?? []
+  const roleByKey = new Map(roleList.map((role) => [role.key, role]))
 
   /** The channels of the users (§11.9) — the state, never the address. */
   const compliance = useQuery({
@@ -313,8 +328,6 @@ export function UsersPage() {
     )
   }
 
-  const roleKeys = roles.data?.roles.map((role) => role.key) ?? []
-
   return (
     <AdminLayout>
       <Link
@@ -349,6 +362,18 @@ export function UsersPage() {
           onClose={() => setTemporaryPassword(null)}
         />
       ) : null}
+      <label className="mt-4 flex items-center gap-2 text-sm">
+        {t('admin.users.filter.label')}
+        <select
+          className="rounded bg-slate-950 p-2 text-slate-100"
+          name="userFilter"
+          value={showCustomers ? 'all' : 'users'}
+          onChange={(event) => setShowCustomers(event.target.value === 'all')}
+        >
+          <option value="users">{t('admin.users.filter.users')}</option>
+          <option value="all">{t('admin.users.filter.all')}</option>
+        </select>
+      </label>
       <table className="mt-4 w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-700 text-slate-400">
@@ -363,85 +388,98 @@ export function UsersPage() {
           </tr>
         </thead>
         <tbody>
-          {(users.data?.users ?? []).map((user) => (
-            <tr key={user.id} className="border-b border-slate-800">
-              <td>
-                {user.email}
-                {user.mustChangePassword ? (
-                  <span className="ml-2 rounded bg-amber-900/60 px-2 py-0.5 text-xs text-amber-200">
-                    {t('admin.users.resetPassword.badge')}
-                  </span>
+          {(users.data?.users ?? [])
+            .filter((user) => showCustomers || !user.roleKeys.includes('customer'))
+            .map((user) => (
+              <tr key={user.id} className="border-b border-slate-800">
+                <td>
+                  {user.email}
+                  {user.mustChangePassword ? (
+                    <span className="ml-2 rounded bg-amber-900/60 px-2 py-0.5 text-xs text-amber-200">
+                      {t('admin.users.resetPassword.badge')}
+                    </span>
+                  ) : null}
+                </td>
+                <td>
+                  {user.givenName} {user.familyName}
+                </td>
+                <td>{t(`admin.users.locales.${user.locale}`)}</td>
+                <td>{user.active ? t('admin.users.active') : t('admin.users.inactive')}</td>
+                <td>
+                  {user.roleKeys
+                    .map((key) => {
+                      const role = roleByKey.get(key)
+                      return role === undefined ? key : roleLabel(role, i18n.language)
+                    })
+                    .join(', ')}
+                </td>
+                <td>{(memberships.data?.[user.id] ?? []).join(', ')}</td>
+                {mayReadNotifications ? (
+                  <td>
+                    {(() => {
+                      const entry = complianceByUser.get(user.id)
+
+                      if (entry === undefined) {
+                        return <span className="text-slate-500">—</span>
+                      }
+
+                      return (
+                        <>
+                          <span className={entry.compliant ? 'text-emerald-400' : 'text-amber-400'}>
+                            {entry.compliant ? '✓' : '●'} {entry.channelCount}
+                          </span>
+                          <HelpPopover
+                            className={helpTriggerClass}
+                            label={t('help:triggerFor', { name: t('admin.users.table.channels') })}
+                            text={
+                              entry.compliant
+                                ? t('help:users.okMore', { count: entry.channelCount })
+                                : t('help:users.missingMore', {
+                                    channels: entry.missing.join(', '),
+                                  })
+                            }
+                          />
+                        </>
+                      )
+                    })()}
+                  </td>
                 ) : null}
-              </td>
-              <td>
-                {user.givenName} {user.familyName}
-              </td>
-              <td>{t(`admin.users.locales.${user.locale}`)}</td>
-              <td>{user.active ? t('admin.users.active') : t('admin.users.inactive')}</td>
-              <td>{user.roleKeys.join(', ')}</td>
-              <td>{(memberships.data?.[user.id] ?? []).join(', ')}</td>
-              {mayReadNotifications ? (
-                <td>
-                  {(() => {
-                    const entry = complianceByUser.get(user.id)
-
-                    if (entry === undefined) {
-                      return <span className="text-slate-500">—</span>
-                    }
-
-                    return (
-                      <>
-                        <span className={entry.compliant ? 'text-emerald-400' : 'text-amber-400'}>
-                          {entry.compliant ? '✓' : '●'} {entry.channelCount}
-                        </span>
-                        <HelpPopover
-                          className={helpTriggerClass}
-                          label={t('help:triggerFor', { name: t('admin.users.table.channels') })}
-                          text={
-                            entry.compliant
-                              ? t('help:users.okMore', { count: entry.channelCount })
-                              : t('help:users.missingMore', { channels: entry.missing.join(', ') })
-                          }
-                        />
-                      </>
-                    )
-                  })()}
-                </td>
-              ) : null}
-              {canWrite ? (
-                <td>
-                  <RowMenu
-                    items={[
-                      {
-                        key: 'edit',
-                        label: t('admin.users.edit'),
-                        onSelect: () => setEditingUser(editingUser?.id === user.id ? null : user),
-                      },
-                      {
-                        key: 'reset-password',
-                        label: t('admin.users.resetPassword.action'),
-                        disabled: resetPassword.isPending,
-                        onSelect: () => {
-                          if (
-                            !window.confirm(
-                              t('admin.users.resetPassword.confirm', { email: user.email }),
-                            )
-                          ) {
-                            return
-                          }
-
-                          resetPassword.mutate(user)
+                {canWrite ? (
+                  <td>
+                    <RowMenu
+                      items={[
+                        {
+                          key: 'edit',
+                          label: t('admin.users.edit'),
+                          onSelect: () => setEditingUser(editingUser?.id === user.id ? null : user),
                         },
-                      },
-                    ]}
-                  />
-                </td>
-              ) : null}
-            </tr>
-          ))}
+                        {
+                          key: 'reset-password',
+                          label: t('admin.users.resetPassword.action'),
+                          disabled: resetPassword.isPending,
+                          onSelect: () => {
+                            if (
+                              !window.confirm(
+                                t('admin.users.resetPassword.confirm', { email: user.email }),
+                              )
+                            ) {
+                              return
+                            }
+
+                            resetPassword.mutate(user)
+                          },
+                        },
+                      ]}
+                    />
+                  </td>
+                ) : null}
+              </tr>
+            ))}
         </tbody>
       </table>
-      {canWrite && editingUser ? <EditUserForm user={editingUser} roleKeys={roleKeys} /> : null}
+      {canWrite && editingUser ? (
+        <EditUserForm key={editingUser.id} user={editingUser} roles={roleList} />
+      ) : null}
     </AdminLayout>
   )
 }

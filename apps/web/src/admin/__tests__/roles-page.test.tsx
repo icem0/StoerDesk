@@ -41,6 +41,8 @@ const roleList = {
     {
       id: adminId,
       key: 'admin',
+      labelDe: 'Administration',
+      labelEn: 'Administration',
       isSystem: true,
       permissionKeys: ['user.read', 'user.write'],
       userCount: 1,
@@ -48,6 +50,8 @@ const roleList = {
     {
       id: '22222222-2222-4222-8222-222222222222',
       key: 'office',
+      labelDe: 'Büro',
+      labelEn: 'Office',
       isSystem: true,
       permissionKeys: [],
       userCount: 3,
@@ -55,6 +59,8 @@ const roleList = {
     {
       id: '33333333-3333-4333-8333-333333333333',
       key: 'dispatcher',
+      labelDe: 'Disponent',
+      labelEn: 'Dispatcher',
       isSystem: false,
       permissionKeys: ['ticket.read'],
       userCount: 0,
@@ -80,10 +86,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const labelDeOf: Record<string, string> = {
+  admin: 'Administration',
+  office: 'Büro',
+  dispatcher: 'Disponent',
+}
+
 function rowOf(key: string) {
   const row = screen
     .getAllByRole('row')
-    .find((candidate) => within(candidate).queryAllByRole('cell')[0]?.textContent === key)
+    .find((candidate) => within(candidate).queryAllByRole('cell')[1]?.textContent === key)
 
   if (row === undefined) {
     throw new Error(`no row for the role ${key}`)
@@ -98,7 +110,7 @@ function openEditor(key: string) {
 }
 
 function editorOf(key: string) {
-  const heading = screen.getByText(`Rolle ${key} bearbeiten`)
+  const heading = screen.getByText(`Rolle ${labelDeOf[key] ?? key} bearbeiten`)
   const form = heading.closest('form')
 
   if (form === null) {
@@ -109,8 +121,9 @@ function editorOf(key: string) {
 }
 
 function checkboxOf(roleKey: string, permissionKey: string) {
+  // The accessible name is the translated label followed by the key in small print.
   return within(editorOf(roleKey)).getByRole('checkbox', {
-    name: permissionKey,
+    name: new RegExp(`${permissionKey.replace(/\./g, '\\.')}$`),
   }) as HTMLInputElement
 }
 
@@ -219,6 +232,10 @@ describe('RolesPage', () => {
     })
 
     expect(patches[0]?.url).toContain('/v1/roles/dispatcher')
-    expect(patches[0]?.body).toEqual({ permissionKeys: ['ticket.read'] })
+    expect(patches[0]?.body).toEqual({
+      labelDe: 'Disponent',
+      labelEn: 'Dispatcher',
+      permissionKeys: ['ticket.read'],
+    })
   })
 })

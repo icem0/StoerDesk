@@ -63,7 +63,7 @@ The default host update is a shell script on the server — no API access needed
 
 ```bash
 sh scripts/update.sh          # check GitHub, pull/build, clean up the images
-sh scripts/update.sh --check  # only compare the local and remote version
+sh scripts/update.sh --check  # only compare the running and the newest commit
 sh scripts/update.sh --yes    # update without the confirmation
 sh scripts/update.sh --cleanup # only clean up images: no pull, no rebuild
 sh scripts/update.sh --gc     # additionally drop tagless images and build cache

@@ -11,8 +11,11 @@
       "checking": "Prüfung läuft …",
       "upToDate": "Die installierte Version ist aktuell.",
       "notComparable": "Die Versionen lassen sich nicht vergleichen.",
-      "notComparableHint": "Ob eine neuere Version vorliegt, ist damit nicht bekannt. Ein Update startet trotzdem den neuesten Stand des Branches.",
+      "notComparableHint": "Die installierte Version liegt nicht im Verlauf des Branches — das passiert, wenn der Stand aus einem Merge stammt. Ein Update startet den neuesten Stand des Branches und ist harmlos, auch wenn schon alles aktuell ist.",
       "available": "{{count}} Commits seit der installierten Version.",
+      "changes": "{{count}} inhaltliche Änderungen (Merges und Versionsvermerke ausgeblendet)",
+      "showAll": "Alle {{count}} anzeigen",
+      "showLess": "Weniger anzeigen",
       "startUpdate": "Update starten",
       "confirm": "Das Update jetzt starten? Der Stack wird neu gebaut und ist dabei kurz nicht erreichbar.",
       "confirmNotComparable": "Das Update jetzt starten? Der Stack wird neu gebaut und holt den neuesten Stand des Branches — auch wenn sich die Versionen nicht vergleichen lassen. Er ist dabei kurz nicht erreichbar.",
@@ -22,7 +25,7 @@
       "close": "Schließen",
       "errors": {
         "session_invalid": "Die Sitzung ist abgelaufen.",
-        "forbidden": "Für das Update fehlt die Berechtigung system.update.",
+        "forbidden": "Für das Update fehlt die Berechtigung „System aktualisieren“.",
         "update_not_configured": "Es ist kein Repository konfiguriert.",
         "update_check_failed": "GitHub ist nicht erreichbar.",
         "update_github_rate_limited": "GitHub hat die Anfrage gedrosselt.",
@@ -41,6 +44,11 @@
       "title": "Benutzerverwaltung",
       "loading": "Lädt …",
       "sessionNotice": "Die Benutzerverwaltung benötigt eine gültige Anmeldung.",
+      "filter": {
+        "label": "Anzeigen",
+        "users": "Nur Benutzer",
+        "all": "Benutzer und Kunden"
+      },
       "forbiddenNotice": "Keine Berechtigung für die Benutzerverwaltung.",
       "table": {
         "email": "E-Mail",
@@ -69,7 +77,9 @@
         "theme": "Design",
         "activeLabel": "Aktiv",
         "rolesLabel": "Rollen",
-        "customerHint": "Ein Benutzer mit der Rolle „Kunde“ meldet seine Störungen im Kundenportal und sieht dort seine offenen Meldungen. Seine Anlagen weist die Büro in der Bearbeitung des Objekts zu."
+        "customerHint": "Ein Benutzer mit der Rolle „Kunde“ meldet seine Störungen im Kundenportal und sieht dort seine offenen Meldungen. Seine Anlagen weist die Büro in der Bearbeitung des Objekts zu.",
+        "overridesHint": "Die Rechte zusätzlich zur Rolle. Eine Verweigerung gewinnt immer gegenüber der Rolle.",
+        "permissionsLabel": "Rechte des Benutzers"
       },
       "themeValues": {
         "auto": "Automatik (System)",
@@ -88,7 +98,8 @@
         "last_admin": "Der letzte aktive Administrator darf nicht deaktiviert oder ohne Rolle gespeichert werden.",
         "unknown_role_key": "Unbekannte Rolle in der Auswahl.",
         "unknown": "Speichern fehlgeschlagen.",
-        "user_not_found": "Dieser Benutzer existiert nicht (mehr)."
+        "user_not_found": "Dieser Benutzer existiert nicht (mehr).",
+        "unknown_permission_key": "Unbekannte Berechtigung in der Auswahl."
       },
       "resetPassword": {
         "action": "Neues Passwort",
@@ -99,6 +110,11 @@
         "copied": "Kopiert",
         "close": "Schließen",
         "badge": "Einmalpasswort aktiv"
+      },
+      "overrides": {
+        "roleDefault": "Wie die Rolle",
+        "allow": "Erlauben",
+        "deny": "Verweigern"
       }
     },
     "roles": {
@@ -112,7 +128,8 @@
         "kind": "Art",
         "permissions": "Berechtigungen",
         "users": "Benutzer",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "label": "Bezeichnung"
       },
       "system": "System",
       "custom": "benutzerdefiniert",
@@ -125,7 +142,9 @@
       "delete": "Löschen",
       "fields": {
         "key": "Schlüssel",
-        "permissionsLabel": "Berechtigungen"
+        "permissionsLabel": "Berechtigungen",
+        "labelDe": "Bezeichnung (Deutsch)",
+        "labelEn": "Bezeichnung (Englisch)"
       },
       "errors": {
         "session_invalid": "Sitzung abgelaufen – bitte neu anmelden.",
@@ -138,14 +157,10 @@
         "unknown_permission_key": "Unbekannte Berechtigung in der Auswahl.",
         "unknown": "Speichern fehlgeschlagen."
       },
-      "keys": {
-        "reporter_internal": "Meldender Mitarbeiter",
-        "office": "Büro",
-        "oncall": "Bereitschaft",
-        "manager": "Leitung",
-        "admin": "Administration",
-        "customer": "Kunde"
-      }
+      "members": "Mitarbeiter mit dieser Rolle",
+      "membersHint": "Wer die Rolle trägt, bekommt ihre Rechte. Mitarbeiter lassen sich auch in der Bearbeitung des Benutzers wählen.",
+      "noUsers": "Noch keine Mitarbeiter angelegt.",
+      "permissionsHint": "Die Berechtigungen sind nach Bereich gruppiert."
     },
     "groups": {
       "title": "Gruppenverwaltung",
@@ -593,7 +608,7 @@
       "ntfyTokenHint": "No key saved yet: a self-hosted ntfy server needs its access token in the secret field — without it every publication is refused.",
       "webpushIncompleteTrio": "The row of this card is incomplete: Either the public key is saved without the private key (the Secret field) — the values of the .env still apply beside it and the push service rejects every send. Generate one key pair and save public key, private key and Subject together, or delete the row.",
       "webpushGuide": "Anleitung: Web Push (VAPID) einrichten",
-      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung notification.write.",
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Eigene Benachrichtigungen ändern“.",
       "verification": {
         "heading": "ntfy-Verbindung prüfen",
         "hint": "StörDesk sendet einen sechsstelligen Code an das Thema. Erst wenn der Code hier eingetragen ist, gilt ntfy als konfiguriert und erhält Ticket-Benachrichtigungen.",
@@ -983,7 +998,7 @@
     "audit": {
       "title": "Protokoll (Log)",
       "lead": "Wer hat wann was getan – Verwaltung, Anmeldungen, Tickets, Bereitschaft, Löschungen, Eskalationen, Abgleich und Updates. Neueste zuerst.",
-      "forbidden": "Ihnen fehlt die Berechtigung audit.read.",
+      "forbidden": "Ihnen fehlt die Berechtigung „Historie der Installation lesen“.",
       "loading": "Protokoll wird geladen …",
       "empty": "Kein Eintrag für diese Filter.",
       "error": "Das Protokoll konnte nicht geladen werden (Fehlercode {{code}}).",
@@ -1197,12 +1212,77 @@
       },
       "preview": "Vorschau",
       "previewHint": "Zeigt den zuletzt gespeicherten Stand."
+    },
+    "permissionGroups": {
+      "ticket": "Tickets",
+      "object": "Objekte",
+      "oncall": "Bereitschaft",
+      "user": "Benutzer",
+      "role": "Rollen",
+      "settings": "Einstellungen",
+      "apikey": "API-Schlüssel",
+      "stats": "Statistik",
+      "notification": "Benachrichtigungen",
+      "system": "System",
+      "log": "Protokoll",
+      "audit": "Historie"
+    },
+    "permissions": {
+      "ticket_read": "Tickets lesen",
+      "ticket_create": "Tickets anlegen",
+      "ticket_review": "Tickets prüfen",
+      "ticket_assign": "Tickets zuweisen",
+      "ticket_offer": "Tickets anbieten",
+      "ticket_claim": "Tickets übernehmen",
+      "ticket_accept": "Tickets annehmen",
+      "ticket_decline": "Tickets ablehnen",
+      "ticket_acknowledge": "Tickets quittieren",
+      "ticket_close": "Tickets abschließen",
+      "ticket_reopen": "Tickets wieder öffnen",
+      "ticket_cancel": "Tickets stornieren",
+      "ticket_delete": "Tickets löschen",
+      "ticket_comment": "Kommentare schreiben",
+      "ticket_comment_internal": "Interne Notizen schreiben",
+      "ticket_photo_read": "Fotos ansehen",
+      "ticket_photo_write": "Fotos hochladen",
+      "ticket_customer_read": "Tickets des Kunden sehen",
+      "object_read": "Objekte lesen",
+      "object_write": "Objekte bearbeiten",
+      "object_delete": "Objekte löschen",
+      "object_regenerate_qr": "QR-Codes neu erzeugen",
+      "object_import": "Objekte importieren",
+      "object_customer_read": "Objekte des Kunden sehen",
+      "object_assign": "Eingewiesene Person zuweisen",
+      "oncall_read": "Bereitschaftsplan lesen",
+      "oncall_plan": "Bereitschaft planen",
+      "oncall_confirm": "Bereitschaft bestätigen",
+      "oncall_swap": "Dienste tauschen",
+      "oncall_admin": "Bereitschaft verwalten",
+      "oncall_read_names": "Namen der Bereitschaft sehen",
+      "oncall_delete_past": "Vergangene Dienste löschen",
+      "user_read": "Benutzer lesen",
+      "user_write": "Benutzer anlegen und ändern",
+      "role_read": "Rollen lesen",
+      "role_write": "Rollen bearbeiten",
+      "settings_read": "Einstellungen lesen",
+      "settings_write": "Einstellungen ändern",
+      "apikey_read": "API-Schlüssel lesen",
+      "apikey_write": "API-Schlüssel verwalten",
+      "stats_read": "Statistik lesen",
+      "stats_export": "Statistik exportieren",
+      "notification_read": "Eigene Benachrichtigungen lesen",
+      "notification_write": "Eigene Benachrichtigungen ändern",
+      "notification_read_all": "Benachrichtigungen anderer lesen",
+      "system_update": "System aktualisieren",
+      "log_read": "Protokoll lesen",
+      "log_write": "Protokoll schreiben",
+      "audit_read": "Historie der Installation lesen"
     }
   },
   "logs": {
     "title": "System-Log",
     "back": "Zurück",
-    "forbidden": "Ihnen fehlt die Berechtigung log.read.",
+    "forbidden": "Ihnen fehlt die Berechtigung „Protokoll lesen“.",
     "level": {
       "heading": "Protokollstufe",
       "hint": "Einträge unterhalb der Stufe werden nicht mehr geschrieben.",
@@ -1211,7 +1291,7 @@
       "info": "Info (info)",
       "debug": "Debug (debug)",
       "saved": "Die Stufe wurde gespeichert.",
-      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung log.write."
+      "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Protokoll schreiben“."
     },
     "filter": {
       "heading": "Filter",
@@ -1273,7 +1353,7 @@
     "revokeConfirm": "Wirklich widerrufen?",
     "cancel": "Abbrechen",
     "revoked": "Widerrufen",
-    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung apikey.write.",
+    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „API-Schlüssel verwalten“.",
     "loading": "Schlüssel werden geladen …",
     "empty": "Noch keine Schlüssel angelegt.",
     "scopeLabels": {
@@ -1318,7 +1398,7 @@
     "close": "Schließen",
     "secretTitle": "Signatur-Schlüssel einmalig sichtbar",
     "secretHint": "Der Schlüssel für „{{url}}“ wird nur jetzt angezeigt. Bitte sicher hinterlegen.",
-    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung settings.write.",
+    "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Einstellungen ändern“.",
     "loading": "Endpunkte werden geladen …",
     "empty": "Noch keine Endpunkte angelegt.",
     "errors": {
