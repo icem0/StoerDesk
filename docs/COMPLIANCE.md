@@ -27,17 +27,18 @@ Consent for processing photos and contact details is collected in the report for
 
 ## Storage inventory (ADR-0081)
 
-Everything the web app stores on a device. A new entry needs this table and, if
+Everything the web app stores on a device. The test `apps/web/src/__tests__/storage-inventory.test.ts` fails when the source uses a storage API that is not listed here. A new entry needs this table and, if
 it is not strictly necessary for a service the user asked for, a consent work
 package first (§ 25 TDDDG).
 
-| Item                         | Kind                             | Purpose                                              | Consent        |
-| ---------------------------- | -------------------------------- | ---------------------------------------------------- | -------------- |
-| `session`                    | cookie, httpOnly, set at sign-in | sign-in                                              | not needed     |
-| language key (`i18n`)        | `localStorage`                   | language chosen by the user                          | not needed     |
-| alarm tone (`alarm-tone`)    | `localStorage`                   | switch the user turned on                            | not needed     |
-| service worker and PWA cache | Cache Storage                    | offline use, installation                            | not needed     |
-| Web Push subscription        | Push API                         | notifications the user allowed in the browser prompt | browser opt-in |
+| Item                         | Kind                             | Purpose                                               | Consent        |
+| ---------------------------- | -------------------------------- | ----------------------------------------------------- | -------------- |
+| `session`                    | cookie, httpOnly, set at sign-in | sign-in                                               | not needed     |
+| `i18nextLng`                 | `localStorage`                   | language chosen by the user                           | not needed     |
+| `stoerdesk.alarm-tone`       | `localStorage`                   | switch the user turned on                             | not needed     |
+| `outbox` (offline reports)   | IndexedDB                        | reports typed offline, sent once the device is online | not needed     |
+| service worker and PWA cache | Cache Storage                    | offline use, installation                             | not needed     |
+| Web Push subscription        | Push API                         | notifications the user allowed in the browser prompt  | browser opt-in |
 
 No analytics, no external fonts, no CDN, no third-party embeds.
 

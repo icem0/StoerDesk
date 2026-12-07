@@ -51,4 +51,4 @@ npm run check
 
 ## Handoff
 
-- Follow-up WP: WP-M56-04b (privacy checkbox, Art. 14 text, photo warning, gating in the web forms).
+- Done in WP-M56-04b (privacy checkbox, Art. 14 text, photo warning, gating in the web forms).
