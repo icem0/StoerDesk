@@ -169,7 +169,7 @@
     },
     "trainedPerson": {
       "confirmation": "Hiermit bestätige ich, dass ich die vom Betreiber benannte eingewiesene Person bin (DIN 14675).",
-      "register": "Konto anlegen — ich erhalte einen Link, um mein Passwort zu setzen.",
+      "register": "Nach dem Absenden ein Konto anlegen, um künftig schneller auf meine Meldungen zuzugreifen.",
       "emailNotifications": "Meldungen per E-Mail empfangen",
       "emailNotificationsHint": "Für die Meldungen per E-Mail wird eine E-Mail-Adresse gebraucht."
     },
@@ -191,6 +191,32 @@
       "account": "Mit einem Kundenkonto sehen Sie Ihre Meldungen jederzeit – freiwillig, nicht nötig zum Melden.",
       "login": "Anmelden",
       "register": "Registrieren"
+    },
+    "registration": {
+      "title": "Konto anlegen",
+      "intro": "Mit einem Konto sehen Sie Ihre Meldungen zu diesem Objekt jederzeit. Ihr Konto wird automatisch mit diesem Objekt verknüpft.",
+      "givenName": "Vorname",
+      "familyName": "Nachname",
+      "email": "E-Mail-Adresse",
+      "password": "Passwort (mindestens 12 Zeichen)",
+      "privacy": "Ich habe die Datenschutzerklärung zur Kenntnis genommen.",
+      "privacyLink": "Datenschutzerklärung öffnen",
+      "submit": "Konto anlegen",
+      "sentTitle": "Fast geschafft",
+      "sent": "Wir haben eine E-Mail an {{email}} geschickt. Bitte bestätigen Sie den Link darin, danach können Sie sich mit Ihrem Passwort anmelden.",
+      "confirmed": "Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt anmelden.",
+      "confirmFailed": "Der Bestätigungslink ist ungültig oder abgelaufen.",
+      "invalid": {
+        "givenName": "Bitte den Vornamen angeben.",
+        "familyName": "Bitte den Nachnamen angeben.",
+        "email": "Bitte eine gültige E-Mail-Adresse angeben.",
+        "password": "Das Passwort braucht mindestens 12 Zeichen.",
+        "privacy": "Bitte die Datenschutzerklärung bestätigen."
+      },
+      "errors": {
+        "registration_unavailable": "Die Registrierung ist gerade nicht möglich.",
+        "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
+      }
     }
   },
   "internal": {

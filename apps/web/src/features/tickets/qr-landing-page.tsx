@@ -180,13 +180,13 @@ export function QrLandingPage() {
             <div className="flex gap-2">
               <Link
                 className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to="/portal/auth"
+                to={`/portal/auth?qr=${encodeURIComponent(token ?? '')}`}
               >
                 {t('report.landing.login')}
               </Link>
               <Link
                 className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to="/portal/auth?tab=register"
+                to={`/portal/auth?tab=register&qr=${encodeURIComponent(token ?? '')}`}
               >
                 {t('report.landing.register')}
               </Link>

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import type { MeResponse } from '@stoerdesk/shared'
+import { qrTokenSchema, type MeResponse } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
 import { LegalFooter } from '../legal/legal-footer'
+import { ReportRegistration } from '../tickets/report-registration'
 
 /**
  * The sign in of the customer portal (`specs/19-customer-portal.md` §19.3,
@@ -38,6 +39,11 @@ export function PortalAuthPage() {
   // The link of the login page of the homepage opens the registration
   // directly (§19.3): `/portal/auth?tab=register`.
   const [tab, setTab] = useState<Tab>(tabOf(searchParams.get('tab')))
+  // ADR-0082 §2 (WP-M57-01): a visit from the QR code of an object carries its
+  // token — the registration and the sign-in link the customer to the object.
+  const qrParsed = qrTokenSchema.safeParse(searchParams.get('qr') ?? '')
+  const qr = qrParsed.success ? qrParsed.data : null
+  const confirmed = searchParams.get('confirmed')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [givenName, setGivenName] = useState('')
@@ -58,7 +64,13 @@ export function PortalAuthPage() {
         headers: jsonHeaders,
         body: JSON.stringify({ email, password }),
       }),
-    onSuccess: (me) => {
+    onSuccess: async (me) => {
+      if (qr !== null) {
+        // The link to the object never blocks the sign-in.
+        await apiFetch<unknown>(`/v1/public/m/${encodeURIComponent(qr)}/link`, {
+          method: 'POST',
+        }).catch(() => undefined)
+      }
       queryClient.setQueryData(['me'], me)
       void queryClient.invalidateQueries({ queryKey: ['me'] })
       navigate('/portal')
@@ -168,73 +180,90 @@ export function PortalAuthPage() {
         </button>
       </div>
 
-      <form className="flex flex-col gap-3" onSubmit={submit}>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('auth.fields.email')}
-          <input
-            type="email"
-            autoComplete="email"
-            className="rounded border border-slate-300 px-2 py-1"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
+      {confirmed !== null ? (
+        <p
+          role="status"
+          className={confirmed === '1' ? 'text-sm text-emerald-400' : 'text-sm text-amber-300'}
+        >
+          {t(
+            confirmed === '1'
+              ? 'ticket:report.registration.confirmed'
+              : 'ticket:report.registration.confirmFailed',
+          )}
+        </p>
+      ) : null}
 
-        {tab === 'login' ? (
+      {tab === 'register' && qr !== null && registerAvailable ? (
+        <ReportRegistration qrToken={qr} prefill={{ name: '', email: '' }} />
+      ) : (
+        <form className="flex flex-col gap-3" onSubmit={submit}>
           <label className="flex flex-col gap-1 text-sm">
-            {t('auth.fields.password')}
+            {t('auth.fields.email')}
             <input
-              type="password"
-              autoComplete="current-password"
+              type="email"
+              autoComplete="email"
               className="rounded border border-slate-300 px-2 py-1"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-        ) : null}
 
-        {tab === 'register' ? (
-          <>
+          {tab === 'login' ? (
             <label className="flex flex-col gap-1 text-sm">
-              {t('auth.fields.givenName')}
+              {t('auth.fields.password')}
               <input
-                autoComplete="given-name"
+                type="password"
+                autoComplete="current-password"
                 className="rounded border border-slate-300 px-2 py-1"
-                value={givenName}
-                onChange={(event) => setGivenName(event.target.value)}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              {t('auth.fields.familyName')}
-              <input
-                autoComplete="family-name"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={familyName}
-                onChange={(event) => setFamilyName(event.target.value)}
-              />
-            </label>
-            <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
-          </>
-        ) : null}
+          ) : null}
 
-        <button
-          type="submit"
-          className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-          disabled={login.isPending || register.isPending || reset.isPending || email === ''}
-        >
-          {tab === 'login'
-            ? login.isPending
-              ? t('auth.login.submitting')
-              : t('auth.login.submit')
-            : tab === 'register'
-              ? register.isPending
-                ? t('auth.register.submitting')
-                : t('auth.register.submit')
-              : reset.isPending
-                ? t('auth.reset.submitting')
-                : t('auth.reset.submit')}
-        </button>
-      </form>
+          {tab === 'register' ? (
+            <>
+              <label className="flex flex-col gap-1 text-sm">
+                {t('auth.fields.givenName')}
+                <input
+                  autoComplete="given-name"
+                  className="rounded border border-slate-300 px-2 py-1"
+                  value={givenName}
+                  onChange={(event) => setGivenName(event.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                {t('auth.fields.familyName')}
+                <input
+                  autoComplete="family-name"
+                  className="rounded border border-slate-300 px-2 py-1"
+                  value={familyName}
+                  onChange={(event) => setFamilyName(event.target.value)}
+                />
+              </label>
+              <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
+            </>
+          ) : null}
+
+          <button
+            type="submit"
+            className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            disabled={login.isPending || register.isPending || reset.isPending || email === ''}
+          >
+            {tab === 'login'
+              ? login.isPending
+                ? t('auth.login.submitting')
+                : t('auth.login.submit')
+              : tab === 'register'
+                ? register.isPending
+                  ? t('auth.register.submitting')
+                  : t('auth.register.submit')
+                : reset.isPending
+                  ? t('auth.reset.submitting')
+                  : t('auth.reset.submit')}
+          </button>
+        </form>
+      )}
 
       {tab === 'register' && !registerAvailable ? (
         <p className="text-sm text-slate-600">{t('auth.register.unavailable')}</p>

@@ -40,6 +40,7 @@ import { objectAssignmentRoutes } from './objects/assignments'
 import { objectContactRoutes } from './objects/contacts'
 import { customerPublicRoutes } from './customers/public-routes'
 import { customerRoutes } from './customers/routes'
+import { customerQrRegistrationRoutes } from './customers/qr-registration'
 import { openApiPlugin } from './openapi'
 import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
@@ -187,6 +188,7 @@ export async function buildServer() {
   await app.register(objectContactRoutes, { database, env })
   await app.register(customerPublicRoutes, { database, env })
   await app.register(customerRoutes, { database })
+  await app.register(customerQrRegistrationRoutes, { database, env })
   await app.register(externalObjectRoutes, { database })
   await app.register(objectImportRoutes, { database })
   await app.register(oncallPoolsRoutes, { database })

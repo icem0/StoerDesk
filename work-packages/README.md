@@ -2000,7 +2000,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M56-03 | the public pages /impressum and /datenschutz, the footers on every page and the mail footer | done | yes |
 | WP-M56-04 | the notice at the point of collection and the retention of contacts — privacy version at registration, Art. 14 confirmation, `last_used_at`, `409 legal_incomplete` | planned | yes |
 | WP-M56-05 | the storage guard test and the privacy templates — inventory test, record of processing, processor list | planned | yes |
-| WP-M57-01 | registration after the report with the object link — form after the report, QR token on register and sign-in | planned | yes |
+| WP-M57-01 | registration after the report with the object link — form after the report, QR token on register and sign-in | done | yes |
 | WP-M57-02 | contacts in the shape of BMAcloud — first and last name, migration, pull/push, `matchContact` | planned | yes |
 | WP-M57-02b | contacts in the shape of BMAcloud (web) — report form, picker, contact admin | planned | yes |
 | WP-M57-03 | the new Ansprechpartner — change request, office approval, BMAcloud write and re-pull | planned | yes |

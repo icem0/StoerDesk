@@ -169,7 +169,7 @@
     },
     "trainedPerson": {
       "confirmation": "I hereby confirm that I am the trained person named by the operator (DIN 14675).",
-      "register": "Create an account — I receive a link to set my password.",
+      "register": "Create an account after sending, to reach my reports faster in future.",
       "emailNotifications": "Receive reports by e-mail",
       "emailNotificationsHint": "Receiving reports by e-mail needs an e-mail address."
     },
@@ -191,6 +191,32 @@
       "account": "With a customer account you see your reports any time — optional, not needed to report.",
       "login": "Sign in",
       "register": "Register"
+    },
+    "registration": {
+      "title": "Create an account",
+      "intro": "With an account you can see your reports for this object at any time. Your account is linked to this object automatically.",
+      "givenName": "First name",
+      "familyName": "Last name",
+      "email": "E-mail address",
+      "password": "Password (at least 12 characters)",
+      "privacy": "I have read the privacy notice.",
+      "privacyLink": "Open the privacy notice",
+      "submit": "Create account",
+      "sentTitle": "Almost done",
+      "sent": "We sent an e-mail to {{email}}. Please open the link in it, then sign in with your password.",
+      "confirmed": "Your e-mail address is confirmed. You can sign in now.",
+      "confirmFailed": "The confirmation link is invalid or has expired.",
+      "invalid": {
+        "givenName": "Please enter the first name.",
+        "familyName": "Please enter the last name.",
+        "email": "Please enter a valid e-mail address.",
+        "password": "The password needs at least 12 characters.",
+        "privacy": "Please confirm the privacy notice."
+      },
+      "errors": {
+        "registration_unavailable": "Registration is not possible right now.",
+        "unknown": "That did not work. Please try again."
+      }
     }
   },
   "internal": {

@@ -1,7 +1,7 @@
 # WP-M57-01: registration after the report with the object link
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: none
 phase: 57
 milestone: m57
@@ -19,9 +19,9 @@ files-read:
 files-write:
 
 - packages/shared/src/schemas/customer.ts
-- apps/api/src/customers/registration.ts
 - apps/api/src/customers/qr-registration.ts
-- apps/api/src/customers/__tests__/qr-registration.integration.spec.ts
+- apps/api/src/customers/__tests__/qr-register-route.integration.spec.ts
+- apps/web/src/features/tickets/__tests__/report-registration.test.tsx
 - apps/api/src/index.ts
 - apps/web/src/features/tickets/report-registration.tsx
 - apps/web/src/features/tickets/report-form-page.tsx
@@ -52,4 +52,8 @@ npm run check
 
 ## Handoff
 
-- Open.
+- `apps/api/src/customers/qr-registration.ts`: `POST /api/v1/public/m/:token/register` (pending account with the chosen password + object link in one transaction, confirmation mail), `GET /api/v1/public/auth/confirm/:token` (activates, redirects to `/portal/auth?tab=login&confirmed=1|0`), `POST /api/v1/public/m/:token/link` (signed-in customer).
+- The report form no longer sends `register`; the box shows `ReportRegistration` on the confirmation, prefilled from the report (name split at the last space).
+- Landing page „Anmelden“/„Registrieren“ carry `qr=<token>`; the portal sign-in links the object after login, the register tab shows the same form.
+- A taken address links nothing (no proof of the address); the object is linked at the next sign-in from the QR code.
+- The old in-report path of `report.ts` (`input.register`) stays for older clients.

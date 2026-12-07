@@ -29,6 +29,7 @@ import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { usePublicFaultCatalog, type FaultCatalogEntry } from './use-fault-catalog'
 import { LegalFooter } from '../legal/legal-footer'
+import { ReportRegistration } from './report-registration'
 
 /**
  * Public report form at `/m/:token` (`specs/06-report-form.md` §7.1–§7.3, WP-M2-05).
@@ -649,11 +650,6 @@ export function ReportFormPage() {
       found.push('report.validation.trainedPersonRequired')
     }
 
-    // §19.6: the registration needs the address of the customer.
-    if (register && (contact.email ?? '').trim() === '') {
-      found.push('report.validation.registrationNeedsEmail')
-    }
-
     const hasContact = (contact.phone ?? '').trim() !== '' || (contact.email ?? '').trim() !== ''
 
     if (contactRequired && !hasContact) {
@@ -694,14 +690,9 @@ export function ReportFormPage() {
         trainedPersonConfirmed,
         emailNotifications: emailNotifications && (contact.email ?? '').trim() !== '',
         saveContact,
-        register:
-          register && (contact.email ?? '').trim() !== ''
-            ? {
-                email: (contact.email ?? '').trim().toLowerCase(),
-                givenName: undefined,
-                familyName: undefined,
-              }
-            : undefined,
+        // ADR-0082 §1: the box only marks the wish — the form after the report
+        // creates the account with the object link (WP-M57-01).
+        register: undefined,
       }
 
       setProblems([])
@@ -770,7 +761,6 @@ export function ReportFormPage() {
       trainedPersonConfirmed,
       emailNotifications,
       saveContact,
-      register,
     ],
   )
 
@@ -882,6 +872,13 @@ export function ReportFormPage() {
       <main className="min-h-dvh bg-slate-950 p-4 text-slate-100">
         <div className="mx-auto flex max-w-xl flex-col gap-4">
           <Confirmation locale={locale} report={report} />
+          {register ? (
+            <ReportRegistration
+              qrToken={qr.data?.token ?? pathTokenValue}
+              prefill={{ name: contact.name ?? '', email: (contact.email ?? '').trim() }}
+            />
+          ) : null}
+          <LegalFooter />
         </div>
       </main>
     )
