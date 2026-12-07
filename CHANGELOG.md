@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **„Sind Sie der neue Ansprechpartner?“ (WP-M57-03b).** After the registration a reporter whose details differ from the stored Ansprechpartner is asked whether he is the new one; the office sees the proposals on the contacts page and approves or rejects them.
+- **The new Ansprechpartner, approved by the office (WP-M57-03).** A registration at the QR code is matched against the Ansprechpartner of the object; a reporter can propose to be the new one. The office approves or rejects; an approval writes the Ansprechpartner into BMAcloud and pulls the Anlage again, and BMAcloud stays the system of record.
+- **First and last name in the forms (WP-M57-02b).** The report form and the contact administration ask for first and last name, in the shape BMAcloud expects.
+- **Contacts with first and last name, like BMAcloud (WP-M57-02).** Contacts of an object store first and last name; the BMAcloud sync takes them over unsplit and writes them back the same way. A shared matcher compares contacts by e-mail, phone and name.
+- **Registration after the report, linked to the object (WP-M57-01).** A reporter ticks „Konto anlegen“, sends the report and then sets name, e-mail and password in a short form; the account is linked to the object of the QR code automatically and becomes usable over the link of the mail. „Registrieren“ and „Anmelden“ on the landing page now link the object as well.
+- **Public legal pages and footer (WP-M56-03).** `/impressum` and `/datenschutz` render the legal data of the instance; „Impressum · Datenschutz“ sits on the QR landing page, the report form and the portal login. The business-letter lines of the entered provider are appended to the mails of the instance.
+- **The page „Rechtliches“ (WP-M56-02).** `/admin/legal` edits the legal data, shows a preview of imprint and privacy notice and warns about missing fields and the public ntfy.sh service.
+- **The legal data of the instance is configurable (WP-M56-01).** Provider, controller, data protection officer, supervisory authority, extra imprint rows and a full text override per language are stored in the settings; `GET/PUT /api/v1/admin/legal` and the public `GET /api/v1/public/legal` render the imprint and the privacy notice from them and from the live configuration (EU law, nothing built in).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
 
 ### Fixed

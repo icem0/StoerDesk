@@ -624,6 +624,20 @@
       "when": 1797127601010,
       "tag": "0088_role_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797127602010,
+      "tag": "0089_contact_given_family_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797127603010,
+      "tag": "0090_contact_change_requests",
+      "breakpoints": true
     }
   ]
 }

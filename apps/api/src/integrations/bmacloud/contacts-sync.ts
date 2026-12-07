@@ -1,8 +1,8 @@
 import { and, eq, or, sql } from 'drizzle-orm'
-import type { BmaAnlagePayload } from '@stoerdesk/shared'
+import { contactNames, matchContact, type BmaAnlagePayload, type ContactLike } from '@stoerdesk/shared'
 
 import type { Database } from '../../db/client'
-import { objectContacts, settings } from '../../db/schema'
+import { contactChangeRequests, objectContacts, settings } from '../../db/schema'
 import type { BmaCloudClient, BmaContactPatch } from './client'
 
 /**
@@ -33,7 +33,11 @@ export type BmaContactSlot = (typeof BMA_CONTACT_SLOTS)[number]
 
 export type BmaSlotContact = {
   slot: BmaContactSlot
+  /** „first last“ — the display name of StörDesk. */
   name: string
+  /** `ansprechpVN` / `ansprechpAGVN` and `ansprechpNN` / `ansprechpAGNN` (ADR-0082 §3). */
+  givenName?: string
+  familyName?: string
   email: string | null
   phone: string | null
 }
@@ -52,12 +56,16 @@ export function bmaContactsOf(anlage: BmaAnlagePayload): BmaSlotContact[] {
     {
       slot: 'ansprechp',
       name: `${clean(anlage.ansprechpVN)} ${clean(anlage.ansprechpNN)}`.trim(),
+      givenName: clean(anlage.ansprechpVN),
+      familyName: clean(anlage.ansprechpNN),
       email: orNull(clean(anlage.mail)),
       phone: orNull(clean(anlage.tel)),
     },
     {
       slot: 'auftraggeber',
       name: `${clean(anlage.ansprechpAGVN)} ${clean(anlage.ansprechpAGNN)}`.trim(),
+      givenName: clean(anlage.ansprechpAGVN),
+      familyName: clean(anlage.ansprechpAGNN),
       email: orNull(clean(anlage.mailAG)),
       phone: orNull(clean(anlage.telAG)),
     },
@@ -122,7 +130,7 @@ export async function pullBmaContacts(
         : [undefined]
     const target = byKey ?? byReach
     const values = {
-      name: contact.name,
+      ...contactNames(contact),
       email: contact.email,
       phone: contact.phone,
       role: ROLE[contact.slot],
@@ -136,8 +144,36 @@ export async function pullBmaContacts(
     } else {
       await database.update(objectContacts).set(values).where(eq(objectContacts.id, target.id))
     }
+
+    // ADR-0082 §6: BMAcloud wins — a proposal it already holds is done.
+    if (contact.slot === 'ansprechp') {
+      await supersedeContactRequests(database, objectId, contact, now)
+    }
   }
 }
+
+/** The pull of BMAcloud closes the proposals whose person BMAcloud holds now (ADR-0082 §6). */
+export async function supersedeContactRequests(
+  database: Executor,
+  objectId: string,
+  slotContact: ContactLike | undefined,
+  now: Date = new Date(),
+): Promise<void> {
+  if (slotContact === undefined) return
+  const pending = await database
+    .select()
+    .from(contactChangeRequests)
+    .where(and(eq(contactChangeRequests.objectId, objectId), eq(contactChangeRequests.status, 'pending')))
+  for (const row of pending) {
+    if (matchContact(row, slotContact) !== null) {
+      await database
+        .update(contactChangeRequests)
+        .set({ status: 'superseded', decidedAt: now, updatedAt: now })
+        .where(eq(contactChangeRequests.id, row.id))
+    }
+  }
+}
+
 
 /** Whether a change in StörDesk is written into BMAcloud (default: no). */
 export async function readBmaContactsPush(database: Executor): Promise<boolean> {
@@ -167,7 +203,11 @@ export async function pushBmaContact(
   aid: string,
   contact: BmaSlotContact,
 ): Promise<void> {
-  const { first, last } = splitName(contact.name)
+  // First and last name travel as they are (ADR-0082 §3); only a contact
+  // without them is split from its display name.
+  const names = contactNames(contact)
+  const first = names.givenName
+  const last = names.familyName
   const patch: BmaContactPatch =
     contact.slot === 'ansprechp'
       ? {

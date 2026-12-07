@@ -1118,7 +1118,8 @@
       "confirmDelete": "Ansprechpartner „{{name}}“ löschen?",
       "fields": {
         "objectNo": "Objektnummer",
-        "name": "Name",
+        "givenName": "Vorname",
+        "familyName": "Nachname",
         "email": "E-Mail",
         "phone": "Telefon",
         "role": "Funktion"
@@ -1137,7 +1138,96 @@
         "object_contact_managed_by_bma": "Dieser Ansprechpartner kommt aus BMAcloud. Ändern Sie ihn dort – oder schalten Sie „Ansprechpartner zurückschreiben“ im BMAcloud-Abgleich ein. Löschen geht nur in BMAcloud.",
         "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; nichts wurde geändert.",
         "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt."
+      },
+      "requests": {
+        "title": "Vorgeschlagene Ansprechpartner ({{count}})",
+        "bma": "aus BMAcloud",
+        "proposed": "Vorschlag",
+        "current": "Eingetragen",
+        "none": "niemand",
+        "approve": "Freigeben",
+        "reject": "Ablehnen",
+        "errors": {
+          "bma_request_failed": "BMAcloud hat die Änderung nicht angenommen; der Vorschlag bleibt offen.",
+          "bma_not_configured": "Für BMAcloud ist kein API-Schlüssel hinterlegt.",
+          "contact_request_decided": "Über diesen Vorschlag wurde schon entschieden.",
+          "unknown": "Das hat nicht geklappt. Bitte erneut versuchen."
+        }
       }
+    },
+    "legal": {
+      "title": "Rechtliches",
+      "loading": "Lädt …",
+      "forbiddenNotice": "Keine Berechtigung für die rechtlichen Angaben.",
+      "intro": "Hier trägst du die Angaben ein, aus denen Impressum und Datenschutzerklärung erzeugt werden. Nichts ist fest eingebaut; die Texte folgen dem EU-Recht, nationale Besonderheiten trägst du als weitere Zeilen oder Text ein.",
+      "incomplete": "Die Angaben sind unvollständig – Registrierung und Speicherung von Ansprechpartnern sind gesperrt. Es fehlt:",
+      "publicNtfy": "Der Kanal ntfy zeigt auf den öffentlichen Dienst ntfy.sh (Drittland). Prüfe Auftragsverarbeitung und Übermittlung oder nutze einen eigenen Server.",
+      "groups": {
+        "provider": "Anbieter (Impressum)",
+        "controller": "Verantwortlicher (Datenschutz)",
+        "dpo": "Datenschutzbeauftragter",
+        "authority": "Aufsichtsbehörde (Beschwerderecht)",
+        "extra": "Weitere Zeilen im Impressum"
+      },
+      "fields": {
+        "provider": {
+          "name": "Name / Firma",
+          "legalForm": "Rechtsform",
+          "street": "Straße und Hausnummer",
+          "postalCode": "Postleitzahl",
+          "city": "Ort",
+          "country": "Land",
+          "representedBy": "Vertreten durch",
+          "phone": "Telefon",
+          "email": "E-Mail",
+          "website": "Website",
+          "contactFormUrl": "Adresse des Kontaktformulars",
+          "registerCourt": "Register (z. B. Handelsregister, Gericht)",
+          "registerNumber": "Registernummer",
+          "vatId": "USt-IdNr. / VAT ID",
+          "shareCapital": "Stammkapital / Kapital",
+          "supervisoryAuthority": "Aufsichtsbehörde der Tätigkeit"
+        },
+        "controller": {
+          "name": "Name / Firma",
+          "street": "Straße und Hausnummer",
+          "postalCode": "Postleitzahl",
+          "city": "Ort",
+          "country": "Land",
+          "email": "E-Mail",
+          "phone": "Telefon"
+        },
+        "dpo": {
+          "name": "Name / Firma",
+          "email": "E-Mail",
+          "phone": "Telefon"
+        },
+        "authority": {
+          "name": "Aufsichtsbehörde für den Datenschutz",
+          "url": "Website der Behörde"
+        }
+      },
+      "sameAsProvider": "Der Verantwortliche ist der Anbieter",
+      "dpoAppointed": "Ein Datenschutzbeauftragter ist benannt",
+      "extraLabel": "Bezeichnung",
+      "extraValue": "Wert",
+      "addRow": "Zeile hinzufügen",
+      "removeRow": "Entfernen",
+      "texts": {
+        "imprint": "Texte des Impressums",
+        "privacy": "Texte der Datenschutzerklärung"
+      },
+      "textsHint": "Ergänzung wird angehängt, ein Ersatztext ersetzt die ganze Seite. Nur Text, Absätze durch eine Leerzeile.",
+      "addition": "Ergänzung ({{lang}})",
+      "override": "Ersatztext ({{lang}})",
+      "save": "Speichern",
+      "readOnly": "Nur lesen: Ändern braucht das Recht, Einstellungen zu schreiben.",
+      "errors": {
+        "invalid_request": "Eine Angabe ist ungültig (E-Mail oder Adresse prüfen).",
+        "unknown": "Speichern fehlgeschlagen."
+      },
+      "preview": "Vorschau",
+      "previewHint": "Zeigt den zuletzt gespeicherten Stand."
     },
     "permissionGroups": {
       "ticket": "Tickets",

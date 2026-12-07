@@ -249,9 +249,11 @@ async function sendCodeOverChannel(
         )
       }
 
+      const { readLegalMailFooter } = await import('../settings/legal-footer.js')
       await sendEmailNotification(
         {
           to: [account.externalId],
+          footer: await readLegalMailFooter(database),
           host: effective.config.host ?? '',
           port: Number.isFinite(port) ? port : 587,
           secure: (effective.config.secure ?? 'false') === 'true',

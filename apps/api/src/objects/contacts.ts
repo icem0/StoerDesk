@@ -1,6 +1,7 @@
 import { and, asc, eq, ilike, or, sql } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import {
+  contactNames,
   objectContactInputSchema,
   objectContactListQuerySchema,
   objectContactSchema,
@@ -73,6 +74,8 @@ const selection = {
   objectNo: objects.objectNo,
   objectName: objects.name,
   name: objectContacts.name,
+  givenName: objectContacts.givenName,
+  familyName: objectContacts.familyName,
   email: objectContacts.email,
   phone: objectContacts.phone,
   role: objectContacts.role,
@@ -169,7 +172,7 @@ export async function upsertObjectContact(
     await database
       .update(objectContacts)
       .set({
-        name: input.name,
+        ...contactNames(input),
         // A known way of contact is never erased by a report that left it out.
         email: email ?? existing.email,
         phone: phone ?? existing.phone,
@@ -183,7 +186,7 @@ export async function upsertObjectContact(
 
   const [inserted] = await database
     .insert(objectContacts)
-    .values({ objectId, name: input.name, email, phone, role: input.role ?? null, source })
+    .values({ objectId, ...contactNames(input), email, phone, role: input.role ?? null, source })
     .returning({ id: objectContacts.id })
 
   return inserted === undefined ? undefined : contactById(database, inserted.id)
@@ -381,7 +384,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
           try {
             await pushBmaContact(client, link.aid, {
               slot: link.slot,
-              name: body.data.name,
+              ...contactNames(body.data),
               email: body.data.email ?? null,
               phone: body.data.phone ?? null,
             })
@@ -398,7 +401,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
           await database
             .update(objectContacts)
             .set({
-              name: body.data.name,
+              ...contactNames(body.data),
               email: body.data.email ?? null,
               phone: body.data.phone ?? null,
               role: body.data.role ?? null,

@@ -397,7 +397,11 @@ export const objectContacts = pgTable(
     objectId: uuid('object_id')
       .notNull()
       .references(() => objects.id, { onDelete: 'cascade' }),
+    /** The display name: first and last name (ADR-0082 §3). */
     name: text('name').notNull(),
+    /** First name(s) and last name in the shape of BMAcloud (WP-M57-02). */
+    givenName: text('given_name').notNull().default(''),
+    familyName: text('family_name').notNull().default(''),
     email: text('email'),
     phone: text('phone'),
     role: text('role'),
@@ -415,6 +419,32 @@ export const objectContacts = pgTable(
       .on(table.objectId, table.phone)
       .where(sql`${table.phone} IS NOT NULL`),
   ],
+)
+
+/**
+ * „Ich bin der neue Ansprechpartner“ (ADR-0082 §4–§6, WP-M57-03): a reporter only
+ * proposes; the office approves (written into BMAcloud) or rejects. A pull of
+ * BMAcloud that already holds the proposal closes it as `superseded`.
+ */
+export const contactChangeRequests = pgTable(
+  'contact_change_requests',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    objectId: uuid('object_id')
+      .notNull()
+      .references(() => objects.id, { onDelete: 'cascade' }),
+    slot: text('slot').notNull().default('ansprechp'),
+    givenName: text('given_name').notNull().default(''),
+    familyName: text('family_name').notNull(),
+    email: text('email'),
+    phone: text('phone'),
+    status: text('status').notNull().default('pending'),
+    decidedByUserId: uuid('decided_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', timestampOptions),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [index('contact_change_requests_object_status_idx').on(table.objectId, table.status)],
 )
 
 /**

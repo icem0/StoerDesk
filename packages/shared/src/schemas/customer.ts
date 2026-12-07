@@ -59,6 +59,20 @@ export const customerRegisterRequestSchema = z.object({
 export type CustomerRegisterRequest = z.infer<typeof customerRegisterRequestSchema>
 
 /**
+ * `POST /api/v1/public/m/:token/register` — the registration that starts at the
+ * QR code of an object (ADR-0082 §1, §2): the customer chooses the password in
+ * the form, the account becomes usable once the link of the mail is opened, and
+ * the object of the QR code is linked in the same step.
+ */
+export const qrRegisterRequestSchema = customerRegisterRequestSchema.extend({
+  password: z.string().min(12).max(256),
+  /** Optional phone, used to match the Ansprechpartner of the object (ADR-0082 §4). */
+  phone: z.string().trim().max(60).optional(),
+})
+
+export type QrRegisterRequest = z.infer<typeof qrRegisterRequestSchema>
+
+/**
  * `POST /api/v1/public/auth/password-reset` — the request of a new password.
  * The answer is the same for every address (ADR-0054).
  */

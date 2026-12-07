@@ -20,6 +20,7 @@ import { privacyRoutes } from './privacy/routes'
 import { sessionPlugin } from './auth/sessionPlugin'
 import { bmaSyncRoutes } from './integrations/bmacloud/routes'
 import { settingsBrandingRoutes } from './settings/branding'
+import { settingsLegalRoutes } from './settings/legal'
 import { settingsDashboardRoutes } from './settings/dashboard'
 import { settingsDeadlineRoutes } from './settings/deadlines'
 import { settingsCustomerRoutes } from './settings/customers'
@@ -39,6 +40,8 @@ import { objectAssignmentRoutes } from './objects/assignments'
 import { objectContactRoutes } from './objects/contacts'
 import { customerPublicRoutes } from './customers/public-routes'
 import { customerRoutes } from './customers/routes'
+import { customerQrRegistrationRoutes } from './customers/qr-registration'
+import { contactRequestRoutes } from './objects/contact-requests'
 import { openApiPlugin } from './openapi'
 import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
@@ -170,6 +173,7 @@ export async function buildServer() {
   await app.register(m365LoginRoutes, { database })
   await app.register(webhookRoutes, { database })
   await app.register(settingsBrandingRoutes, { database })
+  await app.register(settingsLegalRoutes, { database, env })
   await app.register(settingsDashboardRoutes, { database })
   await app.register(settingsDeadlineRoutes, { database })
   await app.register(settingsTicketDefaultsRoutes, { database })
@@ -185,6 +189,8 @@ export async function buildServer() {
   await app.register(objectContactRoutes, { database, env })
   await app.register(customerPublicRoutes, { database, env })
   await app.register(customerRoutes, { database })
+  await app.register(customerQrRegistrationRoutes, { database, env })
+  await app.register(contactRequestRoutes, { database, env })
   await app.register(externalObjectRoutes, { database })
   await app.register(objectImportRoutes, { database })
   await app.register(oncallPoolsRoutes, { database })

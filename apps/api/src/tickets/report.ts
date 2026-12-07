@@ -2,6 +2,7 @@ import { and, count, eq } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
+  contactNames,
   DEADLINE_HOURS,
   deadlineAtFor,
   isOpenTicketStatus,
@@ -259,7 +260,7 @@ export async function createPublicReport(
     source: 'QR',
     description: input.text ?? null,
     faultTemplateKeys: input.faultTemplateKeys,
-    reporterName: input.contact.name ?? null,
+    reporterName: contactNames(input.contact).name || null,
     reporterPhone: input.contact.phone ?? null,
     reporterEmail: input.contact.email ?? null,
     clientUuid: input.clientUuid,
@@ -320,11 +321,15 @@ export async function createPublicReport(
       // ADR-0076 §2: the contact of the report is kept for the object only
       // with the opt-in of the reporter, and only with a name and a way to
       // reach the contact.
-      if (input.saveContact === true && input.contact.name !== undefined) {
+      if (input.saveContact === true && contactNames(input.contact).name !== '') {
         await upsertObjectContact(
           tx,
           object.id,
-          { name: input.contact.name, email: input.contact.email, phone: input.contact.phone },
+          {
+            ...contactNames(input.contact),
+            email: input.contact.email,
+            phone: input.contact.phone,
+          },
           'report',
         )
       }

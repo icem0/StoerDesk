@@ -79,6 +79,7 @@ const SETTINGS_SECTIONS = [
       { key: 'protocol', path: '/admin/delivery#protokoll', icon: 'file-text' },
       { key: 'email', path: '/admin/email', icon: 'mail' },
       { key: 'customers', path: '/admin/customers', icon: 'user' },
+      { key: 'legal', path: '/admin/legal', icon: 'file-text' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
       { key: 'apiKeys', path: '/admin/api-keys', icon: 'key' },
       { key: 'logs', path: '/admin/logs', icon: 'search' },

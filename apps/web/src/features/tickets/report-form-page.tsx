@@ -28,6 +28,8 @@ import { enqueueReport, outboxAvailable, queuedReports, replayOutbox } from '../
 import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { usePublicFaultCatalog, type FaultCatalogEntry } from './use-fault-catalog'
+import { LegalFooter } from '../legal/legal-footer'
+import { ReportRegistration } from './report-registration'
 
 /**
  * Public report form at `/m/:token` (`specs/06-report-form.md` §7.1–§7.3, WP-M2-05).
@@ -290,16 +292,33 @@ function ContactFields({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-slate-400">{t('report.contact.hint')}</p>
-      <label className="flex flex-col gap-1 text-sm">
-        {t('report.contact.name')}
-        <input
-          className="min-h-11 rounded bg-slate-900 p-2 text-slate-100"
-          name="contactName"
-          autoComplete="name"
-          value={contact.name ?? ''}
-          onChange={(event) => onChange({ ...contact, name: event.target.value })}
-        />
-      </label>
+      {/* ADR-0082 §3: first and last name, the shape of the Ansprechpartner of BMAcloud. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm">
+          {t('report.contact.givenName')}
+          <input
+            className="min-h-11 rounded bg-slate-900 p-2 text-slate-100"
+            name="contactGivenName"
+            autoComplete="given-name"
+            value={contact.givenName ?? ''}
+            onChange={(event) =>
+              onChange({ ...contact, givenName: event.target.value, name: undefined })
+            }
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t('report.contact.familyName')}
+          <input
+            className="min-h-11 rounded bg-slate-900 p-2 text-slate-100"
+            name="contactFamilyName"
+            autoComplete="family-name"
+            value={contact.familyName ?? ''}
+            onChange={(event) =>
+              onChange({ ...contact, familyName: event.target.value, name: undefined })
+            }
+          />
+        </label>
+      </div>
       <label className="flex flex-col gap-1 text-sm">
         {t('report.contact.phone')}
         <input
@@ -556,7 +575,13 @@ export function ReportFormPage() {
   const locale = localeOf(i18n.language)
   const catalog = usePublicFaultCatalog(locale)
   const [photos, setPhotos] = useState<string[]>([])
-  const [contact, setContact] = useState<PublicReportContact>({ name: '', phone: '', email: '' })
+  const [contact, setContact] = useState<PublicReportContact>({
+    name: undefined,
+    givenName: '',
+    familyName: '',
+    phone: '',
+    email: '',
+  })
   /** ADR-0076 §2: keep the contact for the object — only with the opt-in. */
   const [saveContact, setSaveContact] = useState(false)
   /** ADR-0076 §3: the stored contacts, only for a signed-in user of the object. */
@@ -648,11 +673,6 @@ export function ReportFormPage() {
       found.push('report.validation.trainedPersonRequired')
     }
 
-    // §19.6: the registration needs the address of the customer.
-    if (register && (contact.email ?? '').trim() === '') {
-      found.push('report.validation.registrationNeedsEmail')
-    }
-
     const hasContact = (contact.phone ?? '').trim() !== '' || (contact.email ?? '').trim() !== ''
 
     if (contactRequired && !hasContact) {
@@ -693,14 +713,9 @@ export function ReportFormPage() {
         trainedPersonConfirmed,
         emailNotifications: emailNotifications && (contact.email ?? '').trim() !== '',
         saveContact,
-        register:
-          register && (contact.email ?? '').trim() !== ''
-            ? {
-                email: (contact.email ?? '').trim().toLowerCase(),
-                givenName: undefined,
-                familyName: undefined,
-              }
-            : undefined,
+        // ADR-0082 §1: the box only marks the wish — the form after the report
+        // creates the account with the object link (WP-M57-01).
+        register: undefined,
       }
 
       setProblems([])
@@ -769,7 +784,6 @@ export function ReportFormPage() {
       trainedPersonConfirmed,
       emailNotifications,
       saveContact,
-      register,
     ],
   )
 
@@ -881,6 +895,17 @@ export function ReportFormPage() {
       <main className="min-h-dvh bg-slate-950 p-4 text-slate-100">
         <div className="mx-auto flex max-w-xl flex-col gap-4">
           <Confirmation locale={locale} report={report} />
+          {register ? (
+            <ReportRegistration
+              qrToken={qr.data?.token ?? pathTokenValue}
+              prefill={{
+                name: `${contact.givenName ?? ''} ${contact.familyName ?? ''}`.trim(),
+                email: (contact.email ?? '').trim(),
+                phone: (contact.phone ?? '').trim(),
+              }}
+            />
+          ) : null}
+          <LegalFooter />
         </div>
       </main>
     )
@@ -951,7 +976,9 @@ export function ReportFormPage() {
                 id="report-contact-stored"
                 onPick={(picked) =>
                   setContact({
-                    name: picked.name,
+                    name: undefined,
+                    givenName: picked.givenName,
+                    familyName: picked.familyName,
                     phone: picked.phone ?? '',
                     email: picked.email ?? '',
                   })
@@ -1099,6 +1126,7 @@ export function ReportFormPage() {
           </>
         ) : null}
       </div>
+      <LegalFooter />
     </main>
   )
 }

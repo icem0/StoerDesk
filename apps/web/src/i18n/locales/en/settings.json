@@ -1118,7 +1118,8 @@
       "confirmDelete": "Delete the contact „{{name}}“?",
       "fields": {
         "objectNo": "Object number",
-        "name": "Name",
+        "givenName": "First name",
+        "familyName": "Last name",
         "email": "E-mail",
         "phone": "Phone",
         "role": "Function"
@@ -1137,7 +1138,96 @@
         "object_contact_managed_by_bma": "This contact comes from BMAcloud. Change it there — or switch on „Write contacts back“ in the BMAcloud sync. It can be deleted in BMAcloud only.",
         "bma_request_failed": "BMAcloud did not accept the change; nothing was changed.",
         "bma_not_configured": "No API key is stored for BMAcloud."
+      },
+      "requests": {
+        "title": "Proposed contact people ({{count}})",
+        "bma": "from BMAcloud",
+        "proposed": "Proposed",
+        "current": "Stored",
+        "none": "nobody",
+        "approve": "Approve",
+        "reject": "Reject",
+        "errors": {
+          "bma_request_failed": "BMAcloud did not accept the change; the proposal stays open.",
+          "bma_not_configured": "No API key is stored for BMAcloud.",
+          "contact_request_decided": "This proposal has already been decided.",
+          "unknown": "That did not work. Please try again."
+        }
       }
+    },
+    "legal": {
+      "title": "Legal",
+      "loading": "Loading …",
+      "forbiddenNotice": "No permission for the legal data.",
+      "intro": "Enter the data from which the imprint and the privacy notice are generated. Nothing is built in; the texts follow EU law, national specifics go into extra rows or free text.",
+      "incomplete": "The data is incomplete – registration and saving of contacts are locked. Missing:",
+      "publicNtfy": "The ntfy channel points at the public service ntfy.sh (a third country). Check processing agreement and transfer or use your own server.",
+      "groups": {
+        "provider": "Provider (imprint)",
+        "controller": "Controller (privacy)",
+        "dpo": "Data protection officer",
+        "authority": "Supervisory authority (right to complain)",
+        "extra": "Further imprint rows"
+      },
+      "fields": {
+        "provider": {
+          "name": "Name / company",
+          "legalForm": "Legal form",
+          "street": "Street and number",
+          "postalCode": "Postal code",
+          "city": "City",
+          "country": "Country",
+          "representedBy": "Represented by",
+          "phone": "Phone",
+          "email": "E-mail",
+          "website": "Website",
+          "contactFormUrl": "Contact form address",
+          "registerCourt": "Register (e.g. commercial register, court)",
+          "registerNumber": "Register number",
+          "vatId": "VAT ID",
+          "shareCapital": "Share capital",
+          "supervisoryAuthority": "Supervisory authority of the activity"
+        },
+        "controller": {
+          "name": "Name / company",
+          "street": "Street and number",
+          "postalCode": "Postal code",
+          "city": "City",
+          "country": "Country",
+          "email": "E-mail",
+          "phone": "Phone"
+        },
+        "dpo": {
+          "name": "Name",
+          "email": "E-mail",
+          "phone": "Phone"
+        },
+        "authority": {
+          "name": "Data protection supervisory authority",
+          "url": "Website of the authority"
+        }
+      },
+      "sameAsProvider": "The controller is the provider",
+      "dpoAppointed": "A data protection officer is appointed",
+      "extraLabel": "Label",
+      "extraValue": "Value",
+      "addRow": "Add row",
+      "removeRow": "Remove",
+      "texts": {
+        "imprint": "Imprint texts",
+        "privacy": "Privacy notice texts"
+      },
+      "textsHint": "The addition is appended, a replacement text replaces the whole page. Plain text, paragraphs separated by a blank line.",
+      "addition": "Addition ({{lang}})",
+      "override": "Replacement text ({{lang}})",
+      "save": "Save",
+      "readOnly": "Read only: changing needs the right to write settings.",
+      "errors": {
+        "invalid_request": "A value is invalid (check e-mail or address).",
+        "unknown": "Saving failed."
+      },
+      "preview": "Preview",
+      "previewHint": "Shows the last saved state."
     },
     "permissionGroups": {
       "ticket": "Tickets",

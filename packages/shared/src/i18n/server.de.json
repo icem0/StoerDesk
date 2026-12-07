@@ -104,5 +104,95 @@
       "unstaffed": "nicht besetzt",
       "offered": "dem Pool angeboten, noch nicht übernommen"
     }
+  },
+  "legal": {
+    "label": {
+      "name": "Name",
+      "legalForm": "Rechtsform",
+      "address": "Anschrift",
+      "country": "Land",
+      "representedBy": "Vertreten durch",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "website": "Website",
+      "contactForm": "Kontaktformular",
+      "registerCourt": "Register",
+      "registerNumber": "Registernummer",
+      "vatId": "USt-IdNr. / VAT ID",
+      "shareCapital": "Stammkapital / Kapital",
+      "supervisoryAuthority": "Aufsichtsbehörde",
+      "authority": "Aufsichtsbehörde für den Datenschutz",
+      "authorityUrl": "Website der Behörde"
+    },
+    "imprint": {
+      "title": "Impressum",
+      "basis": "Angaben nach Art. 5 der Richtlinie 2000/31/EG (E-Commerce-Richtlinie) und dem nationalen Recht des Mitgliedstaats des Anbieters.",
+      "section": {
+        "provider": "Anbieter",
+        "register": "Register, Steuer und Aufsicht",
+        "extra": "Weitere Angaben",
+        "more": "Ergänzungen"
+      }
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "intro": "Diese Erklärung informiert nach Art. 13 und 14 der Verordnung (EU) 2016/679 (DSGVO) darüber, welche personenbezogenen Daten bei der Nutzung dieses Störungsdesks verarbeitet werden.",
+      "section": {
+        "controller": "Verantwortlicher",
+        "dpo": "Datenschutzbeauftragter",
+        "data": "Welche Daten wir verarbeiten und warum",
+        "recipients": "Empfänger",
+        "transfer": "Übermittlung in Drittländer",
+        "retention": "Speicherdauer",
+        "rights": "Ihre Rechte",
+        "storage": "Cookies und lokale Speicherung",
+        "more": "Ergänzungen"
+      },
+      "data": {
+        "report": "Störungsmeldung: Ihre Beschreibung, optionale Fotos, optional Name, Telefonnummer und E-Mail-Adresse sowie der Zeitpunkt der Meldung. Zweck: die Störung bearbeiten und bei Rückfragen erreichbar sein. Rechtsgrundlage: Art. 6 Abs. 1 lit. b oder f DSGVO (berechtigtes Interesse am Betrieb der Anlage). Die Angabe von Kontaktdaten ist freiwillig.",
+        "contact": "Ansprechpartner eines Objekts: Wer bei einer Meldung eine Ansprechperson nennt, kann deren Namen und Kontaktdaten für das Objekt speichern lassen; sie werden bei späteren Meldungen vorgeschlagen. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO. Die genannte Person wird von der meldenden Person informiert (Art. 14 DSGVO); sie kann Auskunft, Berichtigung und Löschung verlangen.",
+        "account": "Kundenkonto: Name, E-Mail-Adresse, Passwort (nur als Hash), Zeitpunkt und Version der zur Kenntnis genommenen Datenschutzerklärung und Ihre Meldungen. Zweck: Ihr Zugang zum Kundenportal. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+        "logs": "Technische Protokolle: IP-Adresse, aufgerufene Adresse, Zeitpunkt und Ergebnis jeder Anfrage sowie Änderungen der Verwaltung. Zweck: Sicherheit, Missbrauchsschutz und Nachvollziehbarkeit. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO. Aufbewahrung: Systemprotokoll {{logDays}} Tage, Änderungsprotokoll {{auditDays}} Tage, Spam-Schutz {{throttleDays}} Tage.",
+        "photos": "Bitte fotografieren Sie keine Personen. Fotos dienen nur der Beurteilung der Störung."
+      },
+      "recipients": {
+        "base": "Ihre Daten sehen nur die Beschäftigten des Verantwortlichen, die die Störung bearbeiten. Dienstleister, die in unserem Auftrag Daten verarbeiten, sind nach Art. 28 DSGVO vertraglich gebunden.",
+        "email": "Versand von E-Mails über {{provider}}.",
+        "emailM365": "Microsoft 365 (Microsoft Ireland Operations Ltd.)",
+        "emailOwn": "dem vom Verantwortlichen eingerichteten Mailserver",
+        "ntfy": "Benachrichtigung der Beschäftigten über den ntfy-Server {{host}}.",
+        "telegram": "Benachrichtigung der Beschäftigten über Telegram.",
+        "webpush": "Browser-Benachrichtigungen (Web Push) der Beschäftigten über die Push-Dienste des jeweiligen Browsers (Google, Apple, Mozilla).",
+        "signal": "Benachrichtigung der Beschäftigten über Signal.",
+        "matrix": "Benachrichtigung der Beschäftigten über Matrix.",
+        "whatsapp": "Benachrichtigung der Beschäftigten über WhatsApp."
+      },
+      "transfer": {
+        "none": "Wir übermitteln Ihre Daten nicht in Länder außerhalb der Europäischen Union und des Europäischen Wirtschaftsraums.",
+        "some": "Bei den genannten Diensten (Telegram, Web Push, ein öffentlicher ntfy-Dienst) kann eine Übermittlung in Drittländer stattfinden. Sie erfolgt nur nach Kapitel V DSGVO, etwa auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln."
+      },
+      "retention": {
+        "contact": "Kontaktdaten einer Meldung werden {{months}} Monate nach Abschluss der Meldung anonymisiert.",
+        "photos": "Fotos werden {{months}} Monate nach Abschluss der Meldung gelöscht.",
+        "contacts": "Ansprechpartner eines Objekts, die aus Meldungen stammen, werden gelöscht, wenn sie {{months}} Monate nicht mehr verwendet wurden."
+      },
+      "rights": {
+        "list": "Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO). Wenn Sie in die Verarbeitung eingewilligt haben, können Sie die Einwilligung jederzeit widerrufen (Art. 7 Abs. 3).",
+        "complaint": "Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO).",
+        "provision": "Sie sind nicht verpflichtet, personenbezogene Daten anzugeben. Ohne Kontaktdaten können wir Sie bei Rückfragen nicht erreichen. Eine automatisierte Entscheidungsfindung einschließlich Profiling findet nicht statt."
+      },
+      "storage": {
+        "intro": "Diese Anwendung speichert nur, was für den angeforderten Dienst unbedingt erforderlich ist oder was Sie selbst eingestellt haben (Art. 5 Abs. 3 der Richtlinie 2002/58/EG). Es gibt keine Analyse, keine Werbung und keine eingebundenen Inhalte Dritter, daher ist kein Einwilligungsbanner nötig.",
+        "session": "Sitzungs-Cookie „session“: hält Sie nach der Anmeldung angemeldet; wird nur nach der Anmeldung gesetzt.",
+        "language": "Sprache: Ihre gewählte Sprache wird im lokalen Speicher des Browsers gehalten.",
+        "alarm": "Alarmton: Ihre Einstellung des Alarmtons wird im lokalen Speicher des Browsers gehalten.",
+        "pwa": "Offline-Speicher (Service Worker): ermöglicht die Nutzung ohne Verbindung und die Installation als App.",
+        "push": "Web Push: nur wenn Sie im Browser Benachrichtigungen erlauben."
+      }
+    },
+    "footer": {
+      "imprint": "Impressum",
+      "privacy": "Datenschutz"
+    }
   }
 }

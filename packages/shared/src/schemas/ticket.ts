@@ -74,6 +74,9 @@ export type AnswerAssignmentBody = z.infer<typeof answerAssignmentBodySchema>
 
 export const publicReportContactSchema = z.object({
   name: trimmedText(120),
+  /** First and last name in the shape of BMAcloud (ADR-0082 §3); `name` is then derived. */
+  givenName: trimmedText(80).optional(),
+  familyName: trimmedText(80).optional(),
   phone: trimmedText(60),
   email: trimmedText(320).pipe(z.email().optional()),
 })
