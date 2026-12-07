@@ -30,6 +30,7 @@ describe('the contracts of the customer portal', () => {
       email: '  Kunde@Beispiel.ORG ',
       givenName: 'Erika',
       familyName: 'Mustermann',
+      privacyAccepted: true,
     })
 
     expect(parsed.email).toBe('kunde@beispiel.org')
@@ -39,6 +40,9 @@ describe('the contracts of the customer portal', () => {
 
   it('refuses an address that is no address', () => {
     expect(customerRegisterRequestSchema.safeParse({ email: 'not-an-address' }).success).toBe(false)
+    expect(
+      customerRegisterRequestSchema.safeParse({ email: 'a@b.org', givenName: 'A', familyName: 'B' }).success,
+    ).toBe(false)
   })
 
   it('asks for a password of at least twelve characters', () => {
@@ -65,7 +69,12 @@ describe('the contracts of the customer portal', () => {
       contact: { name: undefined, phone: '000' },
       trainedPersonConfirmed: true,
       emailNotifications: true,
-      register: { email: 'kunde@beispiel.org' },
+      register: {
+        email: 'kunde@beispiel.org',
+        givenName: 'Erika',
+        familyName: 'Mustermann',
+        privacyAccepted: true,
+      },
     })
 
     expect(parsed.trainedPersonConfirmed).toBe(true)

@@ -50,6 +50,13 @@ export const users = pgTable(
      * written in the own settings, named to the parties of a readiness shift.
      */
     mobilePhone: text('mobile_phone'),
+    /**
+     * The version of the privacy notice the customer acknowledged at the
+     * registration and when (ADR-0081 §4, WP-M56-04); `NULL` for accounts of the
+     * administration and for registrations before the notice existed.
+     */
+    privacyAcceptedVersion: integer('privacy_accepted_version'),
+    privacyAcceptedAt: timestamp('privacy_accepted_at', timestampOptions),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
@@ -407,6 +414,8 @@ export const objectContacts = pgTable(
     role: text('role'),
     source: text('source').notNull(),
     externalId: text('external_id'),
+    /** When a report last named or used this contact — the retention of contacts from reports runs on it (ADR-0081 §6). */
+    lastUsedAt: timestamp('last_used_at', timestampOptions).notNull().defaultNow(),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },

@@ -13,6 +13,7 @@ import { seedRbac } from '../../db/seed-rbac'
 import { generateQrToken } from '../../objects/qr'
 import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 /** The registration that starts at the QR code (ADR-0082 §1, §2, WP-M57-01). */
 
@@ -49,7 +50,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         method: 'POST',
         url: `/api/v1/public/m/${token}/register`,
         headers: { 'content-type': 'application/json' },
-        payload: { givenName: 'Erika', familyName: 'Muster', password: 'ein-langes-passwort', ...payload },
+        payload: { givenName: 'Erika', familyName: 'Muster', password: 'ein-langes-passwort', privacyAccepted: true, ...payload },
       })
     }
 
@@ -69,6 +70,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(settings).values([
         { key: 'customer.portal_enabled', value: true },
         { key: 'customer.registration_enabled', value: true },
+        { key: 'legal', value: COMPLETE_LEGAL },
       ])
       await seedRbac(db)
       process.env.DATABASE_URL = url
@@ -113,6 +115,29 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const short = await register(qrToken, { email: 'b@example.org', password: 'kurz' })
       expect(short.statusCode).toBe(400)
       expect(short.json().params.fields).toContain('password')
+    })
+
+    it('requires the privacy notice and stores the version taken note of', async () => {
+      const without = await register(qrToken, { email: 'ohne-hinweis@example.org', privacyAccepted: false })
+      expect(without.statusCode).toBe(400)
+
+      const [user] = await db.select().from(users).where(eq(users.email, 'erika@example.org'))
+      expect(user?.privacyAcceptedVersion).toBe(1)
+      expect(user?.privacyAcceptedAt).not.toBeNull()
+    })
+
+    it('answers 409 legal_incomplete while the legal data is missing', async () => {
+      await db.delete(settings).where(eq(settings.key, 'legal'))
+      const answer = await app.inject({
+        method: 'POST',
+        url: `/api/v1/public/m/${qrToken}/register`,
+        remoteAddress: '10.77.0.9',
+        headers: { 'content-type': 'application/json' },
+        payload: { givenName: 'Erika', familyName: 'Muster', email: 'spaet@example.org', password: 'ein-langes-passwort', privacyAccepted: true },
+      })
+      expect(answer.statusCode).toBe(409)
+      expect(answer.json().code).toBe('legal_incomplete')
+      await db.insert(settings).values({ key: 'legal', value: COMPLETE_LEGAL })
     })
 
     it('makes the account usable over the link of the mail', async () => {

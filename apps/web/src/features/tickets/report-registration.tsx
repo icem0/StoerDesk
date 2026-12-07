@@ -55,6 +55,7 @@ export function ReportRegistration({
             familyName,
             email,
             password,
+            privacyAccepted: true,
             phone: phone.trim() || undefined,
           }),
         },
@@ -74,9 +75,18 @@ export function ReportRegistration({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const parsed = qrRegisterRequestSchema.safeParse({ givenName, familyName, email, password })
-    const fields = parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0]))
-    if (!privacyRead) fields.push('privacy')
+    const parsed = qrRegisterRequestSchema.safeParse({
+      givenName,
+      familyName,
+      email,
+      password,
+      privacyAccepted: privacyRead,
+    })
+    const fields = parsed.success
+      ? []
+      : parsed.error.issues.map((issue) =>
+          issue.path[0] === 'privacyAccepted' ? 'privacy' : String(issue.path[0]),
+        )
     setInvalid(fields)
     if (fields.length === 0) register.mutate()
   }
@@ -132,9 +142,10 @@ export function ReportRegistration({
     )
   }
 
+  const knownCode = register.error instanceof ApiError ? register.error.code : undefined
   const errorCode =
-    register.error instanceof ApiError && register.error.code === 'registration_unavailable'
-      ? 'registration_unavailable'
+    knownCode === 'registration_unavailable' || knownCode === 'legal_incomplete'
+      ? knownCode
       : 'unknown'
 
   return (

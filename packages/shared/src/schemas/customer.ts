@@ -54,6 +54,11 @@ export const customerRegisterRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   givenName: trimmedText(80),
   familyName: trimmedText(80),
+  /**
+   * The customer acknowledged the privacy notice (ADR-0081 §4, WP-M56-04): the
+   * registration is refused without it, the server stores the version it showed.
+   */
+  privacyAccepted: z.literal(true),
 })
 
 export type CustomerRegisterRequest = z.infer<typeof customerRegisterRequestSchema>

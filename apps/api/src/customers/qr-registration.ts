@@ -1,6 +1,12 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import fp from 'fastify-plugin'
-import { PERMISSIONS, customerTokenSchema, qrRegisterRequestSchema, qrTokenSchema } from '@stoerdesk/shared'
+import {
+  PERMISSIONS,
+  customerTokenSchema,
+  legalCompleteness,
+  qrRegisterRequestSchema,
+  qrTokenSchema,
+} from '@stoerdesk/shared'
 
 import { hashPassword } from '../auth/password'
 import { requirePermission } from '../auth/requirePermission'
@@ -9,6 +15,7 @@ import type { Database } from '../db/client'
 import { accountTokens, objectAssignments, objects, users } from '../db/schema'
 import { sendEmailNotification } from '../notifications/channels/email'
 import { readCustomerPortalSwitches } from '../settings/customers'
+import { readLegal } from '../settings/legal'
 import { contactMatchState } from '../objects/contact-requests'
 import { readMailbox } from './mail'
 import { createPendingCustomer, CustomerServiceError, hashAccountToken } from './registration'
@@ -96,6 +103,12 @@ export const customerQrRegistrationRoutes = fp<{ database: Db; env: Env }>(async
         return reply.code(409).send({ code: 'registration_unavailable', params: {} })
       }
 
+      // ADR-0081 §5: an incomplete imprint or privacy notice locks the registration.
+      const legal = await readLegal(database)
+      if (!legalCompleteness(legal.data).complete) {
+        return reply.code(409).send({ code: 'legal_incomplete', params: {} })
+      }
+
       const locale = request.headers['accept-language']?.toLowerCase().startsWith('en') ? 'en' : 'de'
       const passwordHash = await hashPassword(parsed.data.password)
 
@@ -107,6 +120,7 @@ export const customerQrRegistrationRoutes = fp<{ database: Db; env: Env }>(async
             givenName: parsed.data.givenName,
             familyName: parsed.data.familyName,
             createdVia: 'qr_registration',
+            privacyVersion: legal.version,
           })
           await tx.update(users).set({ passwordHash }).where(eq(users.id, customer.userId))
           await tx

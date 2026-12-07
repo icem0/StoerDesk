@@ -93,7 +93,7 @@
     },
     "photos": {
       "label": "Photos",
-      "hint": "Up to {{max}} photos — they are scaled down on the device before they are sent.",
+      "hint": "Up to {{max}} photos — they are scaled down on the device before they are sent. Please do not photograph people.",
       "add": "Add photo",
       "remove": "Remove photo",
       "previewAlt": "Preview of photo {{index}}",
@@ -108,7 +108,7 @@
       "privacy": "These details are only used for questions about this report and are deleted once the retention period ends.",
       "stored": "Stored contact",
       "storedPlaceholder": "Use a contact …",
-      "save": "Keep this contact for the installation so the next report offers it.",
+      "save": "Save this contact for the system so it is offered with the next report. I have informed the named person.",
       "loginHint": "Already a customer account? Signed in, the stored contacts are offered — optional."
     },
     "spam": {
@@ -216,7 +216,8 @@
       },
       "errors": {
         "registration_unavailable": "Registration is not possible right now.",
-        "unknown": "That did not work. Please try again."
+        "unknown": "That did not work. Please try again.",
+        "legal_incomplete": "Registration is not possible right now because the legal notices of this installation are incomplete."
       },
       "phone": "Phone (optional)",
       "otherContact": "Another contact person is stored for this object. Are you the new contact person?",

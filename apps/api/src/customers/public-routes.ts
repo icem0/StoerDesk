@@ -11,6 +11,8 @@ import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { readMailbox, sendPasswordResetMail, sendRegistrationMail } from './mail'
 import { readCustomerPortalSwitches } from '../settings/customers'
+import { readLegal } from '../settings/legal'
+import { legalCompleteness } from '@stoerdesk/shared'
 import {
   consumeAccountToken,
   createPasswordResetToken,
@@ -66,7 +68,12 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
         readMailbox(database, env),
       ])
 
-      return { available: switches.registrationEnabled && mailbox.ready }
+      // ADR-0081 §5: an incomplete imprint or privacy notice locks the
+      // registration — a customer must not hand over data under a notice that
+      // names nobody. The fault report itself is never locked.
+      const legal = legalCompleteness((await readLegal(database)).data)
+
+      return { available: switches.registrationEnabled && mailbox.ready && legal.complete }
     })
 
     app.post(
@@ -88,6 +95,12 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
           return reply.code(409).send({ code: 'registration_unavailable', params: {} })
         }
 
+        const legal = await readLegal(database)
+
+        if (!legalCompleteness(legal.data).complete) {
+          return reply.code(409).send({ code: 'legal_incomplete', params: {} })
+        }
+
         const locale = request.headers['accept-language']?.toLowerCase().startsWith('en')
           ? 'en'
           : 'de'
@@ -98,6 +111,7 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
             givenName: parsed.data.givenName,
             familyName: parsed.data.familyName,
             createdVia: 'registration',
+            privacyVersion: legal.version,
           })
 
           const link = `${baseUrlOf(request, env)}/portal/activate/${customer.token}`

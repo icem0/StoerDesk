@@ -1,7 +1,7 @@
 # WP-M56-05: the storage guard test and the privacy templates
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M56-03
 phase: 56
 milestone: m56
@@ -17,7 +17,7 @@ files-read:
 
 files-write:
 
-- apps/web/src/**tests**/storage-inventory.test.ts
+- apps/web/src/__tests__/storage-inventory.test.ts
 - docs/COMPLIANCE.md
 - docs/privacy/RECORD-OF-PROCESSING.md
 - docs/privacy/PROCESSORS.md
@@ -42,4 +42,5 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Phase 56 is closed. Not done, deliberately small: the legal footer on the shell and the TV page, the footer in the customer portal mails, and the mail footer is German only. These are remarks, not announced work packages.
+- The inventory in `docs/COMPLIANCE.md` now lists `outbox` (IndexedDB), which the earlier table missed.

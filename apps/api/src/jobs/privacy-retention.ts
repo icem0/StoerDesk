@@ -5,7 +5,7 @@ import { PgBoss } from 'pg-boss'
 
 import { createDatabase } from '../db/client'
 import type { Database } from '../db/client'
-import { bmaSyncRuns, reportThrottle, ticketPhotos, tickets } from '../db/schema'
+import { bmaSyncRuns, objectContacts, reportThrottle, ticketPhotos, tickets } from '../db/schema'
 import { readPrivacyRetentionSettings } from '../settings/privacy'
 import type { QrCleanupLogger } from './qr-cleanup'
 
@@ -127,6 +127,8 @@ export type PrivacyRetentionOptions = {
 
 export type PrivacyRetentionResult = {
   anonymized: number
+  /** Contacts of objects that came from reports and were not used for the contact window (ADR-0081 §6). */
+  contactsDeleted: number
   photosDeleted: number
   throttleDeleted: number
   syncRunsDeleted: number
@@ -178,6 +180,20 @@ async function deleteExpiredPhotos(database: Db, uploadDir: string, cutoff: Date
 }
 
 /**
+ * Deletes the contacts of objects that a report saved (`source = 'report'`) and
+ * that no report used since `cutoff` (ADR-0081 §6). Contacts of BMAcloud and of
+ * the staff are managed elsewhere and stay.
+ */
+async function deleteUnusedReportContacts(database: Db, cutoff: Date): Promise<number> {
+  const deleted = await database
+    .delete(objectContacts)
+    .where(and(eq(objectContacts.source, 'report'), lte(objectContacts.lastUsedAt, cutoff)))
+    .returning({ id: objectContacts.id })
+
+  return deleted.length
+}
+
+/**
  * Drops `report_throttle` rows older than `THROTTLE_RETENTION_DAYS`: the request
  * IP exists only for the spam window and is never part of a ticket.
  */
@@ -220,6 +236,10 @@ export async function runPrivacyRetention(
     monthsBefore(now, windows.contactRetentionMonths),
     batchSize,
   )
+  const contactsDeleted = await deleteUnusedReportContacts(
+    database,
+    monthsBefore(now, windows.contactRetentionMonths),
+  )
   const photosDeleted = await deleteExpiredPhotos(
     database,
     uploadDir,
@@ -234,7 +254,7 @@ export async function runPrivacyRetention(
     new Date(now.getTime() - SYNC_RUN_RETENTION_DAYS * DAY_MS),
   )
 
-  return { anonymized, photosDeleted, throttleDeleted, syncRunsDeleted }
+  return { anonymized, contactsDeleted, photosDeleted, throttleDeleted, syncRunsDeleted }
 }
 
 /**
@@ -262,13 +282,14 @@ export async function startPrivacyRetentionJob(
     const { client, database } = createDatabase(connectionString)
 
     try {
-      const { anonymized, photosDeleted, throttleDeleted, syncRunsDeleted } =
+      const { anonymized, contactsDeleted, photosDeleted, throttleDeleted, syncRunsDeleted } =
         await runPrivacyRetention(database, { uploadDir })
 
       log?.info(
         {
           queue: PRIVACY_RETENTION_QUEUE,
           anonymized,
+          contactsDeleted,
           photosDeleted,
           throttleDeleted,
           syncRunsDeleted,

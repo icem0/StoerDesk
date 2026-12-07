@@ -23,7 +23,9 @@
       "submitting": "Creating …",
       "sent": "We sent you a link to confirm to {{email}}.",
       "unavailable": "Registration is not possible in this installation.",
-      "hint": "You receive a link that sets your password. The link is valid for 24 hours."
+      "hint": "You receive a link that sets your password. The link is valid for 24 hours.",
+      "privacy": "I have read the privacy notice.",
+      "privacyLink": "Open the privacy notice"
     },
     "reset": {
       "submit": "Request a new password",
@@ -46,7 +48,8 @@
       "token_unknown": "This link is not valid any more.",
       "token_expired": "This link has expired. Please request a new one.",
       "internal_error": "The request failed.",
-      "customer_portal_disabled": "The customer portal is switched off in this installation."
+      "customer_portal_disabled": "The customer portal is switched off in this installation.",
+      "legal_incomplete": "Registration is not possible right now because the legal notices of this installation are incomplete."
     }
   },
   "portal": {

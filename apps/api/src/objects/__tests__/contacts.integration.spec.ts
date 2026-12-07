@@ -11,6 +11,7 @@ import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { generateQrToken } from '../qr'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 const testDatabase = await openTestDatabase()
 
@@ -72,6 +73,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
       await seedRbac(db)
+      await db.insert(schema.settings).values({ key: 'legal', value: COMPLETE_LEGAL })
 
       process.env.DATABASE_URL = url
       process.env.NODE_ENV = 'test'

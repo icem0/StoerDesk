@@ -127,6 +127,14 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       objectId = onlyRow(insertedObject, 'object').id
 
+      const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS)
+
+      await db.insert(schema.objectContacts).values([
+        { objectId, name: 'Old Report', email: 'old-report@example.org', source: 'report', lastUsedAt: daysAgo(OLD_CLOSED_DAYS) },
+        { objectId, name: 'Used Report', email: 'used-report@example.org', source: 'report', lastUsedAt: daysAgo(10) },
+        { objectId, name: 'Old Office', email: 'old-office@example.org', source: 'staff', lastUsedAt: daysAgo(OLD_CLOSED_DAYS) },
+      ])
+
       oldTicketId = await insertTicket('old-closed', OLD_CLOSED_DAYS)
       recentTicketId = await insertTicket('recent-closed', RECENT_CLOSED_DAYS)
       openTicketId = await insertTicket('open', null)
@@ -173,6 +181,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(run).toEqual({
         anonymized: 1,
+        contactsDeleted: 1,
         photosDeleted: 2,
         throttleDeleted: 1,
         syncRunsDeleted: 1,
@@ -249,11 +258,21 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(await listPhotoFiles(recentTicketId)).toEqual(['recent.jpg'])
     })
 
+    it('deletes only report contacts that no report used within the window', async () => {
+      const left = await db
+        .select({ email: schema.objectContacts.email })
+        .from(schema.objectContacts)
+        .where(eq(schema.objectContacts.objectId, objectId))
+
+      expect(left.map((row) => row.email).sort()).toEqual(['old-office@example.org', 'used-report@example.org'])
+    })
+
     it('is idempotent: the same day again deletes nothing', async () => {
       const second = await runPrivacyRetention(db, { uploadDir, now })
 
       expect(second).toEqual({
         anonymized: 0,
+        contactsDeleted: 0,
         photosDeleted: 0,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
@@ -301,6 +320,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       // A two-month window reaches the ticket that closed 700 days ago.
       expect(run).toEqual({
         anonymized: 1,
+        contactsDeleted: 0,
         photosDeleted: 1,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
