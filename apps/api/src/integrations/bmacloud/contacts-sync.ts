@@ -1,5 +1,5 @@
 import { and, eq, or, sql } from 'drizzle-orm'
-import type { BmaAnlagePayload } from '@stoerdesk/shared'
+import { contactNames, type BmaAnlagePayload } from '@stoerdesk/shared'
 
 import type { Database } from '../../db/client'
 import { objectContacts, settings } from '../../db/schema'
@@ -33,7 +33,11 @@ export type BmaContactSlot = (typeof BMA_CONTACT_SLOTS)[number]
 
 export type BmaSlotContact = {
   slot: BmaContactSlot
+  /** „first last“ — the display name of StörDesk. */
   name: string
+  /** `ansprechpVN` / `ansprechpAGVN` and `ansprechpNN` / `ansprechpAGNN` (ADR-0082 §3). */
+  givenName?: string
+  familyName?: string
   email: string | null
   phone: string | null
 }
@@ -52,12 +56,16 @@ export function bmaContactsOf(anlage: BmaAnlagePayload): BmaSlotContact[] {
     {
       slot: 'ansprechp',
       name: `${clean(anlage.ansprechpVN)} ${clean(anlage.ansprechpNN)}`.trim(),
+      givenName: clean(anlage.ansprechpVN),
+      familyName: clean(anlage.ansprechpNN),
       email: orNull(clean(anlage.mail)),
       phone: orNull(clean(anlage.tel)),
     },
     {
       slot: 'auftraggeber',
       name: `${clean(anlage.ansprechpAGVN)} ${clean(anlage.ansprechpAGNN)}`.trim(),
+      givenName: clean(anlage.ansprechpAGVN),
+      familyName: clean(anlage.ansprechpAGNN),
       email: orNull(clean(anlage.mailAG)),
       phone: orNull(clean(anlage.telAG)),
     },
@@ -122,7 +130,7 @@ export async function pullBmaContacts(
         : [undefined]
     const target = byKey ?? byReach
     const values = {
-      name: contact.name,
+      ...contactNames(contact),
       email: contact.email,
       phone: contact.phone,
       role: ROLE[contact.slot],
@@ -167,7 +175,11 @@ export async function pushBmaContact(
   aid: string,
   contact: BmaSlotContact,
 ): Promise<void> {
-  const { first, last } = splitName(contact.name)
+  // First and last name travel as they are (ADR-0082 §3); only a contact
+  // without them is split from its display name.
+  const names = contactNames(contact)
+  const first = names.givenName
+  const last = names.familyName
   const patch: BmaContactPatch =
     contact.slot === 'ansprechp'
       ? {

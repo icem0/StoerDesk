@@ -397,7 +397,11 @@ export const objectContacts = pgTable(
     objectId: uuid('object_id')
       .notNull()
       .references(() => objects.id, { onDelete: 'cascade' }),
+    /** The display name: first and last name (ADR-0082 §3). */
     name: text('name').notNull(),
+    /** First name(s) and last name in the shape of BMAcloud (WP-M57-02). */
+    givenName: text('given_name').notNull().default(''),
+    familyName: text('family_name').notNull().default(''),
     email: text('email'),
     phone: text('phone'),
     role: text('role'),

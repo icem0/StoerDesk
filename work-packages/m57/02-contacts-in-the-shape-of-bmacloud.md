@@ -1,7 +1,7 @@
 # WP-M57-02: contacts in the shape of BMAcloud (first and last name)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M57-01
 phase: 57
 milestone: m57
@@ -25,6 +25,7 @@ files-write:
 - apps/api/src/objects/contacts.ts
 - apps/api/src/integrations/bmacloud/contacts-sync.ts
 - apps/api/src/tickets/report.ts
+- packages/shared/src/__tests__/contact-match.test.ts
 
 interfaces:
 
@@ -47,4 +48,8 @@ npm run check
 
 ## Handoff
 
+- Migration `0089_contact_given_family_name.sql`: `given_name`, `family_name` (NOT NULL, default `''`), existing names split at the last space.
+- Shared: `contactNames(input)` (first/last win, a bare `name` is split), `splitFullName`, `normalisePhone`, `matchContact(a, b)` → `'email' | 'phone' | 'name' | null` (phone: trailing 8 digits, one ends with the other).
+- `objectContactInputSchema` accepts `givenName`/`familyName` or a bare `name`; `objectContactSchema` answers both. The public report contact accepts `givenName`/`familyName` too.
+- BMA pull stores `ansprechpVN/NN` and `ansprechpAGVN/NN` unsplit; the push writes first/last name as stored.
 - Follow-up WP: WP-M57-02b (the web part).
