@@ -1998,7 +1998,8 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M56-01 | the legal data of the instance — `legal.*` settings, completeness check, public read of the generated texts, ADR-0081 | done | yes |
 | WP-M56-02 | the page „Rechtliches“ in the administration — form, preview, warning band, `ntfy.sh` warning | done | yes |
 | WP-M56-03 | the public pages /impressum and /datenschutz, the footers on every page and the mail footer | done | yes |
-| WP-M56-04 | the notice at the point of collection and the retention of contacts — privacy version at registration, Art. 14 confirmation, `last_used_at`, `409 legal_incomplete` | planned | yes |
+| WP-M56-04 | the privacy version at registration, the contact retention and `409 legal_incomplete` (API) — `last_used_at`, `contactsDeleted` | done | yes |
+| WP-M56-04b | the notice at the point of collection in the web forms — privacy checkbox, Art. 14 text, photo warning | planned | yes |
 | WP-M56-05 | the storage guard test and the privacy templates — inventory test, record of processing, processor list | planned | yes |
 | WP-M57-01 | registration after the report with the object link — form after the report, QR token on register and sign-in | done | yes |
 | WP-M57-02 | contacts in the shape of BMAcloud — first and last name, migration, pull/push, `matchContact` | done | yes |

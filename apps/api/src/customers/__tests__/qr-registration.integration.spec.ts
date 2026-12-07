@@ -10,6 +10,7 @@ import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { generateQrToken } from '../../objects/qr'
 import { buildServer } from '../../index'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 const testDatabase = await openTestDatabase()
 
@@ -57,6 +58,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(settings).values([
         { key: 'customer.portal_enabled', value: true },
         { key: 'customer.registration_enabled', value: true },
+        { key: 'legal', value: COMPLETE_LEGAL },
       ])
       await seedRbac(db)
 
@@ -126,7 +128,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const answer = await report({
         trainedPersonConfirmed: true,
         emailNotifications: true,
-        register: { email },
+        register: { email, privacyAccepted: true },
         contact: { phone: '000', email },
       })
 
@@ -164,7 +166,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const first = await report({
         trainedPersonConfirmed: true,
-        register: { email },
+        register: { email, privacyAccepted: true },
         contact: { phone: '000', email },
       })
 
@@ -172,7 +174,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const second = await report({
         trainedPersonConfirmed: true,
-        register: { email },
+        register: { email, privacyAccepted: true },
         contact: { phone: '000', email },
       })
 

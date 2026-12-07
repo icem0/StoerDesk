@@ -157,6 +157,8 @@ export const publicReportRequestSchema = z.object({
       email: z.string().trim().toLowerCase().pipe(z.email()),
       givenName: trimmedText(80),
       familyName: trimmedText(80),
+      /** Art. 13 GDPR: the notice was shown and taken note of (WP-M56-04). */
+      privacyAccepted: z.literal(true),
     })
     .optional(),
   /**

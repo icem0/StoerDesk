@@ -177,6 +177,7 @@ export async function upsertObjectContact(
         email: email ?? existing.email,
         phone: phone ?? existing.phone,
         ...(input.role !== undefined && input.role !== null ? { role: input.role } : {}),
+        lastUsedAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(objectContacts.id, existing.id))
@@ -190,6 +191,33 @@ export async function upsertObjectContact(
     .returning({ id: objectContacts.id })
 
   return inserted === undefined ? undefined : contactById(database, inserted.id)
+}
+
+/**
+ * A report used a stored contact (ADR-0081 §6): the contact of the object with
+ * the same e-mail (case-insensitive) or phone is marked as used now, so the
+ * retention of contacts from reports measures the time since the last use.
+ */
+export async function touchObjectContact(
+  database: Executor,
+  objectId: string,
+  contact: { email?: string | null; phone?: string | null },
+): Promise<void> {
+  const email = (contact.email ?? '').trim()
+  const phone = (contact.phone ?? '').trim()
+  const match = [
+    ...(email !== '' ? [eq(sql`lower(${objectContacts.email})`, email.toLowerCase())] : []),
+    ...(phone !== '' ? [eq(objectContacts.phone, phone)] : []),
+  ]
+
+  if (match.length === 0) {
+    return
+  }
+
+  await database
+    .update(objectContacts)
+    .set({ lastUsedAt: new Date() })
+    .where(and(eq(objectContacts.objectId, objectId), or(...match)))
 }
 
 /** Every contact, filtered by object number, object name, name, e-mail or phone. */

@@ -1,14 +1,14 @@
-# WP-M56-04: the notice at the point of collection and the retention of contacts
+# WP-M56-04: the privacy version at registration, the contact retention and `409 legal_incomplete` (API)
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M56-01, WP-M51-03
 phase: 56
 milestone: m56
 context-budget: 90k tokens
 spec: docs/DECISIONS/0081-legal-notices-and-data-protection-of-the-instance.md
 spec-lines: 90
-changed-lines: 600
+changed-lines: 520
 
 files-read:
 
@@ -19,15 +19,15 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/NNNN_privacy_notice_and_contact_use.sql (next free number)
-- apps/api/src/db/migrations/meta/_journal.json
+- apps/api/src/db/migrations/0091_privacy_notice_and_contact_use.sql
 - apps/api/src/jobs/privacy-retention.ts
 - apps/api/src/objects/contacts.ts
 - apps/api/src/customers/registration.ts
-- apps/web/src/features/customer/portal-auth-page.tsx
-- apps/web/src/features/tickets/report-form-page.tsx
-- apps/web/src/i18n/locales/de/ticket.json
-- apps/web/src/i18n/locales/en/ticket.json
+- apps/api/src/customers/public-routes.ts
+- apps/api/src/customers/qr-registration.ts
+- apps/api/src/tickets/report.ts
+- packages/shared/src/schemas/customer.ts
+- packages/shared/src/schemas/ticket.ts
 
 interfaces:
 
@@ -36,11 +36,12 @@ interfaces:
 
 ## Task
 
-ADR-0081 §4–§6: the registration shows the privacy link and stores the accepted notice version; the „save contact“ choice carries the Art. 14 confirmation; the report form warns not to photograph people; `last_used_at` is set when a contact is offered and used, and the retention job deletes report contacts unused for the configured months. The registration and the saving of contacts answer `409 legal_incomplete` while the data is incomplete — the fault report stays open.
+ADR-0081 §4–§6, API side: the registration bodies require `privacyAccepted: true` and store `users.privacy_accepted_version/at`; `object_contacts.last_used_at` is set when a report names or uses a contact; the retention job deletes `source = 'report'` contacts unused for the configured contact months (`contactsDeleted`). Registration (both routes) answers `409 legal_incomplete` while the legal data is incomplete, `available` is false then, and a report ignores `saveContact`/`register` — the fault report itself stays open.
 
 ## Non-goals
 
 - No terms of use (open question 5 of ADR-0081).
+- No web changes — WP-M56-04b.
 
 ## Acceptance
 
@@ -50,4 +51,4 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Follow-up WP: WP-M56-04b (privacy checkbox, Art. 14 text, photo warning, gating in the web forms).

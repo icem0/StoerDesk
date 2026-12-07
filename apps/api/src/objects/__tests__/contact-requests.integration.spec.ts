@@ -14,6 +14,7 @@ import { bmaContactsOf, pullBmaContacts } from '../../integrations/bmacloud/cont
 import { generateQrToken } from '../qr'
 import { buildServer } from '../../index'
 import { approveContactRequest, contactMatchState, proposeContactChange } from '../contact-requests'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 /** „Ich bin der neue Ansprechpartner“ (ADR-0082 §4–§6, WP-M57-03). */
 
@@ -88,6 +89,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('the new Ansprechpartner 
     await db.insert(settings).values([
       { key: 'customer.portal_enabled', value: true },
       { key: 'customer.registration_enabled', value: true },
+      { key: 'legal', value: COMPLETE_LEGAL },
     ])
     const office = await cookieFor('office-cr@example.org', 'office')
     adminId = office.id
@@ -121,7 +123,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('the new Ansprechpartner 
       method: 'POST',
       url: `/api/v1/public/m/${bmaObject.qrToken}/register`,
       headers: { 'content-type': 'application/json' },
-      payload: { givenName: 'Erika', familyName: 'Neu', email: 'erika.neu@example.org', password: 'ein-langes-passwort' },
+      payload: { givenName: 'Erika', familyName: 'Neu', email: 'erika.neu@example.org', password: 'ein-langes-passwort', privacyAccepted: true },
     })
     expect(answer.statusCode).toBe(202)
     expect(answer.json()).toEqual({ status: 'accepted', ansprechpartner: 'other' })

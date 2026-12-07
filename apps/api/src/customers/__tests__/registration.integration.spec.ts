@@ -10,6 +10,7 @@ import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 const testDatabase = await openTestDatabase()
 
@@ -38,6 +39,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(settings).values([
         { key: 'customer.portal_enabled', value: true },
         { key: 'customer.registration_enabled', value: true },
+        { key: 'legal', value: COMPLETE_LEGAL },
       ])
       await seedRbac(db)
 
@@ -84,7 +86,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         method: 'POST',
         url: '/api/v1/public/auth/register',
         headers: { 'content-type': 'application/json' },
-        payload: { email },
+        payload: { email, privacyAccepted: true },
       })
     }
 
