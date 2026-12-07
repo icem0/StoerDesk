@@ -101,7 +101,8 @@
     },
     "contact": {
       "hint": "Telefon oder E-Mail ist erforderlich — ohne Kontakt kann die Störung nicht zurückgemeldet werden.",
-      "name": "Name",
+      "givenName": "Vorname",
+      "familyName": "Nachname",
       "phone": "Telefon",
       "email": "E-Mail",
       "privacy": "Diese Angaben dienen nur der Rückfrage zu dieser Meldung und werden nach Ablauf der Aufbewahrungsfrist gelöscht.",

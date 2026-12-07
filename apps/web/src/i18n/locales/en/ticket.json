@@ -101,7 +101,8 @@
     },
     "contact": {
       "hint": "Phone or e-mail is required — without a contact the fault cannot be reported back.",
-      "name": "Name",
+      "givenName": "First name",
+      "familyName": "Last name",
       "phone": "Phone",
       "email": "E-mail",
       "privacy": "These details are only used for questions about this report and are deleted once the retention period ends.",

@@ -256,7 +256,7 @@ describe('ReportFormPage', () => {
     expect(body.clientUuid).toMatch(/^[0-9a-f-]{36}$/)
     expect(body.text).toBe('Rauchmelder im 2. Obergeschoss blinkt.')
     expect(body.faultTemplateKeys).toEqual(['bma.detector_fault'])
-    expect(body.contact).toEqual({ name: '', phone: '030 123456', email: '' })
+    expect(body.contact).toEqual({ givenName: '', familyName: '', phone: '030 123456', email: '' })
     expect(body.locale).toBe('de')
     expect(body.photos).toEqual([])
     expect(body.title).toBeUndefined()

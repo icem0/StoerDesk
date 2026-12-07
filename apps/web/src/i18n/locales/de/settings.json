@@ -1118,7 +1118,8 @@
       "confirmDelete": "Ansprechpartner „{{name}}“ löschen?",
       "fields": {
         "objectNo": "Objektnummer",
-        "name": "Name",
+        "givenName": "Vorname",
+        "familyName": "Nachname",
         "email": "E-Mail",
         "phone": "Telefon",
         "role": "Funktion"

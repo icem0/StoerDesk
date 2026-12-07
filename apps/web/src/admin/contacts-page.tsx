@@ -21,13 +21,14 @@ const buttonClass =
 const popoverClass =
   'flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
 
-type Draft = { name: string; email: string; phone: string; role: string }
+type Draft = { givenName: string; familyName: string; email: string; phone: string; role: string }
 
-const emptyDraft: Draft = { name: '', email: '', phone: '', role: '' }
+const emptyDraft: Draft = { givenName: '', familyName: '', email: '', phone: '', role: '' }
 
 function draftOf(contact: ObjectContact): Draft {
   return {
-    name: contact.name,
+    givenName: contact.givenName,
+    familyName: contact.familyName,
     email: contact.email ?? '',
     phone: contact.phone ?? '',
     role: contact.role ?? '',
@@ -55,7 +56,7 @@ function ContactFields({ draft, onChange }: { draft: Draft; onChange: (draft: Dr
 
   return (
     <>
-      {(['name', 'email', 'phone', 'role'] as const).map((field) => (
+      {(['givenName', 'familyName', 'email', 'phone', 'role'] as const).map((field) => (
         <label className="text-xs text-slate-400" key={field}>
           {t(`admin.contacts.fields.${field}`)}
           <input
@@ -155,7 +156,7 @@ export function ContactsPage() {
 
       {canWrite ? (
         <form
-          className="grid gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-5"
+          className="grid gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-3"
           data-testid="contact-add"
           onSubmit={(event) => {
             event.preventDefault()
@@ -173,7 +174,7 @@ export function ContactsPage() {
           </label>
           <ContactFields draft={newDraft} onChange={setNewDraft} />
           <button
-            className={`${buttonClass} bg-accent-600 text-white sm:col-span-5 sm:w-fit`}
+            className={`${buttonClass} bg-accent-600 text-white sm:col-span-3 sm:w-fit`}
             type="submit"
           >
             {t('admin.contacts.add')}
@@ -209,7 +210,7 @@ export function ContactsPage() {
             </p>
             {editing?.id === contact.id ? (
               <form
-                className="grid gap-2 sm:grid-cols-4"
+                className="grid gap-2 sm:grid-cols-3"
                 onSubmit={(event) => {
                   event.preventDefault()
                   save.mutate(editing)
@@ -219,7 +220,7 @@ export function ContactsPage() {
                   draft={editing.draft}
                   onChange={(draft) => setEditing({ id: contact.id, draft })}
                 />
-                <div className="flex gap-2 sm:col-span-4">
+                <div className="flex gap-2 sm:col-span-3">
                   <button className={`${buttonClass} bg-accent-600 text-white`} type="submit">
                     {t('admin.contacts.save')}
                   </button>

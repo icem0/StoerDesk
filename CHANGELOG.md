@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **First and last name in the forms (WP-M57-02b).** The report form and the contact administration ask for first and last name, in the shape BMAcloud expects.
 - **Contacts with first and last name, like BMAcloud (WP-M57-02).** Contacts of an object store first and last name; the BMAcloud sync takes them over unsplit and writes them back the same way. A shared matcher compares contacts by e-mail, phone and name.
 - **Registration after the report, linked to the object (WP-M57-01).** A reporter ticks „Konto anlegen“, sends the report and then sets name, e-mail and password in a short form; the account is linked to the object of the QR code automatically and becomes usable over the link of the mail. „Registrieren“ and „Anmelden“ on the landing page now link the object as well.
 - **Public legal pages and footer (WP-M56-03).** `/impressum` and `/datenschutz` render the legal data of the instance; „Impressum · Datenschutz“ sits on the QR landing page, the report form and the portal login. The business-letter lines of the entered provider are appended to the mails of the instance.
