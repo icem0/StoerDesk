@@ -66,6 +66,8 @@ export type CustomerRegisterRequest = z.infer<typeof customerRegisterRequestSche
  */
 export const qrRegisterRequestSchema = customerRegisterRequestSchema.extend({
   password: z.string().min(12).max(256),
+  /** Optional phone, used to match the Ansprechpartner of the object (ADR-0082 §4). */
+  phone: z.string().trim().max(60).optional(),
 })
 
 export type QrRegisterRequest = z.infer<typeof qrRegisterRequestSchema>

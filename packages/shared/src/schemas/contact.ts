@@ -143,3 +143,50 @@ export function matchContact(a: ContactLike, b: ContactLike): 'email' | 'phone' 
   }
   return null
 }
+
+/**
+ * How a registration at the QR code relates to the Ansprechpartner of the
+ * object (ADR-0082 §4): `match` — the same person; `other` — someone else is
+ * stored; `none` — nobody is stored. The name of the stored person is never
+ * answered on the public route (ADR-0076 §3).
+ */
+export const CONTACT_MATCH_STATES = ['match', 'other', 'none'] as const
+export const contactMatchStateSchema = z.enum(CONTACT_MATCH_STATES)
+export type ContactMatchState = z.infer<typeof contactMatchStateSchema>
+
+/** `POST /api/v1/public/m/:token/contact-request` — „Ich bin der neue Ansprechpartner“. */
+export const contactChangeProposalSchema = z
+  .object({
+    givenName: z.string().trim().max(80).default(''),
+    familyName: z.string().trim().min(1).max(80),
+    email: optionalText(320).pipe(z.email().nullable().optional()),
+    phone: optionalText(60),
+  })
+  .refine((value) => (value.email ?? null) !== null || (value.phone ?? null) !== null, {
+    path: ['email'],
+    message: 'contact_needs_email_or_phone',
+  })
+export type ContactChangeProposal = z.infer<typeof contactChangeProposalSchema>
+
+export const CONTACT_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'superseded'] as const
+export const contactRequestStatusSchema = z.enum(CONTACT_REQUEST_STATUSES)
+
+export const contactChangeRequestSchema = z.object({
+  id: z.uuid(),
+  objectId: z.uuid(),
+  objectNo: z.string(),
+  objectName: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  status: contactRequestStatusSchema,
+  /** The Ansprechpartner stored now, for the comparison of the office. */
+  current: z
+    .object({ name: z.string(), email: z.string().nullable(), phone: z.string().nullable() })
+    .nullable(),
+  /** Whether an approval writes into BMAcloud (the object comes from BMAcloud). */
+  bma: z.boolean(),
+  createdAt: z.iso.datetime(),
+})
+export type ContactChangeRequest = z.infer<typeof contactChangeRequestSchema>

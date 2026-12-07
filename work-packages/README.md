@@ -2003,7 +2003,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M57-01 | registration after the report with the object link — form after the report, QR token on register and sign-in | done | yes |
 | WP-M57-02 | contacts in the shape of BMAcloud — first and last name, migration, pull/push, `matchContact` | done | yes |
 | WP-M57-02b | contacts in the shape of BMAcloud (web) — report form, picker, contact admin | done | yes |
-| WP-M57-03 | the new Ansprechpartner — change request, office approval, BMAcloud write and re-pull | planned | yes |
+| WP-M57-03 | the new Ansprechpartner — change request, office approval, BMAcloud write and re-pull | done | yes |
 | WP-M57-03b | the new Ansprechpartner (web) — question after the registration, open requests on the contacts page | planned | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office

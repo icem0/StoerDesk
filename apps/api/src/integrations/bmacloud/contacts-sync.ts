@@ -1,8 +1,8 @@
 import { and, eq, or, sql } from 'drizzle-orm'
-import { contactNames, type BmaAnlagePayload } from '@stoerdesk/shared'
+import { contactNames, matchContact, type BmaAnlagePayload, type ContactLike } from '@stoerdesk/shared'
 
 import type { Database } from '../../db/client'
-import { objectContacts, settings } from '../../db/schema'
+import { contactChangeRequests, objectContacts, settings } from '../../db/schema'
 import type { BmaCloudClient, BmaContactPatch } from './client'
 
 /**
@@ -144,8 +144,36 @@ export async function pullBmaContacts(
     } else {
       await database.update(objectContacts).set(values).where(eq(objectContacts.id, target.id))
     }
+
+    // ADR-0082 §6: BMAcloud wins — a proposal it already holds is done.
+    if (contact.slot === 'ansprechp') {
+      await supersedeContactRequests(database, objectId, contact, now)
+    }
   }
 }
+
+/** The pull of BMAcloud closes the proposals whose person BMAcloud holds now (ADR-0082 §6). */
+export async function supersedeContactRequests(
+  database: Executor,
+  objectId: string,
+  slotContact: ContactLike | undefined,
+  now: Date = new Date(),
+): Promise<void> {
+  if (slotContact === undefined) return
+  const pending = await database
+    .select()
+    .from(contactChangeRequests)
+    .where(and(eq(contactChangeRequests.objectId, objectId), eq(contactChangeRequests.status, 'pending')))
+  for (const row of pending) {
+    if (matchContact(row, slotContact) !== null) {
+      await database
+        .update(contactChangeRequests)
+        .set({ status: 'superseded', decidedAt: now, updatedAt: now })
+        .where(eq(contactChangeRequests.id, row.id))
+    }
+  }
+}
+
 
 /** Whether a change in StörDesk is written into BMAcloud (default: no). */
 export async function readBmaContactsPush(database: Executor): Promise<boolean> {

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **The new Ansprechpartner, approved by the office (WP-M57-03).** A registration at the QR code is matched against the Ansprechpartner of the object; a reporter can propose to be the new one. The office approves or rejects; an approval writes the Ansprechpartner into BMAcloud and pulls the Anlage again, and BMAcloud stays the system of record.
 - **First and last name in the forms (WP-M57-02b).** The report form and the contact administration ask for first and last name, in the shape BMAcloud expects.
 - **Contacts with first and last name, like BMAcloud (WP-M57-02).** Contacts of an object store first and last name; the BMAcloud sync takes them over unsplit and writes them back the same way. A shared matcher compares contacts by e-mail, phone and name.
 - **Registration after the report, linked to the object (WP-M57-01).** A reporter ticks „Konto anlegen“, sends the report and then sets name, e-mail and password in a short form; the account is linked to the object of the QR code automatically and becomes usable over the link of the mail. „Registrieren“ and „Anmelden“ on the landing page now link the object as well.

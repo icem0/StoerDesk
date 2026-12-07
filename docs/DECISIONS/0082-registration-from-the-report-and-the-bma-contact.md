@@ -33,9 +33,10 @@ against it nor become the new Ansprechpartner.
 4. **Matching.** A registration is matched against the Ansprechpartner slot of
    the object in this order: e-mail, phone, first + last name (normalised).
    - match → the customer is that contact, nothing changes;
-   - an other person is stored → the customer is asked „In BMAcloud ist
-     <Name> als Ansprechpartner eingetragen. Sind Sie der neue
-     Ansprechpartner?“
+   - an other person is stored → the customer is asked „Für dieses Objekt ist
+     ein anderer Ansprechpartner eingetragen. Sind Sie der neue
+     Ansprechpartner?“ The public answer never names the stored person
+     (ADR-0076 §3: an anonymous scan sees no stored contact).
 5. **Approval by the office.** „Ja“ creates a change request, never a write.
    The office approves or rejects it; an approval writes the slot into
    BMAcloud (the approval is the explicit decision, independent of the push

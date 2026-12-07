@@ -9,6 +9,7 @@ import type { Database } from '../db/client'
 import { accountTokens, objectAssignments, objects, users } from '../db/schema'
 import { sendEmailNotification } from '../notifications/channels/email'
 import { readCustomerPortalSwitches } from '../settings/customers'
+import { contactMatchState } from '../objects/contact-requests'
 import { readMailbox } from './mail'
 import { createPendingCustomer, CustomerServiceError, hashAccountToken } from './registration'
 
@@ -144,7 +145,17 @@ export const customerQrRegistrationRoutes = fp<{ database: Db; env: Env }>(async
         }
       }
 
-      return reply.code(202).send({ status: 'accepted' })
+      // ADR-0082 §4: how the person relates to the Ansprechpartner of the object.
+      // The answer is the same whether the address was taken or not, and it
+      // never names the stored person.
+      const ansprechpartner = await contactMatchState(database, objectId, {
+        givenName: parsed.data.givenName,
+        familyName: parsed.data.familyName,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+      })
+
+      return reply.code(202).send({ status: 'accepted', ansprechpartner })
     },
   )
 
