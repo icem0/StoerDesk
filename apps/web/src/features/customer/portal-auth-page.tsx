@@ -201,8 +201,12 @@ export function PortalAuthPage() {
           <label className="flex flex-col gap-1 text-sm">
             {t('auth.fields.email')}
             <input
+              id="portal-email"
+              name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               className="rounded border border-slate-300 px-2 py-1"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -213,6 +217,8 @@ export function PortalAuthPage() {
             <label className="flex flex-col gap-1 text-sm">
               {t('auth.fields.password')}
               <input
+                id="portal-password"
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 className="rounded border border-slate-300 px-2 py-1"
@@ -227,6 +233,7 @@ export function PortalAuthPage() {
               <label className="flex flex-col gap-1 text-sm">
                 {t('auth.fields.givenName')}
                 <input
+                  name="given-name"
                   autoComplete="given-name"
                   className="rounded border border-slate-300 px-2 py-1"
                   value={givenName}
@@ -236,6 +243,7 @@ export function PortalAuthPage() {
               <label className="flex flex-col gap-1 text-sm">
                 {t('auth.fields.familyName')}
                 <input
+                  name="family-name"
                   autoComplete="family-name"
                   className="rounded border border-slate-300 px-2 py-1"
                   value={familyName}

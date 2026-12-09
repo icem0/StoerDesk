@@ -97,6 +97,8 @@ export function LoginForm() {
             type="email"
             name="email"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={values.email}
             onChange={(event) => setValues({ ...values, email: event.target.value })}
