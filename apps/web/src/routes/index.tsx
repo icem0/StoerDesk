@@ -32,6 +32,7 @@ import { GroupCreatePage } from '../admin/group-create-page'
 import { RouteErrorPage } from '../components/route-error-page'
 import { DeadlinesPage } from '../admin/deadlines-page'
 import { ContactsPage } from '../admin/contacts-page'
+import { ConsentPage } from '../admin/consent-page'
 import { LegalPage } from '../admin/legal-page'
 import { EscalationPage } from '../admin/escalation-page'
 import { EscalationStageCreatePage } from '../admin/escalation-stage-create-page'
@@ -225,6 +226,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <LegalPage />
+          </RequireSession>
+        ),
+      },
+      {
+        // The consent banner and its service register (ADR-0084, WP-M58-02).
+        path: '/admin/consent',
+        element: (
+          <RequireSession>
+            <ConsentPage />
           </RequireSession>
         ),
       },

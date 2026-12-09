@@ -1293,6 +1293,55 @@
       "log_read": "Protokoll lesen",
       "log_write": "Protokoll schreiben",
       "audit_read": "Historie der Installation lesen"
+    },
+    "consent": {
+      "title": "Cookies & Einwilligung",
+      "loading": "Lädt …",
+      "forbiddenNotice": "Dafür fehlt dir das Recht.",
+      "intro": "Trage hier jedes Fremdsystem ein, das die Installation nutzt. Der Banner fragt Besucher je Kategorie und je Dienst; alles ist zunächst aus. Notwendige Speicherungen (Anmeldung, Sprache, Auswahl) nennt der Banner automatisch. Die Datenschutzerklärung wird aus dieser Liste ergänzt.",
+      "bannerOn": "Der Banner wird angezeigt.",
+      "bannerOff": "Kein Banner: es ist kein einwilligungspflichtiger Dienst aktiv.",
+      "groups": {
+        "general": "Allgemein",
+        "services": "Eingesetzte Dienste"
+      },
+      "forceBanner": "Banner auch ohne aktiven Dienst anzeigen",
+      "renewalMonths": "Auswahl erneut abfragen nach (Monaten, 1–13)",
+      "noServices": "Keine Dienste eingetragen.",
+      "fields": {
+        "name": "Name",
+        "category": "Kategorie",
+        "provider": "Anbieter",
+        "storage": "Cookies / Speicher",
+        "retention": "Speicherdauer",
+        "privacyUrl": "Datenschutz-Link des Anbieters",
+        "scriptUrl": "Script-Adresse (https, wird erst nach Einwilligung geladen)",
+        "purpose": "Zweck ({{lang}})",
+        "thirdCountry": "Anbieter verarbeitet Daten außerhalb der EU/des EWR",
+        "enabled": "Aktiv"
+      },
+      "scriptHint": "Die Adresse muss im CSP des Reverse-Proxys erlaubt sein.",
+      "categories": {
+        "functional": "Funktional",
+        "statistics": "Statistik",
+        "marketing": "Marketing"
+      },
+      "presets": {
+        "statistics": "Statistik-Tool",
+        "map": "Karte",
+        "video": "Video",
+        "chat": "Chat"
+      },
+      "add": "Eigenen Dienst hinzufügen",
+      "addPreset": "{{name}} hinzufügen",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "readOnly": "Nur Lesen.",
+      "preview": "Vorschau der Banner-Liste",
+      "errors": {
+        "invalid_request": "Eine Angabe ist ungültig (https-Adresse, doppelte ID, Frist 1–13 Monate prüfen).",
+        "unknown": "Speichern fehlgeschlagen."
+      }
     }
   },
   "logs": {

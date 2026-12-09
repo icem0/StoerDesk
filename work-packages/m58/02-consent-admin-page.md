@@ -1,7 +1,7 @@
 # WP-M58-02: the page „Cookies & Einwilligung“ in the administration (UI)
 
 format: ctx-256k
-status: open
+status: done
 depends-on: WP-M58-01
 phase: 58
 milestone: m58
@@ -43,4 +43,5 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Page `ConsentPage` at `/admin/consent` (`apps/web/src/admin/consent-page.tsx`), menu entry `consent` in the settings menu, help key `page.adminConsent`.
+- Presets (statistics, map, video, chat) start **disabled** with an empty script address; the page shows whether the banner is on (derived by the server).

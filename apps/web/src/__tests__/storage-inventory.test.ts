@@ -19,6 +19,7 @@ const KNOWN: Record<string, string> = {
   'lib/alarm-tone.ts': 'stoerdesk.alarm-tone',
   'i18n/index.ts': 'i18nextLng',
   'lib/outbox.ts': 'outbox',
+  'features/consent/consent-store.ts': 'stoerdesk.consent',
 }
 
 const STORAGE_API = /\b(localStorage|sessionStorage|indexedDB)\b|document\.cookie/

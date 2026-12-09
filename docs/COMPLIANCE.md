@@ -31,16 +31,17 @@ Everything the web app stores on a device. The test `apps/web/src/__tests__/stor
 it is not strictly necessary for a service the user asked for, a consent work
 package first (§ 25 TDDDG).
 
-| Item                         | Kind                             | Purpose                                               | Consent        |
-| ---------------------------- | -------------------------------- | ----------------------------------------------------- | -------------- |
-| `session`                    | cookie, httpOnly, set at sign-in | sign-in                                               | not needed     |
-| `i18nextLng`                 | `localStorage`                   | language chosen by the user                           | not needed     |
-| `stoerdesk.alarm-tone`       | `localStorage`                   | switch the user turned on                             | not needed     |
-| `outbox` (offline reports)   | IndexedDB                        | reports typed offline, sent once the device is online | not needed     |
-| service worker and PWA cache | Cache Storage                    | offline use, installation                             | not needed     |
-| Web Push subscription        | Push API                         | notifications the user allowed in the browser prompt  | browser opt-in |
+| Item                         | Kind                             | Purpose                                                                                                | Consent        |
+| ---------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------- |
+| `session`                    | cookie, httpOnly, set at sign-in | sign-in                                                                                                | not needed     |
+| `i18nextLng`                 | `localStorage`                   | language chosen by the user                                                                            | not needed     |
+| `stoerdesk.consent`          | `localStorage`                   | the visitor's choice in the consent banner (version, time, per service) — remembers the refusal itself | not needed     |
+| `stoerdesk.alarm-tone`       | `localStorage`                   | switch the user turned on                                                                              | not needed     |
+| `outbox` (offline reports)   | IndexedDB                        | reports typed offline, sent once the device is online                                                  | not needed     |
+| service worker and PWA cache | Cache Storage                    | offline use, installation                                                                              | not needed     |
+| Web Push subscription        | Push API                         | notifications the user allowed in the browser prompt                                                   | browser opt-in |
 
-No analytics, no external fonts, no CDN, no third-party embeds.
+No analytics, no external fonts, no CDN, no third-party embeds **unless the operator adds a service in `/admin/consent` (ADR-0084)**: such a service runs only after the visitor's consent, and a new storage API of the app itself still needs a row here.
 
 ## Recipients and third countries (ADR-0081)
 

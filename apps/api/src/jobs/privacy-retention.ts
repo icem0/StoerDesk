@@ -2,10 +2,18 @@ import { and, eq, inArray, isNotNull, lte, or } from 'drizzle-orm'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { PgBoss } from 'pg-boss'
+import { CONSENT_EVENT_RETENTION_MONTHS } from '@stoerdesk/shared'
 
 import { createDatabase } from '../db/client'
 import type { Database } from '../db/client'
-import { bmaSyncRuns, objectContacts, reportThrottle, ticketPhotos, tickets } from '../db/schema'
+import {
+  bmaSyncRuns,
+  consentEvents,
+  objectContacts,
+  reportThrottle,
+  ticketPhotos,
+  tickets,
+} from '../db/schema'
 import { readPrivacyRetentionSettings } from '../settings/privacy'
 import type { QrCleanupLogger } from './qr-cleanup'
 
@@ -132,6 +140,8 @@ export type PrivacyRetentionResult = {
   photosDeleted: number
   throttleDeleted: number
   syncRunsDeleted: number
+  /** Anonymous consent proofs older than `CONSENT_EVENT_RETENTION_MONTHS` (ADR-0084 §5). */
+  consentEventsDeleted: number
 }
 
 /**
@@ -219,6 +229,16 @@ async function deleteExpiredSyncRunRows(database: Db, cutoff: Date): Promise<num
   return deleted.length
 }
 
+/** Drops the anonymous consent proofs after their retention (ADR-0084 §5). */
+async function deleteExpiredConsentEvents(database: Db, cutoff: Date): Promise<number> {
+  const deleted = await database
+    .delete(consentEvents)
+    .where(lte(consentEvents.createdAt, cutoff))
+    .returning({ id: consentEvents.id })
+
+  return deleted.length
+}
+
 /**
  * Runs the four retention steps with the configured windows (24-month defaults)
  * and answers the aggregate counters. The retention settings are read inside so
@@ -254,7 +274,19 @@ export async function runPrivacyRetention(
     new Date(now.getTime() - SYNC_RUN_RETENTION_DAYS * DAY_MS),
   )
 
-  return { anonymized, contactsDeleted, photosDeleted, throttleDeleted, syncRunsDeleted }
+  const consentEventsDeleted = await deleteExpiredConsentEvents(
+    database,
+    monthsBefore(now, CONSENT_EVENT_RETENTION_MONTHS),
+  )
+
+  return {
+    anonymized,
+    contactsDeleted,
+    photosDeleted,
+    throttleDeleted,
+    syncRunsDeleted,
+    consentEventsDeleted,
+  }
 }
 
 /**
@@ -282,8 +314,14 @@ export async function startPrivacyRetentionJob(
     const { client, database } = createDatabase(connectionString)
 
     try {
-      const { anonymized, contactsDeleted, photosDeleted, throttleDeleted, syncRunsDeleted } =
-        await runPrivacyRetention(database, { uploadDir })
+      const {
+        anonymized,
+        contactsDeleted,
+        photosDeleted,
+        throttleDeleted,
+        syncRunsDeleted,
+        consentEventsDeleted,
+      } = await runPrivacyRetention(database, { uploadDir })
 
       log?.info(
         {
@@ -293,6 +331,7 @@ export async function startPrivacyRetentionJob(
           photosDeleted,
           throttleDeleted,
           syncRunsDeleted,
+          consentEventsDeleted,
         },
         'privacy retention run finished',
       )
