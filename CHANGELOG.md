@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Consent service register (WP-M58-01, ADR-0084).** The operator lists the third-party services in `settings` (`GET/PUT /api/v1/admin/consent`), `GET /api/v1/public/consent` serves the banner data, and the cookie section of the privacy notice is generated from the enabled services.
 - **Storage guard and privacy templates (WP-M56-05).** A test fails when the web app uses a storage API missing from the inventory in `docs/COMPLIANCE.md` or loads from an external host; templates for the record of processing (Art. 30) and the processor list. Phase 56 is complete.
 - **Privacy notice in the forms (WP-M56-04b).** The registration forms ask for the privacy notice, „save contact“ carries the Art. 14 confirmation, the photo field warns not to photograph people, and both boxes stay away while the legal data is incomplete.
 - **Privacy notice version and contact retention (WP-M56-04).** Registrations require the accepted privacy notice and store its version; contacts a report saved are deleted by the daily retention run after the configured months without use; registration and contact saving answer `409 legal_incomplete` while the legal data is incomplete, the fault report stays open.
