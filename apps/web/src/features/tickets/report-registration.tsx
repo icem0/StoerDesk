@@ -180,7 +180,8 @@ export function ReportRegistration({
         {t('report.registration.email')}
         <input
           className={input}
-          autoComplete="email"
+          name="email"
+          autoComplete="username"
           type="email"
           required
           value={email}
@@ -201,6 +202,7 @@ export function ReportRegistration({
         {t('report.registration.password')}
         <input
           className={input}
+          name="password"
           autoComplete="new-password"
           type="password"
           required
