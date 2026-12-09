@@ -8,3 +8,4 @@ CREATE TABLE consent_events (
   created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 CREATE INDEX consent_events_created_at_idx ON consent_events (created_at);
+CREATE TRIGGER "consent_events_app_log" AFTER INSERT OR UPDATE OR DELETE ON "consent_events" FOR EACH ROW EXECUTE FUNCTION app_log_row_change('debug');
