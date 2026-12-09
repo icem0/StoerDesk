@@ -51,6 +51,9 @@ const STATE_COLOUR: Record<TimelineState, string> = {
   stopped: 'bg-slate-500',
 }
 
+/** The statistics drill-down (ADR-0083): the same dimensions as the statistics filter. */
+const STATISTICS_KEYS = ['objectNo', 'from', 'to', 'systemType', 'technician', 'includeTest', 'includeSpam'] as const
+
 function useTickets(query: {
   search?: string
   status?: string
@@ -59,6 +62,7 @@ function useTickets(query: {
   overdue?: string
   limit?: number
   offset?: number
+  statistics?: Partial<Record<(typeof STATISTICS_KEYS)[number], string>>
 }) {
   const params = new URLSearchParams()
   if (query.search) params.set('search', query.search)
@@ -66,6 +70,10 @@ function useTickets(query: {
   if (query.priority) params.set('priority', query.priority)
   if (query.open) params.set('open', query.open)
   if (query.overdue) params.set('overdue', query.overdue)
+  for (const key of STATISTICS_KEYS) {
+    const value = query.statistics?.[key]
+    if (value !== undefined && value !== '') params.set(key, value)
+  }
   if (query.limit !== undefined) params.set('limit', String(query.limit))
   if (query.offset !== undefined) params.set('offset', String(query.offset))
 
@@ -199,6 +207,18 @@ export function TicketListPage() {
     setSearchParams(next)
   }
 
+  /** The drill-down of a statistics column carries its filter in the URL (ADR-0083). */
+  const statistics = useMemo(() => {
+    const picked: Partial<Record<(typeof STATISTICS_KEYS)[number], string>> = {}
+
+    for (const key of STATISTICS_KEYS) {
+      if (searchParams.has(key)) picked[key] = searchParams.get(key) ?? ''
+    }
+
+    return picked
+  }, [searchParams])
+  const statisticsActive = Object.keys(statistics).length > 0
+
   const tickets = useTickets({
     search,
     status,
@@ -207,6 +227,7 @@ export function TicketListPage() {
     overdue: overdue ? 'true' : undefined,
     limit: 25,
     offset,
+    statistics,
   })
 
   const filtered = useMemo(() => {
@@ -226,6 +247,32 @@ export function TicketListPage() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <h1 className="text-xl font-semibold">{t('list.title')}</h1>
+        {statisticsActive ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-100"
+            role="status"
+          >
+            <span>
+              {[
+                t('list.fromStatistics'),
+                statistics.objectNo ? t('list.statisticsObject', { value: statistics.objectNo }) : null,
+                statistics.from || statistics.to
+                  ? t('list.statisticsPeriod', { from: statistics.from ?? '', to: statistics.to ?? '' })
+                  : null,
+                statistics.systemType ? t('list.statisticsSystemType', { value: statistics.systemType }) : null,
+              ]
+                .filter((part): part is string => part !== null)
+                .join(' · ')}
+            </span>
+            <button
+              className="min-h-11 rounded px-2 font-medium text-sky-200 underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              onClick={() => navigate('/tickets')}
+              type="button"
+            >
+              {t('list.clearStatistics')}
+            </button>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2 panel px-3 py-2">
           <button
             aria-expanded={filtersOpen}

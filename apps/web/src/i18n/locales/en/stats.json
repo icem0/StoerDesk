@@ -24,7 +24,9 @@
     "includeSpam": "Include suspected spam",
     "apply": "Apply",
     "reset": "Reset",
-    "all": "all"
+    "all": "all",
+    "show": "Show filters",
+    "hide": "Hide filters"
   },
   "bucket": {
     "day": "Day",
@@ -110,9 +112,7 @@
     "hint": "Per {{bucket}} the average of the tickets that were reported in this period.",
     "processing": "Processing time",
     "empty": "No tickets in the period.",
-    "aria": "The {{metric}} over the {{bucket}}",
-    "period": "Period",
-    "valuesCaption": "Values per {{bucket}}, only periods with tickets"
+    "aria": "The {{metric}} over the {{bucket}}"
   },
   "chart": {
     "summary": "Total {{total}} · average per bucket {{average}} · maximum {{max}}",

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - **The answer waits on top of the readiness page (WP-M53-15).** The own shifts that wait for a confirmation stand at the top of `/oncall` under „Warten auf deine Antwort“ with „Bestätigen“ and „Ablehnen“, the offered shifts right below. The shift dialog confirms an own shift and claims an offered one. An offer of a pool without a group reaches every user who may confirm shifts, the administrator too.
+- **The statistics show the tickets behind a number (ADR-0083).** The button „Meldungen anzeigen“ of an object opens the ticket list with the statistics filter — object, range, system type, technician, test and spam switches — and the closed tickets too, so the list counts what the column counts; before, the link opened every ticket of the installation. The objects stand as columns with their names under the bars, one object is chosen by a click. The filter menu of the statistics is folded in the default view. The number rows under the trend diagrams are gone; a gap between two known values is bridged with a dashed line.
 - **The offered shifts sit with the own shifts (WP-M53-14).** The section „Angebotene Schichten“ with „Übernehmen“ moved from the top of the readiness page to „Meine Bereitschaftsschichten“, above the own shifts. It stays hidden without an offer.
 
 ### Fixed
