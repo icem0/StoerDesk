@@ -1,4 +1,4 @@
-# ADR-0083: Consent banner and a service register the operator configures
+# ADR-0084: Consent banner and a service register the operator configures
 
 - Status: accepted (supersedes the decision „no banner“ of ADR-0081, section _Cookies and local storage_)
 - Date: 2026-12-09

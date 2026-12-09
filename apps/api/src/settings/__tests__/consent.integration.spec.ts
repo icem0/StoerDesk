@@ -11,7 +11,7 @@ import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
-/** The consent register and the banner read (ADR-0083, WP-M58-01). */
+/** The consent register and the banner read (ADR-0084, WP-M58-01). */
 
 const testDatabase = await openTestDatabase()
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { legalLanguageSchema } from './legal.js'
 
 /**
- * The service register of the consent banner (ADR-0083, WP-M58-01).
+ * The service register of the consent banner (ADR-0084, WP-M58-01).
  *
  * The operator names every third-party system the instance uses; a visitor
  * chooses per category and per service, and nothing that is not strictly

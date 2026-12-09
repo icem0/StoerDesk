@@ -6,7 +6,7 @@ depends-on: none
 phase: 58
 milestone: m58
 context-budget: 80k tokens
-spec: docs/DECISIONS/0083-consent-banner-and-service-register.md
+spec: docs/DECISIONS/0084-consent-banner-and-service-register.md
 spec-lines: 70
 changed-lines: 560
 
@@ -38,7 +38,7 @@ interfaces:
 
 ## Task
 
-ADR-0083 §1, §2, §6: the register in the `settings` row `consent` (version, updatedAt), the rule that a non-necessary enabled service needs the banner (`400` otherwise), only https `scriptUrl`s, the public read for the banner (necessary inventory + enabled services, texts of the language, version, `renewalMonths`) and the generated cookie section of the privacy notice listing the enabled services.
+ADR-0084 §1, §2, §6: the register in the `settings` row `consent` (version, updatedAt), the rule that a non-necessary enabled service needs the banner (`400` otherwise), only https `scriptUrl`s, the public read for the banner (necessary inventory + enabled services, texts of the language, version, `renewalMonths`) and the generated cookie section of the privacy notice listing the enabled services.
 
 ## Non-goals
 
@@ -55,5 +55,5 @@ npm run check
 
 - Row `consent` in `settings`: `{ data, version, updatedAt }`; `readConsent` in `apps/api/src/settings/consent.ts`. Every save raises `version`, which WP-M58-03 uses to ask visitors again.
 - `renderConsentPublic` (shared) builds the banner data; `LegalLive.consentServices` feeds the cookie section of the privacy notice, which drops the „no banner“ claim once a service is enabled.
-- The banner cannot be switched off while a service is enabled: `consentBannerRequired` derives it (ADR-0083 §2 corrected).
+- The banner cannot be switched off while a service is enabled: `consentBannerRequired` derives it (ADR-0084 §2 corrected).
 - `npm run check`: all gates green except `app-version.test.ts`, which fails on a checkout without git tags (also on the untouched base); unverified here.

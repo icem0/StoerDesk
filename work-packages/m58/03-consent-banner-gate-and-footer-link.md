@@ -6,7 +6,7 @@ depends-on: WP-M58-01
 phase: 58
 milestone: m58
 context-budget: 90k tokens
-spec: docs/DECISIONS/0083-consent-banner-and-service-register.md
+spec: docs/DECISIONS/0084-consent-banner-and-service-register.md
 spec-lines: 70
 changed-lines: 600
 
@@ -37,7 +37,7 @@ interfaces:
 
 ## Task
 
-ADR-0083 §2–§4: the banner (accept all / reject all of equal prominence, settings with all switches off), the stored choice `stoerdesk.consent` with version and renewal, the gate and the loader of `scriptUrl`s after consent, withdrawal through the footer link, the inventory entry and the CSP note.
+ADR-0084 §2–§4: the banner (accept all / reject all of equal prominence, settings with all switches off), the stored choice `stoerdesk.consent` with version and renewal, the gate and the loader of `scriptUrl`s after consent, withdrawal through the footer link, the inventory entry and the CSP note.
 
 ## Non-goals
 

@@ -6,7 +6,7 @@ depends-on: WP-M58-03
 phase: 58
 milestone: m58
 context-budget: 60k tokens
-spec: docs/DECISIONS/0083-consent-banner-and-service-register.md
+spec: docs/DECISIONS/0084-consent-banner-and-service-register.md
 spec-lines: 70
 changed-lines: 380
 
@@ -31,7 +31,7 @@ interfaces:
 
 ## Task
 
-ADR-0083 §5: record each choice (register version, choices, language, time) without IP address and user id, rate limited, deleted after 3 years by the `privacy-retention` job; the web store posts it after every choice.
+ADR-0084 §5: record each choice (register version, choices, language, time) without IP address and user id, rate limited, deleted after 3 years by the `privacy-retention` job; the web store posts it after every choice.
 
 ## Non-goals
 

@@ -16,7 +16,7 @@ export interface LegalLive {
   throttleRetentionDays: number
   /** Enabled notification channels; `host` for ntfy, `provider` for e-mail. */
   channels: { kind: string; host?: string; provider?: 'm365' | 'own' }[]
-  /** The enabled services of the consent register (ADR-0083); none when absent. */
+  /** The enabled services of the consent register (ADR-0084); none when absent. */
   consentServices?: ConsentRegister['services']
 }
 
@@ -256,7 +256,7 @@ export function renderLegalFooterLines(data: LegalData, lang: LegalLanguage): st
 }
 
 /**
- * The banner data of one language (ADR-0083): the read-only inventory of what
+ * The banner data of one language (ADR-0084): the read-only inventory of what
  * the app needs anyway and the enabled services of the register. Nothing the
  * operator disabled leaves the server.
  */

@@ -17,7 +17,7 @@ import type { Database } from '../db/client'
 import { settings } from '../db/schema'
 
 /**
- * The service register of the consent banner (ADR-0083, WP-M58-01).
+ * The service register of the consent banner (ADR-0084, WP-M58-01).
  *
  * One jsonb row `consent` of the `settings` table: `{ data, version, updatedAt }`.
  * `GET/PUT /api/v1/admin/consent` (`settings.read` / `settings.write`) read and

@@ -6,7 +6,7 @@ depends-on: WP-M58-01
 phase: 58
 milestone: m58
 context-budget: 60k tokens
-spec: docs/DECISIONS/0083-consent-banner-and-service-register.md
+spec: docs/DECISIONS/0084-consent-banner-and-service-register.md
 spec-lines: 70
 changed-lines: 420
 
@@ -29,7 +29,7 @@ interfaces:
 
 ## Task
 
-ADR-0083 §1: the form for the service register — add, edit, remove, enable, category, texts per language, `scriptUrl`, third-country flag, renewal months, force-banner switch — with presets (statistics tool, map, video, chat) the operator edits, and a preview of the banner text.
+ADR-0084 §1: the form for the service register — add, edit, remove, enable, category, texts per language, `scriptUrl`, third-country flag, renewal months, force-banner switch — with presets (statistics tool, map, video, chat) the operator edits, and a preview of the banner text.
 
 ## Non-goals
 
