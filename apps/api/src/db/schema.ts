@@ -1908,6 +1908,26 @@ export type NewPushSubscription = typeof pushSubscriptions.$inferInsert
 export type OutboxRow = typeof outbox.$inferSelect
 export type NewOutboxRow = typeof outbox.$inferInsert
 export type OutboxStatus = (typeof OUTBOX_STATUSES)[number]
+/**
+ * The anonymous proof of a consent choice (ADR-0084 §5, WP-M58-04; Art. 7(1)
+ * GDPR). One row per choice: the version of the service register, the language
+ * and the choice per service — **no IP address, no user id, no device id**, so
+ * the row identifies nobody. The `privacy-retention` job deletes it after
+ * `CONSENT_EVENT_RETENTION_MONTHS`.
+ */
+export const consentEvents = pgTable(
+  'consent_events',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    registerVersion: integer('register_version').notNull(),
+    lang: text('lang').notNull(),
+    choices: jsonb('choices').$type<Record<string, boolean>>().notNull(),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [index('consent_events_created_at_idx').on(table.createdAt)],
+)
+
+export type ConsentEvent = typeof consentEvents.$inferSelect
 export type ReportThrottle = typeof reportThrottle.$inferSelect
 export type NewReportThrottle = typeof reportThrottle.$inferInsert
 export type BmaSyncRun = typeof bmaSyncRuns.$inferSelect

@@ -1,7 +1,7 @@
 # WP-M58-04: the anonymous proof of consent and its retention (API)
 
 format: ctx-256k
-status: open
+status: done
 depends-on: WP-M58-03
 phase: 58
 milestone: m58
@@ -23,6 +23,8 @@ files-write:
 - apps/api/src/jobs/privacy-retention.ts
 - apps/api/src/settings/**tests**/consent.integration.spec.ts
 - apps/web/src/features/consent/consent-store.ts
+- apps/api/src/jobs/**tests**/privacy-retention.integration.spec.ts
+- packages/shared/src/schemas/consent.ts
 
 interfaces:
 
@@ -45,4 +47,7 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Table `consent_events` (migration `0092`, hand-written like `0090`/`0091` — `drizzle-kit generate` needs a TTY here): register version, language, choices; **no IP, no user id**.
+- `POST /api/v1/public/consent-events`: 204, `409 consent_version_stale` for an old register version, unknown service ids are dropped; rate limited to 20 a minute.
+- `runPrivacyRetention` deletes proofs after `CONSENT_EVENT_RETENTION_MONTHS` (36) and reports `consentEventsDeleted`.
+- Phase 58 is closed: WP-M58-01 … WP-M58-04 are done.

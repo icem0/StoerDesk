@@ -122,4 +122,30 @@ describe.skipIf(testDatabase.status === 'unavailable')('consent API (integration
     expect(storage.items.join(' ')).toContain('Matomo')
     expect(storage.items.join(' ')).not.toContain('Hidden')
   })
+
+  it('records an anonymous proof of a choice and refuses a stale version', async () => {
+    await put(register)
+    const { version } = (
+      await app.inject({ method: 'GET', url: '/api/v1/public/consent' })
+    ).json() as { version: number }
+    const post = (body: object) =>
+      app.inject({ method: 'POST', url: '/api/v1/public/consent-events', payload: body })
+
+    const ok = await post({ version, lang: 'de', choices: { matomo: true, unknown: true } })
+    expect(ok.statusCode).toBe(204)
+    expect((await post({ version: version - 1, lang: 'de', choices: {} })).statusCode).toBe(409)
+    expect((await post({ version, lang: 'fr', choices: {} })).statusCode).toBe(400)
+
+    const rows = await db.select().from(schema.consentEvents)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.choices).toEqual({ matomo: true })
+    // Nothing that identifies the visitor is stored.
+    expect(Object.keys(rows[0]!).sort()).toEqual([
+      'choices',
+      'createdAt',
+      'id',
+      'lang',
+      'registerVersion',
+    ])
+  })
 })

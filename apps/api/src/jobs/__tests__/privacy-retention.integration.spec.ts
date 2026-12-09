@@ -34,7 +34,7 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped privacy retention integration: ${testDatabase.reason}\n`)
 }
 
-const { bmaSyncRuns, reportThrottle, ticketEvents, ticketPhotos, tickets } = schema
+const { bmaSyncRuns, consentEvents, reportThrottle, ticketEvents, ticketPhotos, tickets } = schema
 
 const uploadDir = join(tmpdir(), 'stoerdesk-privacy-retention-test')
 const photoVolume = join(uploadDir, 'tickets')
@@ -130,9 +130,27 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS)
 
       await db.insert(schema.objectContacts).values([
-        { objectId, name: 'Old Report', email: 'old-report@example.org', source: 'report', lastUsedAt: daysAgo(OLD_CLOSED_DAYS) },
-        { objectId, name: 'Used Report', email: 'used-report@example.org', source: 'report', lastUsedAt: daysAgo(10) },
-        { objectId, name: 'Old Office', email: 'old-office@example.org', source: 'staff', lastUsedAt: daysAgo(OLD_CLOSED_DAYS) },
+        {
+          objectId,
+          name: 'Old Report',
+          email: 'old-report@example.org',
+          source: 'report',
+          lastUsedAt: daysAgo(OLD_CLOSED_DAYS),
+        },
+        {
+          objectId,
+          name: 'Used Report',
+          email: 'used-report@example.org',
+          source: 'report',
+          lastUsedAt: daysAgo(10),
+        },
+        {
+          objectId,
+          name: 'Old Office',
+          email: 'old-office@example.org',
+          source: 'staff',
+          lastUsedAt: daysAgo(OLD_CLOSED_DAYS),
+        },
       ])
 
       oldTicketId = await insertTicket('old-closed', OLD_CLOSED_DAYS)
@@ -164,6 +182,17 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
         { startedAt: new Date(now.getTime() - DAY_MS), status: 'SUCCESS' },
       ])
+
+      // Anonymous consent proofs: one past the 36-month retention, one recent (ADR-0084 §5).
+      await db.insert(consentEvents).values([
+        {
+          registerVersion: 1,
+          lang: 'de',
+          choices: { matomo: true },
+          createdAt: new Date(now.getTime() - 37 * 31 * DAY_MS),
+        },
+        { registerVersion: 2, lang: 'de', choices: { matomo: false } },
+      ])
     })
 
     afterAll(async () => {
@@ -185,6 +214,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         photosDeleted: 2,
         throttleDeleted: 1,
         syncRunsDeleted: 1,
+        consentEventsDeleted: 1,
       })
 
       const closedRows = await db
@@ -264,7 +294,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .from(schema.objectContacts)
         .where(eq(schema.objectContacts.objectId, objectId))
 
-      expect(left.map((row) => row.email).sort()).toEqual(['old-office@example.org', 'used-report@example.org'])
+      expect(left.map((row) => row.email).sort()).toEqual([
+        'old-office@example.org',
+        'used-report@example.org',
+      ])
     })
 
     it('is idempotent: the same day again deletes nothing', async () => {
@@ -276,6 +309,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         photosDeleted: 0,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
+        consentEventsDeleted: 0,
       })
 
       const stillRecent = onlyRow(
@@ -324,6 +358,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         photosDeleted: 1,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
+        consentEventsDeleted: 0,
       })
 
       const recent = onlyRow(

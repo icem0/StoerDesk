@@ -130,3 +130,17 @@ export const consentPublicResponseSchema = z.object({
 })
 
 export type ConsentPublicResponse = z.infer<typeof consentPublicResponseSchema>
+
+/** The anonymous proof of one choice (ADR-0084 §5): no IP address, no user id. */
+export const consentEventSchema = z.object({
+  /** The version of the register the visitor chose against. */
+  version: z.number().int().nonnegative(),
+  lang: legalLanguageSchema,
+  /** `true` = granted, `false` = refused, per service id. */
+  choices: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/), z.boolean()),
+})
+
+export type ConsentEventInput = z.infer<typeof consentEventSchema>
+
+/** Consent proofs are deleted after this many months (3 years). */
+export const CONSENT_EVENT_RETENTION_MONTHS = 36

@@ -104,6 +104,26 @@ describe('consent banner', () => {
     })
   })
 
+  it('sends an anonymous proof with the version and the choice only', async () => {
+    stubRegister()
+    renderAll()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Alle akzeptieren' }))
+
+    await screen.findByText('Inhalt von Matomo')
+    const calls = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls as [
+      string,
+      RequestInit?,
+    ][]
+    const post = calls.find(([url]) => String(url).endsWith('/v1/public/consent-events'))
+    expect(post?.[1]?.method).toBe('POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      version: 2,
+      lang: 'de',
+      choices: { matomo: true },
+    })
+  })
+
   it('refuses everything with „Alle ablehnen“ and lets the footer link reopen the choice', async () => {
     stubRegister()
     renderAll()

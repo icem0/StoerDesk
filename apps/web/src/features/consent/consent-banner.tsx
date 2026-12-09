@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { CONSENT_CATEGORIES, type ConsentPublicService } from '@stoerdesk/shared'
 
 import { ConsentScripts } from './consent-gate'
-import { subscribeConsentOpen, useConsent, writeConsent } from './consent-store'
+import { postConsentProof, subscribeConsentOpen, useConsent, writeConsent } from './consent-store'
 
 /**
  * The consent banner (ADR-0084 §2, WP-M58-03).
@@ -64,7 +64,8 @@ function ServiceRow({
 }
 
 export function ConsentBanner() {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'de'
   const consent = useConsent()
   const [reopened, setReopened] = useState(false)
   const [details, setDetails] = useState(false)
@@ -86,6 +87,7 @@ export function ConsentBanner() {
   const decide = (services: Record<string, boolean>) => {
     if (register === null) return
     writeConsent(services, register.version)
+    void postConsentProof(register.version, lang, services)
     setReopened(false)
     setDetails(false)
   }

@@ -78,6 +78,27 @@ export function writeConsent(services: Record<string, boolean>, version: number)
   return stored
 }
 
+/**
+ * Sends the anonymous proof of a choice (ADR-0084 §5): register version, language
+ * and the choice per service — nothing that identifies the visitor. Best effort:
+ * a failure never blocks the choice, which is already stored on the device.
+ */
+export async function postConsentProof(
+  version: number,
+  lang: 'de' | 'en',
+  choices: Record<string, boolean>,
+): Promise<void> {
+  try {
+    await apiFetch<void>('/v1/public/consent-events', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ version, lang, choices }),
+    })
+  } catch {
+    // The proof is best effort.
+  }
+}
+
 /** Reopens the settings of the banner — the footer link „Cookie-Einstellungen“. */
 export function openConsentSettings(): void {
   window.dispatchEvent(new Event(OPEN))

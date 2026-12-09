@@ -6,6 +6,7 @@ import {
   PERMISSIONS,
   consentAdminResponseSchema,
   consentBannerRequired,
+  consentEventSchema,
   consentPublicQuerySchema,
   consentPublicResponseSchema,
   consentRegisterSchema,
@@ -14,7 +15,7 @@ import {
 } from '@stoerdesk/shared'
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
-import { settings } from '../db/schema'
+import { consentEvents, settings } from '../db/schema'
 
 /**
  * The service register of the consent banner (ADR-0084, WP-M58-01).
@@ -97,4 +98,34 @@ export const settingsConsentRoutes = fp<{ database: Db }>(async (app, { database
       renderConsentPublic(stored.data, stored.version, query.data.lang),
     )
   })
+
+  /**
+   * The anonymous proof of a choice (ADR-0084 §5). Rate limited per IP, but the
+   * IP is never stored. A choice against an old register version is refused
+   * (`409`): the browser reloads the register and asks again.
+   */
+  app.post(
+    '/api/v1/public/consent-events',
+    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const parsed = consentEventSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.code(400).send({ code: 'invalid_request', params: { fields: ['body'] } })
+      }
+      const stored = await readConsent(database)
+      if (parsed.data.version !== stored.version) {
+        return reply.code(409).send({ code: 'consent_version_stale', params: {} })
+      }
+      const known = new Set(stored.data.services.map((service) => service.id))
+      const choices = Object.fromEntries(
+        Object.entries(parsed.data.choices).filter(([id]) => known.has(id)),
+      )
+      await database.insert(consentEvents).values({
+        registerVersion: stored.version,
+        lang: parsed.data.lang,
+        choices,
+      })
+      return reply.code(204).send()
+    },
+  )
 })
