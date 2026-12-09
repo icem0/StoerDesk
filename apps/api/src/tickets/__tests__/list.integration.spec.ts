@@ -201,4 +201,64 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     expect(position(nearer.ticketNo)).toBeLessThan(position(normal.ticketNo))
     expect(position(closed.ticketNo)).toBeGreaterThan(position(low.ticketNo))
   })
+
+  it('filters by the drill-down of the statistics: object, day, test flag and system type', async () => {
+    const objectNo = `DD-${randomUUID().slice(0, 6)}`
+    const [object] = await db
+      .insert(objects)
+      .values({ objectNo, name: 'Drill-down probe', externalType: 'BMA' })
+      .returning({ id: objects.id })
+    const drillObjectId = object?.id ?? ''
+
+    const reportedAt = new Date('2025-03-10T12:00:00.000Z')
+    const base = {
+      objectId: drillObjectId,
+      status: 'NEW',
+      priority: 'normal',
+      reportedAt,
+      receivedAt: reportedAt,
+      deadlineAt: new Date('2025-03-12T12:00:00.000Z'),
+      faultTemplateKeys: [],
+    }
+    const real = await db.insert(tickets).values(base).returning({ ticketNo: tickets.ticketNo })
+    const test = await db
+      .insert(tickets)
+      .values({ ...base, isTest: true })
+      .returning({ ticketNo: tickets.ticketNo })
+    const otherDay = await db
+      .insert(tickets)
+      .values({ ...base, reportedAt: new Date('2025-03-20T12:00:00.000Z'), receivedAt: reportedAt })
+      .returning({ ticketNo: tickets.ticketNo })
+
+    const common = {
+      open: undefined,
+      overdue: undefined,
+      order: 'reportedAt' as const,
+      direction: 'desc' as const,
+      limit: 100,
+      offset: 0,
+      objectNo,
+      from: '2025-03-10',
+      to: '2025-03-10',
+    }
+
+    const withoutTest = await listTickets(db, { ...common, includeTest: false })
+    expect(withoutTest.tickets.map((item) => item.ticketNo)).toEqual(real.map((row) => row.ticketNo))
+
+    const withTest = await listTickets(db, { ...common, includeTest: true })
+    expect(withTest.tickets.map((item) => item.ticketNo).sort()).toEqual(
+      [...real, ...test].map((row) => row.ticketNo).sort(),
+    )
+
+    const otherSystem = await listTickets(db, { ...common, includeTest: true, systemType: 'Sprinkler' })
+    expect(otherSystem.tickets).toHaveLength(0)
+
+    const wholeMonth = await listTickets(db, {
+      ...common,
+      from: '2025-03-01',
+      to: '2025-03-31',
+      includeTest: true,
+    })
+    expect(wholeMonth.tickets.map((item) => item.ticketNo)).toContain(otherDay[0]?.ticketNo)
+  })
 })

@@ -410,7 +410,12 @@
       "create": "New report"
     },
     "filterButton": "Filter",
-    "filterClosed": "Show closed"
+    "filterClosed": "Show closed",
+    "fromStatistics": "Filtered from the statistics",
+    "statisticsObject": "object {{value}}",
+    "statisticsPeriod": "{{from}} to {{to}}",
+    "statisticsSystemType": "system type {{value}}",
+    "clearStatistics": "Clear filter"
   },
   "detail": {
     "title": "Ticket {{ticketNo}}",

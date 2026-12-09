@@ -9,6 +9,7 @@ import {
   ilike,
   inArray,
   lt,
+  lte,
   notInArray,
   or,
   sql,
@@ -29,6 +30,7 @@ import {
 import { requireScopeOrPermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { objects, tickets, users } from '../db/schema'
+import { resolveStatsRange } from '../stats/filters'
 
 /**
  * Ticket list (`PLAN.md` §6, WP-M2-17).
@@ -74,7 +76,12 @@ function fieldPaths(error: z.ZodError) {
   return [...new Set(error.issues.map((issue) => issue.path.join('.')))]
 }
 
-type TicketListFilter = TicketListQuery & { updated_since?: string; objectNo?: string }
+type TicketListFilter = Omit<TicketListQuery, 'includeTest' | 'includeSpam'> & {
+  updated_since?: string
+  objectNo?: string
+  includeTest?: boolean
+  includeSpam?: boolean
+}
 
 export async function listTickets(
   database: Db,
@@ -126,6 +133,30 @@ export async function listTickets(
 
   if (query.priority !== undefined) {
     conditions.push(eq(tickets.priority, query.priority))
+  }
+
+  // The drill-down of the statistics (ADR-0083): the same predicates as
+  // `buildStatsFilter` over `stats_tickets`, so the list shows the tickets
+  // behind the number of a bar. The range is the Berlin days, inclusive.
+  if (query.from !== undefined || query.to !== undefined) {
+    const range = resolveStatsRange({ from: query.from, to: query.to }, new Date())
+    conditions.push(gte(tickets.reportedAt, range.fromUtc), lte(tickets.reportedAt, range.toUtc))
+  }
+
+  if (query.includeTest === false) {
+    conditions.push(eq(tickets.isTest, false))
+  }
+
+  if (query.includeSpam === false) {
+    conditions.push(eq(tickets.suspectedSpam, false))
+  }
+
+  if (query.systemType !== undefined) {
+    conditions.push(eq(objects.externalType, query.systemType))
+  }
+
+  if (query.technician !== undefined) {
+    conditions.push(eq(tickets.assignedUserId, query.technician))
   }
 
   const where = conditions.length > 0 ? and(...conditions) : undefined

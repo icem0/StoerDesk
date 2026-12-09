@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { objectNoSchema, qrTokenSchema } from './object.js'
 import { escalationTargetSchema } from './target.js'
 import { textTemplateKeySchema } from './text-template.js'
+import { calendarDateSchema } from './stats.js'
 
 /**
  * Public report form API schemas (`specs/06-report-form.md` §7.3, WP-M2-04b).
@@ -588,6 +589,24 @@ export const ticketListQuerySchema = z.object({
     ])
     .optional(),
   objectId: z.uuid().optional(),
+  /**
+   * The drill-down of the statistics (ADR-0083): the same dimensions as the
+   * statistics filter, so the list shows exactly the tickets behind a bar.
+   * `from` and `to` are Berlin calendar days, inclusive, on the report time.
+   */
+  from: calendarDateSchema.optional(),
+  to: calendarDateSchema.optional(),
+  objectNo: objectNoSchema.optional(),
+  systemType: z.string().trim().min(1).max(200).optional(),
+  technician: z.uuid().optional(),
+  includeTest: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
+  includeSpam: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
   priority: z.enum(['low', 'normal', 'high', 'critical']).optional(),
   /** Open means: the status is neither CLOSED nor CANCELLED (`specs/06-report-form.md` §7.8). */
   open: z

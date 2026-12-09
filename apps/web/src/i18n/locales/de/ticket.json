@@ -410,7 +410,12 @@
       "create": "Neue Meldung"
     },
     "filterButton": "Filter",
-    "filterClosed": "Erledigte anzeigen"
+    "filterClosed": "Erledigte anzeigen",
+    "fromStatistics": "Gefiltert aus der Statistik",
+    "statisticsObject": "Objekt {{value}}",
+    "statisticsPeriod": "{{from}} bis {{to}}",
+    "statisticsSystemType": "Anlagentyp {{value}}",
+    "clearStatistics": "Filter entfernen"
   },
   "detail": {
     "title": "Meldung {{ticketNo}}",

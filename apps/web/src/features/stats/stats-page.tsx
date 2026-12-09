@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import type {
   ComplianceResponse,
   DeclinesResponse,
@@ -15,7 +16,7 @@ import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import { apiBaseUrl, apiFetch, type ApiError } from '../../lib/api'
 import { formatHours, isHourValue } from '../../lib/duration'
-import { ChartLegend, ChartValues, BarChart, HorizontalBars, LineChart, type ChartSeries } from './charts'
+import { BarChart, ChartLegend, ColumnBars, LineChart, type ChartSeries } from './charts'
 
 /**
  * Statistics page at `/stats` (`specs/12-stats.md` §12.1–§12.5, §12.9, WP-M9-15).
@@ -81,28 +82,6 @@ function bucketLabelOf(instant: string, bucket: string, locale: string): string 
     month: bucket === 'month' ? 'short' : '2-digit',
     ...(bucket === 'month' ? { year: '2-digit' } : {}),
   }).format(date)
-}
-
-/**
- * The text of a period in the table of the values: the full date of a day, the
- * span of a week (its start to the sixth day) and the name of a month.
- */
-function periodLabelOf(instant: string, bucket: string, locale: string): string {
-  const start = new Date(instant)
-  const date = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-
-  if (bucket === 'month') {
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(start)
-  }
-
-  if (bucket === 'week') {
-    const end = new Date(start)
-    end.setDate(end.getDate() + 6)
-
-    return `${date.format(start)} – ${date.format(end)}`
-  }
-
-  return date.format(start)
 }
 
 /**
@@ -205,6 +184,11 @@ export function StatsPage() {
   const mayRead = usePermission('stats.read')
   const mayExport = usePermission('stats.export')
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  /** The filter menu is closed in the default view (ADR-0083). */
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  /** The object whose tickets the button opens; the first column when none is chosen. */
+  const [selectedObjectNo, setSelectedObjectNo] = useState<string | null>(null)
 
   const rangeParam = searchParams.get('range')
   const range: RangeKey = RANGES.includes(rangeParam as RangeKey)
@@ -257,6 +241,9 @@ export function StatsPage() {
   ] as const
 
   const exportHref = `${apiBaseUrl}/v1/stats/export.csv?${frequencyQuery}`
+  const activeFilterCount = ['objectNo', 'systemType', 'priority', 'technician', 'includeTest', 'includeSpam'].filter(
+    (key) => (searchParams.get(key) ?? '') !== '' && searchParams.get(key) !== 'false',
+  ).length
   const duration = (minutes: number): string =>
     isHourValue(minutes)
       ? t('reaction.hours', { value: formatHours(minutes, i18n.language) })
@@ -288,6 +275,25 @@ export function StatsPage() {
    * of a day and a week, the month for the buckets of a month.
    */
   const bucketLabel = (instant: string): string => bucketLabelOf(instant, bucket, i18n.language)
+
+  const topObjects = objects.data?.topObjects ?? []
+  const selectedObject =
+    topObjects.find((object) => object.objectNo === selectedObjectNo) ?? topObjects[0]
+
+  /**
+   * The tickets behind a column (ADR-0083): the statistics filter as it is,
+   * the object of the column, and the closed tickets too — the count of the
+   * column counts them as well. The test and spam switches follow the page.
+   */
+  const drilldownQuery = (objectNo: string): string => {
+    const query = new URLSearchParams(filter)
+    query.set('objectNo', objectNo)
+    query.set('closed', 'true')
+    query.set('includeTest', String(searchParams.get('includeTest') === 'true'))
+    query.set('includeSpam', String(searchParams.get('includeSpam') === 'true'))
+
+    return query.toString()
+  }
 
   const trendPoints = trends.data?.points ?? []
   const hasReactionValues = trendPoints.some(
@@ -321,11 +327,6 @@ export function StatsPage() {
         })
       : t('reaction.minutes', { value })
   const trendLabels = trendPoints.map((point) => bucketLabel(point.bucketStart))
-  const periodLabels = trendPoints.map((point) =>
-    periodLabelOf(point.bucketStart, bucket, i18n.language),
-  )
-  const valuesCaption = t('trend.valuesCaption', { bucket: t(`bucket.${bucket}`) })
-  const periodHeader = t('trend.period')
   const reactionSeries: ChartSeries[] = [
     {
       label: t('reaction.phase.review'),
@@ -358,7 +359,30 @@ export function StatsPage() {
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          aria-controls="stats-filters"
+          aria-expanded={filtersOpen}
+          className="min-h-11 rounded-lg border border-slate-600 px-4 font-medium text-slate-200 transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          onClick={() => setFiltersOpen((open) => !open)}
+          type="button"
+        >
+          {filtersOpen ? t('filters.hide') : t('filters.show')}
+          {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+        </button>
+        {mayExport ? (
+          <a
+            className="min-h-11 rounded-lg border border-slate-600 px-4 py-2 font-medium text-slate-200 transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            href={exportHref}
+          >
+            {t('export.button')}
+          </a>
+        ) : null}
+      </div>
+
+      {filtersOpen ? (
       <form
+        id="stats-filters"
         className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
@@ -512,16 +536,9 @@ export function StatsPage() {
             {t('filters.apply')}
           </button>
 
-          {mayExport ? (
-            <a
-              className="min-h-11 rounded-lg border border-slate-600 px-4 py-2 font-medium text-slate-200 transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-              href={exportHref}
-            >
-              {t('export.button')}
-            </a>
-          ) : null}
         </div>
       </form>
+      ) : null}
 
       {error !== null ? (
         <p className="text-sm text-rose-400" role="alert">
@@ -619,13 +636,6 @@ export function StatsPage() {
               series={reactionSeries}
             />
             <ChartLegend series={reactionSeries} />
-            <ChartValues
-              caption={valuesCaption}
-              formatValue={trendValue}
-              labels={periodLabels}
-              periodHeader={periodHeader}
-              series={reactionSeries}
-            />
           </>
         )}
       </div>
@@ -700,13 +710,6 @@ export function StatsPage() {
               series={processingSeries}
             />
             <ChartLegend series={processingSeries} />
-            <ChartValues
-              caption={valuesCaption}
-              formatValue={trendValue}
-              labels={periodLabels}
-              periodHeader={periodHeader}
-              series={processingSeries}
-            />
           </>
         )}
       </div>
@@ -726,61 +729,42 @@ export function StatsPage() {
           <p className="mt-2 text-sm text-slate-500">{t('objects.empty')}</p>
         ) : (
           <>
-            <h3 className="mt-3 text-sm font-medium text-slate-300">{t('chart.rankingTitle')}</h3>
-            <HorizontalBars
+            <ColumnBars
               ariaLabel={t('chart.rankingAria')}
               formatValue={(value) => String(value)}
-              rows={objects.data.topObjects.slice(0, 10).map((object) => ({
+              onSelect={setSelectedObjectNo}
+              rows={objects.data.topObjects.map((object) => ({
                 key: object.objectNo,
-                label: object.objectNo,
-                title: object.objectName,
+                label: object.objectName || object.objectNo,
+                title: `${object.objectName || object.objectNo} (${object.objectNo})`,
                 value: object.count,
               }))}
+              selectedKey={selectedObject?.objectNo ?? null}
             />
-            <table className="mt-3 w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
-                <th className="py-1 pr-2 font-medium" scope="col">
-                  {t('objects.objectNo')}
-                </th>
-                <th className="py-1 pr-2 font-medium" scope="col">
-                  {t('objects.objectName')}
-                </th>
-                <th className="py-1 pr-2 text-right font-medium" scope="col">
-                  {t('objects.count')}
-                </th>
-                <th className="py-1 font-medium" scope="col">
-                  <span className="sr-only">{t('objects.drilldown')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {objects.data.topObjects.map((object) => (
-                <tr className="border-b border-slate-800" key={object.objectNo}>
-                  <td className="py-1 pr-2 font-mono text-slate-200">{object.objectNo}</td>
-                  <td className="py-1 pr-2 text-slate-200">
-                    {object.objectName}
-                    {object.conspicuous ? (
-                      <span className="ml-2 rounded bg-amber-900/40 px-2 py-0.5 text-xs font-medium text-amber-200">
-                        {t('objects.conspicuous')}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-1 pr-2 text-right tabular-nums text-slate-300">
-                    {object.count}
-                  </td>
-                  <td className="py-1 text-right">
-                    <a
-                      className="text-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                      href={`/tickets?objectNo=${encodeURIComponent(object.objectNo)}&from=${from}&to=${to}`}
-                    >
-                      {t('objects.drilldown')}
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            {selectedObject !== undefined ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 p-3 text-sm">
+                <p className="text-slate-200">
+                  <span className="font-medium">{selectedObject.objectName || selectedObject.objectNo}</span>{' '}
+                  <span className="font-mono text-slate-400">{selectedObject.objectNo}</span>
+                  {' · '}
+                  <span className="tabular-nums">
+                    {t('objects.count')}: {selectedObject.count}
+                  </span>
+                  {selectedObject.conspicuous ? (
+                    <span className="ml-2 rounded bg-amber-900/40 px-2 py-0.5 text-xs font-medium text-amber-200">
+                      {t('objects.conspicuous')}
+                    </span>
+                  ) : null}
+                </p>
+                <button
+                  className="min-h-11 rounded-lg bg-sky-600 px-4 font-semibold text-white transition-colors hover:bg-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  onClick={() => navigate(`/tickets?${drilldownQuery(selectedObject.objectNo)}`)}
+                  type="button"
+                >
+                  {t('objects.drilldown')}
+                </button>
+              </div>
+            ) : null}
           </>
         )}
       </div>

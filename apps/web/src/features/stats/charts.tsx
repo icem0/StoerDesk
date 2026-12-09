@@ -99,31 +99,45 @@ function yAt(value: number, ceiling: number): number {
 }
 
 /**
- * The segments of one series: a gap without a sample breaks the line into
- * segments, so the diagram never draws a line over a value it does not have.
+ * The links of one series: a solid line between two neighbouring buckets with
+ * values, and a dashed bridge between two known values with days without a
+ * sample in between. The bridge says "the trend goes on here" without drawing
+ * a value for the days that have none.
  */
-function segmentsOf(values: (number | null)[]): { index: number; value: number }[][] {
-  const segments: { index: number; value: number }[][] = []
+function linksOf(values: (number | null)[]): {
+  solid: { index: number; value: number }[][]
+  bridges: [{ index: number; value: number }, { index: number; value: number }][]
+} {
+  const solid: { index: number; value: number }[][] = []
+  const bridges: [{ index: number; value: number }, { index: number; value: number }][] = []
   let current: { index: number; value: number }[] = []
+  let previous: { index: number; value: number } | null = null
 
   values.forEach((value, index) => {
     if (value === null) {
       if (current.length > 0) {
-        segments.push(current)
+        solid.push(current)
         current = []
       }
 
       return
     }
 
-    current.push({ index, value })
+    const point = { index, value }
+
+    if (previous !== null && index - previous.index > 1) {
+      bridges.push([previous, point])
+    }
+
+    current.push(point)
+    previous = point
   })
 
   if (current.length > 0) {
-    segments.push(current)
+    solid.push(current)
   }
 
-  return segments
+  return { solid, bridges }
 }
 
 /**
@@ -183,9 +197,12 @@ export function LineChart(props: {
         )
       })}
 
-      {series.map((entry) => (
+      {series.map((entry) => {
+        const { solid, bridges } = linksOf(entry.values)
+
+        return (
         <g key={entry.label}>
-          {segmentsOf(entry.values).map((segment, index) => (
+          {solid.map((segment, index) => (
             <polyline
               className={`${entry.stroke} fill-none`}
               key={`${entry.label}-${index}`}
@@ -193,6 +210,18 @@ export function LineChart(props: {
                 .map((point) => `${xAt(point.index, count)},${yAt(point.value, ceiling)}`)
                 .join(' ')}
               strokeWidth="2"
+            />
+          ))}
+          {bridges.map(([from, to]) => (
+            <line
+              className={`${entry.stroke}`}
+              key={`${entry.label}-bridge-${from.index}`}
+              strokeDasharray="4 4"
+              strokeWidth="2"
+              x1={xAt(from.index, count)}
+              x2={xAt(to.index, count)}
+              y1={yAt(from.value, ceiling)}
+              y2={yAt(to.value, ceiling)}
             />
           ))}
           {entry.values.map((value, index) =>
@@ -209,7 +238,8 @@ export function LineChart(props: {
             ),
           )}
         </g>
-      ))}
+        )
+      })}
 
       {labels.map((label, index) =>
         index % step === 0 || index === count - 1 ? (
@@ -225,69 +255,6 @@ export function LineChart(props: {
         ) : null,
       )}
     </svg>
-  )
-}
-
-/**
- * The values of a diagram in the text of the page (WP-M36-07, ADR-0060):
- * on a phone there is no hover, so the tooltip of a point is no content
- * carrier — the page names the values of the diagram below it.
- *
- * The values are a table: one row per period with a value, one column per
- * series. A period without any value has nothing to say and is left out.
- */
-export function ChartValues(props: {
-  /** The caption of the table — names the unit of the periods. */
-  caption: string
-  /** The header of the period column. */
-  periodHeader: string
-  /** The text of every period, in the order of the series values. */
-  labels: string[]
-  series: ChartSeries[]
-  formatValue: (value: number) => string
-}) {
-  const { caption, periodHeader, labels, series, formatValue } = props
-  const rows = labels
-    .map((label, index) => ({ label, index }))
-    .filter(({ index }) => series.some((entry) => entry.values[index] !== null))
-
-  return (
-    <table className="mt-3 w-full border-collapse text-sm">
-      <caption className="pb-1 text-left text-xs text-slate-500">{caption}</caption>
-      <thead>
-        <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
-          <th className="py-1 pr-2 font-medium" scope="col">
-            {periodHeader}
-          </th>
-          {series.map((entry) => (
-            <th className="py-1 pl-2 text-right font-medium" key={entry.label} scope="col">
-              {entry.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ label, index }) => (
-          <tr className="border-b border-slate-800" key={`values-${index}`}>
-            <th className="py-1 pr-2 text-left font-normal text-slate-200" scope="row">
-              {label}
-            </th>
-            {series.map((entry) => {
-              const value = entry.values[index]
-
-              return (
-                <td
-                  className="py-1 pl-2 text-right tabular-nums whitespace-nowrap text-slate-300"
-                  key={entry.label}
-                >
-                  {value === null || value === undefined ? '—' : formatValue(value)}
-                </td>
-              )
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
   )
 }
 
@@ -400,64 +367,113 @@ export function BarChart(props: {
   )
 }
 
+/** The geometry of the columns: the names hang under the bars, turned. */
+const COLUMN_HEIGHT = 300
+const COLUMN_BOTTOM = 120
+const COLUMN_NAME_CHARS = 24
+
 /**
- * A ranking of rows: the name of the row, a bar of its value and the value
- * itself at the end of the bar. The rows are sorted by the caller — the
- * browser never aggregates the answer (`PLAN.md` §13).
+ * A ranking as columns: one bar per row, the name of the row under its bar
+ * (turned, so long names stay readable) and the value above it. A bar is a
+ * button: a click or a key selects the row, the page acts on the selection.
+ * The rows are sorted by the caller — the browser never aggregates the answer
+ * (`PLAN.md` §13).
  */
-export function HorizontalBars(props: {
+export function ColumnBars(props: {
   rows: { key: string; label: string; value: number; title?: string }[]
   /** The name of the diagram for a screen reader. */
   ariaLabel: string
-  /** The value of a row as text. */
+  /** The value of a column as text. */
   formatValue: (value: number) => string
+  /** The key of the selected column, `null` when none is selected. */
+  selectedKey: string | null
+  onSelect: (key: string) => void
 }) {
-  const { rows, ariaLabel, formatValue } = props
-  const height = Math.max(40, rows.length * 24 + 10)
-  const labelWidth = 140
-  const valueWidth = 48
-  const track = WIDTH - labelWidth - valueWidth
+  const { rows, ariaLabel, formatValue, selectedKey, onSelect } = props
+  const count = rows.length
   const max = Math.max(1, ...rows.map((row) => row.value))
+  const { ceiling, step: axisStep, lines: axisLines } = axisScale(max)
+  const plotTop = PADDING.top
+  const plotHeight = COLUMN_HEIGHT - COLUMN_BOTTOM - plotTop
+  const slot = PLOT_WIDTH / Math.max(1, count)
+  const yOf = (value: number) => plotTop + plotHeight - (value / ceiling) * plotHeight
 
   return (
     <svg
       aria-label={ariaLabel}
       className="w-full"
       preserveAspectRatio="xMidYMid meet"
-      role="img"
-      viewBox={`0 0 ${WIDTH} ${height}`}
+      role="group"
+      viewBox={`0 0 ${WIDTH} ${COLUMN_HEIGHT}`}
     >
-      {rows.map((row, index) => {
-        const y = index * 24 + 6
-        const width = (row.value / max) * track
+      {Array.from({ length: axisLines }, (_, line) => {
+        const value = axisStep * line
+        const y = yOf(value)
 
         return (
-          <g key={row.key}>
-            <text
-              className="fill-slate-300 text-[11px]"
-              textAnchor="start"
-              x="0"
-              y={y + 10}
-            >
-              {row.label}
+          <g key={`grid-${line}`}>
+            <line
+              className="stroke-slate-700"
+              strokeWidth="1"
+              x1={PADDING.left}
+              x2={WIDTH - PADDING.right}
+              y1={y}
+              y2={y}
+            />
+            <text className="fill-slate-500 text-[10px]" textAnchor="end" x={PADDING.left - 6} y={y + 3}>
+              {Math.round(value)}
             </text>
+          </g>
+        )
+      })}
+
+      {rows.map((row, index) => {
+        const x = PADDING.left + index * slot
+        const height = (row.value / ceiling) * plotHeight
+        const selected = row.key === selectedKey
+        const name = row.label.length > COLUMN_NAME_CHARS
+          ? `${row.label.slice(0, COLUMN_NAME_CHARS - 1)}…`
+          : row.label
+
+        return (
+          <g
+            aria-label={`${row.title ?? row.label}: ${formatValue(row.value)}`}
+            aria-pressed={selected}
+            className="cursor-pointer focus:outline-none"
+            key={row.key}
+            onClick={() => onSelect(row.key)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                onSelect(row.key)
+              }
+            }}
+            role="button"
+            tabIndex={0}
+          >
+            <rect fill="transparent" height={plotHeight + 20} width={slot} x={x} y={plotTop - 10} />
             <rect
-              className="fill-sky-600"
-              height="12"
-              rx="2"
-              width={Math.max(row.value > 0 ? 2 : 0, width)}
-              x={labelWidth}
-              y={y}
-            >
-              <title>{`${row.title ?? row.label}: ${formatValue(row.value)}`}</title>
-            </rect>
+              className={selected ? 'fill-sky-400' : 'fill-sky-700'}
+              height={Math.max(row.value > 0 ? 2 : 0, height)}
+              width={Math.max(2, slot - 6)}
+              x={x + 3}
+              y={plotTop + plotHeight - Math.max(row.value > 0 ? 2 : 0, height)}
+            />
             <text
-              className="fill-slate-400 text-[11px]"
-              textAnchor="end"
-              x={WIDTH}
-              y={y + 10}
+              className="fill-slate-300 text-[10px]"
+              textAnchor="middle"
+              x={x + slot / 2}
+              y={plotTop + plotHeight - Math.max(row.value > 0 ? 2 : 0, height) - 4}
             >
               {formatValue(row.value)}
+            </text>
+            <text
+              className={`${selected ? 'fill-sky-300' : 'fill-slate-400'} text-[10px]`}
+              textAnchor="end"
+              transform={`translate(${x + slot / 2},${COLUMN_HEIGHT - COLUMN_BOTTOM + 14}) rotate(-40)`}
+            >
+              {name}
+              <title>{row.title ?? row.label}</title>
             </text>
           </g>
         )
