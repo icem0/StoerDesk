@@ -42,8 +42,8 @@ meet the EU rules, not a single national law:
    per category and per service, **all off by default**; no cookie wall; a
    permanent footer link „Cookie-Einstellungen“ reopens it; the choice is
    re-asked when the register changes (version) or after `renewalMonths`
-   (default 12). A register with a non-necessary service cannot be saved with the
-   banner switched off (`400`).
+   (default 12). The banner cannot be switched off while a non-necessary
+   service is enabled: its need is derived from the register, not stored.
 3. **The choice is stored on the device** under `stoerdesk.consent` (version,
    choices, time) — strictly necessary, because it remembers the refusal
    itself. Without a stored choice every non-necessary service stays off.

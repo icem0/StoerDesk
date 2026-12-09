@@ -1,10 +1,11 @@
 import { t } from './i18n/t.js'
-import type {
-  LegalData,
-  LegalDocument,
-  LegalLanguage,
-  LegalSection,
-} from './schemas/legal.js'
+import {
+  CONSENT_NECESSARY,
+  consentBannerRequired,
+  type ConsentPublicResponse,
+  type ConsentRegister,
+} from './schemas/consent.js'
+import type { LegalData, LegalDocument, LegalLanguage, LegalSection } from './schemas/legal.js'
 
 /** What the instance really does — read live, so the notice never lies. */
 export interface LegalLive {
@@ -15,6 +16,8 @@ export interface LegalLive {
   throttleRetentionDays: number
   /** Enabled notification channels; `host` for ntfy, `provider` for e-mail. */
   channels: { kind: string; host?: string; provider?: 'm365' | 'own' }[]
+  /** The enabled services of the consent register (ADR-0083); none when absent. */
+  consentServices?: ConsentRegister['services']
 }
 
 const section = (id: string, heading: string, extra: Partial<LegalSection> = {}): LegalSection => ({
@@ -81,7 +84,9 @@ export function renderImprint(data: LegalData, lang: LegalLanguage): LegalDocume
     [label('supervisoryAuthority'), p.supervisoryAuthority],
   ])
   if (register.length > 0) {
-    sections.push(section('register', t(lang, 'legal.imprint.section.register'), { rows: register }))
+    sections.push(
+      section('register', t(lang, 'legal.imprint.section.register'), { rows: register }),
+    )
   }
   const extra = data.extra.filter((r) => r.label !== '' && r.value !== '')
   if (extra.length > 0) {
@@ -96,7 +101,11 @@ export function renderImprint(data: LegalData, lang: LegalLanguage): LegalDocume
 
 const THIRD_COUNTRY = new Set(['telegram', 'webpush'])
 
-export function renderPrivacy(data: LegalData, live: LegalLive, lang: LegalLanguage): LegalDocument {
+export function renderPrivacy(
+  data: LegalData,
+  live: LegalLive,
+  lang: LegalLanguage,
+): LegalDocument {
   const title = t(lang, 'legal.privacy.title')
   const text = data.privacy[lang]
   if (text.override !== '') {
@@ -159,8 +168,7 @@ export function renderPrivacy(data: LegalData, live: LegalLive, lang: LegalLangu
   let thirdCountry = false
   for (const ch of live.channels) {
     if (ch.kind === 'email') {
-      const provider =
-        ch.provider === 'm365' ? p('recipients.emailM365') : p('recipients.emailOwn')
+      const provider = ch.provider === 'm365' ? p('recipients.emailM365') : p('recipients.emailOwn')
       items.push(p('recipients.email', { provider }))
     } else if (ch.kind === 'ntfy') {
       const host = ch.host ?? ''
@@ -194,15 +202,29 @@ export function renderPrivacy(data: LegalData, live: LegalLive, lang: LegalLangu
       rows: rows([[label('authority'), authority]]),
     }),
   )
+  const services = (live.consentServices ?? []).filter((service) => service.enabled)
+  const banner = services.length > 0
   sections.push(
     section('storage', p('section.storage'), {
-      paragraphs: [p('storage.intro')],
+      paragraphs: [p(banner ? 'storage.introConsent' : 'storage.intro')],
       items: [
         p('storage.session'),
         p('storage.language'),
+        ...(banner ? [p('storage.consent')] : []),
         p('storage.alarm'),
         p('storage.pwa'),
         ...(live.channels.some((ch) => ch.kind === 'webpush') ? [p('storage.push')] : []),
+        ...services.map((service) =>
+          p('storage.service', {
+            name: service.name,
+            provider: service.provider === '' ? '–' : service.provider,
+            category: t(lang, `consent.category.${service.category}`),
+            purpose: service.purpose[lang],
+            storage: service.storage === '' ? '–' : service.storage,
+            retention: service.retention === '' ? '–' : service.retention,
+            thirdCountry: service.thirdCountry ? p('storage.thirdCountry') : '',
+          }),
+        ),
       ],
     }),
   )
@@ -231,4 +253,37 @@ export function renderLegalFooterLines(data: LegalData, lang: LegalLanguage): st
     lines.push(`${t(lang, 'legal.label.vatId')}: ${p.vatId}`)
   }
   return lines
+}
+
+/**
+ * The banner data of one language (ADR-0083): the read-only inventory of what
+ * the app needs anyway and the enabled services of the register. Nothing the
+ * operator disabled leaves the server.
+ */
+export function renderConsentPublic(
+  register: ConsentRegister,
+  version: number,
+  lang: LegalLanguage,
+): ConsentPublicResponse {
+  return {
+    lang,
+    version,
+    required: consentBannerRequired(register),
+    renewalMonths: register.renewalMonths,
+    necessary: CONSENT_NECESSARY.map((id) => ({ id, text: t(lang, `consent.necessary.${id}`) })),
+    services: register.services
+      .filter((service) => service.enabled)
+      .map((service) => ({
+        id: service.id,
+        name: service.name,
+        category: service.category,
+        provider: service.provider,
+        purpose: service.purpose[lang],
+        storage: service.storage,
+        retention: service.retention,
+        privacyUrl: service.privacyUrl,
+        thirdCountry: service.thirdCountry,
+        scriptUrl: service.scriptUrl,
+      })),
+  }
 }

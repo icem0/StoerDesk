@@ -187,12 +187,30 @@
         "language": "Language: your chosen language is kept in the local storage of the browser.",
         "alarm": "Alarm tone: your alarm tone setting is kept in the local storage of the browser.",
         "pwa": "Offline storage (service worker): enables use without a connection and installation as an app.",
-        "push": "Web Push: only if you allow notifications in the browser."
+        "push": "Web Push: only if you allow notifications in the browser.",
+        "introConsent": "This application stores information on your device only if it is strictly necessary for the service you asked for, if you set it yourself, or if you agreed in the consent banner (Art. 5(3) Directive 2002/58/EC, Art. 6(1)(a) GDPR). You can change or withdraw your choice at any time through „Cookie settings“ in the page footer; withdrawal does not affect the lawfulness of processing before it.",
+        "consent": "Consent choice: your choice in the banner is kept in the local storage of the browser so you are not asked again.",
+        "service": "{{name}} ({{provider}}, {{category}}): {{purpose}} Storage: {{storage}}. Retention: {{retention}}.{{thirdCountry}}",
+        "thirdCountry": " The provider may process data outside the EU/EEA (third country)."
       }
     },
     "footer": {
       "imprint": "Legal notice",
       "privacy": "Privacy"
+    }
+  },
+  "consent": {
+    "category": {
+      "functional": "Functional",
+      "statistics": "Statistics",
+      "marketing": "Marketing"
+    },
+    "necessary": {
+      "session": "Sign-in: session cookie, set only after sign-in.",
+      "language": "The language you chose.",
+      "consent": "Your choice in this banner.",
+      "alarm": "Your alarm tone setting.",
+      "pwa": "Offline storage for use without a connection."
     }
   }
 }

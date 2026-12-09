@@ -22,6 +22,7 @@ import type { Database } from '../db/client'
 import { settings } from '../db/schema'
 import { THROTTLE_RETENTION_DAYS } from '../jobs/privacy-retention'
 import { readChannelConfiguration } from '../notifications/config'
+import { readConsent } from './consent'
 import { readPrivacyRetentionSettings } from './privacy'
 
 /**
@@ -97,6 +98,7 @@ export async function readLegalLive(database: Db, env: Env): Promise<LegalLive> 
     auditRetentionDays: AUDIT_RETENTION_DAYS,
     throttleRetentionDays: THROTTLE_RETENTION_DAYS,
     channels: await channelsOf(database, env),
+    consentServices: (await readConsent(database)).data.services,
   }
 }
 

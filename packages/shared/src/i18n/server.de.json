@@ -187,12 +187,30 @@
         "language": "Sprache: Ihre gewählte Sprache wird im lokalen Speicher des Browsers gehalten.",
         "alarm": "Alarmton: Ihre Einstellung des Alarmtons wird im lokalen Speicher des Browsers gehalten.",
         "pwa": "Offline-Speicher (Service Worker): ermöglicht die Nutzung ohne Verbindung und die Installation als App.",
-        "push": "Web Push: nur wenn Sie im Browser Benachrichtigungen erlauben."
+        "push": "Web Push: nur wenn Sie im Browser Benachrichtigungen erlauben.",
+        "introConsent": "Diese Anwendung speichert Informationen auf Ihrem Gerät nur, wenn sie für den angeforderten Dienst unbedingt erforderlich sind, wenn Sie sie selbst eingestellt haben oder wenn Sie im Einwilligungsbanner zugestimmt haben (Art. 5 Abs. 3 der Richtlinie 2002/58/EG, Art. 6 Abs. 1 Buchst. a DSGVO). Ihre Auswahl können Sie jederzeit über „Cookie-Einstellungen“ im Seitenfuß ändern oder widerrufen; der Widerruf berührt die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung nicht.",
+        "consent": "Einwilligungsauswahl: Ihre Auswahl im Banner wird im lokalen Speicher des Browsers gehalten, damit Sie nicht erneut gefragt werden.",
+        "service": "{{name}} ({{provider}}, {{category}}): {{purpose}} Speicherung: {{storage}}. Speicherdauer: {{retention}}.{{thirdCountry}}",
+        "thirdCountry": " Der Anbieter verarbeitet Daten möglicherweise außerhalb der EU/des EWR (Drittland)."
       }
     },
     "footer": {
       "imprint": "Impressum",
       "privacy": "Datenschutz"
+    }
+  },
+  "consent": {
+    "category": {
+      "functional": "Funktional",
+      "statistics": "Statistik",
+      "marketing": "Marketing"
+    },
+    "necessary": {
+      "session": "Anmeldung: Sitzungs-Cookie, nur nach der Anmeldung gesetzt.",
+      "language": "Ihre gewählte Sprache.",
+      "consent": "Ihre Auswahl in diesem Banner.",
+      "alarm": "Ihre Einstellung des Alarmtons.",
+      "pwa": "Offline-Speicher für die Nutzung ohne Verbindung."
     }
   }
 }

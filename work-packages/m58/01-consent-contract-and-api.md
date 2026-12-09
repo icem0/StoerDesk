@@ -1,7 +1,7 @@
 # WP-M58-01: the service register, the public consent read and the cookie section of the notice (contract, API)
 
 format: ctx-256k
-status: open
+status: done
 depends-on: none
 phase: 58
 milestone: m58
@@ -53,4 +53,7 @@ npm run check
 
 ## Handoff
 
-- Open.
+- Row `consent` in `settings`: `{ data, version, updatedAt }`; `readConsent` in `apps/api/src/settings/consent.ts`. Every save raises `version`, which WP-M58-03 uses to ask visitors again.
+- `renderConsentPublic` (shared) builds the banner data; `LegalLive.consentServices` feeds the cookie section of the privacy notice, which drops the „no banner“ claim once a service is enabled.
+- The banner cannot be switched off while a service is enabled: `consentBannerRequired` derives it (ADR-0083 §2 corrected).
+- `npm run check`: all gates green except `app-version.test.ts`, which fails on a checkout without git tags (also on the untouched base); unverified here.
