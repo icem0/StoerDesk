@@ -185,7 +185,8 @@ describe('ReportFormPage', () => {
     expect(screen.getByText('12345_01')).toBeTruthy()
     expect(screen.getByText('Bahnhofstrasse 12, 12345 Beispielstadt')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Störung Melder' })).toBeTruthy()
-    expect(screen.getAllByRole('button')).toHaveLength(9)
+    // Nine buttons of the form plus the footer link „Cookie-Einstellungen“ (ADR-0084).
+    expect(screen.getAllByRole('button')).toHaveLength(10)
     // The stub resolves with `titleEnabled: false` — no title input at all.
     expect(screen.queryByRole('textbox', { name: 'Kurztitok (optional)' })).toBeNull()
     expect(screen.getByText(NOTICE)).toBeTruthy()

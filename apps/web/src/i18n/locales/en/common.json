@@ -651,5 +651,29 @@
     "unavailable": "This page is not available right now.",
     "updated": "As of: {{date}}",
     "incomplete": "The details are still incomplete. Please contact the operator."
+  },
+  "consent": {
+    "title": "Cookies and consent",
+    "intro": "We use services that only run with your consent. Necessary storage always runs. You can change or withdraw your choice at any time through „Cookie settings“ in the page footer.",
+    "necessaryTitle": "Necessary",
+    "necessaryHint": "Always active; the application does not work without this storage.",
+    "rejectAll": "Reject all",
+    "acceptAll": "Accept all",
+    "settings": "Settings",
+    "saveChoice": "Save choice",
+    "provider": "Provider",
+    "storage": "Storage",
+    "retention": "Duration",
+    "thirdCountry": "Third country (outside EU/EEA)",
+    "providerPrivacy": "Provider privacy policy",
+    "footerLink": "Cookie settings",
+    "gate": {
+      "blocked": "This content loads only after you consent."
+    },
+    "categories": {
+      "functional": "Functional",
+      "statistics": "Statistics",
+      "marketing": "Marketing"
+    }
   }
 }

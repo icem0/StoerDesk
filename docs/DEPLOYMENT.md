@@ -440,6 +440,10 @@ COOKIE_SECURE=true
 CORS_ORIGIN=https://stoerdesk.example.org
 ```
 
+## Consent banner and third-party scripts (ADR-0084)
+
+The administration page „Cookies & Einwilligung“ (`/admin/consent`) lists the third-party services of the installation. A service with a script address is loaded by the browser only after the visitor consented. If the reverse proxy sends a `Content-Security-Policy`, add the host of every script address to `script-src` (and the hosts the script talks to to `connect-src`), otherwise the browser blocks the script. The operator remains responsible for the texts and for a processing agreement with each provider.
+
 ## Local development
 
 The development stack only provides the database; API and web run on the host:

@@ -209,7 +209,11 @@ export function ConsentPage() {
             {text(index, 'retention')}
             {text(index, 'privacyUrl')}
             {text(index, 'scriptUrl')}
-            <p className="self-end text-xs text-slate-400">{t('admin.consent.scriptHint')}</p>
+            <HelpPopover
+              className={popoverClass}
+              label={t('help:triggerFor', { name: t('admin.consent.fields.scriptUrl') })}
+              text={t('admin.consent.scriptHint')}
+            />
             {(['de', 'en'] as const).map((lang) => (
               <label key={lang} className="text-xs text-slate-400 sm:col-span-2">
                 {t('admin.consent.fields.purpose', { lang: lang.toUpperCase() })}

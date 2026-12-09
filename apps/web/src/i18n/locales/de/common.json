@@ -651,5 +651,29 @@
     "unavailable": "Diese Seite ist gerade nicht verfügbar.",
     "updated": "Stand: {{date}}",
     "incomplete": "Die Angaben sind noch unvollständig. Bitte wende dich an den Betrieb."
+  },
+  "consent": {
+    "title": "Cookies und Einwilligung",
+    "intro": "Wir setzen Dienste ein, die nur mit Ihrer Einwilligung laufen. Notwendiges läuft immer. Sie können Ihre Auswahl jederzeit über „Cookie-Einstellungen“ im Seitenfuß ändern oder widerrufen.",
+    "necessaryTitle": "Notwendig",
+    "necessaryHint": "Immer aktiv, ohne diese Speicherungen funktioniert die Anwendung nicht.",
+    "rejectAll": "Alle ablehnen",
+    "acceptAll": "Alle akzeptieren",
+    "settings": "Einstellungen",
+    "saveChoice": "Auswahl speichern",
+    "provider": "Anbieter",
+    "storage": "Speicherung",
+    "retention": "Dauer",
+    "thirdCountry": "Drittland (außerhalb EU/EWR)",
+    "providerPrivacy": "Datenschutz des Anbieters",
+    "footerLink": "Cookie-Einstellungen",
+    "gate": {
+      "blocked": "Dieser Inhalt wird erst nach Ihrer Einwilligung geladen."
+    },
+    "categories": {
+      "functional": "Funktional",
+      "statistics": "Statistik",
+      "marketing": "Marketing"
+    }
   }
 }

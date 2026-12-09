@@ -1,7 +1,7 @@
 # WP-M58-03: the consent banner, the gate, the script loader and the footer link (UI)
 
 format: ctx-256k
-status: open
+status: done
 depends-on: WP-M58-01
 phase: 58
 milestone: m58
@@ -23,7 +23,8 @@ files-write:
 - apps/web/src/features/consent/consent-gate.tsx
 - apps/web/src/features/consent/**tests**/consent.test.tsx
 - apps/web/src/features/legal/legal-footer.tsx
-- apps/web/src/App.tsx
+- apps/web/src/main.tsx
+- apps/web/src/features/tickets/**tests**/report-form-page.test.tsx
 - apps/web/src/**tests**/storage-inventory.test.ts
 - apps/web/src/i18n/locales/de/common.json
 - apps/web/src/i18n/locales/en/common.json
@@ -32,7 +33,7 @@ files-write:
 
 interfaces:
 
-- `useConsent()`, `<ConsentGate category|service>`
+- `useConsent()`, `<ConsentGate service>`
 - footer link „Cookie-Einstellungen“
 
 ## Task
@@ -51,4 +52,7 @@ npm run check
 
 ## Handoff
 
-- Open.
+- `ConsentBanner` is mounted in `main.tsx` beside the router; the footer link „Cookie-Einstellungen“ is in `LegalFooter` (public pages only — the shell and the TV page still carry no footer, as noted in WP-M56-03).
+- The gate is per service (`<ConsentGate service>`); a category switch in the banner sets all its services. `ConsentScripts` loads granted `scriptUrl`s and reloads the page after a withdrawal.
+- The choice is stored under `stoerdesk.consent` (inventory row added). WP-M58-04 posts the anonymous proof from `consent-banner.tsx` `decide()`.
+- The test of the report form counts the buttons: 9 → 10 for the footer link.

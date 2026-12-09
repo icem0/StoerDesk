@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Consent banner (WP-M58-03).** The banner asks per category and per service with equal „Alle akzeptieren“ and „Alle ablehnen“, keeps everything off until a choice, stores it with the register version, asks again after the renewal time, loads granted scripts only after consent, and the footer link „Cookie-Einstellungen“ reopens the choice.
 - **Consent register page (WP-M58-02).** `/admin/consent` „Cookies & Einwilligung“: services with category, provider, purpose per language, storage, retention, third-country flag, https script address and a switch; presets start disabled.
 - **Consent service register (WP-M58-01, ADR-0084).** The operator lists the third-party services in `settings` (`GET/PUT /api/v1/admin/consent`), `GET /api/v1/public/consent` serves the banner data, and the cookie section of the privacy notice is generated from the enabled services.
 - **Storage guard and privacy templates (WP-M56-05).** A test fails when the web app uses a storage API missing from the inventory in `docs/COMPLIANCE.md` or loads from an external host; templates for the record of processing (Art. 30) and the processor list. Phase 56 is complete.
