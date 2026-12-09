@@ -56,7 +56,8 @@
       "bmaSync": "BMAcloud-Abgleich",
       "customers": "Kundenportal",
       "contacts": "Ansprechpartner",
-      "legal": "Rechtliches"
+      "legal": "Rechtliches",
+      "consent": "Cookies & Einwilligung"
     },
     "notFound": {
       "title": "Seite nicht gefunden",

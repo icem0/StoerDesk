@@ -80,6 +80,7 @@ const SETTINGS_SECTIONS = [
       { key: 'email', path: '/admin/email', icon: 'mail' },
       { key: 'customers', path: '/admin/customers', icon: 'user' },
       { key: 'legal', path: '/admin/legal', icon: 'file-text' },
+      { key: 'consent', path: '/admin/consent', icon: 'shield' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
       { key: 'apiKeys', path: '/admin/api-keys', icon: 'key' },
       { key: 'logs', path: '/admin/logs', icon: 'search' },

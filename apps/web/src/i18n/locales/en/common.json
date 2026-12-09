@@ -56,7 +56,8 @@
       "bmaSync": "BMAcloud sync",
       "customers": "Customer portal",
       "contacts": "Contacts",
-      "legal": "Legal"
+      "legal": "Legal",
+      "consent": "Cookies & consent"
     },
     "notFound": {
       "title": "Page not found",

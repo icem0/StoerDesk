@@ -1293,6 +1293,55 @@
       "log_read": "Read the log",
       "log_write": "Write to the log",
       "audit_read": "Read the installation history"
+    },
+    "consent": {
+      "title": "Cookies & consent",
+      "loading": "Loading …",
+      "forbiddenNotice": "You lack the right for this.",
+      "intro": "Enter every third-party system the installation uses. The banner asks visitors per category and per service; everything starts off. Strictly necessary storage (sign-in, language, choice) is named automatically. The privacy notice is extended from this list.",
+      "bannerOn": "The banner is shown.",
+      "bannerOff": "No banner: no service that needs consent is active.",
+      "groups": {
+        "general": "General",
+        "services": "Services in use"
+      },
+      "forceBanner": "Show the banner even without an active service",
+      "renewalMonths": "Ask again after (months, 1–13)",
+      "noServices": "No services entered.",
+      "fields": {
+        "name": "Name",
+        "category": "Category",
+        "provider": "Provider",
+        "storage": "Cookies / storage",
+        "retention": "Retention",
+        "privacyUrl": "Provider privacy link",
+        "scriptUrl": "Script address (https, loaded only after consent)",
+        "purpose": "Purpose ({{lang}})",
+        "thirdCountry": "Provider processes data outside the EU/EEA",
+        "enabled": "Active"
+      },
+      "scriptHint": "The address must be allowed in the CSP of the reverse proxy.",
+      "categories": {
+        "functional": "Functional",
+        "statistics": "Statistics",
+        "marketing": "Marketing"
+      },
+      "presets": {
+        "statistics": "Statistics tool",
+        "map": "Map",
+        "video": "Video",
+        "chat": "Chat"
+      },
+      "add": "Add own service",
+      "addPreset": "Add {{name}}",
+      "remove": "Remove",
+      "save": "Save",
+      "readOnly": "Read only.",
+      "preview": "Preview of the banner list",
+      "errors": {
+        "invalid_request": "An entry is invalid (check https address, duplicate id, 1–13 months).",
+        "unknown": "Saving failed."
+      }
     }
   },
   "logs": {

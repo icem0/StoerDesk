@@ -32,7 +32,8 @@
     "bmaSyncMore": "The synchronization of the objects with BMAcloud: new assets are taken over, changes are reported and conflicts are logged.",
     "customersMore": "Here you switch the customer portal on: the customers report their faults, see their open reports and may register themselves — the registration needs a cleanly set up mailbox.",
     "contactsMore": "The contacts of the objects: saved from reports or by the office and offered on every new report of the object. Search, edit and delete them here.",
-    "legalMore": "The legal data of the installation: the imprint and the privacy notice are generated from it. Incomplete data locks the registration."
+    "legalMore": "The legal data of the installation: the imprint and the privacy notice are generated from it. Incomplete data locks the registration.",
+    "consentMore": "Here you set which third-party systems the installation uses (statistics, map, video, chat). Visitors choose per category in the cookie banner; nothing runs without consent."
   },
   "escalation": {
     "deadlinesMore": "The deadline is the waiting time in hours per priority. If it elapses without the condition matching, the rule does not fire.",
@@ -88,7 +89,8 @@
     "adminDashboard": "The tiles of the start page and the wall display for the screen in the office.",
     "adminUpdate": "The update of the installation — visible only with the matching right.",
     "adminContacts": "The contacts of the objects — search, edit, delete.",
-    "adminLegal": "Legal data: imprint, privacy."
+    "adminLegal": "Legal data: imprint, privacy.",
+    "adminConsent": "Cookie banner and services in use."
   },
   "statuses": {
     "keyMore": "The Key {{key}} names this status in the data of the installation. The row shows its name in the language of the surface."
