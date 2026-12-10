@@ -36,6 +36,12 @@ const OFFICE_BLOCKS = [
 /** The block of the technician: Monday to Sunday, around the clock. */
 const TECHNICIAN_BLOCKS = [{ from_weekday: 1, to_weekday: 0, start: '00:00', end: '24:00' }]
 
+/** Two equal day windows with a free Tuesday between them. */
+const FREE_DAY_WINDOWS = [
+  { weekday: 1, start: '08:00', end: '16:00' },
+  { weekday: 3, start: '08:00', end: '16:00' },
+]
+
 /** The week of the office in the local wall clock: Monday 00:00 to Monday 00:00. */
 const WEEK_FROM = '2026-11-01T23:00:00.000Z'
 const WEEK_TO = '2026-11-08T23:00:00.000Z'
@@ -154,6 +160,37 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       if (testDatabase.status === 'available') {
         await testDatabase.close()
       }
+    })
+
+    it('keeps a free Tuesday out of the patterns of the generated shift', async () => {
+      const poolId = await poolWithPlan('Bereitschaft mit freiem Dienstag', FREE_DAY_WINDOWS)
+
+      const generated = await postGenerate({
+        poolId,
+        from: WEEK_FROM,
+        to: WEEK_TO,
+      })
+
+      expect(generated.statusCode).toBe(200)
+      // The plan of a pool is one shift per week (ADR-0080).
+      expect(generated.json<{ created: number }>().created).toBe(1)
+
+      const shifts = await db
+        .select({
+          weekdays: oncallShifts.weekdays,
+          patternBlocks: oncallShifts.patternBlocks,
+        })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.poolId, poolId))
+
+      expect(shifts).toHaveLength(1)
+      // The legacy single pattern keeps the first block; the pattern list holds
+      // Monday and Wednesday apart, so the free Tuesday is never covered.
+      expect(shifts[0]?.weekdays).toBe('1')
+      expect(shifts[0]?.patternBlocks).toEqual([
+        { weekdays: [1], dailyStart: '08:00', dailyEnd: '16:00' },
+        { weekdays: [3], dailyStart: '08:00', dailyEnd: '16:00' },
+      ])
     })
 
     it('holds one shift in the week of the office and one in the week of the technician', async () => {
