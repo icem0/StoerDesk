@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -31,5 +32,40 @@ export function LegalFooter() {
         {t('consent.footerLink')}
       </button>
     </footer>
+  )
+}
+
+/**
+ * A page of the public routes with the legal footer below it (ADR-0081 §3,
+ * ADR-0084, WP-M58-05): the history, the status page, the ticket views and the
+ * portal pages that had none.
+ */
+export function WithLegalFooter({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <div className="mx-auto w-full max-w-5xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+        <LegalFooter />
+      </div>
+    </>
+  )
+}
+
+/**
+ * The wall display fills the screen, so its footer floats in the corner: only
+ * the two links, small, and no consent button (nobody chooses on a wall).
+ */
+export function TvLegalLinks() {
+  const { t } = useTranslation('common')
+
+  return (
+    <nav className="fixed bottom-1 right-2 z-10 flex gap-2 text-[10px] text-slate-500">
+      <Link className="hover:text-slate-200" to="/impressum">
+        {t('legalFooter.imprint')}
+      </Link>
+      <Link className="hover:text-slate-200" to="/datenschutz">
+        {t('legalFooter.privacy')}
+      </Link>
+    </nav>
   )
 }

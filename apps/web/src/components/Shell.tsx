@@ -6,6 +6,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 import { LoginForm } from '../auth/login-form'
 import { useMe } from '../auth/usePermission'
+import { LegalFooter } from '../features/legal/legal-footer'
 import { apiFetch } from '../lib/api'
 import { AlarmBanner } from './alarm-banner'
 import { SetupWarningBand } from './setup-warning-band'
@@ -173,7 +174,6 @@ export function Shell() {
       className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
       style={look as CSSProperties}
     >
-
       {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
           bar is translucent, so the header starts below the notch. */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
@@ -250,6 +250,9 @@ export function Shell() {
           </div>
         ) : null}
       </main>
+      <div className="mx-auto w-full max-w-5xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 print:hidden">
+        <LegalFooter />
+      </div>
     </div>
   )
 }
