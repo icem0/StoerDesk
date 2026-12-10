@@ -87,10 +87,10 @@ export const updateRoutes = fp<UpdateRouteOptions>(
       let commitsBehind: number | null = null
       let commits: UpdateCommit[] = []
 
-      // Only a commit sha is a trustworthy base. The version tag of the VERSION
-      // file is a per-commit counter that branches and merges scramble (it can
-      // even be a stale v0.0.4), so a count against it is wrong: not comparable.
-      if (current !== null && /^[0-9a-f]{7,40}$/i.test(current)) {
+      // The base is the commit of the build or the version tag of the VERSION
+      // file; a tag that does not lie in the history of the branch answers as
+      // diverged and stays not comparable (github.ts).
+      if (current !== null) {
         const comparison = await client.compare(current, latest.sha)
 
         if (comparison !== null) {
