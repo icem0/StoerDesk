@@ -13,6 +13,7 @@ import { requirePermission } from '../auth/requirePermission'
 import { readCustomerPortalSwitches } from '../settings/customers'
 import type { Database } from '../db/client'
 import { objectAssignments, objects, ticketEvents, tickets } from '../db/schema'
+import { openStatusCondition, readFinalStatusKeys } from '../tickets/status-service'
 
 /**
  * The tickets of the customer: the ones whose customer he is and the ones
@@ -58,9 +59,6 @@ class CustomerRouteError extends Error {
   }
 }
 
-/** The states a ticket leaves the list of the open tickets. */
-const TERMINAL_STATUSES = ['CLOSED', 'CANCELLED']
-
 /** The entries of the history that never reach the customer (ADR-0034). */
 const INTERNAL_EVENT_TYPES = ['internal_comment']
 
@@ -99,6 +97,7 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
       ],
     },
     async (request) => {
+      const finalStatusKeys = await readFinalStatusKeys(database)
       const rows = await database
         .select({
           ticketNo: tickets.ticketNo,
@@ -113,9 +112,12 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
         .from(tickets)
         .innerJoin(objects, eq(objects.id, tickets.objectId))
         .where(ownTickets(request))
-        // The open tickets of the customer come first, the closed ones below
+        // The open tickets of the customer come first, the final ones below
         // them (ADR-0061) — inside a group the newest ticket is first.
-        .orderBy(asc(sql`${tickets.status} in ('CLOSED', 'CANCELLED')`), desc(tickets.reportedAt))
+        .orderBy(
+          asc(sql`CASE WHEN ${openStatusCondition(tickets.status)} THEN 0 ELSE 1 END`),
+          desc(tickets.reportedAt),
+        )
 
       return {
         tickets: rows.map((row) =>
@@ -123,7 +125,7 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
             ...row,
             reportedAt: row.reportedAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
-            open: !TERMINAL_STATUSES.includes(row.status),
+            open: !finalStatusKeys.has(row.status),
           }),
         ),
       }
@@ -140,6 +142,7 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
         return reply.code(400).send({ code: 'invalid_request', params: { fields: ['ticketNo'] } })
       }
 
+      const finalStatusKeys = await readFinalStatusKeys(database)
       const rows = await database
         .select({
           id: tickets.id,
@@ -183,7 +186,7 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
         status: row.status,
         reportedAt: row.reportedAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
-        open: !TERMINAL_STATUSES.includes(row.status),
+        open: !finalStatusKeys.has(row.status),
         emailNotifications: row.emailNotifications,
         events: events
           .filter((event) => !INTERNAL_EVENT_TYPES.includes(event.type))

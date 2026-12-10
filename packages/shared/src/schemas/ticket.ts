@@ -261,6 +261,9 @@ export type PublicTicketStatus = z.infer<typeof publicTicketStatusResponseSchema
  *
  * "Open" is every status of the workflow of `PLAN.md` §7 except `CLOSED` and
  * `CANCELLED`: a ticket stays open from the report until the office closes it.
+ *
+ * @deprecated Read the terminal flag from the database with `openStatusCondition`
+ * or `readFinalStatusKeys` in `apps/api/src/tickets/status-service.ts`.
  */
 export const OPEN_TICKET_STATUSES = [
   'NEW',
@@ -274,6 +277,10 @@ export const OPEN_TICKET_STATUSES = [
 
 export type OpenTicketStatus = (typeof OPEN_TICKET_STATUSES)[number]
 
+/**
+ * @deprecated Read the terminal flag from the database with `openStatusCondition`
+ * or `readFinalStatusKeys` in `apps/api/src/tickets/status-service.ts`.
+ */
 export function isOpenTicketStatus(status: string): status is OpenTicketStatus {
   return (OPEN_TICKET_STATUSES as readonly string[]).includes(status)
 }

@@ -1,9 +1,7 @@
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
-  OPEN_TICKET_STATUSES,
-  isOpenTicketStatus,
   publicOpenTicketsQuerySchema,
   publicOpenTicketsResponseSchema,
   publicTicketHistoryQuerySchema,
@@ -19,6 +17,7 @@ import {
 
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
+import { openStatusCondition, readFinalStatusKeys } from './status-service'
 import { isReportSuspicious, recordReportAttempt } from './spam'
 
 /**
@@ -93,7 +92,7 @@ export async function findOpenTickets(
   // All open tickets of the object count — there is no system level any more.
   const filters = [
     eq(tickets.objectId, object.id),
-    inArray(tickets.status, [...OPEN_TICKET_STATUSES]),
+    openStatusCondition(tickets.status),
     eq(tickets.suspectedSpam, false),
   ]
 
@@ -210,7 +209,9 @@ export async function addPublicComment(
     throw new DuplicateRouteError(422, 'ticket_object_mismatch', { fields: ['ticketNo'] })
   }
 
-  if (!isOpenTicketStatus(ticket.status)) {
+  const finalStatusKeys = await readFinalStatusKeys(database)
+
+  if (finalStatusKeys.has(ticket.status)) {
     throw new DuplicateRouteError(422, 'ticket_closed', { fields: ['ticketNo'] })
   }
 

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import * as schema from '../../db/schema'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
+import { seedTicketStatuses } from '../../db/seed/statuses'
 import { listTickets } from '../list'
 
 const testDatabase = await openTestDatabase()
@@ -15,7 +16,7 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped ticket list integration: ${testDatabase.reason}\n`)
 }
 
-const { objects, tickets } = schema
+const { objects, ticketStatuses, tickets } = schema
 
 describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration)', () => {
   const url = testDatabase.status === 'available' ? testDatabase.url : ''
@@ -26,6 +27,25 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
 
   beforeAll(async () => {
     await migrate(db, { migrationsFolder })
+    await seedTicketStatuses(db)
+    await db.insert(ticketStatuses).values([
+      {
+        key: 'DONE',
+        names: { de: 'Erledigt', en: 'Done' },
+        color: '#16a34a',
+        position: 10,
+        active: true,
+        isTerminal: true,
+      },
+      {
+        key: 'IN_PROGRESS',
+        names: { de: 'In Arbeit', en: 'In progress' },
+        color: '#d97706',
+        position: 11,
+        active: true,
+        isTerminal: false,
+      },
+    ])
 
     const [object] = await db
       .insert(objects)
@@ -200,5 +220,91 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     expect(position(normal.ticketNo)).toBeLessThan(position(low.ticketNo))
     expect(position(nearer.ticketNo)).toBeLessThan(position(normal.ticketNo))
     expect(position(closed.ticketNo)).toBeGreaterThan(position(low.ticketNo))
+  })
+
+  it('uses the terminal flag of the status for the open, closed and overdue filters', async () => {
+    const finalTicket = await insertTicket({
+      status: 'DONE',
+      priority: 'normal',
+      reportedAt: new Date('2026-12-01T08:00:00.000Z'),
+      deadlineAt: new Date('2026-12-02T08:00:00.000Z'),
+    })
+    const openTicket = await insertTicket({
+      status: 'IN_PROGRESS',
+      priority: 'critical',
+      reportedAt: new Date('2026-12-01T09:00:00.000Z'),
+      deadlineAt: new Date('2026-12-02T09:00:00.000Z'),
+    })
+    const closed = await insertTicket({
+      status: 'CLOSED',
+      priority: 'normal',
+      reportedAt: new Date('2026-12-01T10:00:00.000Z'),
+      deadlineAt: new Date('2026-12-02T10:00:00.000Z'),
+    })
+    const cancelled = await insertTicket({
+      status: 'CANCELLED',
+      priority: 'normal',
+      reportedAt: new Date('2026-12-01T11:00:00.000Z'),
+      deadlineAt: new Date('2026-12-02T11:00:00.000Z'),
+    })
+
+    const open = await listTickets(db, {
+      open: true,
+      overdue: undefined,
+      order: 'priority',
+      direction: 'desc',
+      limit: 100,
+      offset: 0,
+    })
+    const openNumbers = open.tickets.map((item) => item.ticketNo)
+
+    expect(openNumbers).toContain(openTicket.ticketNo)
+    expect(openNumbers).not.toContain(finalTicket.ticketNo)
+    expect(openNumbers).not.toContain(closed.ticketNo)
+    expect(openNumbers).not.toContain(cancelled.ticketNo)
+
+    const completed = await listTickets(db, {
+      open: false,
+      overdue: undefined,
+      order: 'priority',
+      direction: 'desc',
+      limit: 100,
+      offset: 0,
+    })
+    const completedNumbers = completed.tickets.map((item) => item.ticketNo)
+
+    expect(completedNumbers).toContain(finalTicket.ticketNo)
+    expect(completedNumbers).toContain(closed.ticketNo)
+    expect(completedNumbers).toContain(cancelled.ticketNo)
+    expect(completedNumbers).not.toContain(openTicket.ticketNo)
+
+    const overdue = await listTickets(db, {
+      open: true,
+      overdue: true,
+      order: 'reportedAt',
+      direction: 'desc',
+      limit: 100,
+      offset: 0,
+    })
+    const overdueNumbers = overdue.tickets.map((item) => item.ticketNo)
+
+    expect(overdueNumbers).toContain(openTicket.ticketNo)
+    expect(overdueNumbers).not.toContain(finalTicket.ticketNo)
+    expect(overdueNumbers).not.toContain(closed.ticketNo)
+    expect(overdueNumbers).not.toContain(cancelled.ticketNo)
+
+    const all = await listTickets(db, {
+      open: undefined,
+      overdue: undefined,
+      order: 'priority',
+      direction: 'desc',
+      limit: 100,
+      offset: 0,
+    })
+    const allNumbers = all.tickets.map((item) => item.ticketNo)
+
+    expect(allNumbers).toContain(finalTicket.ticketNo)
+    expect(allNumbers.indexOf(openTicket.ticketNo)).toBeLessThan(allNumbers.indexOf(finalTicket.ticketNo))
+    expect(all.tickets.find((item) => item.ticketNo === finalTicket.ticketNo)?.timelineState).toBe('stopped')
   })
 })

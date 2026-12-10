@@ -4,7 +4,6 @@ import { z } from 'zod'
 import {
   DEADLINE_HOURS,
   deadlineAtFor,
-  isOpenTicketStatus,
   publicReportRequestSchema,
   publicReportResponseSchema,
   type PublicReport,
@@ -26,6 +25,7 @@ import { generateQrToken } from '../objects/qr'
 import { readTitleEnabled } from '../settings/branding-state'
 import { readDeadlineHours } from './deadline'
 import { evaluateTicketEscalations } from './escalation'
+import { readFinalStatusKeys } from './status-service'
 import { verifyAltchaPayload, type AltchaPayload } from './altcha'
 import { MAX_REPORT_PHOTOS, saveReportPhotos, validateReportPhotos } from './photos'
 import { isReportSuspicious, recordReportAttempt } from './spam'
@@ -201,7 +201,9 @@ export async function createPublicReport(
       })
     }
 
-    parentTicketId = isOpenTicketStatus(parent.status) ? parent.id : null
+    const finalStatusKeys = await readFinalStatusKeys(database)
+
+    parentTicketId = finalStatusKeys.has(parent.status) ? null : parent.id
   }
 
   if (input.contact.phone === undefined && input.contact.email === undefined) {

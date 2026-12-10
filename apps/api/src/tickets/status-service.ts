@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm'
+import { asc, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import {
   ticketStatusInUseCode,
   ticketStatusKeyTakenCode,
@@ -26,6 +26,25 @@ import { ticketStatuses, tickets } from '../db/schema'
  */
 
 type Db = Database['database']
+
+/**
+ * The SQL condition for an open ticket: its status is not marked as terminal.
+ * A status key without a row in `ticket_statuses` counts as open, so a ticket
+ * is never lost from the work of the office.
+ */
+export function openStatusCondition(column: SQLWrapper): SQL {
+  return sql`(${column} NOT IN (SELECT ${ticketStatuses.key} FROM ${ticketStatuses} WHERE ${ticketStatuses.isTerminal} = true))`
+}
+
+/** The status keys after which a ticket leaves the workflow. */
+export async function readFinalStatusKeys(database: Db): Promise<Set<string>> {
+  const rows = await database
+    .select({ key: ticketStatuses.key })
+    .from(ticketStatuses)
+    .where(eq(ticketStatuses.isTerminal, true))
+
+  return new Set(rows.map((row) => row.key))
+}
 
 export class TicketStatusServiceError extends Error {
   readonly statusCode: number
