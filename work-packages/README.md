@@ -2011,6 +2011,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M58-02 | the page „Cookies & Einwilligung“ in the administration (UI) | done | yes |
 | WP-M58-03 | the consent banner, the gate, the script loader and the footer link (UI) | done | yes |
 | WP-M58-04 | the anonymous proof of consent and its retention (API) | done | yes |
+| WP-M58-05 | the legal footer and the cookie settings on the shell, the status page, the history, the portal and the wall display (UI) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test
