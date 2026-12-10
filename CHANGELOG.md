@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Mention colleagues with @ in ticket comments (WP-M59-01, WP-M59-02, ADR-0085).** The normal and the internal comment of a ticket open the list of colleagues after `@`; a mentioned colleague who reads tickets receives a `ticket.mentioned` notice over the channels they chose, the author never, and the history marks the names.
 - **Anonymous consent proof (WP-M58-04).** Every choice is recorded without IP address and user id (`consent_events`, migration `0092`); the retention job deletes the rows after 36 months.
 - **Consent banner (WP-M58-03).** The banner asks per category and per service with equal „Alle akzeptieren“ and „Alle ablehnen“, keeps everything off until a choice, stores it with the register version, asks again after the renewal time, loads granted scripts only after consent, and the footer link „Cookie-Einstellungen“ reopens the choice.
 - **Consent register page (WP-M58-02).** `/admin/consent` „Cookies & Einwilligung“: services with category, provider, purpose per language, storage, retention, third-country flag, https script address and a switch; presets start disabled.
