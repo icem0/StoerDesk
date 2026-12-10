@@ -133,7 +133,7 @@ describe('ShiftAdminActions', () => {
       expect(screen.getByRole('option', { name: 'Max Mustermann' })).toBeDefined()
     })
 
-    fireEvent.change(screen.getByLabelText('Techniker'), {
+    fireEvent.change(screen.getByLabelText('Zuweisen an'), {
       target: { value: otherMemberId },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Neu zuweisen' }))
@@ -232,7 +232,7 @@ describe('ShiftAdminActions', () => {
       expect(screen.getByRole('option', { name: 'Max Mustermann' })).toBeDefined()
     })
 
-    fireEvent.change(screen.getByLabelText('Neuer Techniker'), {
+    fireEvent.change(screen.getByLabelText('Übergeben an'), {
       target: { value: otherMemberId },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Übergeben' }))
