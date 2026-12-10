@@ -5,17 +5,11 @@
       "title": "Update",
       "hint": "Prüft GitHub auf einen neueren Commit und startet die Bereitstellung des Stacks.",
       "installedVersion": "Installierte Version",
-      "installedCommit": "Installierter Commit",
-      "latestCommit": "Neuester Commit",
       "unknown": "unbekannt",
       "checking": "Prüfung läuft …",
-      "upToDate": "Die installierte Version ist aktuell.",
-      "notComparable": "Die Versionen lassen sich nicht vergleichen.",
-      "notComparableHint": "Die installierte Version liegt nicht im Verlauf des Branches — das passiert, wenn der Stand aus einem Merge stammt. Ein Update startet den neuesten Stand des Branches und ist harmlos, auch wenn schon alles aktuell ist.",
-      "available": "{{count}} Commits seit der installierten Version.",
-      "changes": "{{count}} inhaltliche Änderungen (Merges und Versionsvermerke ausgeblendet)",
-      "showAll": "Alle {{count}} anzeigen",
-      "showLess": "Weniger anzeigen",
+      "upToDate": "Kein Update – die installierte Version ist aktuell.",
+      "notComparable": "Ob ein Update vorliegt, ließ sich nicht ermitteln. Ein Update holt trotzdem den neuesten Stand.",
+      "available": "Ein Update ist verfügbar.",
       "startUpdate": "Update starten",
       "confirm": "Das Update jetzt starten? Der Stack wird neu gebaut und ist dabei kurz nicht erreichbar.",
       "confirmNotComparable": "Das Update jetzt starten? Der Stack wird neu gebaut und holt den neuesten Stand des Branches — auch wenn sich die Versionen nicht vergleichen lassen. Er ist dabei kurz nicht erreichbar.",
@@ -38,7 +32,8 @@
         "http": "Das Update konnte nicht gestartet werden (HTTP {{status}}).",
         "checkFailed": "Die Update-Prüfung ist fehlgeschlagen."
       },
-      "reload": "Seite neu laden"
+      "reload": "Seite neu laden",
+      "latestVersion": "Verfügbare Version"
     },
     "users": {
       "title": "Benutzerverwaltung",
