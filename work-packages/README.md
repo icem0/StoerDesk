@@ -2014,6 +2014,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M58-04 | the anonymous proof of consent and its retention (API) | done | yes |
 | WP-M59-01 | ticket comments mention colleagues with @ — normal and internal (API) | done | yes |
 | WP-M59-02 | the comment field mentions colleagues with @ (UI) | done | yes |
+| WP-M58-05 | the legal footer and the cookie settings on the shell, the status page, the history, the portal and the wall display (UI) | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

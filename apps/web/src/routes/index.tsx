@@ -64,6 +64,7 @@ import { ReportFormPage } from '../features/tickets/report-form-page'
 import { ObjectTicketPage } from '../features/tickets/object-ticket-page'
 import { QrLandingPage } from '../features/tickets/qr-landing-page'
 import { PublicLegalPage } from '../features/legal/legal-page'
+import { TvLegalLinks, WithLegalFooter } from '../features/legal/legal-footer'
 import { QrHistoryPage } from '../features/tickets/qr-history-page'
 import { StatusPage } from '../features/tickets/status-page'
 
@@ -607,7 +608,11 @@ export const routes: RouteObject[] = [
   // The history of the object (WP-M51-01, ADR-0076 §4).
   {
     path: '/m/:token/historie',
-    element: <QrHistoryPage />,
+    element: (
+      <WithLegalFooter>
+        <QrHistoryPage />
+      </WithLegalFooter>
+    ),
   },
   {
     path: '/m/:token/neu',
@@ -618,19 +623,32 @@ export const routes: RouteObject[] = [
   // the report form, because a reporter never sees the login form.
   {
     path: '/m/:token/tickets/:ticketNo',
-    element: <ObjectTicketPage />,
+    element: (
+      <WithLegalFooter>
+        <ObjectTicketPage />
+      </WithLegalFooter>
+    ),
   },
   // The status link of the confirmation page is public as well: a reporter has no
   // session, so `/s/:token` stays outside the `Shell` (WP-M2-06b, PLAN §10).
   {
     path: '/s/:token',
-    element: <StatusPage />,
+    element: (
+      <WithLegalFooter>
+        <StatusPage />
+      </WithLegalFooter>
+    ),
   },
   // The wall display has no session either: `/tv/:token` is public, outside the
   // `Shell`, and more specific than the catch-all (WP-M9-16, specs/11-dashboard.md §11.7).
   {
     path: '/tv/:token',
-    element: <TvPage />,
+    element: (
+      <>
+        <TvPage />
+        <TvLegalLinks />
+      </>
+    ),
   },
 
   // The portal of the customer (`specs/19-customer-portal.md` §19.3): its pages lie
@@ -642,10 +660,38 @@ export const routes: RouteObject[] = [
   { path: '/datenschutz', element: <PublicLegalPage kind="privacy" /> },
   // The landing page of the customer (ADR-0061): the open tickets first, the
   // closed ones below — and exactly one open ticket opens its detail.
-  { path: '/portal', element: <PortalTicketsPage /> },
-  { path: '/portal/activate/:token', element: <PortalActivatePage /> },
-  { path: '/portal/tickets', element: <PortalTicketsPage /> },
-  { path: '/portal/tickets/:ticketNo', element: <PortalTicketPage /> },
+  {
+    path: '/portal',
+    element: (
+      <WithLegalFooter>
+        <PortalTicketsPage />
+      </WithLegalFooter>
+    ),
+  },
+  {
+    path: '/portal/activate/:token',
+    element: (
+      <WithLegalFooter>
+        <PortalActivatePage />
+      </WithLegalFooter>
+    ),
+  },
+  {
+    path: '/portal/tickets',
+    element: (
+      <WithLegalFooter>
+        <PortalTicketsPage />
+      </WithLegalFooter>
+    ),
+  },
+  {
+    path: '/portal/tickets/:ticketNo',
+    element: (
+      <WithLegalFooter>
+        <PortalTicketPage />
+      </WithLegalFooter>
+    ),
+  },
 ]
 
 export const router = createBrowserRouter(routes)
