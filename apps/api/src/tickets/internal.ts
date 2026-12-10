@@ -25,6 +25,7 @@ import { deadlineAtForPriority } from './deadline'
 import { evaluateTicketEscalations } from './escalation'
 import { createExternalTicket, fieldPaths as externalFieldPaths } from './external'
 import { applyInternalAction } from './internal-actions'
+import { listTicketMentionable } from './mentions'
 import { MAX_REPORT_PHOTOS, saveReportPhotos, validateReportPhotos } from './photos'
 import { objectLocation } from './report'
 
@@ -362,9 +363,21 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
       },
     )
 
+    /**
+     * The users a comment may mention — the list after `@` (ADR-0085). Whoever
+     * may write a comment may ask for it.
+     */
+    app.get(
+      '/api/v1/tickets/mentionable',
+      { preHandler: requirePermission(database, PERMISSIONS.ticket.comment) },
+      async () => ({ users: await listTicketMentionable(database) }),
+    )
+
     const COMMENT_BODY = z.object({
       clientUuid: z.string().uuid(),
       text: z.string().trim().min(1).max(2000),
+      /** The users the comment mentions with `@` (ADR-0085). */
+      mentions: z.array(z.string().uuid()).max(20).optional(),
     })
 
     app.post<{ Params: { ticketNo: string } }>(
@@ -397,6 +410,7 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
             action: 'comment',
             actorUserId: user.id,
             payload: { text: parsed.data.text },
+            mentions: parsed.data.mentions ?? [],
           })
 
           const body = {
@@ -456,6 +470,7 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
             action: 'internal_comment',
             actorUserId: user.id,
             payload: { text: parsed.data.text },
+            mentions: parsed.data.mentions ?? [],
           })
 
           const body = {

@@ -330,6 +330,8 @@ export const webPushSubscriptionResponseSchema = z.object({
 export const NOTIFICATION_EVENT_TYPES = [
   'ticket.created',
   'ticket.assigned',
+  // ADR-0085 (migration `0093`): the mention of a user in a comment of a ticket.
+  'ticket.mentioned',
   'ticket.assignment_answered',
   'ticket.escalated',
   'ticket.resolved',

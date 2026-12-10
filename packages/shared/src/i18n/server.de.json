@@ -30,6 +30,8 @@
     "oncall_release_actor": "{{cause}} (durch {{actor}})",
     "oncall_offered_title": "Schicht angeboten: {{pool}}",
     "oncall_offered_body": "Im Pool {{pool}} ist die Schicht {{period}} frei. Wer sie zuerst übernimmt, hat sie.",
+    "ticket_mentioned_title": "Erwähnung im Ticket {{ticket}}",
+    "ticket_mentioned_body": "{{author}} hat dich in einem Kommentar erwähnt: {{excerpt}}",
     "oncall_mentioned_title": "Erwähnung in der Bereitschaft: {{pool}}",
     "oncall_mentioned_body": "{{author}} hat dich in der Schicht {{period}} erwähnt: {{excerpt}}",
     "oncall_shift_reminder_title": "Erinnerung: Bereitschaft {{pool}}",
