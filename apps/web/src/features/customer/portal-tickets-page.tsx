@@ -30,15 +30,17 @@ function formatDate(value: string, locale: string): string {
   return new Date(value).toLocaleString(locale)
 }
 
+/** Whether the server says that the customer portal of the instance is off. */
+function isPortalDisabled(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'customer_portal_disabled'
+}
+
 /**
  * The portal of a switched-off installation (§19.13, ADR-0062): the customer
  * sees a clear notice instead of an empty list.
  */
 function portalNotice(t: TFunction<'customer'>, error: unknown): string {
-  const code =
-    error instanceof ApiError && error.code === 'customer_portal_disabled'
-      ? 'customer_portal_disabled'
-      : 'internal_error'
+  const code = isPortalDisabled(error) ? 'customer_portal_disabled' : 'internal_error'
 
   return t(`auth.errors.${code}`)
 }
@@ -83,6 +85,19 @@ export function PortalTicketsPage() {
       navigate(`/portal/tickets/${singleOpen.ticketNo}`, { replace: true })
     }
   }, [singleOpen, navigate])
+
+  const portalDisabled =
+    isPortalDisabled(ticketsQuery.error) || isPortalDisabled(objectsQuery.error)
+
+  if (portalDisabled) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+        <p className="text-sm text-slate-700" role="status">
+          {t('portal.disabled')}
+        </p>
+      </main>
+    )
+  }
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">

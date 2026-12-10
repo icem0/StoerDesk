@@ -72,6 +72,7 @@ export function QrLandingPage() {
   const open = useOpenTickets(tokenIsValid ? token : undefined)
   const registration = useRegistrationAvailable(tokenIsValid)
   const locale = i18n.language === 'en' ? 'en' : 'de'
+  const tokenUnavailable = !tokenIsValid || qr.isError
 
   const object = qr.data?.object
   // The open tickets come oldest first (§7.8.1); the **newest** one is the
@@ -89,25 +90,20 @@ export function QrLandingPage() {
       </header>
 
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-        <h2 className="text-lg font-semibold">{t('report.landing.title')}</h2>
-
-        {!tokenIsValid ? (
-          <p className="text-sm text-rose-400" role="alert">
-            {t('report.errors.qrTokenInvalid')}
-          </p>
-        ) : null}
+        {tokenUnavailable ? (
+          <section className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+            <h1 className="text-xl font-semibold">{t('report.landing.invalidTitle')}</h1>
+            <p className="text-sm text-slate-300">{t('report.landing.invalidText')}</p>
+          </section>
+        ) : (
+          <h2 className="text-lg font-semibold">{t('report.landing.title')}</h2>
+        )}
 
         {tokenIsValid && qr.isPending ? (
           <p className="text-sm text-slate-400">{t('report.loading')}</p>
         ) : null}
 
-        {tokenIsValid && qr.isError ? (
-          <p className="text-sm text-rose-400" role="alert">
-            {t('report.errors.qr_token_not_found')}
-          </p>
-        ) : null}
-
-        {object ? (
+        {!tokenUnavailable && object ? (
           <section className="flex flex-col gap-1 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
             <p className="text-xs uppercase tracking-wide text-slate-400">{object.objectNo}</p>
             <h1 className="text-xl font-semibold">{object.name}</h1>
@@ -117,7 +113,7 @@ export function QrLandingPage() {
           </section>
         ) : null}
 
-        {tickets.length > 0 ? (
+        {!tokenUnavailable && tickets.length > 0 ? (
           <>
             <p className="text-sm text-slate-300">{t('report.landing.openHint')}</p>
 
@@ -147,23 +143,25 @@ export function QrLandingPage() {
           </>
         ) : null}
 
-        {tokenIsValid && open.isPending ? (
+        {!tokenUnavailable && tokenIsValid && open.isPending ? (
           <p className="text-sm text-slate-400">{t('report.loading')}</p>
         ) : null}
 
-        {tokenIsValid && !open.isPending && tickets.length === 0 && object ? (
+        {!tokenUnavailable && tokenIsValid && !open.isPending && tickets.length === 0 && object ? (
           <p className="text-sm text-slate-300">{t('report.landing.noOpenTicket')}</p>
         ) : null}
 
-        <Link
-          className="min-h-11 rounded bg-sky-800 px-3 py-2 text-center text-slate-100"
-          data-testid="landing-new-report"
-          to={`/m/${token}/neu`}
-        >
-          {tickets.length > 0 ? t('report.landing.newReport') : t('report.landing.report')}
-        </Link>
+        {!tokenUnavailable ? (
+          <Link
+            className="min-h-11 rounded bg-sky-800 px-3 py-2 text-center text-slate-100"
+            data-testid="landing-new-report"
+            to={`/m/${token}/neu${tickets.length > 0 ? '?neu=1' : ''}`}
+          >
+            {tickets.length > 0 ? t('report.landing.newReport') : t('report.landing.report')}
+          </Link>
+        ) : null}
 
-        {object ? (
+        {!tokenUnavailable && object ? (
           <Link
             className="min-h-11 rounded border border-slate-700 px-3 py-2 text-center text-slate-100"
             data-testid="landing-history-link"
@@ -173,7 +171,7 @@ export function QrLandingPage() {
           </Link>
         ) : null}
 
-        {registration.data?.available === true ? (
+        {!tokenUnavailable && registration.data?.available === true ? (
           <section className="flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
             <p className="text-sm text-slate-300">{t('report.landing.account')}</p>
             <div className="flex gap-2">

@@ -1942,7 +1942,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-03 | an open ticket is a ticket without a final status — `openStatusCondition`/`readFinalStatusKeys` from `is_terminal`, list, QR landing, duplicate hint, report and portal + db tests | planned | yes |
 | WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | planned | yes |
 | WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | planned | yes |
-| WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | planned | yes |
+| WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | done | yes |
 | WP-M46-07 | the escalation configuration exports and imports as JSON — buttons on `/admin/escalation`, the import merges and never replaces, a preview, missing references block it | done | yes |
 | WP-M46-08 | the normalised plan keeps its free days — `mergeOncallBlocks` merges consecutive weekdays only, a free weekday separates two blocks + property test | planned | yes |
 | WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | planned | yes |

@@ -1,7 +1,7 @@
 # WP-M46-06: the public entry asks once and never ends blind
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-03
 phase: 46
 milestone: m46
@@ -91,9 +91,16 @@ box“ fails before the change.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: the public QR landing page, the public report form and the
+  customer portal page; the German and English `ticket` and `customer`
+  locales; the three matching web test files; this WP, the backlog, the
+  changelog and the repository map
+- Interfaces added: the landing link to a new report carries `?neu=1` and
+  the form omits the duplicate box for that visit; an unknown or inactive QR
+  token has the state „QR-Code ungültig“ without a dead-end action; a
+  switched-off customer portal shows only its neutral notice
+- Verified: `npm run check:static` (typecheck, lint, i18n and work-package
+  checks) and the complete `npx vitest run` suite
 - Follow-up WP: none
 - Open question (if any): should the landing page `/m/:token` carry the 112
   notice as well (`PLAN.md` §2 names the form and the sticker only)?

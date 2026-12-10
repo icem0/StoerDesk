@@ -175,6 +175,8 @@
     },
     "landing": {
       "title": "Installation",
+      "invalidTitle": "Invalid QR code",
+      "invalidText": "This QR code does not belong to an active object. Please scan the object's sticker again.",
       "openHint": "A malfunction is already open for this object.",
       "ticket": "{{ticketNo}} · reported at {{reportedAt}}",
       "open": "Open the ticket",
