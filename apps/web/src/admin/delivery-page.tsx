@@ -58,6 +58,7 @@ const PROTOCOL_CHANNELS = [
 const PROTOCOL_EVENTS = [
   'ticket.created',
   'ticket.assigned',
+  'ticket.mentioned',
   'ticket.assignment_answered',
   'ticket.escalated',
   'ticket.resolved',

@@ -609,6 +609,8 @@
       "confirmText": "Ein gespeicherter Kommentar kann nicht mehr geändert oder gelöscht werden. Prüfen Sie den Text.",
       "confirmSubmit": "Speichern",
       "confirmAbort": "Abbrechen",
+      "notifies": "Benachrichtigt:",
+      "mentionHint": "Mit @ erwähnst du Kolleginnen und Kollegen – sie bekommen eine Benachrichtigung.",
       "spellcheck": "Die Rechtschreibprüfung des Browsers prüft dieses Feld."
     },
     "prompt": {

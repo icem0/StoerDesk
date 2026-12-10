@@ -609,6 +609,8 @@
       "confirmText": "A saved comment can no longer be changed or deleted. Please check the text.",
       "confirmSubmit": "Save",
       "confirmAbort": "Cancel",
+      "notifies": "Notifies:",
+      "mentionHint": "Type @ to mention a colleague – they receive a notification.",
       "spellcheck": "The browser spell check checks this field."
     },
     "prompt": {
