@@ -114,28 +114,33 @@ jobs:
           git tag -a "$VERSION" -m "$VERSION" HEAD
           git push origin "refs/tags/$VERSION"
 
-      - name: Start the check run of the tag
+      # The merged pull request already passed the full check, so the merge is not
+      # tested a second time: its publish run starts at once. A merge that changed
+      # only documentation builds no images.
+      - name: Start the publish run of the tag
         if: steps.version.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          SOURCE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          # The subject of the tagged commit is the one line of "what is new": the check run
-          # shows it in its title, because a dispatch (unlike a tag push) carries free text.
+          if ! git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" |
+            grep -Evq '(\.md$|^docs/|^LICENSE)'; then
+            echo "- only documentation changed: no images for ${VERSION}" >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           note=$(git log -1 --format=%s HEAD | tr -d '\r\n' | cut -c1-72)
+          payload=$(jq -cn --arg ref "$VERSION" --arg version "$VERSION" --arg notes "$note" \
+            --arg source_run "$SOURCE_RUN" \
+            '{ref: $ref, inputs: {version: $version, notes: $notes, source_run: $source_run, mode: "check"}}')
           for attempt in 1 2 3; do
-            if gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION" -f notes="$note"; then
-              {
-                echo "## Version tag created"
-                echo ""
-                echo "- version: \`${VERSION}\`"
-                echo "- commit: \`$(git rev-parse --short HEAD)\` $(git log -1 --format=%s HEAD)"
-                echo "- the check run \`${VERSION}\` was dispatched; a green check publishes the images"
-              } >>"$GITHUB_STEP_SUMMARY"
+            if echo "$payload" | gh api --method POST \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/build.yml/dispatches" --input -; then
+              echo "- publish run of \`${VERSION}\` dispatched (no second check)" >>"$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            echo "The dispatch of the check run failed (attempt ${attempt}/3)." >&2
+            echo "The dispatch of the publish run failed (attempt ${attempt}/3)." >&2
             [ "$attempt" = 3 ] || sleep 20
           done
           exit 1
