@@ -55,6 +55,8 @@ export interface GitHubClient {
    * history, which is no error but an unknown state.
    */
   compare(base: string, head: string): Promise<GitHubComparison | null>
+  /** The tag of the newest release; `null` when GitHub names none. */
+  latestRelease(): Promise<string | null>
 }
 
 const API_BASE_URL = 'https://api.github.com'
@@ -171,6 +173,18 @@ export function createGitHubClient(
   }
 
   return {
+    async latestRelease() {
+      const response = await get(`/repos/${repoPath}/releases/latest`)
+
+      if (!response.ok) {
+        return null
+      }
+
+      const payload = await json(response)
+
+      return isRecord(payload) && typeof payload.tag_name === 'string' ? payload.tag_name : null
+    },
+
     async latestCommit() {
       const response = await get(`/repos/${repoPath}/commits/${encodeURIComponent(branch)}`)
 

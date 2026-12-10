@@ -13,7 +13,7 @@ import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { readDeployedCommit, writeDeployedCommit } from './deployed-commit'
 import { createGitHubClient, GitHubError } from './github'
-import { resolveInstalledVersion } from './installed-version'
+import { compareVersionTags, readVersionFile, resolveInstalledVersion } from './installed-version'
 
 /**
  * The admin API of the update control (`specs/18-self-update.md` §18.3–§18.4,
@@ -83,22 +83,18 @@ export const updateRoutes = fp<UpdateRouteOptions>(
       }
 
       const latest = await client.latestCommit()
-      // A build commit wins; else the commit the update menu ordered for this
-      // process; the version tag of the VERSION file is the last resort, because
-      // merges can leave it stale or put its tag outside the branch.
+      // A known commit is the exact base: the commit of the build, else the one
+      // the update menu ordered for this process.
       const isSha = installedVersion !== null && /^[0-9a-f]{7,40}$/i.test(installedVersion)
-      const current = isSha
-        ? installedVersion
-        : ((await readDeployedCommit(database)) ?? installedVersion)
+      const sha = isSha ? installedVersion : await readDeployedCommit(database)
+      const current = sha ?? installedVersion
 
       let commitsBehind: number | null = null
       let commits: UpdateCommit[] = []
+      let latestVersion: string | null = null
 
-      // The base is the commit of the build or the version tag of the VERSION
-      // file; a tag that does not lie in the history of the branch answers as
-      // diverged and stays not comparable (github.ts).
-      if (current !== null) {
-        const comparison = await client.compare(current, latest.sha)
+      if (sha !== null) {
+        const comparison = await client.compare(sha, latest.sha)
 
         if (comparison !== null) {
           commitsBehind = comparison.aheadBy
@@ -106,12 +102,31 @@ export const updateRoutes = fp<UpdateRouteOptions>(
         }
       }
 
+      // Without a commit the version numbers decide: the installed VERSION
+      // against the newest release. A smaller number is an update.
+      let versionUpdate = false
+
+      if (commitsBehind === null) {
+        latestVersion = await client.latestRelease()
+        const installedTag = readVersionFile(env.VERSION_FILE)
+        const order =
+          installedTag !== null && latestVersion !== null
+            ? compareVersionTags(installedTag, latestVersion)
+            : null
+
+        if (order !== null) {
+          versionUpdate = order < 0
+          commitsBehind = versionUpdate ? null : 0
+        }
+      }
+
       const answer = updateCheckResponseSchema.parse({
         current,
         latest: latest.sha.slice(0, 7),
-        updateAvailable: commitsBehind !== null && commitsBehind > 0,
+        updateAvailable: versionUpdate || (commitsBehind !== null && commitsBehind > 0),
         commitsBehind,
         commits,
+        latestVersion,
         checkedAt: new Date(now).toISOString(),
       })
 

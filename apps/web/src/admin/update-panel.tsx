@@ -67,12 +67,6 @@ function checkErrorMessage(t: TFunction<'settings'>, error: unknown): string {
   return t('admin.update.errors.checkFailed')
 }
 
-/** Commits shown before the rest is folded away. */
-const VISIBLE_CHANGES = 8
-
-/** Merges and version bookkeeping say nothing to an operator. */
-const NOISE = /^(Merge\b|chore\(repo\): (merge|record|take)\b)/i
-
 function CloseIcon() {
   return (
     <svg
@@ -91,9 +85,8 @@ function CloseIcon() {
 }
 
 export function UpdatePanel({ onClose }: { onClose: () => void }) {
-  const { t, i18n } = useTranslation('settings')
+  const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
-  const [showAll, setShowAll] = useState(false)
 
   const check = useQuery({
     queryKey: ['admin', 'update', 'check'],
@@ -114,10 +107,7 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
   // The update may be started when an update is available and when the
   // comparison is unknown — only the proven up-to-date state blocks it.
   const startable = data !== undefined && (data.updateAvailable || data.commitsBehind === null)
-  const notComparable = data !== undefined && data.commitsBehind === null
-  // Newest first, merges and version bookkeeping left out.
-  const changes = (data?.commits ?? []).filter((c) => !NOISE.test(c.message)).reverse()
-  const shown = showAll ? changes : changes.slice(0, VISIBLE_CHANGES)
+  const notComparable = data !== undefined && !data.updateAvailable && data.commitsBehind === null
 
   return (
     <div className="absolute right-0 top-full z-40 mt-2 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
@@ -143,12 +133,10 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
             <dd className="font-mono">{appVersion}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-slate-400">{t('admin.update.installedCommit')}</dt>
-            <dd className="font-mono">{data?.current ?? t('admin.update.unknown')}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-slate-400">{t('admin.update.latestCommit')}</dt>
-            <dd className="font-mono">{data?.latest ?? t('admin.update.unknown')}</dd>
+            <dt className="text-slate-400">{t('admin.update.latestVersion')}</dt>
+            <dd className="font-mono">
+              {data?.latestVersion ?? data?.latest ?? t('admin.update.unknown')}
+            </dd>
           </div>
         </dl>
 
@@ -164,50 +152,16 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
 
         {data !== undefined ? (
           data.updateAvailable ? (
-            <p className="mt-3 text-emerald-300">
-              {t('admin.update.available', { count: data.commitsBehind ?? 0 })}
+            <p className="mt-3 text-base font-semibold text-amber-300">
+              {t('admin.update.available')}
             </p>
           ) : data.commitsBehind === 0 ? (
-            <p className="mt-3 text-emerald-300">{t('admin.update.upToDate')}</p>
-          ) : (
-            <p className="mt-3 text-amber-300">{t('admin.update.notComparable')}</p>
-          )
-        ) : null}
-
-        {/* The versions cannot be compared: the state is unknown, not a proof
-            that nothing is newer — the operator may start the update anyway. */}
-        {data !== undefined && data.commitsBehind === null ? (
-          <p className="mt-1 text-xs text-slate-400">{t('admin.update.notComparableHint')}</p>
-        ) : null}
-
-        {changes.length > 0 ? (
-          <>
-            <p className="mt-3 text-xs text-slate-400">
-              {t('admin.update.changes', { count: changes.length })}
+            <p className="mt-3 text-base font-semibold text-emerald-300">
+              {t('admin.update.upToDate')}
             </p>
-            <ul className="mt-1 divide-y divide-slate-800 rounded border border-slate-800 bg-slate-950/60">
-              {shown.map((commit) => (
-                <li className="px-2 py-1.5" key={commit.sha}>
-                  <p className="text-xs text-slate-200">{commit.message}</p>
-                  <p className="text-[11px] text-slate-500">
-                    <span className="font-mono">{commit.sha.slice(0, 7)}</span> ·{' '}
-                    {new Date(commit.date).toLocaleDateString(i18n.language)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            {changes.length > VISIBLE_CHANGES ? (
-              <button
-                className="mt-1 text-xs text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                onClick={() => setShowAll((v) => !v)}
-                type="button"
-              >
-                {showAll
-                  ? t('admin.update.showLess')
-                  : t('admin.update.showAll', { count: changes.length })}
-              </button>
-            ) : null}
-          </>
+          ) : (
+            <p className="mt-3 text-slate-400">{t('admin.update.notComparable')}</p>
+          )
         ) : null}
 
         {started ? <p className="mt-3 text-emerald-300">{t('admin.update.started')}</p> : null}
