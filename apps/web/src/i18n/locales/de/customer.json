@@ -51,6 +51,7 @@
   },
   "portal": {
     "title": "Meine Meldungen",
+    "disabled": "Das Kundenportal ist in dieser Installation abgeschaltet.",
     "hint": "Ihre offenen Meldungen zuerst, darunter die abgeschlossenen.",
     "empty": "Sie haben zurzeit keine offene Meldung.",
     "loading": "Ihre Meldungen werden geladen …",

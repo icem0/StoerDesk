@@ -175,6 +175,8 @@
     },
     "landing": {
       "title": "Anlage",
+      "invalidTitle": "QR-Code ungültig",
+      "invalidText": "Dieser QR-Code gehört zu keinem aktiven Objekt. Bitte scannen Sie den Aufkleber des Objekts erneut.",
       "openHint": "Zu diesem Objekt ist bereits eine Meldung offen.",
       "ticket": "{{ticketNo}} · gemeldet am {{reportedAt}}",
       "open": "Meldung ansehen",

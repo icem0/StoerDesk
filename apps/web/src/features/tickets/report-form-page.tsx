@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   altchaVerificationSchema,
   publicReportContactSchema,
@@ -550,8 +550,11 @@ function useRegistrationAvailable(): boolean {
 export function ReportFormPage() {
   const { t, i18n } = useTranslation('ticket')
   const { token: pathToken } = useParams<{ token: string }>()
+  const [searchParams] = useSearchParams()
   const pathTokenValue = pathToken ?? ''
   const tokenIsValid = qrTokenSchema.safeParse(pathTokenValue).success
+  /** The landing page already asked whether a new report should be created. */
+  const duplicateHintDismissed = searchParams.get('neu') === '1'
   const qr = usePublicQr(pathTokenValue)
   const locale = localeOf(i18n.language)
   const catalog = usePublicFaultCatalog(locale)
@@ -925,7 +928,7 @@ export function ReportFormPage() {
             <ObjectHeader object={object} />
 
             {/* §7.8: the duplicate hint — a notice with the two answers of the plan. */}
-            {openTicketList.length > 0 ? (
+            {openTicketList.length > 0 && !duplicateHintDismissed ? (
               <DuplicateHint
                 locale={locale}
                 onAdd={(ticket) => void addToExisting(ticket)}

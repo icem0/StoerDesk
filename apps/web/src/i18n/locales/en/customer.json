@@ -51,6 +51,7 @@
   },
   "portal": {
     "title": "My reports",
+    "disabled": "The customer portal is switched off in this installation.",
     "hint": "Your open tickets first, the closed ones below them.",
     "empty": "You have no open report at the moment.",
     "loading": "Your reports are loading …",
