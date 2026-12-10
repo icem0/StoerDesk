@@ -148,6 +148,11 @@ function taskText(
 
       return t('inbox.task.oncallReleased', { pool, cause })
     }
+    case 'ticket.mentioned':
+      return t('inbox.task.ticketMentioned', {
+        ticket,
+        author: typeof params.authorName === 'string' ? params.authorName : '',
+      })
     // The readiness that works together (ADR-0078).
     case 'oncall.offered':
       return t('inbox.task.oncallOffered', { pool })

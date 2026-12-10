@@ -958,6 +958,8 @@ export const NOTIFICATION_CHANNEL_KINDS = [
 export const NOTIFICATION_EVENT_TYPES = [
   'ticket.created',
   'ticket.assigned',
+  /** The mention of a user in a comment of a ticket — normal or internal (ADR-0085). */
+  'ticket.mentioned',
   'ticket.escalated',
   'ticket.resolved',
   'oncall.assigned',

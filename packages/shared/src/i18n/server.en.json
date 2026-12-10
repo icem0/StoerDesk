@@ -30,6 +30,8 @@
     "oncall_release_actor": "{{cause}} (by {{actor}})",
     "oncall_offered_title": "Shift offered: {{pool}}",
     "oncall_offered_body": "The shift {{period}} in the pool {{pool}} is open. Whoever takes it first holds it.",
+    "ticket_mentioned_title": "Mention in ticket {{ticket}}",
+    "ticket_mentioned_body": "{{author}} mentioned you in a comment: {{excerpt}}",
     "oncall_mentioned_title": "Mention in the readiness: {{pool}}",
     "oncall_mentioned_body": "{{author}} mentioned you in the shift {{period}}: {{excerpt}}",
     "oncall_shift_reminder_title": "Reminder: readiness {{pool}}",

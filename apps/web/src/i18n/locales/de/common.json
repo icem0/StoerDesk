@@ -327,6 +327,7 @@
       "ticket.assignment_answered": "Zuweisung beantwortet",
       "ticket.escalated": "Eskaliert",
       "ticket.resolved": "Erledigt",
+      "ticket.mentioned": "Erwähnung in einem Ticket",
       "oncall.assigned": "Bereitschaft zugewiesen",
       "oncall.swap_requested": "Tausch angefragt",
       "oncall.unconfirmed_reminder": "Nicht bestätigte Bereitschaft",
@@ -424,6 +425,7 @@
       "releasedToPool": "wieder für den Pool freigegeben",
       "releasedBy": "{{cause}} (durch {{actor}})",
       "oncallOffered": "Im Pool {{pool}} ist eine Schicht frei — wer sie zuerst übernimmt, hat sie.",
+      "ticketMentioned": "{{author}} hat dich im Ticket {{ticket}} erwähnt.",
       "oncallMentioned": "{{author}} hat dich in einer Schicht des Pools {{pool}} erwähnt.",
       "oncallShiftReminder": "Deine Bereitschaft im Pool {{pool}} beginnt bald."
     },
