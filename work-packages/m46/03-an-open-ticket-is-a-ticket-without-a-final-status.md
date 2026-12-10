@@ -1,7 +1,7 @@
 # WP-M46-03: an open ticket is a ticket without a final status
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: —
 phase: 46
 milestone: m46
@@ -101,8 +101,21 @@ reported as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: `apps/api/src/tickets/status-service.ts` (the two new helpers),
+  `apps/api/src/tickets/list.ts`, `object-ticket.ts`, `duplicates.ts`,
+  `report.ts`, `apps/api/src/customers/routes.ts`,
+  `packages/shared/src/schemas/ticket.ts` (the deprecation of the two
+  constants), the three integration tests, the changelog and the repository map
+- Interfaces added: `openStatusCondition(column)` — the SQL condition „the
+  status of this row is not a final one“ — and `readFinalStatusKeys(database)`
+  for the checks in code; both live in
+  `apps/api/src/tickets/status-service.ts`
+- Verified: `npm run check:static` (typecheck, lint, i18n:check, wp:check),
+  the integration tests of the list, the open ticket of the object and the
+  duplicate hint (`npx vitest run apps/api/src/tickets/__tests__/list.integration.spec.ts
+  apps/api/src/tickets/__tests__/object-ticket.integration.spec.ts
+  apps/api/src/tickets/__tests__/duplicates.integration.spec.ts`) against
+  PostgreSQL 17; a status `DONE` with `is_terminal = true` leaves the default
+  list, `CLOSED` and `CANCELLED` behave as before
 - Follow-up WP: WP-M46-04 (the remaining readers of the hard-coded lists)
-- Open question (if any):
+- Open question (if any): none

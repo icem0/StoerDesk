@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import { seedTicketStatuses } from '../../db/seed/statuses'
 import { buildServer } from '../../index'
 import { generateQrToken } from '../../objects/qr'
 
@@ -21,7 +22,7 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped object ticket integration: ${testDatabase.reason}\n`)
 }
 
-const { objects, ticketEvents, tickets } = schema
+const { objects, ticketEvents, ticketStatuses, tickets } = schema
 
 type ErrorBody = { code?: string; params?: Record<string, unknown> }
 type TicketBody = {
@@ -113,6 +114,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
+      await seedTicketStatuses(db)
+      await db.insert(ticketStatuses).values({
+        key: 'DONE',
+        names: { de: 'Erledigt', en: 'Done' },
+        color: '#16a34a',
+        position: 10,
+        active: true,
+        isTerminal: true,
+      })
 
       process.env.DATABASE_URL = url
       process.env.NODE_ENV = 'test'
@@ -180,6 +190,27 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         expect(response.statusCode).toBe(404)
         expect(response.json<ErrorBody>().code).toBe('ticket_not_found')
       }
+    })
+
+    it('treats a configured final status as a closed ticket', async () => {
+      const object = await createObject('7302_02')
+      const finalTicket = await createTicket(object.id, { status: 'DONE' })
+      const openTicket = await createTicket(object.id, { status: 'NEW' })
+
+      const finalResponse = await view(object.qrToken ?? '', finalTicket.ticketNo)
+      const openResponse = await view(object.qrToken ?? '', openTicket.ticketNo)
+      const finalComment = await comment(object.qrToken ?? '', finalTicket.ticketNo, {
+        qrToken: object.qrToken ?? '',
+        clientUuid: '44444444-4444-4444-8444-444444444444',
+        text: 'Die Meldung ist abgeschlossen.',
+      })
+
+      expect(finalResponse.statusCode).toBe(404)
+      expect(finalResponse.json<ErrorBody>().code).toBe('ticket_not_found')
+      expect(openResponse.statusCode).toBe(200)
+      expect(finalComment.statusCode).toBe(404)
+      expect(finalComment.json<ErrorBody>().code).toBe('ticket_not_found')
+      expect(await eventsOf(finalTicket.id)).toHaveLength(0)
     })
 
     it('writes the comment of the object as an append-only event', async () => {

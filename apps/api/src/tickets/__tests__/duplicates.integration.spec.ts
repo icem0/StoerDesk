@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import { seedTicketStatuses } from '../../db/seed/statuses'
 import { buildServer } from '../../index'
 import { generateQrToken } from '../../objects/qr'
 
@@ -21,7 +22,7 @@ if (testDatabase.status === 'unavailable') {
   process.stderr.write(`skipped duplicate hint integration: ${testDatabase.reason}\n`)
 }
 
-const { objects, ticketEvents, tickets } = schema
+const { objects, ticketEvents, ticketStatuses, tickets } = schema
 
 type ErrorBody = { code?: string; params?: Record<string, unknown> }
 type OpenTicketsBody = {
@@ -121,6 +122,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
+      await seedTicketStatuses(db)
+      await db.insert(ticketStatuses).values({
+        key: 'DONE',
+        names: { de: 'Erledigt', en: 'Done' },
+        color: '#16a34a',
+        position: 10,
+        active: true,
+        isTerminal: true,
+      })
 
       process.env.DATABASE_URL = url
       process.env.NODE_ENV = 'test'
@@ -151,10 +161,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         status: 'IN_REVIEW',
         reportedAt: new Date('2026-11-01T09:00:00.000Z'),
       })
-      // A closed ticket and a suspected spam report never appear in the hint.
+      // A closed ticket, a configured final status and a suspected spam report
+      // never appear in the hint.
       await createTicket(object.id, {
         status: 'CLOSED',
         reportedAt: new Date('2026-11-01T10:00:00.000Z'),
+      })
+      await createTicket(object.id, {
+        status: 'DONE',
+        reportedAt: new Date('2026-11-01T10:30:00.000Z'),
       })
       await createTicket(object.id, {
         status: 'NEW',
@@ -245,6 +260,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const other = await createObject('7208_01')
       const foreign = await createTicket(other.id, { status: 'NEW' })
       const closed = await createTicket(object.id, { status: 'CLOSED' })
+      const finalTicket = await createTicket(object.id, { status: 'DONE' })
 
       const unknown = await comment('ST-1970-0001', {
         qrToken: object.qrToken ?? '',
@@ -264,6 +280,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         statusToken: object.qrToken ?? '',
         text: 'Text',
       })
+      const finalResponse = await comment(finalTicket.ticketNo, {
+        qrToken: object.qrToken ?? '',
+        clientUuid: crypto.randomUUID(),
+        statusToken: object.qrToken ?? '',
+        text: 'Text',
+      })
       const unknownToken = await comment(foreign.ticketNo, {
         qrToken: 'unknownTokenXXXXXXXXXX',
         clientUuid: crypto.randomUUID(),
@@ -277,6 +299,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(foreignResponse.json<ErrorBody>().code).toBe('ticket_object_mismatch')
       expect(closedResponse.statusCode).toBe(422)
       expect(closedResponse.json<ErrorBody>().code).toBe('ticket_closed')
+      expect(finalResponse.statusCode).toBe(422)
+      expect(finalResponse.json<ErrorBody>().code).toBe('ticket_closed')
       expect(unknownToken.statusCode).toBe(404)
       expect(unknownToken.json<ErrorBody>().code).toBe('qr_token_not_found')
     })
@@ -321,6 +345,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const other = await createObject('7212_01')
       const foreign = await createTicket(other.id, { status: 'NEW' })
       const closed = await createTicket(object.id, { status: 'CLOSED' })
+      const finalTicket = await createTicket(object.id, { status: 'DONE' })
 
       const foreignResponse = await report({
         qrToken: object.qrToken ?? '',
@@ -347,6 +372,21 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const [stored] = await db.select().from(tickets).where(eq(tickets.clientUuid, clientUuid))
 
       expect(stored?.parentTicketId).toBeNull()
+
+      const finalClientUuid = crypto.randomUUID()
+      const finalResponse = await report({
+        qrToken: object.qrToken ?? '',
+        clientUuid: finalClientUuid,
+        text: 'Meldung mit finalem Bezug',
+        contact: { phone: '030 123456' },
+        parentTicketId: finalTicket.id,
+      })
+
+      expect(finalResponse.statusCode).toBe(201)
+
+      const [storedFinal] = await db.select().from(tickets).where(eq(tickets.clientUuid, finalClientUuid))
+
+      expect(storedFinal?.parentTicketId).toBeNull()
     })
 
     it('lists the whole history of the object, newest first, without spam (WP-M51-01)', async () => {
