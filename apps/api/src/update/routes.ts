@@ -11,6 +11,7 @@ import {
 import { requirePermission } from '../auth/requirePermission'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
+import { readDeployedCommit, writeDeployedCommit } from './deployed-commit'
 import { createGitHubClient, GitHubError } from './github'
 import { resolveInstalledVersion } from './installed-version'
 
@@ -67,7 +68,7 @@ export const updateRoutes = fp<UpdateRouteOptions>(
 
     const installedVersion = resolveInstalledVersion(env)
 
-    let cached: { answer: UpdateCheckResponse; at: number } | null = null
+    let cached: { answer: UpdateCheckResponse; at: number; latestSha: string } | null = null
     let lastStart: number | null = null
 
     /**
@@ -82,7 +83,13 @@ export const updateRoutes = fp<UpdateRouteOptions>(
       }
 
       const latest = await client.latestCommit()
-      const current = installedVersion
+      // A build commit wins; else the commit the update menu ordered for this
+      // process; the version tag of the VERSION file is the last resort, because
+      // merges can leave it stale or put its tag outside the branch.
+      const isSha = installedVersion !== null && /^[0-9a-f]{7,40}$/i.test(installedVersion)
+      const current = isSha
+        ? installedVersion
+        : ((await readDeployedCommit(database)) ?? installedVersion)
 
       let commitsBehind: number | null = null
       let commits: UpdateCommit[] = []
@@ -108,7 +115,7 @@ export const updateRoutes = fp<UpdateRouteOptions>(
         checkedAt: new Date(now).toISOString(),
       })
 
-      cached = { answer, at: now }
+      cached = { answer, at: now, latestSha: latest.sha }
 
       return answer
     }
@@ -177,6 +184,12 @@ export const updateRoutes = fp<UpdateRouteOptions>(
         // newer — the operator who starts the update decides.
         if (answer.commitsBehind === 0) {
           return reply.code(409).send({ code: 'update_no_update_available', params: {} })
+        }
+
+        // The ordered commit is recorded first: the deployment can replace this
+        // container before the webhook answers.
+        if (cached !== null) {
+          await writeDeployedCommit(database, cached.latestSha, new Date(now))
         }
 
         // The body is built by the server: no value of the request reaches the
