@@ -328,8 +328,8 @@ describe('MyShiftsPage', () => {
 
     await waitForText('Wochenplan')
     await waitForText('Schichten erzeugen')
-    // the technician of a shift is chosen from the members of the pool
-    await waitForText('Technik')
+    // the column names whom the shift is assigned to (WP-M53-16)
+    await waitForText('Zugewiesen an')
   })
 
   it('hides the weekly plan for a role without oncall.admin and oncall.plan', async () => {

@@ -1996,6 +1996,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M53-13c | the texts of the duty plan name one shift per week (web) | done | yes |
 | WP-M53-14 | the offers sit with the own shifts — the section „Angebotene Schichten“ with „Übernehmen“ moves under „Meine Bereitschaftsschichten“ (web) | done | yes |
 | WP-M53-15 | the answer waits on top — „Warten auf deine Antwort“ at the top of `/oncall`, „Bestätigen“/„Übernehmen“ in the shift dialog, offers of a pool without a group reach every user with `oncall.confirm` (API + web) | done | yes |
+| WP-M53-16 | the column names the assignment — „Technik“ becomes „Zugewiesen an“ in the weekly plan, the open shifts and the shift dialog (web) | done | yes |
 | WP-M56-01 | the legal data of the instance — `legal.*` settings, completeness check, public read of the generated texts, ADR-0081 | done | yes |
 | WP-M56-02 | the page „Rechtliches“ in the administration — form, preview, warning band, `ntfy.sh` warning | done | yes |
 | WP-M56-03 | the public pages /impressum and /datenschutz, the footers on every page and the mail footer | done | yes |
