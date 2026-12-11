@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The personal reminder before the own shifts (`specs/04-oncall.md` §4a.11.4,
@@ -59,8 +61,14 @@ export function ReminderSection() {
 
   return (
     <section className="mt-6 panel p-3">
-      <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
-      <p className="mt-1 text-sm text-slate-400">{t('reminder.intro')}</p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('reminder.title') })}
+          text={t('reminder.intro')}
+        />
+      </div>
       <form
         className="mt-3 flex flex-wrap items-end gap-3 text-sm"
         onSubmit={(event) => {

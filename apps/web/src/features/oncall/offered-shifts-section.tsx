@@ -6,6 +6,8 @@ import type { OnCallShift } from '@stoerdesk/shared'
 import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The shifts the admin of the readiness offered to the pools of the user
@@ -69,8 +71,14 @@ export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }
 
   return (
     <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
-      <h2 className="text-lg font-semibold">{t('readiness.offers.title')}</h2>
-      <p className="mt-1 text-sm text-slate-400">{t('readiness.offers.hint')}</p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-lg font-semibold">{t('readiness.offers.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('readiness.offers.title') })}
+          text={t('readiness.offers.hint')}
+        />
+      </div>
       <ul className="mt-2 flex flex-col gap-2">
         {shifts.map((shift) => (
           <li

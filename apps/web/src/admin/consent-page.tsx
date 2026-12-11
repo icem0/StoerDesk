@@ -137,10 +137,9 @@ export function ConsentPage() {
         <HelpPopover
           className={popoverClass}
           label={t('help:triggerFor', { name: t('admin.consent.title') })}
-          text={t('help:settingsMenu.consentMore')}
+          text={[t('admin.consent.intro'), t('help:settingsMenu.consentMore')].join('\n\n')}
         />
       </div>
-      <p className="text-sm text-slate-300">{t('admin.consent.intro')}</p>
       <p
         data-testid="consent-state"
         className="rounded border border-slate-600 bg-slate-900 p-3 text-sm text-slate-200"

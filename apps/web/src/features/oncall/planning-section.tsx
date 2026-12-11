@@ -307,7 +307,11 @@ export function PlanningSection({
         <HelpPopover
           className={helpTriggerClass}
           label={t('help:triggerFor', { name: t('admin.grid.title') })}
-          text={t('admin.grid.hint')}
+          text={
+            activePool?.groupId
+              ? [t('admin.grid.hint'), t('admin.grid.groupMembersHint')].join('\n\n')
+              : t('admin.grid.hint')
+          }
         />
       </div>
 
@@ -369,9 +373,6 @@ export function PlanningSection({
         <p role="alert" className="mt-2 text-sm text-red-400">
           {errorMessage(t, mutationError)}
         </p>
-      ) : null}
-      {activePool?.groupId ? (
-        <p className="mt-2 text-xs text-slate-500">{t('admin.grid.groupMembersHint')}</p>
       ) : null}
 
       {shifts.isPending ? (
