@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
 
 ### Fixed
+- **A new installation has the captcha key (WP-M60-03).** `npm run env:create` generates `ALTCHA_SECRET`, so a suspicious report asks for a proof of work instead of only being flagged as spam.
 - **Every visitor keeps their own rate limit behind a reverse proxy (WP-M60-02).** `WEB_TRUSTED_PROXIES` names the networks of Caddy, Traefik or nginx in front of the stack and nginx of the web container takes the visitor address from `WEB_REAL_IP_HEADER`; before, all visitors shared the address of the proxy and the sign-in limit of 5 per minute.
 - **A hanging channel no longer holds back every alarm (WP-M60-01).** Telegram, Matrix, Signal, WhatsApp and Microsoft 365 end a request after 10 s as `http_timeout`, SMTP after 20 s per phase and the BMAcloud client after 30 s; before, a bridge that never answered held the outbox for up to 15 minutes.
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
