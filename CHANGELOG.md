@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
 
 ### Fixed
+- **A hanging channel no longer holds back every alarm (WP-M60-01).** Telegram, Matrix, Signal, WhatsApp and Microsoft 365 end a request after 10 s as `http_timeout`, SMTP after 20 s per phase and the BMAcloud client after 30 s; before, a bridge that never answered held the outbox for up to 15 minutes.
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed

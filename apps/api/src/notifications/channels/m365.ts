@@ -10,6 +10,8 @@
  *   refresh token (the write-only secret of the channel) and sends as that user.
  */
 
+import { CHANNEL_TIMEOUT_MS, withDeadline } from './deadline'
+
 export type GraphMode = 'app' | 'delegated'
 
 export interface GraphConfig {
@@ -52,6 +54,10 @@ export class GraphError extends Error {
 }
 
 type FetchImpl = typeof fetch
+
+/** Microsoft 365 did not answer in time (WP-M60-01). */
+const graphTimeout = (): GraphError =>
+  new GraphError('http_timeout', `Microsoft 365 did not answer within ${CHANNEL_TIMEOUT_MS} ms`)
 
 interface CachedToken {
   token: string
@@ -115,7 +121,7 @@ async function readToken(config: GraphConfig, fetchImpl: FetchImpl, now: number)
           scope: 'https://graph.microsoft.com/.default',
         })
 
-  const response = await fetchImpl(tokenUrl(config.tenantId), {
+  const response = await withDeadline(fetchImpl, graphTimeout)(tokenUrl(config.tenantId), {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: form.toString(),
@@ -183,7 +189,7 @@ export async function sendViaGraph(
   const token = await readToken(config, fetchImpl, now)
 
   const mode = config.mode ?? 'app'
-  const response = await fetchImpl(
+  const response = await withDeadline(fetchImpl, graphTimeout)(
     mode === 'delegated'
       ? 'https://graph.microsoft.com/v1.0/me/sendMail'
       : `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(config.from)}/sendMail`,
@@ -280,7 +286,7 @@ export async function startDeviceLogin(
     throw new GraphError('m365_incomplete', 'Tenant or client is missing')
   }
 
-  const response = await fetchImpl(deviceCodeUrl(tenantId), {
+  const response = await withDeadline(fetchImpl, graphTimeout)(deviceCodeUrl(tenantId), {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: clientId, scope: LOGIN_SCOPE }).toString(),
@@ -327,7 +333,7 @@ export async function pollDeviceLogin(
   deviceCode: string,
   fetchImpl: FetchImpl = fetch,
 ): Promise<DevicePoll> {
-  const response = await fetchImpl(tokenUrl(tenantId), {
+  const response = await withDeadline(fetchImpl, graphTimeout)(tokenUrl(tenantId), {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -378,7 +384,7 @@ export async function pollDeviceLogin(
 
   if (account === '') {
     // Without an ID token `GET /me` names the account — it needs `User.Read`.
-    const me = await fetchImpl('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', {
+    const me = await withDeadline(fetchImpl, graphTimeout)('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', {
       headers: { authorization: `Bearer ${body.access_token}` },
     })
     const profile = me.ok

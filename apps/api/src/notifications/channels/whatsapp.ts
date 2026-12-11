@@ -1,4 +1,5 @@
 import { t, type ServerLocale } from '@stoerdesk/shared'
+import { CHANNEL_TIMEOUT_MS, withDeadline } from './deadline'
 
 export interface WhatsAppConfig {
   /** Base URL of the external WhatsApp bridge the operator runs, e.g. https://bridge.example.org — ADR-0020 */
@@ -63,7 +64,10 @@ export async function sendWhatsAppNotification(
   const body = `${message.title}\n${message.body}`
   const text = pwaUrl === '' ? body : `${body}\n\n${actionLabel(config)}: ${pwaUrl}`
 
-  const response = await fetchImpl(
+  const response = await withDeadline(
+    fetchImpl,
+    () => new WhatsAppError('http_timeout', `The WhatsApp bridge did not answer within ${CHANNEL_TIMEOUT_MS} ms`),
+  )(
     `${baseUrl}/messages`,
     {
       method: 'POST',
