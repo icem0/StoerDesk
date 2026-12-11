@@ -135,6 +135,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-08 | the log capture writes in batches | done | yes |
 | WP-M60-09 | the protocol reads the target of a write once | done | yes |
 | WP-M60-10 | the plan and the map fit into the context of an agent — §16 history, module tables per area, archived done rows | done | yes |
+| WP-M60-11 | the biggest files lose their helpers — outbox-messages.ts, routes-support.ts, ticket-detail-helpers.ts | done | yes |
 
 ## Validation
 
