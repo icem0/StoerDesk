@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  altchaVerificationSchema,
+  type AltchaVerification,
+} from '@stoerdesk/shared'
 import type { MeResponse } from '@stoerdesk/shared'
+// The JSX types of the Altcha web component (`<altcha-widget>`).
+import type {} from 'altcha/types/react'
 
 import { ApiError, apiFetch } from '../../lib/api'
 
@@ -14,6 +20,10 @@ import { ApiError, apiFetch } from '../../lib/api'
  * The page lies outside the shell of the app — a customer never sees the menu
  * of the office. The registration exists only when the instance has a mailbox;
  * the page asks the server before it offers the tab.
+ *
+ * ADR-0081: the two write tabs carry the hidden honeypot of the report form and
+ * answer `400 captcha_required` the same way — the Altcha widget only appears
+ * after the server asked for a proof of work, a human never sees it.
  */
 
 type Tab = 'login' | 'register' | 'reset'
@@ -25,8 +35,111 @@ function tabOf(value: string | null): Tab {
 
 const jsonHeaders = { 'content-type': 'application/json' }
 
+/**
+ * The challenge of the API (`apps/api/src/tickets/altcha.ts`) in the `altcha-lib`
+ * v1 format: the widget of the page solves it and answers with the solved payload.
+ */
+type AltchaChallenge = {
+  algorithm: string
+  challenge: string
+  salt: string
+  signature: string
+  maxnumber?: number
+}
+
+/**
+ * Decodes the solved proof of work of the widget into the flat payload of
+ * `altchaVerificationSchema` — the same envelope the report form sends.
+ */
+function verificationOf(payload: string): AltchaVerification | undefined {
+  let decoded: unknown
+
+  try {
+    decoded = JSON.parse(atob(payload))
+  } catch {
+    return undefined
+  }
+
+  if (typeof decoded !== 'object' || decoded === null) {
+    return undefined
+  }
+
+  const candidate = decoded as Record<string, unknown>
+  const parsed = altchaVerificationSchema.safeParse({
+    algorithm: candidate.algorithm,
+    challenge: candidate.challenge,
+    salt: candidate.salt,
+    signature: candidate.signature,
+    number: candidate.number,
+  })
+
+  return parsed.success ? parsed.data : undefined
+}
+
 interface Availability {
   available: boolean
+}
+
+/**
+ * The Altcha widget of the portal (ADR-0081): the third-party web component the
+ * public report form uses as well. It is loaded **only** after the server answered
+ * `400 captcha_required`, so a human never downloads it.
+ */
+function AltchaCaptcha({
+  challenge,
+  onVerified,
+}: {
+  challenge: AltchaChallenge
+  onVerified: (verification: AltchaVerification) => void
+}) {
+  const { t, i18n } = useTranslation('customer')
+  const widgetRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const widget = widgetRef.current
+
+    if (widget === null) {
+      return undefined
+    }
+
+    const language = i18n.language === 'en' ? 'en' : 'de'
+
+    void import('altcha').catch(() => undefined)
+
+    if (language === 'en') {
+      void import('altcha/i18n/en').catch(() => undefined)
+    } else {
+      void import('altcha/i18n/de').catch(() => undefined)
+    }
+
+    widget.setAttribute('challenge', JSON.stringify(challenge))
+    widget.setAttribute('language', language)
+
+    const handleVerified = (event: Event) => {
+      const detail = (event as CustomEvent<{ payload?: string }>).detail
+      const verification =
+        typeof detail?.payload === 'string' ? verificationOf(detail.payload) : undefined
+
+      if (verification !== undefined) {
+        onVerified(verification)
+      }
+    }
+
+    widget.addEventListener('verified', handleVerified)
+
+    return () => {
+      widget.removeEventListener('verified', handleVerified)
+    }
+  }, [challenge, i18n.language, onVerified])
+
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-sm">{t('auth.captcha.hint')}</p>
+      <div className="min-h-11">
+        <altcha-widget ref={widgetRef} />
+      </div>
+    </div>
+  )
 }
 
 export function PortalAuthPage() {
@@ -43,6 +156,26 @@ export function PortalAuthPage() {
   const [familyName, setFamilyName] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** ADR-0081: the honeypot is invisible for a human, a bot fills it. */
+  const [website, setWebsite] = useState('')
+  /** The last solved proof of work, sent with the next attempt. */
+  const [verification, setVerification] = useState<AltchaVerification | undefined>(undefined)
+  /** The challenge of the API — it exists only after `400 captcha_required`. */
+  const [challenge, setChallenge] = useState<AltchaChallenge | null>(null)
+
+  /** ADR-0081: the challenge is fetched after that answer, never before. */
+  const requestChallenge = useCallback(
+    async () => {
+      try {
+        setChallenge(
+          await apiFetch<AltchaChallenge>('/v1/public/altcha/challenge', { method: 'POST' }),
+        )
+      } catch {
+        setChallenge(null)
+      }
+    },
+    [],
+  )
 
   const availability = useQuery({
     queryKey: ['customer', 'registration'],
@@ -68,36 +201,66 @@ export function PortalAuthPage() {
   })
 
   const register = useMutation({
-    mutationFn: () =>
+    mutationFn: (proof: AltchaVerification | undefined) =>
       apiFetch<unknown>('/v1/public/auth/register', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ email, givenName, familyName }),
+        body: JSON.stringify({
+          email,
+          givenName,
+          familyName,
+          website,
+          verification: proof,
+        }),
       }),
     onSuccess: () => {
       setError(null)
       setNotice(t('auth.register.sent', { email }))
+      // ADR-0081: the attempt went through, so the captcha is gone.
+      setChallenge(null)
     },
     onError: (known: unknown) => {
       setError(known instanceof ApiError ? (known.code ?? 'internal_error') : 'internal_error')
+
+      if (known instanceof ApiError && known.code === 'captcha_required') {
+        // ADR-0081: only a suspicious attempt gets a captcha — the challenge is
+        // fetched here and the widget below shows it.
+        void requestChallenge()
+      }
     },
   })
 
   const reset = useMutation({
-    mutationFn: () =>
+    mutationFn: (proof: AltchaVerification | undefined) =>
       apiFetch<unknown>('/v1/public/auth/password-reset', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, website, verification: proof }),
       }),
     onSuccess: () => {
       setError(null)
       setNotice(t('auth.reset.sent'))
+      setChallenge(null)
     },
     onError: (known: unknown) => {
       setError(known instanceof ApiError ? (known.code ?? 'internal_error') : 'internal_error')
+
+      if (known instanceof ApiError && known.code === 'captcha_required') {
+        void requestChallenge()
+      }
     },
   })
+
+  /** The solved captcha is sent right away — the customer does not press twice. */
+  const handleVerified = (proof: AltchaVerification) => {
+    setVerification(proof)
+
+    if (tab === 'register') {
+      register.mutate(proof)
+    } else {
+      reset.mutate(proof)
+    }
+  }
 
   const registerAvailable = availability.data?.available === true
 
@@ -112,11 +275,11 @@ export function PortalAuthPage() {
     }
 
     if (tab === 'register') {
-      register.mutate()
+      register.mutate(verification)
       return
     }
 
-    reset.mutate()
+    reset.mutate(verification)
   }
 
   return (
@@ -216,6 +379,21 @@ export function PortalAuthPage() {
           </>
         ) : null}
 
+        {tab === 'login' ? null : (
+          <>
+            {/* ADR-0081: the honeypot is invisible for a human — no label, no tab stop. */}
+            <input
+              aria-hidden="true"
+              autoComplete="off"
+              className="sr-only"
+              name="website"
+              tabIndex={-1}
+              value={website}
+              onChange={(event) => setWebsite(event.target.value)}
+            />
+          </>
+        )}
+
         <button
           type="submit"
           className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
@@ -234,6 +412,10 @@ export function PortalAuthPage() {
                 : t('auth.reset.submit')}
         </button>
       </form>
+
+      {tab !== 'login' && challenge !== null ? (
+        <AltchaCaptcha challenge={challenge} onVerified={handleVerified} />
+      ) : null}
 
       {tab === 'register' && !registerAvailable ? (
         <p className="text-sm text-slate-600">{t('auth.register.unavailable')}</p>

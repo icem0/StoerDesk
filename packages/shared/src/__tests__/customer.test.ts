@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CUSTOMER_TOKEN_PURPOSES,
   customerObjectSchema,
+  customerPasswordResetRequestSchema,
   customerRegisterRequestSchema,
   customerSetPasswordRequestSchema,
   customerTicketDetailSchema,
@@ -39,6 +40,37 @@ describe('the contracts of the customer portal', () => {
 
   it('refuses an address that is no address', () => {
     expect(customerRegisterRequestSchema.safeParse({ email: 'not-an-address' }).success).toBe(false)
+  })
+
+  it('carries the honeypot and the proof of work of ADR-0081', () => {
+    const verification = {
+      algorithm: 'SHA-256',
+      challenge: 'a-challenge',
+      salt: 'a-salt',
+      signature: 'a-signature',
+      number: 42,
+    }
+
+    const register = customerRegisterRequestSchema.parse({
+      email: ' Kunde@Beispiel.ORG ',
+      website: 'https://bot.example.org',
+      verification,
+    })
+
+    expect(register.email).toBe('kunde@beispiel.org')
+    expect(register.website).toBe('https://bot.example.org')
+    expect(register.verification).toEqual(verification)
+
+    const reset = customerPasswordResetRequestSchema.parse({
+      email: 'kunde@example.org',
+      verification,
+    })
+
+    expect(reset.website).toBeUndefined()
+    expect(reset.verification).toEqual(verification)
+
+    // A malformed proof never passes the schema.
+    expect(customerRegisterRequestSchema.safeParse({ email: 'a@a.de', verification: { number: 1 } }).success).toBe(false)
   })
 
   it('asks for a password of at least twelve characters', () => {

@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { createHash } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -7,9 +8,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import { reportThrottle } from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
+import { SUSPICION_MAX } from '../../tickets/spam'
+
+/** The account key of the throttle (ADR-0081) — the hash the route writes. */
+const accountKey = (email: string) =>
+  createHash('sha256').update(email).digest('hex')
 
 const testDatabase = await openTestDatabase()
 
@@ -45,6 +52,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       process.env.NODE_ENV = 'test'
       process.env.API_LOG_LEVEL = 'silent'
       process.env.RATE_LIMIT_MAX = '10000'
+      // ADR-0081: the throttle counts one attempt per caller IP, and the tests
+      // name that caller — behind the nginx of the stack the header carries the
+      // real address of the client, never a client-chosen one.
+      process.env.TRUST_PROXY = 'true'
+      process.env.ALTCHA_SECRET = ''
 
       app = await buildServer()
     })
@@ -79,11 +91,31 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
-    function register(email: string) {
+    /**
+     * The route of the registration. ADR-0081 counts an attempt per caller and
+     * per account, so every test names its own TEST-NET caller.
+     */
+    function register(email: string, ip?: string) {
       return app.inject({
         method: 'POST',
         url: '/api/v1/public/auth/register',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(ip === undefined ? {} : { 'x-forwarded-for': ip }),
+        },
+        payload: { email },
+      })
+    }
+
+    /** The attempts of the forgotten password of one caller. */
+    function reset(email: string, ip?: string) {
+      return app.inject({
+        method: 'POST',
+        url: '/api/v1/public/auth/password-reset',
+        headers: {
+          'content-type': 'application/json',
+          ...(ip === undefined ? {} : { 'x-forwarded-for': ip }),
+        },
         payload: { email },
       })
     }
@@ -109,8 +141,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     it('answers every address the same way', async () => {
       await withMailbox()
 
-      const known = await register('gibt-es-nicht@example.org')
-      const unknown = await register('gibt-es-nicht@example.org')
+      const known = await register('gibt-es-nicht@example.org', '203.0.113.11')
+      const unknown = await register('gibt-es-nicht@example.org', '203.0.113.11')
 
       expect(known.statusCode).toBe(202)
       expect(known.json()).toEqual({ status: 'accepted' })
@@ -197,15 +229,126 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     it('sends the link of the forgotten password', async () => {
       await withMailbox()
 
+      const answer = await reset('kunde@example.org', '203.0.113.12')
+
+      expect(answer.statusCode).toBe(202)
+      expect(answer.json()).toEqual({ status: 'accepted' })
+    })
+
+    it('counts the attempts of the portal in the throttle of the report path', async () => {
+      await withMailbox()
+
+      const email = 'throttle@example.org'
+      const answer = await register(email, '203.0.113.21')
+
+      expect(answer.statusCode).toBe(202)
+
+      const rows = await db
+        .select({ ip: reportThrottle.ip, account: reportThrottle.account })
+        .from(reportThrottle)
+        .where(eq(reportThrottle.ip, '203.0.113.21'))
+
+      expect(rows).toHaveLength(1)
+      // ADR-0081: the rows carry the hash of the address, never the address.
+      expect(rows[0]?.account).toBe(accountKey(email))
+      expect(rows[0]?.account).not.toBe(email)
+    })
+
+    it('refuses the fourth attempt of one account before anything is written', async () => {
+      await withMailbox()
+
+      const email = 'flood@example.org'
+
+      for (let index = 1; index <= SUSPICION_MAX; index += 1) {
+        const answer = await register(email, `203.0.113.3${index}`)
+
+        expect(answer.statusCode).toBe(202)
+        expect(answer.json()).toEqual({ status: 'accepted' })
+      }
+
+      const fourth = await register(email, '203.0.113.34')
+
+      // Without a configured captcha the suspicious attempt is refused: a
+      // registration has no place to store a suspected account the office could
+      // review, so nothing is written and no mail goes out.
+      expect(fourth.statusCode).toBe(409)
+      expect((fourth.json() as ErrorBody).code).toBe('registration_suspicious')
+
+      const accounts = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email))
+
+      // The address is unique: the repeat is answered the same way and changes
+      // nothing (§19.3, ADR-0054).
+      expect(accounts).toHaveLength(1)
+    })
+
+    it('refuses a filled honeypot without writing anything', async () => {
+      await withMailbox()
+
+      const email = 'honeypot@example.org'
+
+      const answer = await app.inject({
+        method: 'POST',
+        url: '/api/v1/public/auth/register',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '203.0.113.41',
+        },
+        payload: { email, website: 'https://bot.example.org' },
+      })
+
+      // The bot cannot tell that it was caught (§19.3: the answer is the same).
+      expect(answer.statusCode).toBe(202)
+      expect(answer.json()).toEqual({ status: 'accepted' })
+
+      const accounts = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email))
+
+      expect(accounts).toHaveLength(0)
+
+      const throttled = await db
+        .select({ account: reportThrottle.account })
+        .from(reportThrottle)
+        .where(eq(reportThrottle.ip, '203.0.113.41'))
+
+      // The attempt of a bot still counts, so its next requests are caught too.
+      expect(throttled).toHaveLength(1)
+      expect(throttled[0]?.account).toBe(accountKey(email))
+    })
+
+    it('refuses the honeypot of a forgotten password as well', async () => {
+      await withMailbox()
+
+      const email = 'kunde@example.org'
+
+      const before = await db
+        .select({ id: accountTokens.id })
+        .from(accountTokens)
+        .where(eq(accountTokens.purpose, 'password_reset'))
+
       const answer = await app.inject({
         method: 'POST',
         url: '/api/v1/public/auth/password-reset',
-        headers: { 'content-type': 'application/json' },
-        payload: { email: 'kunde@example.org' },
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '203.0.113.51',
+        },
+        payload: { email, website: 'https://bot.example.org' },
       })
 
       expect(answer.statusCode).toBe(202)
       expect(answer.json()).toEqual({ status: 'accepted' })
+
+      const after = await db
+        .select({ id: accountTokens.id })
+        .from(accountTokens)
+        .where(eq(accountTokens.purpose, 'password_reset'))
+
+      expect(after).toHaveLength(before.length)
     })
   },
 )

@@ -23,7 +23,7 @@ if (testDatabase.status === 'unavailable') {
 }
 
 /** TEST-NET-3 (`RFC 5737`) addresses and a distinct token per test case. */
-const attempt = (ip: string, qrToken: string): ReportAttempt => ({ ip, qrToken })
+const attempt = (ip: string, qrToken: string) => ({ ip, qrToken })
 
 describe.skipIf(testDatabase.status === 'unavailable')('report throttle (integration)', () => {
   const url = testDatabase.status === 'available' ? testDatabase.url : ''
@@ -113,5 +113,27 @@ describe.skipIf(testDatabase.status === 'unavailable')('report throttle (integra
     expect(await recentReportCount(db, one)).toBe(SUSPICION_MAX)
     expect(await isReportSuspicious(db, one)).toBe(false)
     expect(await recentReportCount(db, one, SUSPICION_WINDOW_MS + 120_000)).toBe(SUSPICION_MAX + 1)
+  })
+
+  it('counts the account of a route of the customer portal (ADR-0081)', async () => {
+    // The hashed address of a customer attempt — the rows never hold an address.
+    const account = 'e'.repeat(64)
+
+    for (const ip of ['203.0.113.51', '203.0.113.52', '203.0.113.53']) {
+      await recordReportAttempt(db, { ip, account })
+    }
+
+    const last = { ip: '203.0.113.54', account } satisfies ReportAttempt
+
+    expect(await isReportSuspicious(db, last)).toBe(false)
+
+    await recordReportAttempt(db, last)
+
+    expect(await isReportSuspicious(db, last)).toBe(true)
+
+    const rows = await db.select({ qrToken: reportThrottle.qrToken }).from(reportThrottle)
+
+    // A route without a QR token leaves that dimension empty.
+    expect(rows.filter((row) => row.qrToken === null)).toHaveLength(SUSPICION_MAX + 1)
   })
 })

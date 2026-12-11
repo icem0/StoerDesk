@@ -46,7 +46,13 @@
       "token_unknown": "This link is not valid any more.",
       "token_expired": "This link has expired. Please request a new one.",
       "internal_error": "The request failed.",
-      "customer_portal_disabled": "The customer portal is switched off in this installation."
+      "customer_portal_disabled": "The customer portal is switched off in this installation.",
+      "captcha_required": "Spam protection: please confirm that you are not a robot.",
+      "registration_suspicious": "Too many attempts. Please wait a minute.",
+      "password_reset_suspicious": "Too many attempts. Please wait a minute."
+    },
+    "captcha": {
+      "hint": "Spam protection: please confirm that you are not a robot."
     }
   },
   "portal": {

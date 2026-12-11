@@ -1255,13 +1255,19 @@ export const reportThrottle = pgTable(
     id: uuid('id').primaryKey().default(uuidDefault),
     /** Request IP as Fastify sees it, honouring `TRUST_PROXY`. */
     ip: inet('ip').notNull(),
-    /** The QR token the attempt arrived with — object tokens and system tokens. */
-    qrToken: text('qr_token').notNull(),
+    /** The QR token the attempt arrived with — null on a route that has none. */
+    qrToken: text('qr_token'),
+    /**
+     * The attempt of a route of the customer portal (ADR-0081): the SHA-256 hex
+     * of the normalised address, never the address itself.
+     */
+    account: text('account'),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
   },
   (table) => [
     index('report_throttle_ip_created_at_idx').on(table.ip, table.createdAt),
     index('report_throttle_qr_token_created_at_idx').on(table.qrToken, table.createdAt),
+    index('report_throttle_account_created_at_idx').on(table.account, table.createdAt),
   ],
 )
 

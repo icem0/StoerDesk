@@ -4577,6 +4577,22 @@ year of the readiness prints as a PDF for the audit with the date of the print,
 the version of the tool and every shift with its history and comments
 (`specs/04-oncall.md` §4a.11).
 
+**The public write paths share one brake (WP-M55-01, ADR-0081, done).**
+`POST /api/v1/public/auth/register` and `POST /api/v1/public/auth/password-reset`
+were the second group of unauthenticated write paths of the API and their only
+brake was five requests per minute and IP — each accepted request writes an
+account and starts a mail. ADR-0081 puts them on the machinery of the report
+path: one append-only throttle table counts the attempts over one window per IP
+**and** per shared dimension, and the table gains the `account` column of
+migration `0088`, which holds the SHA-256 hex of the normalised address — never
+an address. A filled honeypot field is refused silently and writes nothing, a
+suspicious attempt has to carry a solved Altcha challenge, and without a
+configured captcha a suspicious attempt is refused with `409 registration_suspicious`
+/ `409 password_reset_suspicious`, because an account has no place that marks it
+as suspected spam for the office. The portal of the web app answers `400
+captcha_required` with the widget of the report form, so the second captcha
+system and the new route never exist.
+
 ## 17. Work package rules
 
 **The comment of the office (WP-M5-17, WP-M5-18, out of band in phase 5).** The
