@@ -167,6 +167,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const body = response.json<TicketBody>()
 
       expect(response.statusCode).toBe(200)
+      // The view is addressed by the QR token of the object, so no shared cache
+      // may store it.
+      expect(response.headers['cache-control']).toBe('no-store')
       expect(body.ticketNo).toBe(ticket.ticketNo)
       expect(body.status).toBe('IN_REVIEW')
       expect(body.reportedAt).toBe(ticket.reportedAt.toISOString())

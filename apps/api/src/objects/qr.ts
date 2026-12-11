@@ -190,6 +190,10 @@ export async function qrRoutes(app: import('fastify').FastifyInstance, { databas
       return reply.code(400).send(invalidRequest(['token']))
     }
 
+    // The answer is addressed by a capability token, so a shared cache (the
+    // CDN in front of the stack) must never store a copy of it.
+    reply.header('cache-control', 'no-store')
+
     return resolveQrToken(database, parsed.data)
   })
 }

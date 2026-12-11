@@ -57,7 +57,7 @@ function baseUrlOf(request: { protocol: string; hostname: string }, env: Env): s
 
 export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
   async (app, { database, env }) => {
-    app.get('/api/v1/public/auth/registration', async () => {
+    app.get('/api/v1/public/auth/registration', async (_request, reply) => {
       // §19.13 (ADR-0062): the registration exists only when the administration
       // has switched it on **and** the mailbox of the instance is cleanly set
       // up — a mailbox that cannot deliver cannot confirm an account.
@@ -65,6 +65,10 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
         readCustomerPortalSwitches(database),
         readMailbox(database, env),
       ])
+
+      // A cached availability answer would hide that the office switched the
+      // portal off, so the answer is never stored by a shared cache.
+      reply.header('cache-control', 'no-store')
 
       return { available: switches.registrationEnabled && mailbox.ready }
     })
@@ -165,6 +169,10 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
         }
 
         const token = await readAccountToken(database, parsed.data)
+
+        // The answer names the address of the customer behind a one-time token,
+        // so a shared cache must never store it.
+        reply.header('cache-control', 'no-store')
 
         return customerTokenAnswerSchema.parse({
           purpose: token.purpose,

@@ -254,7 +254,9 @@ export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
           ticketNo: ticketNo.data,
         })
 
-        return reply.code(200).send(ticket)
+        // The answer is addressed by a capability token, so a shared cache (the
+        // CDN in front of the stack) must never store a copy of it.
+        return reply.code(200).header('cache-control', 'no-store').send(ticket)
       },
     )
 

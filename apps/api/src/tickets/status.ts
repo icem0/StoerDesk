@@ -91,7 +91,9 @@ export const publicStatusRoutes = fp<PublicStatusRouteOptions>(
       async (request, reply) => {
         const status = await getPublicTicketStatus(database, request.params.token)
 
-        return reply.code(200).send(status)
+        // The answer is addressed by a capability token, so a shared cache (the
+        // CDN in front of the stack) must never store a copy of it.
+        return reply.code(200).header('cache-control', 'no-store').send(status)
       },
     )
   },

@@ -101,6 +101,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const answer = await app.inject({ method: 'GET', url: '/api/v1/public/auth/registration' })
 
       expect(answer.json()).toEqual({ available: true })
+      // A cached availability answer would hide that the office switched the portal
+      // off, so the answer is never stored by a shared cache.
+      expect(answer.headers['cache-control']).toBe('no-store')
     })
 
     it('answers every address the same way', async () => {
