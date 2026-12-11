@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AuditListResponse } from '@stoerdesk/shared'
 
 import { hashPassword } from '../../auth/password'
@@ -12,6 +12,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { AUDIT_SNAPSHOT_HEADER } from '../recorder'
 
 const testDatabase = await openTestDatabase()
 
@@ -164,6 +165,39 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         field: 'permissionKeys',
         before: ['ticket.read'],
         after: ['stats.read', 'ticket.read'],
+      })
+    })
+
+    it('reads the target once when the answer of the write is the target (WP-M60-09)', async () => {
+      const snapshotReads = vi.spyOn(app, 'inject')
+
+      const patch = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/roles/audit_viewer',
+        headers: { cookie: adminCookie },
+        payload: { permissionKeys: ['ticket.read'] },
+      })
+      expect(patch.statusCode).toBe(200)
+
+      const calls = snapshotReads.mock.calls as unknown as [{ url: string; headers?: Record<string, string> }][]
+      const reads = calls.filter(([options]) => options.headers?.[AUDIT_SNAPSHOT_HEADER] !== undefined)
+      snapshotReads.mockRestore()
+
+      // Only the reads before the write (the role has no single read, so its list
+      // is searched); the answer of the PATCH is the state after it. Before
+      // WP-M60-09 the same two reads ran once more after the write.
+      expect(reads.map(([options]) => options.url)).toEqual([
+        '/api/v1/roles/audit_viewer',
+        '/api/v1/roles',
+      ])
+
+      const { entries } = await protocol('?area=roles')
+      const updated = entries.find((row) => row.action === 'update')
+
+      expect(updated?.changes).toContainEqual({
+        field: 'permissionKeys',
+        before: ['stats.read', 'ticket.read'],
+        after: ['ticket.read'],
       })
     })
 
