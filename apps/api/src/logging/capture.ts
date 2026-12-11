@@ -2,7 +2,7 @@ import { Writable } from 'node:stream'
 import type { LogLevel } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
-import { insertLog, isRecorded, type AuditEntry } from './service'
+import { insertLogs, isRecorded, type AuditEntry } from './service'
 
 /**
  * The sink behind the Pino logger of the server (ADR-0075). Every line that the
@@ -13,7 +13,14 @@ import { insertLog, isRecorded, type AuditEntry } from './service'
  *
  * The lines of the request lifecycle (`incoming request`, `request completed`)
  * stay on the console only: the recorder of `plugin.ts` writes the richer entry.
- * A write failure is swallowed — a logger that logs its own failure loops.
+ *
+ * The entries are buffered and written together (WP-M60-08): one insert per
+ * `LOG_FLUSH_ENTRIES` entries or per `LOG_FLUSH_MS`, instead of one insert per
+ * line. The buffer holds at most `LOG_BUFFER_MAX` entries; past that the oldest
+ * are dropped and counted. A failed write is counted and reported on stderr at
+ * most once per minute — never through the logger, which would loop. The level
+ * the logger produces (`pinoLevel`) is the lower of the console and the table
+ * threshold, so no line is built that nobody reads.
  */
 
 type Db = Database['database']
@@ -33,6 +40,15 @@ const LEVEL_NUMBER: Record<LogLevel, number> = { debug: 20, info: 30, warn: 40, 
 const RESERVED = new Set(['level', 'time', 'pid', 'hostname', 'msg', 'reqId', 'req', 'res', 'v', 'code', 'err'])
 const MAX_DETAILS_CHARS = 4000
 const LIFECYCLE = new Set(['incoming request', 'request completed'])
+
+/** Entries written by one insert at most; a full batch is written at once. */
+export const LOG_FLUSH_ENTRIES = 200
+/** A batch that is not full is written after this time. */
+export const LOG_FLUSH_MS = 1000
+/** Entries the buffer holds while the database does not answer. */
+export const LOG_BUFFER_MAX = 5000
+/** A failed write is reported on stderr at most once per this time. */
+const FAILURE_REPORT_MS = 60_000
 
 export function levelOfPino(value: number): LogLevel {
   if (value >= 50) return 'error'
@@ -83,8 +99,14 @@ export type LogCapture = {
   setLevel: (level: LogLevel) => void
   /** The recorded level; `undefined` until the administrator chose one. */
   level: () => LogLevel | undefined
-  /** Stops writing to the table (before the pool of the database closes). */
-  close: () => void
+  /** The level the Pino logger has to produce: the lower of console and table. */
+  pinoLevel: () => string
+  /** Writes the buffered entries now. */
+  flush: () => Promise<void>
+  /** Entries dropped from a full buffer and entries whose write failed. */
+  stats: () => { dropped: number; failed: number }
+  /** Writes what is buffered and stops writing to the table (before the pool closes). */
+  close: () => Promise<void>
 }
 
 export function createLogCapture(
@@ -92,10 +114,81 @@ export function createLogCapture(
   consoleLevel: string,
   defaultLevel: LogLevel,
   output: { write: (chunk: string) => unknown } = process.stdout,
+  errorOutput: { write: (chunk: string) => unknown } = process.stderr,
 ): LogCapture {
   let chosen: LogLevel | undefined
   let consoleThreshold = PINO_LEVELS[consoleLevel] ?? 30
   let closed = false
+  const buffer: AuditEntry[] = []
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let writing: Promise<void> | undefined
+  let dropped = 0
+  let failed = 0
+  let lastReport = Number.NEGATIVE_INFINITY
+
+  function report(count: number, error: unknown): void {
+    const now = Date.now()
+
+    if (now - lastReport < FAILURE_REPORT_MS) return
+
+    lastReport = now
+    const message = error instanceof Error ? error.message : String(error)
+    errorOutput.write(`log capture: ${count} entries not written to the protocol (${message}); ${failed} failed in total\n`)
+  }
+
+  /**
+   * Writes the buffer batch by batch. Only one writer runs at a time; entries
+   * that arrive meanwhile wait in the buffer, which stays bounded while the
+   * database does not answer.
+   */
+  async function drain(): Promise<void> {
+    while (buffer.length > 0) {
+      const batch = buffer.splice(0, LOG_FLUSH_ENTRIES)
+
+      try {
+        await insertLogs(database, batch)
+      } catch (error) {
+        failed += batch.length
+        report(batch.length, error)
+      }
+    }
+  }
+
+  function flush(): Promise<void> {
+    clearTimeout(timer)
+    timer = undefined
+
+    if (writing === undefined) {
+      writing = drain().finally(() => {
+        writing = undefined
+
+        // An entry that arrived after the last batch waits for the next flush.
+        if (buffer.length > 0 && timer === undefined && !closed) {
+          timer = setTimeout(() => void flush(), LOG_FLUSH_MS)
+          timer.unref?.()
+        }
+      })
+    }
+
+    return writing
+  }
+
+  function push(entry: AuditEntry): void {
+    buffer.push(entry)
+
+    if (buffer.length > LOG_BUFFER_MAX) {
+      const excess = buffer.length - LOG_BUFFER_MAX
+      buffer.splice(0, excess)
+      dropped += excess
+    }
+
+    if (buffer.length >= LOG_FLUSH_ENTRIES && writing === undefined) {
+      void flush()
+    } else if (timer === undefined && writing === undefined) {
+      timer = setTimeout(() => void flush(), LOG_FLUSH_MS)
+      timer.unref?.()
+    }
+  }
 
   const stream = new Writable({
     write(chunk: Buffer | string, _encoding, callback) {
@@ -116,7 +209,7 @@ export function createLogCapture(
         const entry = entryOfPinoLine(line)
 
         if (entry !== undefined && isRecorded(entry.level, chosen ?? defaultLevel)) {
-          insertLog(database, entry).catch(() => undefined)
+          push(entry)
         }
       }
 
@@ -131,7 +224,15 @@ export function createLogCapture(
       consoleThreshold = LEVEL_NUMBER[level]
     },
     level: () => chosen,
-    close: () => {
+    pinoLevel: () => {
+      const lowest = Math.min(consoleThreshold, LEVEL_NUMBER[chosen ?? defaultLevel])
+
+      return Object.entries(PINO_LEVELS).find(([, value]) => value === lowest)?.[0] ?? 'info'
+    },
+    flush,
+    stats: () => ({ dropped, failed }),
+    close: async () => {
+      await flush()
       closed = true
     },
   }

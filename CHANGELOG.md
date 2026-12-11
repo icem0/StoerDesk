@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **The protocol log writes in batches (WP-M60-08).** The capture of the logger writes one insert per 200 entries or per second instead of one per line, keeps at most 5000 entries while the database does not answer, counts and reports failed writes, and the logger builds only the levels the console or the table reads.
 - **The scheduled jobs need far fewer database connections (WP-M60-07).** QR cleanup, webhooks, privacy retention, BMAcloud sync and the notification outbox share one pg-boss instance (pool of 4) and one work pool (4) instead of one instance each plus a new pool of ten per run; the escalation job keeps its own until phase 45 is closed.
 - **Alarms go out right away instead of at the next minute (WP-M60-06).** Migration `0095` notifies `outbox_pending` for every insert into the outbox and the API drains within a fraction of a second; the schedule of one minute stays as the safety net.
 - **Help of the public pages behind the ⓘ, guarded everywhere (WP-M60-04c).** The report form, the registration after the report and the customer portal show their explanation in an ⓘ; the guard test now reads the whole web app.
