@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **Alarms go out right away instead of at the next minute (WP-M60-06).** Migration `0095` notifies `outbox_pending` for every insert into the outbox and the API drains within a fraction of a second; the schedule of one minute stays as the safety net.
 - **Help of the public pages behind the ⓘ, guarded everywhere (WP-M60-04c).** The report form, the registration after the report and the customer portal show their explanation in an ⓘ; the guard test now reads the whole web app.
 - **Help of the ticket and object pages behind the ⓘ (WP-M60-04b).** The internal report form, the internal comment, the send view, the CSV import and the object assignments show their explanation in an ⓘ.
 - **Help of the office pages behind the ⓘ (WP-M60-04).** My shifts, offered shifts, reminder, planning grid, the ntfy subscription and the pages „Cookies & Einwilligung“ and „Rechtliches“ show their explanation in the ⓘ of the heading instead of a grey line.

@@ -25,6 +25,7 @@ import { readEmailChannelConfiguration, readWebPushConfiguration } from './confi
 import { hasConfirmedMailAddress, personalRecipients } from './receivers'
 import { itemKeyOf, writeItems } from './items'
 import { effectiveNtfyConfig } from './verification'
+import { createOutboxWake, listenForOutboxRows } from './outbox-wake'
 import { CHANNEL_HEALTH_WARNING_EVENT, enqueueChannelHealthWarnings } from './health'
 import { DELIVERY_FAILURE_EVENT, enqueueDeliveryFailureItems } from './alarm'
 import type { NtfyConfig } from './channels/ntfy'
@@ -1052,6 +1053,29 @@ export async function startNotificationOutboxJob(
     { queue: NOTIFICATION_OUTBOX_QUEUE, cron: NOTIFICATION_OUTBOX_CRON },
     'notification outbox job scheduled',
   )
+
+  // A new row is drained right away instead of at the next minute (WP-M60-06):
+  // the trigger of migration 0095 notifies, the wake drains over a pool of its
+  // own. The schedule above stays the safety net for a lost notification.
+  const wakePool = createDatabase(connectionString)
+  const wake = createOutboxWake(async () => {
+    const ntfy = await effectiveNtfyConfig(wakePool.database, env, { requireVerified: true })
+    const { sent, failed, fallback, attempts } = await drainOutbox(wakePool.database, env, log, ntfy)
+
+    if (attempts > 0) {
+      log?.info(
+        { queue: NOTIFICATION_OUTBOX_QUEUE, sent, failed, fallback, attempts, wake: true },
+        'notification outbox drain finished',
+      )
+    }
+  }, log)
+  const closeListener = await listenForOutboxRows(connectionString, wake, log)
+
+  boss.on('stopped', () => {
+    void closeListener()
+      .then(() => wake.idle())
+      .finally(() => wakePool.client.end({ timeout: 5 }))
+  })
 
   // The daily health check (§11.15, ADR-0028): it names the broken channels and
   // writes one warning row per broken channel over another channel — at most
