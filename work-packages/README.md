@@ -2025,6 +2025,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-04c | the help of the public pages stands behind the info symbol, guarded everywhere | done | yes |
 | WP-M60-05 | the confirmation time of a channel account keeps its zone — migration `0094`, timestamp zone guard | done | yes |
 | WP-M60-06 | a new outbox row is drained right away — trigger `outbox_notify_pending`, wake over LISTEN | done | yes |
+| WP-M60-07 | the scheduled jobs share one pg-boss instance and one pool | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test

@@ -1,8 +1,8 @@
-import { PgBoss } from 'pg-boss'
+import type { PgBoss } from 'pg-boss'
 import { and, eq, sql, type SQL } from 'drizzle-orm'
 
 import type { Env } from '../config/env'
-import { createDatabase, type Database } from '../db/client'
+import type { Database } from '../db/client'
 import {
   notificationMessages,
   oncallPools,
@@ -26,6 +26,7 @@ import { hasConfirmedMailAddress, personalRecipients } from './receivers'
 import { itemKeyOf, writeItems } from './items'
 import { effectiveNtfyConfig } from './verification'
 import { createOutboxWake, listenForOutboxRows } from './outbox-wake'
+import { jobRuntime } from '../jobs/boss'
 import { CHANNEL_HEALTH_WARNING_EVENT, enqueueChannelHealthWarnings } from './health'
 import { DELIVERY_FAILURE_EVENT, enqueueDeliveryFailureItems } from './alarm'
 import type { NtfyConfig } from './channels/ntfy'
@@ -1008,15 +1009,15 @@ export async function drainOutbox(
 /**
  * Starts pg-boss, creates the outbox drain queue, registers the worker and the
  * per-minute schedule; returns the instance so the caller can `stop()` it.
- * Each run opens its own short-lived pool, so the worker never shares the
- * request pool — `buildServer()` stays job-free.
+ * The jobs share one pg-boss instance and one small pool (`jobs/boss.ts`,
+ * WP-M60-07), never the request pool — `buildServer()` stays job-free.
  */
 export async function startNotificationOutboxJob(
   connectionString: string,
   env: Env,
   log?: QrCleanupLogger,
 ): Promise<PgBoss> {
-  const boss = new PgBoss({ connectionString })
+  const { boss, database } = await jobRuntime(connectionString)
 
   boss.on('error', (error: Error) => {
     // Message and stack only: pg-boss errors never carry credentials.
@@ -1026,25 +1027,18 @@ export async function startNotificationOutboxJob(
     )
   })
 
-  await boss.start()
   await boss.createQueue(NOTIFICATION_OUTBOX_QUEUE)
 
   await boss.work(NOTIFICATION_OUTBOX_QUEUE, async () => {
-    const { client, database } = createDatabase(connectionString)
+    // Only a verified ntfy target receives the rows; a channel that was
+    // never confirmed is absent from the registry and its rows end `FAILED`.
+    const ntfy = await effectiveNtfyConfig(database, env, { requireVerified: true })
+    const { sent, failed, fallback, attempts } = await drainOutbox(database, env, log, ntfy)
 
-    try {
-      // Only a verified ntfy target receives the rows; a channel that was
-      // never confirmed is absent from the registry and its rows end `FAILED`.
-      const ntfy = await effectiveNtfyConfig(database, env, { requireVerified: true })
-      const { sent, failed, fallback, attempts } = await drainOutbox(database, env, log, ntfy)
-
-      log?.info(
-        { queue: NOTIFICATION_OUTBOX_QUEUE, sent, failed, fallback, attempts },
-        'notification outbox drain finished',
-      )
-    } finally {
-      await client.end({ timeout: 5 })
-    }
+    log?.info(
+      { queue: NOTIFICATION_OUTBOX_QUEUE, sent, failed, fallback, attempts },
+      'notification outbox drain finished',
+    )
   })
 
   await boss.schedule(NOTIFICATION_OUTBOX_QUEUE, NOTIFICATION_OUTBOX_CRON)
@@ -1055,12 +1049,12 @@ export async function startNotificationOutboxJob(
   )
 
   // A new row is drained right away instead of at the next minute (WP-M60-06):
-  // the trigger of migration 0095 notifies, the wake drains over a pool of its
-  // own. The schedule above stays the safety net for a lost notification.
-  const wakePool = createDatabase(connectionString)
+  // the trigger of migration 0095 notifies, the wake drains over the
+  // shared pool of the jobs. The schedule above stays the safety net for a lost
+  // notification.
   const wake = createOutboxWake(async () => {
-    const ntfy = await effectiveNtfyConfig(wakePool.database, env, { requireVerified: true })
-    const { sent, failed, fallback, attempts } = await drainOutbox(wakePool.database, env, log, ntfy)
+    const ntfy = await effectiveNtfyConfig(database, env, { requireVerified: true })
+    const { sent, failed, fallback, attempts } = await drainOutbox(database, env, log, ntfy)
 
     if (attempts > 0) {
       log?.info(
@@ -1072,9 +1066,7 @@ export async function startNotificationOutboxJob(
   const closeListener = await listenForOutboxRows(connectionString, wake, log)
 
   boss.on('stopped', () => {
-    void closeListener()
-      .then(() => wake.idle())
-      .finally(() => wakePool.client.end({ timeout: 5 }))
+    void closeListener().then(() => wake.idle())
   })
 
   // The daily health check (§11.15, ADR-0028): it names the broken channels and
@@ -1084,15 +1076,9 @@ export async function startNotificationOutboxJob(
   await boss.createQueue(NOTIFICATION_HEALTH_QUEUE)
 
   await boss.work(NOTIFICATION_HEALTH_QUEUE, async () => {
-    const { client, database } = createDatabase(connectionString)
+    const warnings = await enqueueChannelHealthWarnings(database, env)
 
-    try {
-      const warnings = await enqueueChannelHealthWarnings(database, env)
-
-      log?.info({ queue: NOTIFICATION_HEALTH_QUEUE, warnings }, 'notification health check finished')
-    } finally {
-      await client.end({ timeout: 5 })
-    }
+    log?.info({ queue: NOTIFICATION_HEALTH_QUEUE, warnings }, 'notification health check finished')
   })
 
   await boss.schedule(NOTIFICATION_HEALTH_QUEUE, NOTIFICATION_HEALTH_CRON)
