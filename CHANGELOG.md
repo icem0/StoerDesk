@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **An unknown route answers the error envelope of the API.** `GET /api/v1/<anything>` used to answer the route pattern of Fastify with the request URI inside, which handed the internal route table of the API to any caller that walks the paths and let one request amplify its own answer. The answer is `404 { code: 'route_not_found', params: {} }` now, for every method, and the log line of it names the method and the machine code only.
+
 ### Added
 - **Mention colleagues with @ in ticket comments (WP-M59-01, WP-M59-02, ADR-0085).** The normal and the internal comment of a ticket open the list of colleagues after `@`; a mentioned colleague who reads tickets receives a `ticket.mentioned` notice over the channels they chose, the author never, and the history marks the names.
 - **Legal footer everywhere (WP-M58-05).** The shell, the status page, the history, the object ticket view, the portal pages and the wall display carry „Impressum · Datenschutz · Cookie-Einstellungen“ (the wall display only the two links).
