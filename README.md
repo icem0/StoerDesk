@@ -179,7 +179,7 @@ values** — they are public:
 The administrator is created on the first start only. If you leave both `SEED_ADMIN_*`
 variables empty, no account exists and you cannot sign in — so set them.
 
-> **No editor at hand?** On a machine with Node.js ≥ 22.12, `npm run env:create`
+> **No editor at hand?** On a machine with Node.js ≥ 22.13, `npm run env:create`
 > writes a `.env` with generated secrets and a generated administrator password
 > instead of the `cp` step.
 

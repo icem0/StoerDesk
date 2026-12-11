@@ -44,7 +44,7 @@ class DeleteTicketError extends Error {
     const pgError = findPgError(error)
     const sqlState = pgError?.code
     let code: string
-    let params: Record<string, unknown> = {}
+    let params: Record<string, unknown>
     switch (sqlState) {
       case 'P0001': // raise_exception (append-only trigger of migration 0004)
         code = 'ticket_delete_audit_trigger'

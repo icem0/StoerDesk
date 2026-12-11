@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- Dependencies updated together: pg-boss 12.41, fastify 5.12.9, argon2 0.45.2, vitest 5.1.2, postgres 4.3, react-i18next 18, ESLint 10 (Node.js ≥ 22.13), setup-node v7, buildx v4, build-push v7; Dependabot skips `@types/node` majors (WP-M60-12).
 - The message texts of the outbox, the helpers of the notification routes and the helpers of the ticket detail page live in modules of their own (`outbox-messages.ts`, `routes-support.ts`, `ticket-detail-helpers.ts`), no behaviour changes (WP-M60-11).
 - `PLAN.md` §16, the module table of `docs/REPO-MAP.md` and the status of `work-packages/README.md` are split: the record of finished phases moves to `docs/history/`, the module table to `docs/repo-map/<area>.md` (WP-M60-10).
 - **A write costs the protocol one read less (WP-M60-09).** When the answer of a `PUT`/`PATCH` is the target in the shape of its read, the protocol takes it as the state after the write instead of reading again; a parent list past 256 KB is no longer searched.
