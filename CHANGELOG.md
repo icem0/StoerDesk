@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **Help of the ticket and object pages behind the ⓘ (WP-M60-04b).** The internal report form, the internal comment, the send view, the CSV import and the object assignments show their explanation in an ⓘ.
 - **Help of the office pages behind the ⓘ (WP-M60-04).** My shifts, offered shifts, reminder, planning grid, the ntfy subscription and the pages „Cookies & Einwilligung“ and „Rechtliches“ show their explanation in the ⓘ of the heading instead of a grey line.
 - **The plan names the assignment, not a trade (WP-M53-16).** The column „Technik“ of the weekly plan and of the open shifts reads „Zugewiesen an“; the shift dialog reads „Zugewiesen an“, „Zuweisen an“ and „Übergeben an“.
 - **The answer waits on top of the readiness page (WP-M53-15).** The own shifts that wait for a confirmation stand at the top of `/oncall` under „Warten auf deine Antwort“ with „Bestätigen“ and „Ablehnen“, the offered shifts right below. The shift dialog confirms an own shift and claims an offered one. An offer of a pool without a group reaches every user who may confirm shifts, the administrator too.

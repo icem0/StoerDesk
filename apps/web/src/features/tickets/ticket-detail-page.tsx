@@ -19,6 +19,8 @@ import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Ticket detail page (`PLAN.md` §14, WP-M2-18b / WP-M2-19d / WP-M4-07 / WP-M12-06).
@@ -1740,7 +1742,7 @@ export function TicketDetailPage() {
         {status !== 'CLOSED' && status !== 'CANCELLED' && (
           <div className="p-4">
             {mayWriteInternal ? (
-              <>
+              <div className="flex items-center gap-1">
                 <label className="flex items-start gap-2 text-xs text-slate-400">
                   <input
                     type="checkbox"
@@ -1751,8 +1753,12 @@ export function TicketDetailPage() {
                   />
                   <span>{t('detail.comment.internalLabel')}</span>
                 </label>
-                <p className="mt-1 text-xs text-slate-500">{t('detail.comment.internalHint')}</p>
-              </>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  label={t('help:triggerFor', { name: t('detail.comment.internalLabel') })}
+                  text={t('detail.comment.internalHint')}
+                />
+              </div>
             ) : null}
             <label
               htmlFor="ticket-comment"
