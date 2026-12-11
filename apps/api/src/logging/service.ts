@@ -71,8 +71,9 @@ export function isRecorded(level: LogLevel, threshold: LogLevel): boolean {
   return logLevelRank(level) <= logLevelRank(threshold)
 }
 
-export async function insertLog(database: Db, entry: AuditEntry): Promise<void> {
-  await database.insert(appLogs).values({
+/** The row of `app_logs` an entry is written as. */
+function rowOf(entry: AuditEntry) {
+  return {
     level: entry.level,
     source: entry.source,
     action: entry.action,
@@ -84,7 +85,18 @@ export async function insertLog(database: Db, entry: AuditEntry): Promise<void> 
     code: entry.code ?? null,
     requestId: entry.requestId ?? null,
     details: entry.details ?? {},
-  })
+  }
+}
+
+export async function insertLog(database: Db, entry: AuditEntry): Promise<void> {
+  await database.insert(appLogs).values(rowOf(entry))
+}
+
+/** Writes many entries with one insert (the buffer of `capture.ts`, WP-M60-08). */
+export async function insertLogs(database: Db, entries: AuditEntry[]): Promise<void> {
+  if (entries.length === 0) return
+
+  await database.insert(appLogs).values(entries.map(rowOf))
 }
 
 export async function deleteExpiredLogs(database: Db, now = new Date()): Promise<void> {

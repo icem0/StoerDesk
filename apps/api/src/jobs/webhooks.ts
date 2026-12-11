@@ -1,6 +1,5 @@
-import { PgBoss } from 'pg-boss'
+import type { PgBoss } from 'pg-boss'
 
-import { createDatabase } from '../db/client'
 import {
   collectPendingWebhooks,
   processWebhookDeliveries,
@@ -8,6 +7,7 @@ import {
   WEBHOOK_DELIVERY_QUEUE,
 } from '../webhooks/delivery'
 import type { QrCleanupLogger } from './qr-cleanup'
+import { jobRuntime } from '../jobs/boss'
 
 /**
  * Per-minute webhook delivery worker (`specs/08-objects-api.md` §9.5,
@@ -19,29 +19,22 @@ export async function startWebhookDeliveryJob(
   connectionString: string,
   log?: QrCleanupLogger,
 ): Promise<PgBoss> {
-  const boss = new PgBoss({ connectionString })
+  const { boss, database } = await jobRuntime(connectionString)
 
   boss.on('error', (error: Error) => {
     log?.error({ err: error, queue: WEBHOOK_DELIVERY_QUEUE }, 'webhook delivery job failed')
   })
 
-  await boss.start()
   await boss.createQueue(WEBHOOK_DELIVERY_QUEUE)
 
   await boss.work(WEBHOOK_DELIVERY_QUEUE, async () => {
-    const { client, database } = createDatabase(connectionString)
+    const collected = await collectPendingWebhooks(database)
+    const run = await processWebhookDeliveries(database, new Date(), log)
 
-    try {
-      const collected = await collectPendingWebhooks(database)
-      const run = await processWebhookDeliveries(database, new Date(), log)
-
-      log?.info(
-        { queue: WEBHOOK_DELIVERY_QUEUE, collected, ...run },
-        'webhook delivery run finished',
-      )
-    } finally {
-      await client.end({ timeout: 5 })
-    }
+    log?.info(
+      { queue: WEBHOOK_DELIVERY_QUEUE, collected, ...run },
+      'webhook delivery run finished',
+    )
   })
 
   await boss.schedule(WEBHOOK_DELIVERY_QUEUE, WEBHOOK_DELIVERY_CRON)

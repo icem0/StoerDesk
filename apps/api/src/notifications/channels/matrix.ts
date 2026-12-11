@@ -1,4 +1,5 @@
 import { t, type ServerLocale } from '@stoerdesk/shared'
+import { CHANNEL_TIMEOUT_MS, withDeadline } from './deadline'
 
 export interface MatrixConfig {
   /** Base URL of an existing Matrix homeserver, e.g. https://matrix.org */
@@ -59,7 +60,10 @@ export async function sendMatrixNotification(
   const body = `${message.title}\n${message.body}`
   const text = pwaUrl === '' ? body : `${body}\n\n${actionLabel(config)}: ${pwaUrl}`
 
-  const response = await fetchImpl(
+  const response = await withDeadline(
+    fetchImpl,
+    () => new MatrixError('http_timeout', `The Matrix homeserver did not answer within ${CHANNEL_TIMEOUT_MS} ms`),
+  )(
     `${homeserver}/_matrix/client/v3/rooms/${roomId}/send/m.room.message/${transactionId}`,
     {
       method: 'PUT',

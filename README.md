@@ -179,7 +179,7 @@ values** — they are public:
 The administrator is created on the first start only. If you leave both `SEED_ADMIN_*`
 variables empty, no account exists and you cannot sign in — so set them.
 
-> **No editor at hand?** On a machine with Node.js ≥ 22.12, `npm run env:create`
+> **No editor at hand?** On a machine with Node.js ≥ 22.13, `npm run env:create`
 > writes a `.env` with generated secrets and a generated administrator password
 > instead of the `cp` step.
 
@@ -215,6 +215,12 @@ stoerdesk.example.org {
     reverse_proxy localhost:3080
 }
 ```
+
+Tell the stack where the proxy sits, so every visitor keeps their own address
+and their own rate limit: set `WEB_TRUSTED_PROXIES` in `.env` to the network of
+the proxy (for a proxy on the Docker host, `172.16.0.0/12`) and restart the
+`web` container. Without it all visitors share the address of the proxy and
+the sign-in limit of 5 attempts per minute counts for all of them together.
 
 ### 5. First steps in the app
 
@@ -296,6 +302,7 @@ docker compose --profile ntfy --profile tunnel up -d      # + Cloudflare Tunnel 
 | `POSTGRES_PASSWORD is missing`                 | `.env` is missing or the value is empty — repeat step 1 and 2                                                                                                        |
 | Login page appears, but sign-in does not stick | you use plain HTTP on a non-localhost address — use HTTPS (see above)                                                                                                |
 | Cannot sign in at all                          | `SEED_ADMIN_*` was empty at the first start — set them and restart the API (`docker compose up -d`); on an installation that already has users the seed does nothing |
+| Everybody gets `rate_limited` at sign-in      | a reverse proxy is in front and `WEB_TRUSTED_PROXIES` is empty — set it to the proxy network (see step 4) |
 | `port is already allocated`                    | change `WEB_PORT`                                                                                                                                                    |
 | API refuses requests from the browser          | `CORS_ORIGIN` does not match the address in the browser                                                                                                              |
 | Notification says "sent" but nothing arrives   | see the ntfy access note above and use the channel test                                                                                                              |

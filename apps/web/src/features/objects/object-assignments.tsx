@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ObjectAssignment, UserSummary } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The trained people of an object (`specs/19-customer-portal.md` §19.2,
@@ -89,8 +91,14 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
 
   return (
     <section className="mt-8 rounded-lg border border-slate-200 p-4">
-      <h2 className="text-base font-semibold">{t('assignments.title')}</h2>
-      <p className="mt-1 text-sm text-slate-600">{t('assignments.hint')}</p>
+      <div className="flex items-center gap-1">
+        <h2 className="text-base font-semibold">{t('assignments.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('assignments.title') })}
+          text={t('assignments.hint')}
+        />
+      </div>
 
       {assignmentsQuery.isError ? (
         <p className="mt-3 text-sm text-slate-600">{t('assignments.loading')}</p>

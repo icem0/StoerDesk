@@ -1,4 +1,5 @@
 import { t, type ServerLocale } from '@stoerdesk/shared'
+import { CHANNEL_TIMEOUT_MS, withDeadline } from './deadline'
 
 export interface TelegramConfig {
   /** Bot token of an existing Telegram bot, e.g. 123456:ABC-def — the channel is off while it is empty */
@@ -58,7 +59,10 @@ export async function sendTelegramNotification(
   const body = `${message.title}\n${message.body}`
   const text = pwaUrl === '' ? body : `${body}\n\n${actionLabel(config)}: ${pwaUrl}`
 
-  const response = await fetchImpl(
+  const response = await withDeadline(
+    fetchImpl,
+    () => new TelegramError('http_timeout', `Telegram did not answer within ${CHANNEL_TIMEOUT_MS} ms`),
+  )(
     `https://api.telegram.org/bot${config.token}/sendMessage`,
     {
       method: 'POST',

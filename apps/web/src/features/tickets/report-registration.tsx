@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom'
 import { qrRegisterRequestSchema, type ContactMatchState } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The registration after the report (ADR-0082 §1, §2, WP-M57-01): the reporter
@@ -154,8 +156,14 @@ export function ReportRegistration({
       onSubmit={submit}
       data-testid="report-registration"
     >
-      <h2 className="font-semibold">{t('report.registration.title')}</h2>
-      <p className="text-sm text-slate-300">{t('report.registration.intro')}</p>
+      <div className="flex items-center gap-1">
+        <h2 className="font-semibold">{t('report.registration.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('report.registration.title') })}
+          text={t('report.registration.intro')}
+        />
+      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs text-slate-400">
           {t('report.registration.givenName')}

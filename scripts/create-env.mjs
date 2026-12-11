@@ -24,6 +24,10 @@ const generatedSecrets = {
   SESSION_SECRET: () => randomBytes(48).toString('base64url'),
   SEED_ADMIN_PASSWORD: () => randomBytes(12).toString('base64url'),
   UPDATE_AGENT_TOKEN: () => randomBytes(32).toString('base64url'),
+  // The captcha of the report form (WP-M2-07b): without a key a suspicious
+  // report is only flagged as spam instead of asking for a proof of work
+  // (WP-M60-03).
+  ALTCHA_SECRET: () => randomBytes(32).toString('base64url'),
 }
 
 /** Values that are derived from other values. */

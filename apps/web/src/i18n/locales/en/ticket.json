@@ -100,6 +100,7 @@
       "size": "{{bytes}} bytes"
     },
     "contact": {
+      "title": "Contact",
       "hint": "Phone or e-mail is required — without a contact the fault cannot be reported back.",
       "givenName": "First name",
       "familyName": "Last name",

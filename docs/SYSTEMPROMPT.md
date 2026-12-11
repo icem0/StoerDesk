@@ -18,7 +18,7 @@ Read before you change anything:
    the open decisions. It is the source of truth.
 2. `AGENTS.md` — conventions, language rules, quality gates and workflow.
 3. `docs/WP-TEMPLATE.md` — the format of the work package you must fill.
-4. `docs/REPO-MAP.md` — where the code lives.
+4. `docs/REPO-MAP.md` — where the code lives; the module table of an area is `docs/repo-map/<area>.md`.
 5. The work package you implement, named in the task.
 
 Rules that must never be broken:
@@ -45,4 +45,4 @@ and summarize the handoff.
 - Sequence and definition of the implementation units: `work-packages/`.
 - One work package = one model run = one commit.
 - Conventions, quality rules and workflow: `AGENTS.md`.
-- Structure and module overview: `docs/REPO-MAP.md`.
+- Structure and module overview: `docs/REPO-MAP.md` and `docs/repo-map/`.
