@@ -74,5 +74,9 @@ ENV API_UPSTREAM=http://api:3000 \
 # The rendered template replaces the default server of the image.
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY apps/web/nginx-pwa.conf.template /etc/nginx/templates/default.conf.template
+# The real visitor address behind a reverse proxy (WP-M60-02): writes the
+# realip directives of WEB_TRUSTED_PROXIES before nginx starts.
+COPY apps/web/docker/15-real-ip.sh /docker-entrypoint.d/15-real-ip.sh
+RUN chmod 0755 /docker-entrypoint.d/15-real-ip.sh
 COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80
