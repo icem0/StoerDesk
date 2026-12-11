@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { t, type ServerLocale } from '@stoerdesk/shared'
 
 export interface NtfyConfig {
@@ -92,6 +93,16 @@ const ntfyPriority = (message: NotificationMessage): number =>
 export const NTFY_TIMEOUT_MS = 10_000
 
 /**
+ * The value a log line carries instead of the topic (area K of the audit, the
+ * topic rule of ADR-0024 point 6 and ADR-0005): since WP-M14-72 the topic is the
+ * only access secret of a subscription, so a log reader must not be able to
+ * publish to a device from a log line. The SHA-256 hex keeps the lines
+ * correlatable — the same treatment the session token gets in `session.ts` —
+ * without carrying the secret itself. The request body still carries the topic.
+ */
+const loggedTopic = (topic: string): string => createHash('sha256').update(topic, 'utf8').digest('hex')
+
+/**
  * Sends a notification to an ntfy topic via HTTP POST.
  *
  * The message is published as JSON to the server root (`POST /`) with the topic
@@ -139,7 +150,7 @@ export async function sendNtfyNotification(
   log?.info?.('ntfy: POST request', {
     url,
     method: 'POST',
-    topic,
+    topic: loggedTopic(topic),
     priority,
     title: message.title,
     body,
@@ -167,7 +178,7 @@ export async function sendNtfyNotification(
     })
   } catch (error) {
     if (aborted(error)) {
-      log?.warn?.('ntfy: request timed out', { url, topic, timeoutMs })
+      log?.warn?.('ntfy: request timed out', { url, topic: loggedTopic(topic), timeoutMs })
       throw new NtfyError('http_timeout', `ntfy did not answer within ${timeoutMs} ms`)
     }
 
@@ -175,16 +186,16 @@ export async function sendNtfyNotification(
   }
 
   if (signal.aborted) {
-    log?.warn?.('ntfy: request timed out', { url, topic, timeoutMs })
+    log?.warn?.('ntfy: request timed out', { url, topic: loggedTopic(topic), timeoutMs })
     throw new NtfyError('http_timeout', `ntfy did not answer within ${timeoutMs} ms`)
   }
 
   if (!response.ok) {
-    log?.warn?.('ntfy: send failed', { url, topic, status: response.status })
+    log?.warn?.('ntfy: send failed', { url, topic: loggedTopic(topic), status: response.status })
     // The status becomes part of the machine code (http_407 …) so the
     // administration can explain which ntfy problem happened (WP-M14-49).
     throw new NtfyError(`http_${response.status}`, `ntfy responded with ${response.status}`)
   }
 
-  log?.info?.('ntfy: notification sent', { url, topic, priority, title: message.title })
+  log?.info?.('ntfy: notification sent', { url, topic: loggedTopic(topic), priority, title: message.title })
 }
