@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- `PLAN.md` §16, the module table of `docs/REPO-MAP.md` and the status of `work-packages/README.md` are split: the record of finished phases moves to `docs/history/`, the module table to `docs/repo-map/<area>.md` (WP-M60-10).
 - **A write costs the protocol one read less (WP-M60-09).** When the answer of a `PUT`/`PATCH` is the target in the shape of its read, the protocol takes it as the state after the write instead of reading again; a parent list past 256 KB is no longer searched.
 - **The protocol log writes in batches (WP-M60-08).** The capture of the logger writes one insert per 200 entries or per second instead of one per line, keeps at most 5000 entries while the database does not answer, counts and reports failed writes, and the logger builds only the levels the console or the table reads.
 - **The scheduled jobs need far fewer database connections (WP-M60-07).** QR cleanup, webhooks, privacy retention, BMAcloud sync and the notification outbox share one pg-boss instance (pool of 4) and one work pool (4) instead of one instance each plus a new pool of ten per run; the escalation job keeps its own until phase 45 is closed.
