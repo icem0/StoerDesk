@@ -16,13 +16,54 @@ server {
     # services one by one. Until the API is reachable /api/ answers 502.
     resolver 127.0.0.11 valid=10s ipv6=off;
 
+    # The hardening set (audit areas D and E). The application answers here, not
+    # in the API process, so the helmet set of the API (`app.register(helmet)`)
+    # never reaches these answers: CSP, HSTS, nosniff and the frame protection
+    # belong to one answer, not to an origin, and without them the document of
+    # the app runs without CSP, can be framed from a foreign site and its
+    # answers can be MIME-sniffed. nginx drops the `add_header` of an outer
+    # scope as soon as a location carries one itself, so the set repeats in
+    # every location that serves a file of the app.
+    #
+    # The CSP mirrors the set of the API: the built app loads only same-origin
+    # scripts, styles and its own assets, the branding logo and the photos are
+    # data URLs, `connect-src` is the same-origin API, `'unsafe-inline'` covers
+    # the style attributes the built components write and `worker-src blob:`
+    # covers the proof-of-work worker of the Altcha widget. `/api/` is the only
+    # location without the set: the API sends its own helmet headers there and a
+    # second CSP on the same answer would be enforced next to the first one.
+    #
+    #   CSP          the app answers above
+    #   nosniff      a static answer is never reinterpreted as HTML
+    #   X-Frame-Options and frame-ancestors 'self'
+    #               the report form and the portal are never framed
+    #   HSTS         the same line the API already sends
+    #   no-referrer  the API sends it as well
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
     location /assets/ {
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
 
     location = /sw.js {
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }
@@ -31,6 +72,12 @@ server {
     # mime.types of nginx has no entry for the .webmanifest extension, so the
     # file would otherwise go out as application/octet-stream.
     location = /manifest.webmanifest {
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
         types { application/manifest+json webmanifest; }
         try_files $uri =404;
     }
@@ -60,11 +107,23 @@ server {
     # document is `no-cache` — the browser may keep the copy, it has to ask
     # again before it uses it.
     location = /index.html {
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }
 
     location / {
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; upgrade-insecure-requests" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
         try_files $uri $uri/ /index.html;
     }
 }

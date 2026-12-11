@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 - **An unknown route answers the error envelope of the API.** `GET /api/v1/<anything>` used to answer the route pattern of Fastify with the request URI inside, which handed the internal route table of the API to any caller that walks the paths and let one request amplify its own answer. The answer is `404 { code: 'route_not_found', params: {} }` now, for every method, and the log line of it names the method and the machine code only.
 - **The ntfy topic stays out of the log.** Since WP-M14-72 the topic of a subscription is its only access secret, so the channel adapter logs the SHA-256 of the topic instead of the topic in every `info` and `warn` line — a log reader can no longer copy a subscription out of a log line and publish to a device.
+- **The application gets the hardening set.** Every nginx answer of the app (the document, the built assets, `sw.js`, the manifest) now sends the Content-Security-Policy of the app, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer` and the HSTS line the API already sent. Before, only the answers of `/api/` carried those headers, because they come from the API process: the document of the app ran without CSP, the whole origin could be framed from a foreign site and the static answers could be MIME-sniffed.
 
 ### Fixed
  HEAD
