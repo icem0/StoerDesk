@@ -8,8 +8,8 @@ import { join, relative } from 'node:path'
  * §14.13, ADR-0060): the explanation of a field, a section or a page opens in
  * the panel of its ⓘ (`HelpPopover`). Inline descriptions crept back into the
  * administration twice (`/admin/email`, 2026-12-01), so this guard reads the
- * sources of the administration and of the settings and fails on every
- * `hint`/`help`/`description` key that is rendered as a child of the markup
+ * sources of the whole web app (administration, settings, features, components
+ * and routes since WP-M60-04) and fails on every `hint`/`help`/`description`/`intro` key that is rendered as a child of the markup
  * instead of being handed to `HelpPopover` as `text`.
  *
  * The allow list holds the texts that must stay visible (§14.13 item 4): the
@@ -34,6 +34,32 @@ const allowed: ReadonlyArray<string> = [
   'admin.update.notComparableHint',
   // the validity of a one-time code shown right beside the code
   'notifications.telegram.expiresHint',
+  // the consent banner must show its information before a choice (ADR-0084)
+  'consent.intro',
+  'consent.necessaryHint',
+  // the web push help page is itself the explanation; its paragraphs are the content
+  'help.webpush.hint',
+  'help.webpush.generateHint',
+  'help.webpush.envHint',
+  'help.webpush.restartHint',
+  // a pointer that carries a link to another page: a link cannot sit in the panel
+  'sticker.lookHint',
+  'report.contact.loginHint',
+  // the caption of a QR code, read while scanning it
+  'ntfy.appHint',
+  'notifications.webpush.qrHint',
+  // warnings and states of the report form and its landing page
+  'report.duplicate.hint',
+  'report.trainedPerson.emailNotificationsHint',
+  'report.landing.openHint',
+  // field labels whose key names the field „Beschreibung“, not a description
+  'internal.create.fields.description',
+  'detail.field.description',
+  'pdf.fieldDescription',
+  // the escalation part of the ticket detail belongs to phase 45 and stays as it is
+  'detail.escalation.hint',
+  // the not-found state
+  'app.notFound.hint',
 ]
 
 /** The sources of the web live beside the package, whether the package or the
@@ -55,14 +81,14 @@ function sources(dir: string): string[] {
 /** A line whose markup child is a translated description: a `<p>` that renders a hint key
  *  or a bare translated hint line between tags. */
 const inlineDescription =
-  /^\s*(?:<[a-z][a-z0-9]*\b[^>]*>)?\{\s*\w*t\(\s*['`]([\w.:-]*(?:hint|help|description)[\w]*)['`]/i
+  /^\s*(?:<[a-z][a-z0-9]*\b[^>]*>)?\{\s*\w*t\(\s*['`]([\w.:-]*(?:hint|help|description|intro)[\w]*)['`]/i
 
-describe('descriptions of the administration', () => {
+describe('descriptions of the web app', () => {
   it('stand behind an info symbol, never inline in a form', () => {
     const root = webRoot()
     const offenders: string[] = []
 
-    for (const dir of ['src/admin', 'src/settings']) {
+    for (const dir of ['src/admin', 'src/settings', 'src/features', 'src/components', 'src/routes']) {
       for (const file of sources(join(root, dir))) {
         readFileSync(file, 'utf8')
           .split('\n')

@@ -30,6 +30,8 @@ import { PhotoUpload } from './photo-upload'
 import { usePublicFaultCatalog, type FaultCatalogEntry } from './use-fault-catalog'
 import { LegalFooter } from '../legal/legal-footer'
 import { ReportRegistration } from './report-registration'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Public report form at `/m/:token` (`specs/06-report-form.md` §7.1–§7.3, WP-M2-05).
@@ -212,8 +214,16 @@ function FaultChips({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">{t('report.faults.label')}</legend>
-      <p className="text-sm text-slate-400">{t('report.faults.hint')}</p>
+      <legend className="text-sm font-medium">
+        <span className="inline-flex items-center gap-1">
+          {t('report.faults.label')}
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('report.faults.label') })}
+            text={t('report.faults.hint')}
+          />
+        </span>
+      </legend>
       <div className="flex flex-wrap gap-2">
         {entries.map((entry) => {
           const active = selected.includes(entry.key)
@@ -291,7 +301,14 @@ function ContactFields({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-400">{t('report.contact.hint')}</p>
+      <div className="flex items-center gap-1">
+        <span className="text-sm font-medium">{t('report.contact.title')}</span>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('report.contact.title') })}
+          text={t('report.contact.hint')}
+        />
+      </div>
       {/* ADR-0082 §3: first and last name, the shape of the Ansprechpartner of BMAcloud. */}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">

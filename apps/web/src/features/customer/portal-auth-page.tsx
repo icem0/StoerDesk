@@ -7,6 +7,8 @@ import { qrTokenSchema, type MeResponse } from '@stoerdesk/shared'
 import { ApiError, apiFetch } from '../../lib/api'
 import { LegalFooter } from '../legal/legal-footer'
 import { ReportRegistration } from '../tickets/report-registration'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The sign in of the customer portal (`specs/19-customer-portal.md` §19.3,
@@ -135,8 +137,14 @@ export function PortalAuthPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t('auth.title')}</h1>
-      <p className="text-sm text-slate-600">{t('auth.hint')}</p>
+      <div className="flex items-center gap-1">
+        <h1 className="text-xl font-semibold">{t('auth.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('auth.title') })}
+          text={t('auth.hint')}
+        />
+      </div>
 
       <div className="flex gap-2" role="tablist">
         <button
@@ -264,33 +272,41 @@ export function PortalAuthPage() {
                   </Link>
                 </span>
               </label>
-              <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
             </>
           ) : null}
 
-          <button
-            type="submit"
-            className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            disabled={
-              login.isPending ||
-              register.isPending ||
-              reset.isPending ||
-              email === '' ||
-              (tab === 'register' && !privacyRead)
-            }
-          >
-            {tab === 'login'
-              ? login.isPending
-                ? t('auth.login.submitting')
-                : t('auth.login.submit')
-              : tab === 'register'
-                ? register.isPending
-                  ? t('auth.register.submitting')
-                  : t('auth.register.submit')
-                : reset.isPending
-                  ? t('auth.reset.submitting')
-                  : t('auth.reset.submit')}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="submit"
+              className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              disabled={
+                login.isPending ||
+                register.isPending ||
+                reset.isPending ||
+                email === '' ||
+                (tab === 'register' && !privacyRead)
+              }
+            >
+              {tab === 'login'
+                ? login.isPending
+                  ? t('auth.login.submitting')
+                  : t('auth.login.submit')
+                : tab === 'register'
+                  ? register.isPending
+                    ? t('auth.register.submitting')
+                    : t('auth.register.submit')
+                  : reset.isPending
+                    ? t('auth.reset.submitting')
+                    : t('auth.reset.submit')}
+            </button>
+            {tab === 'register' ? (
+              <HelpPopover
+                className={helpTriggerClass}
+                label={t('help:triggerFor', { name: t('auth.register.submit') })}
+                text={t('auth.register.hint')}
+              />
+            ) : null}
+          </div>
         </form>
       )}
 

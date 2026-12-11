@@ -2022,6 +2022,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-03 | `env:create` generates the key of the captcha | done | yes |
 | WP-M60-04 | the help of the office pages stands behind the info symbol | done | yes |
 | WP-M60-04b | the help of the ticket and object pages stands behind the info symbol | done | yes |
+| WP-M60-04c | the help of the public pages stands behind the info symbol, guarded everywhere | done | yes |
 
 **Phase 41 has started (WP-M41-01, WP-M41-02, out of band).** The office
 configured the SMTP connection of Office 365 in the administration and the test
