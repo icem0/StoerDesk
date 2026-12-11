@@ -659,6 +659,13 @@
       "when": 1797129604010,
       "tag": "0093_ticket_mentions",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797148800000,
+      "tag": "0094_verified_at_timestamptz",
+      "breakpoints": true
     }
   ]
 }
