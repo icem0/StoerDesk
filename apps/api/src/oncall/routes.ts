@@ -490,11 +490,24 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         }
 
         const { poolId, from, to } = parsed.data
+        const fromDate = new Date(from)
+        const toDate = new Date(to)
+
+        // WP-M46-09: the generation has the bounds of the shift list.
+        if (
+          fromDate.getTime() >= toDate.getTime() ||
+          toDate.getTime() - fromDate.getTime() > MAX_RANGE_MS
+        ) {
+          return reply.code(422).send({
+            code: 'oncall_range_invalid',
+            params: { fields: ['from', 'to'], maxDays: MAX_RANGE_DAYS },
+          })
+        }
 
         const result = await generateShifts(database, {
           poolId,
-          from: new Date(from),
-          to: new Date(to),
+          from: fromDate,
+          to: toDate,
           createdByUserId: request.user?.id ?? null,
         })
 

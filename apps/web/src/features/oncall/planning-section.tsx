@@ -45,6 +45,8 @@ const handledErrorCodes = [
   'oncall_shift_locked',
   'oncall_shift_started',
   'oncall_range_too_large',
+  'oncall_range_invalid',
+  'oncall_pool_inactive',
 ] as const
 
 const jsonHeaders = { 'content-type': 'application/json' }
@@ -210,8 +212,7 @@ export function PlanningSection({
     }
   }, [settings.data])
 
-  const poolId =
-    chosenPoolId ?? defaultPoolId ?? settings.data?.defaultPoolId ?? pools[0]?.id ?? ''
+  const poolId = chosenPoolId ?? defaultPoolId ?? settings.data?.defaultPoolId ?? pools[0]?.id ?? ''
   const shifts = useShifts(poolId, weekStart)
   const members = useMembers(poolId)
 
@@ -230,14 +231,20 @@ export function PlanningSection({
     mutationFn: () => {
       const { from, to } = weekBounds(weekStart)
 
-      return apiFetch<{ created: number; skipped: number }>('/v1/oncall/shifts/generate', {
+      return apiFetch<{ created: number; skipped: number; overlapping: number }>('/v1/oncall/shifts/generate', {
         method: 'POST',
         headers: jsonHeaders,
         body: JSON.stringify({ poolId, from, to }),
       })
     },
     onSuccess: (result) => {
-      setFeedback(t('admin.grid.generated', { created: result.created, skipped: result.skipped }))
+      setFeedback(
+        t('admin.grid.generated', {
+          created: result.created,
+          skipped: result.skipped,
+          overlapping: result.overlapping,
+        }),
+      )
       invalidate()
     },
   })
@@ -293,9 +300,7 @@ export function PlanningSection({
    */
   const deletable = (shift: OnCallShift) =>
     !started(shift) ||
-    (shift.state !== 'CONFIRMED' &&
-      shift.state !== 'SWAP_REQUESTED' &&
-      shift.state !== 'PLANNED')
+    (shift.state !== 'CONFIRMED' && shift.state !== 'SWAP_REQUESTED' && shift.state !== 'PLANNED')
   const candidates = members.data?.members ?? []
   const declined = rows.filter((shift) => shift.state === 'DECLINED').length
   const unfilled = rows.filter((shift) => shift.state === 'UNFILLED').length
@@ -452,8 +457,7 @@ export function PlanningSection({
                                 // The handover of a confirmed or swapped shift
                                 // stays published (WP-M23-10); every other
                                 // assignment waits for the publication.
-                                ...(shift.state === 'CONFIRMED' ||
-                                shift.state === 'SWAP_REQUESTED'
+                                ...(shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED'
                                   ? { publish: true }
                                   : {}),
                               },
@@ -470,7 +474,9 @@ export function PlanningSection({
                           {shift.userId !== null && !inMembers ? (
                             <option value={shift.userId}>{technicianName(shift)}</option>
                           ) : null}
-                          {mayAdmin && (OFFERABLE.has(shift.state) || choiceOf(shift).startsWith('offer:')) && !started(shift) ? (
+                          {mayAdmin &&
+                          (OFFERABLE.has(shift.state) || choiceOf(shift).startsWith('offer:')) &&
+                          !started(shift) ? (
                             <optgroup label={t('admin.grid.offerGroup')}>
                               <option value="offer:pool">
                                 {t('admin.grid.offerToPool', { pool: pool?.name ?? '—' })}
@@ -508,14 +514,8 @@ export function PlanningSection({
                           <button
                             className="rounded border border-rose-800 px-3 py-1 text-rose-300 disabled:opacity-50"
                             type="button"
-                            title={
-                              deletable(shift) ? undefined : t('admin.grid.locked')
-                            }
-                            disabled={
-                              !mayAdmin ||
-                              remove.isPending ||
-                              !deletable(shift)
-                            }
+                            title={deletable(shift) ? undefined : t('admin.grid.locked')}
+                            disabled={!mayAdmin || remove.isPending || !deletable(shift)}
                             onClick={() => remove.mutate(shift.id)}
                           >
                             {t('admin.grid.delete')}

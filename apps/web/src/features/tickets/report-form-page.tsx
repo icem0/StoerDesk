@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { publicReportContactSchema, qrTokenSchema } from '@stoerdesk/shared'
 import type {
   AltchaVerification,
@@ -143,6 +143,13 @@ export function ReportFormPage() {
   const openTicketList = openTickets.data?.tickets ?? []
   /** The oldest open ticket carries the running fault, so it is the parent (§7.8.3). */
   const duplicateParentId = openTicketList[0]?.ticketId
+  /**
+   * The landing page already asked about the open ticket and the reporter
+   * chose a new report (`?neu=1`, WP-M46-06): the form does not ask again. A
+   * direct visit of `/m/:token/neu` still shows the duplicate hint once.
+   */
+  const [searchParams] = useSearchParams()
+  const duplicateDecided = searchParams.get('neu') === '1'
 
   function toggleFault(key: string) {
     setFaultKeys((current) =>
@@ -444,7 +451,7 @@ export function ReportFormPage() {
             <ObjectHeader object={object} />
 
             {/* §7.8: the duplicate hint — a notice with the two answers of the plan. */}
-            {openTicketList.length > 0 ? (
+            {openTicketList.length > 0 && !duplicateDecided ? (
               <DuplicateHint
                 locale={locale}
                 onAdd={(ticket) => void addToExisting(ticket)}

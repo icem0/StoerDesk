@@ -120,8 +120,20 @@ describe('PortalTicketsPage', () => {
     )
     renderPage()
 
-    expect(
-      await screen.findByText('Sie haben zurzeit keine offene Meldung.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Sie haben zurzeit keine offene Meldung.')).toBeTruthy()
+  })
+
+  it('shows the notice of a switched-off portal alone (WP-M46-06)', async () => {
+    stubFetch((url) =>
+      url.includes('/v1/customer/tickets')
+        ? Response.json({ code: 'customer_portal_disabled', params: {} }, { status: 403 })
+        : Response.json({ objects: [] }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('portal-disabled')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText('Sie haben zurzeit keine offene Meldung.')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
 })

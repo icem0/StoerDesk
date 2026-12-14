@@ -141,7 +141,7 @@ describe('ChannelsPage — the overview (WP-M48-04)', () => {
       expect(screen.queryByRole('link', { name: `${name} konfigurieren` })).toBeNull()
     }
     // the server list and the rule both name the four
-    await waitFor(() => expect(screen.getAllByText('coming soon')).toHaveLength(8))
+    await waitFor(() => expect(screen.getAllByText('folgt bald')).toHaveLength(8))
   })
 
   it('sets the rule: mandatory channels and the minimum — never a channel that is not ready', async () => {

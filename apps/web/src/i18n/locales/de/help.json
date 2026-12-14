@@ -106,7 +106,7 @@
   },
   "users": {
     "okMore": "Das user fulfills den Vorgabe der Administration — {{count}} Kanäle reach him.",
-    "missingMore": "Die Kanäle {{channels}} are missing — der user does not fulfills den Vorgabe der Administration."
+    "missingMore": "Die Kanäle {{channels}} fehlen — der Benutzer erfüllt die Vorgabe der Administration nicht."
   },
   "notifications": {
     "pageHint": "Die Kanäle mit dem Zustand des für die angemeldete Person verknüpften Kontos."

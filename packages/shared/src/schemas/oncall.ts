@@ -199,6 +199,8 @@ export const generateShiftsRequestSchema = z.object({
 export const generateShiftsResponseSchema = z.object({
   created: z.number().int().nonnegative(),
   skipped: z.number().int().nonnegative(),
+  /** Slots not created because they overlap an existing shift (WP-M46-09). */
+  overlapping: z.number().int().nonnegative(),
 })
 
 export const shiftListResponseSchema = z.object({

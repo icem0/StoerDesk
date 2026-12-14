@@ -7,6 +7,7 @@ import {
   generateOncallWindowSlots,
   isCoveredByPattern,
   mergeOncallBlocks,
+  oncallBlockWeekdays,
   parseOncallPatterns,
   ONCALL_SETTINGS_DEFAULTS,
   resolveOncallBlocks,
@@ -254,11 +255,41 @@ describe('generateOncallSlots', () => {
       durationDays: 3,
     })
 
-    expect(slots).toHaveLength(3)
+    // The fixed cadence of WP-M46-09: every third day from Monday 2024-01-01,
+    // so the slots of this range start on Wednesday 04.11. and Saturday 07.11.
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
+      '2026-11-04T06:00:00.000Z',
+      '2026-11-07T06:00:00.000Z',
+    ])
     for (const slot of slots) {
       expect(slot.endsAt.getTime() - slot.startsAt.getTime()).toBe(3 * 24 * HOUR)
     }
   })
+
+  it.each([3, 14])(
+    'keeps the slots of two consecutive weeks contiguous with %i days (WP-M46-09)',
+    (durationDays) => {
+      const generate = (from: string, to: string) =>
+        generateOncallSlots({
+          from: new Date(from),
+          to: new Date(to),
+          weekStartWeekday: 1,
+          startTime: '07:00',
+          durationDays,
+        })
+
+      const slots = [
+        ...generate('2026-11-30T00:00:00.000Z', '2026-12-07T00:00:00.000Z'),
+        ...generate('2026-12-07T00:00:00.000Z', '2026-12-14T00:00:00.000Z'),
+        ...generate('2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z'),
+      ]
+
+      expect(slots.length).toBeGreaterThan(0)
+      for (let index = 1; index < slots.length; index += 1) {
+        expect(slots[index]!.startsAt.getTime()).toBe(slots[index - 1]!.endsAt.getTime())
+      }
+    },
+  )
 
   it('emits no slot when the range ends before the first start', () => {
     const slots = generateOncallSlots({
@@ -482,6 +513,77 @@ describe('mergeOncallBlocks', () => {
 
   it('returns an empty plan unchanged', () => {
     expect(mergeOncallBlocks([])).toEqual([])
+  })
+
+  it('keeps a free weekday between two blocks of the same window (WP-M46-08)', () => {
+    const blocks = resolveOncallBlocks([
+      { weekday: 1, start: '08:00', end: '16:00' },
+      { weekday: 3, start: '08:00', end: '16:00' },
+    ])
+
+    expect(mergeOncallBlocks(blocks)).toEqual([
+      { fromWeekday: 1, toWeekday: 1, start: '08:00', end: '16:00' },
+      { fromWeekday: 3, toWeekday: 3, start: '08:00', end: '16:00' },
+    ])
+  })
+
+  it('never changes the covered weekdays or their window (WP-M46-08)', () => {
+    // A small deterministic generator: the same random plans on every run.
+    let seed = 46_08
+    const next = () => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+      return seed / 2_147_483_648
+    }
+    const windows = [
+      ['08:00', '16:00'],
+      ['07:00', '12:00'],
+    ] as const
+    const coverage = (plan: OncallBlock[]) =>
+      plan
+        .flatMap((block) =>
+          oncallBlockWeekdays(block).map((weekday) => `${weekday}|${block.start}|${block.end}`),
+        )
+        .sort()
+
+    for (let run = 0; run < 300; run += 1) {
+      const plan = [1, 2, 3, 4, 5, 6, 0].flatMap((weekday) => {
+        if (next() < 0.4) {
+          return []
+        }
+        const [start, end] = windows[next() < 0.5 ? 0 : 1]
+
+        return [{ weekday, start, end }]
+      })
+      const blocks = resolveOncallBlocks(plan)
+
+      expect(coverage(mergeOncallBlocks(blocks))).toEqual(coverage(blocks))
+    }
+  })
+})
+
+describe('the generation from the middle of a week (WP-M46-09)', () => {
+  const blocks: OncallBlock[] = [
+    { fromWeekday: 1, toWeekday: 4, start: '07:00', end: '17:00' },
+    { fromWeekday: 5, toWeekday: 5, start: '07:00', end: '12:00' },
+  ]
+  // Wednesday 04.11.2026, 00:00 local.
+  const from = new Date('2026-11-03T23:00:00.000Z')
+  const to = new Date('2026-11-16T23:00:00.000Z')
+
+  it('emits no block slot that starts before the chosen day', () => {
+    const slots = generateOncallBlockSlots({ from, to, blocks })
+
+    expect(slots.length).toBeGreaterThan(0)
+    expect(slots.every((slot) => slot.startsAt >= from)).toBe(true)
+  })
+
+  it('emits no week slot that starts before the chosen day', () => {
+    const slots = generateOncallWeekSlots({ from, to, blocks })
+
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
+      '2026-11-09T06:00:00.000Z',
+      '2026-11-16T06:00:00.000Z',
+    ])
   })
 })
 
@@ -720,14 +822,25 @@ describe('the pattern list of a shift (ADR-0080)', () => {
   })
 
   it('still reads a single pattern and an empty list as the whole span', () => {
-    expect(isCoveredByPattern({ ...shift, pattern: patterns[0] }, new Date('2026-11-06T09:00:00.000Z'))).toBe(false)
-    expect(isCoveredByPattern({ ...shift, pattern: [] }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
-    expect(isCoveredByPattern({ ...shift, pattern: null }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: patterns[0] }, new Date('2026-11-06T09:00:00.000Z')),
+    ).toBe(false)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: [] }, new Date('2026-11-04T20:00:00.000Z')),
+    ).toBe(true)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: null }, new Date('2026-11-04T20:00:00.000Z')),
+    ).toBe(true)
   })
 
   it('reads the stored list before the single pattern and skips malformed entries', () => {
     expect(
-      parseOncallPatterns({ weekdays: '1', dailyStart: '08:00', dailyEnd: '09:00', patternBlocks: patterns }),
+      parseOncallPatterns({
+        weekdays: '1',
+        dailyStart: '08:00',
+        dailyEnd: '09:00',
+        patternBlocks: patterns,
+      }),
     ).toEqual(patterns)
     expect(
       parseOncallPatterns({

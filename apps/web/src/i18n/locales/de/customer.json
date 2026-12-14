@@ -71,6 +71,7 @@
     },
     "addressHint": "Hier stehen auch die Meldungen, die mit Ihrer E-Mail-Adresse gemeldet wurden.",
     "open": "Offene Meldungen",
-    "closed": "Abgeschlossene Meldungen"
+    "closed": "Abgeschlossene Meldungen",
+    "disabled": "Das Kundenportal ist in dieser Installation nicht eingeschaltet. Ihre Meldungen bearbeitet das Büro trotzdem wie gewohnt."
   }
 }

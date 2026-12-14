@@ -86,6 +86,22 @@ export function PortalTicketsPage() {
     }
   }, [singleOpen, navigate])
 
+  // A switched-off portal is a state of the installation, not an error: the
+  // page shows the notice alone, without list headings (WP-M46-06).
+  const portalOff =
+    ticketsQuery.error instanceof ApiError && ticketsQuery.error.code === 'customer_portal_disabled'
+
+  if (portalOff) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+        <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
+        <p className="text-sm text-slate-600" data-testid="portal-disabled" role="status">
+          {t('portal.disabled')}
+        </p>
+      </main>
+    )
+  }
+
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">

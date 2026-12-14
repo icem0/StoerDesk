@@ -177,9 +177,9 @@ export function oncallBlockWeekdays(block: OncallBlock): number[] {
 /**
  * Normalises the duty blocks of a plan (`specs/04-oncall.md` §4a.3.4,
  * ADR-0044): blocks with the same daily window on consecutive weekdays of the
- * week of Monday to Sunday become one block. The weekdays between two blocks
- * must be covered by no other block; a block that is separated from its
- * neighbour by a covered weekday stays as it is.
+ * week of Monday to Sunday become one block — **consecutive weekdays only**
+ * (WP-M46-08): a block that is separated from its neighbour by any weekday, a
+ * free one or one of another window, stays as it is.
  *
  * The duty does not change: the covered weekdays and the daily window stay the
  * same, only the number of blocks changes. A plan that covers a weekday twice
@@ -241,20 +241,10 @@ export function mergeOncallBlocks(blocks: OncallBlock[]): OncallBlock[] {
     let to = ordered[0]!
 
     for (const weekday of ordered.slice(1)) {
-      // The days between two weekdays of the same window: a covered day
-      // belongs to another window and separates the two blocks.
-      let separated = false
-
-      for (
-        let order = oncallWeekdayOrder(to) + 1;
-        order < oncallWeekdayOrder(weekday);
-        order += 1
-      ) {
-        if (windowOf.has((order + 1) % 7)) {
-          separated = true
-          break
-        }
-      }
+      // Consecutive weekdays only (WP-M46-08): any day between two weekdays of
+      // the same window — a free day or a day of another window — separates
+      // the two blocks, so the covered weekdays never grow.
+      const separated = oncallWeekdayOrder(weekday) !== oncallWeekdayOrder(to) + 1
 
       if (separated) {
         merged.push({ fromWeekday: from, toWeekday: to, start, end })
@@ -418,13 +408,32 @@ export type OncallSlot = {
 }
 
 /**
+ * The first day of the cadence of the continuous plan (WP-M46-09): the first
+ * `weekStartWeekday` on or after this local date anchors every slot.
+ */
+const ONCALL_CADENCE_ORIGIN = { year: 2024, month: 0, day: 1 }
+
+/** Whole local calendar days from `a` to `b` (both local Y-M-D, DST-free). */
+function calendarDaysBetween(
+  a: { year: number; month: number; day: number },
+  b: { year: number; month: number; day: number },
+): number {
+  return Math.round(
+    (Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / 86_400_000,
+  )
+}
+
+/**
  * Generates local wall-clock on-call slots for `[from, to)` in `Europe/Berlin`.
  *
- * The first slot starts on the first local `weekStartWeekday` at `startTime` on
- * or after `from`. One slot is emitted per `durationDays` while the start is
- * before `to`; `endsAt` is the same local wall-clock time `durationDays` later.
- * Both ends are converted from `Europe/Berlin` to UTC, so DST weeks are 167 or
- * 169 hours long (`specs/04-oncall.md` §4a.3.1).
+ * The slots follow a **fixed cadence** (WP-M46-09): slot `k` starts at the
+ * local `startTime` of the anchor day plus `k * durationDays` local days; the
+ * anchor is the first `weekStartWeekday` on or after 2024-01-01. A slot belongs
+ * to `[from, to)` when its start does, so two generations of neighbouring
+ * ranges never overlap, whatever `durationDays` is. `endsAt` is the same local
+ * wall-clock time `durationDays` later. Both ends are converted from
+ * `Europe/Berlin` to UTC, so DST weeks are 167 or 169 hours long
+ * (`specs/04-oncall.md` §4a.3.1).
  */
 export function generateOncallSlots({
   from,
@@ -441,43 +450,53 @@ export function generateOncallSlots({
 }): OncallSlot[] {
   const [startHour, startMinute] = startTime.split(':').map((part) => Number(part))
 
+  // The anchor day: the first `weekStartWeekday` on or after the origin. The
+  // weekday of a calendar date does not depend on the time zone.
+  const originWeekday = new Date(
+    Date.UTC(ONCALL_CADENCE_ORIGIN.year, ONCALL_CADENCE_ORIGIN.month, ONCALL_CADENCE_ORIGIN.day),
+  ).getUTCDay()
+  const anchorOffset = (weekStartWeekday - originWeekday + 7) % 7
+
   // `from` expressed as a zoned date: its UTC fields read as local wall-clock.
   const fromLocal = toZonedTime(from, ONCALL_TIMEZONE)
+  const daysToFrom =
+    calendarDaysBetween(ONCALL_CADENCE_ORIGIN, {
+      year: fromLocal.getFullYear(),
+      month: fromLocal.getMonth(),
+      day: fromLocal.getDate(),
+    }) - anchorOffset
 
-  // Candidate slot start: target weekday on/after `from`'s local date at
-  // `startTime`, expressed as local wall-clock. `fromZonedTime` reads the
-  // candidate's local fields, so the whole calculation stays independent of
-  // the process time zone (`TZ`).
-  const candidate = new Date(
-    fromLocal.getFullYear(),
-    fromLocal.getMonth(),
-    fromLocal.getDate(),
-    startHour,
-    startMinute,
-    0,
-    0,
-  )
-  candidate.setDate(candidate.getDate() + ((weekStartWeekday - candidate.getDay() + 7) % 7))
+  // The local wall-clock start of slot `k`. `fromZonedTime` reads the local
+  // fields, so the calculation stays independent of the process time zone.
+  const localStart = (k: number) =>
+    new Date(
+      ONCALL_CADENCE_ORIGIN.year,
+      ONCALL_CADENCE_ORIGIN.month,
+      ONCALL_CADENCE_ORIGIN.day + anchorOffset + k * durationDays,
+      startHour,
+      startMinute,
+      0,
+      0,
+    )
 
-  let startsAt = fromZonedTime(candidate, ONCALL_TIMEZONE)
+  // The first slot whose start is not before `from`: begin one slot early and
+  // step forward, which also covers a `from` later in the day than `startTime`.
+  let k = Math.floor(daysToFrom / durationDays) - 1
 
-  // A candidate that falls before `from` moves to the next week.
-  if (startsAt < from) {
-    candidate.setDate(candidate.getDate() + 7)
-    startsAt = fromZonedTime(candidate, ONCALL_TIMEZONE)
+  while (fromZonedTime(localStart(k), ONCALL_TIMEZONE) < from) {
+    k += 1
   }
 
   const slots: OncallSlot[] = []
+  let startsAt = fromZonedTime(localStart(k), ONCALL_TIMEZONE)
 
   while (startsAt < to) {
-    const endsLocal = new Date(candidate.getTime())
-    endsLocal.setDate(endsLocal.getDate() + durationDays)
-    const endsAt = fromZonedTime(endsLocal, ONCALL_TIMEZONE)
+    const endsAt = fromZonedTime(localStart(k + 1), ONCALL_TIMEZONE)
 
     slots.push({ startsAt, endsAt })
 
-    candidate.setDate(candidate.getDate() + durationDays)
-    startsAt = fromZonedTime(candidate, ONCALL_TIMEZONE)
+    k += 1
+    startsAt = endsAt
   }
 
   return slots
@@ -647,7 +666,9 @@ export function generateOncallBlockSlots({
       const startsAt = fromZonedTime(startLocal, ONCALL_TIMEZONE)
       const endsAt = fromZonedTime(endLocal, ONCALL_TIMEZONE)
 
-      if (startsAt < to && endsAt > from) {
+      // A slot belongs to the range when its start does (WP-M46-09), the rule
+      // of the shift list: nothing starts before the chosen day.
+      if (startsAt >= from && startsAt < to) {
         slots.push({
           startsAt,
           endsAt,
@@ -782,7 +803,8 @@ export function generateOncallWeekSlots({
       const startsAt = fromZonedTime(first, ONCALL_TIMEZONE)
       const endsAt = fromZonedTime(last, ONCALL_TIMEZONE)
 
-      if (startsAt < to && endsAt > from) {
+      // A slot belongs to the range when its start does (WP-M46-09).
+      if (startsAt >= from && startsAt < to) {
         slots.push({ startsAt, endsAt, patterns })
       }
     }

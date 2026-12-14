@@ -266,7 +266,7 @@ describe('ChannelsPage', () => {
     // The overview lists every channel as well; the assertions read the warning section.
     const failing = within(heading.closest('section') as HTMLElement)
     expect(failing.getByText(/^Signal$/)).toBeTruthy()
-    expect(failing.getAllByText(/^at /)).toHaveLength(2)
+    expect(failing.getAllByText(/^letzter Fehler am /)).toHaveLength(2)
     expect(failing.getByText(/^3 \w+/)).toBeTruthy()
   })
 
@@ -373,7 +373,7 @@ describe('ChannelsPage', () => {
     })
     renderCards()
 
-    const warnings = await screen.findAllByText(/The row of this card is incomplete/)
+    const warnings = await screen.findAllByText(/Die Zeile dieser Karte ist unvollständig/)
     expect(warnings).toHaveLength(1)
   })
 
@@ -398,7 +398,7 @@ describe('ChannelsPage', () => {
     })
     renderCards()
 
-    expect(await screen.findByText(/needs its access token in the secret field/)).toBeTruthy()
+    expect(await screen.findByText(/braucht sein Zugriffstoken im Geheimfeld/)).toBeTruthy()
   })
 
   it('carries the access token as a shell variable in the copied curl (WP-M14-52)', async () => {
@@ -439,8 +439,8 @@ describe('ChannelsPage', () => {
 
     i18n.changeLanguage('de')
 
-    expect(deCommand).toContain('StörDesk test')
-    expect(deCommand).toContain('This ist a test notification.')
+    expect(deCommand).toContain('StörDesk-Test')
+    expect(deCommand).toContain('Dies ist eine Testbenachrichtigung.')
     expect(enCommand).toContain('StörDesk test')
     expect(enCommand).toContain('This is a test notification.')
   })

@@ -120,53 +120,53 @@
   "import": {
     "back": "Objekte",
     "title": "Objekte CSV Import",
-    "hint": "The CSV file is read in the browser and its text is sent — the file itself is never uploaded. The first line is the header, comma or semicolon separated. Objects are compared by object number.",
+    "hint": "Der Browser liest die CSV-Datei und sendet ihren Text — die Datei selbst wird nie hochgeladen. Die erste Zeile ist die Kopfzeile, getrennt durch Komma oder Semikolon. Objekte werden über die Objektnummer abgeglichen.",
     "readOnly": "Nur Lesen: Ohne die Berechtigung „Objekte importieren“ wird die Datei nicht gesendet und nichts importiert.",
-    "fileLabel": "CSV file",
-    "fileHint": "UTF-8, max. 2 MB and 5,000 rows.",
-    "mapTitle": "Header mapping",
-    "mapAuto": "auto",
-    "mapUnmapped": "not imported",
-    "preview": "Preview",
-    "commit": "Import",
+    "fileLabel": "CSV-Datei",
+    "fileHint": "UTF-8, höchstens 2 MB und 5.000 Zeilen.",
+    "mapTitle": "Zuordnung der Kopfzeile",
+    "mapAuto": "automatisch",
+    "mapUnmapped": "nicht importiert",
+    "preview": "Vorschau",
+    "commit": "Importieren",
     "working": "Processing …",
-    "previewTitle": "Preview rows",
+    "previewTitle": "Vorschau der Zeilen",
     "columns": {
-      "line": "Row",
+      "line": "Zeile",
       "objectNo": "Objektnummer",
-      "action": "Action",
-      "changed": "Changed fields",
-      "errors": "Errors"
+      "action": "Aktion",
+      "changed": "Geänderte Felder",
+      "errors": "Fehler"
     },
     "actions": {
-      "new": "new",
-      "changed": "changed",
-      "unchanged": "unchanged",
-      "error": "error"
+      "new": "neu",
+      "changed": "geändert",
+      "unchanged": "unverändert",
+      "error": "Fehler"
     },
-    "rowErrors": "Invalid or missing: {{fields}}",
-    "rowErrorsUnknown": "Row error.",
-    "summaryTitle": "Summary",
+    "rowErrors": "Ungültig oder fehlend: {{fields}}",
+    "rowErrorsUnknown": "Fehler in der Zeile.",
+    "summaryTitle": "Zusammenfassung",
     "summary": {
-      "new": "new objects",
-      "changed": "changed objects",
-      "unchanged": "unchanged objects",
-      "error": "row errors"
+      "new": "neue Objekte",
+      "changed": "geänderte Objekte",
+      "unchanged": "unveränderte Objekte",
+      "error": "fehlerhafte Zeilen"
     },
-    "appliedTitle": "Written to the database",
+    "appliedTitle": "In die Datenbank geschrieben",
     "applied": {
-      "created": "created",
-      "updated": "updated",
-      "unchanged": "unchanged",
-      "failed": "failed"
+      "created": "angelegt",
+      "updated": "aktualisiert",
+      "unchanged": "unverändert",
+      "failed": "fehlgeschlagen"
     },
     "errors": {
-      "fileRead": "The file could not be read.",
-      "invalidRequest": "The file was rejected: Please check the header and the mapping.",
-      "objectNoTaken": "This object number is already taken.",
+      "fileRead": "Die Datei konnte nicht gelesen werden.",
+      "invalidRequest": "Die Datei wurde abgelehnt: Bitte Kopfzeile und Zuordnung prüfen.",
+      "objectNoTaken": "Diese Objektnummer ist bereits vergeben.",
       "forbidden": "Ihnen fehlt die Berechtigung „Objekte importieren“.",
-      "sessionInvalid": "The session has expired, please log in again.",
-      "unknown": "The import failed."
+      "sessionInvalid": "Die Sitzung ist abgelaufen, bitte erneut anmelden.",
+      "unknown": "Der Import ist fehlgeschlagen."
     }
   },
   "priority": {
