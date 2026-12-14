@@ -182,6 +182,27 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
+    it('refuses a ticket in a status marked final and shows one that is not (WP-M46-03)', async () => {
+      await db
+        .insert(schema.ticketStatuses)
+        .values([
+          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
+          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+        ])
+        .onConflictDoNothing()
+
+      const object = await createObject('7398_01')
+      const done = await createTicket(object.id, { status: 'DONE' })
+      const onHold = await createTicket(object.id, { status: 'ON_HOLD' })
+
+      const doneResponse = await view(object.qrToken ?? '', done.ticketNo)
+      expect(doneResponse.statusCode).toBe(404)
+      expect(doneResponse.json<ErrorBody>().code).toBe('ticket_not_found')
+
+      const onHoldResponse = await view(object.qrToken ?? '', onHold.ticketNo)
+      expect(onHoldResponse.statusCode).toBe(200)
+    })
+
     it('writes the comment of the object as an append-only event', async () => {
       const object = await createObject('7304_01')
       const ticket = await createTicket(object.id, { status: 'NEW' })

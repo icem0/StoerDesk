@@ -1,7 +1,7 @@
 # WP-M46-03: an open ticket is a ticket without a final status
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: —
 phase: 46
 milestone: m46
@@ -101,8 +101,8 @@ reported as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: `status-service.ts` (`openStatusCondition`, `finalStatusCondition`, `readFinalStatusKeys`), `list.ts`, `object-ticket.ts`, `duplicates.ts`, `report.ts`, `customers/routes.ts`, `packages/shared/src/schemas/ticket.ts` + the three integration specs.
+- Interfaces added: `openStatusCondition(column)`, `finalStatusCondition(column)`, `readFinalStatusKeys(database)`; `ticketStatusKeySchema` moved up and now types the status of the three public ticket answers (a custom status answered 500 before).
+- Verified: typecheck, `vitest src/tickets src/customers` against Postgres 16 (220 tests green).
 - Follow-up WP: WP-M46-04 (the remaining readers of the hard-coded lists)
-- Open question (if any):
+- Open question (if any): none
