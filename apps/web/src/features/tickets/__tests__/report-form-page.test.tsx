@@ -24,23 +24,29 @@ const SCANNED_TOKEN = 'Zx8Q_-3vLm2pQ7tYw4KdBe'
 const CURRENT_TOKEN = 'Ab3dEf6gHij2pQr7tYw4Kd'
 const NOTICE = 'Bei Brand oder Gefahr: Notruf 112. Dieses Formular ersetzt keinen Notruf.'
 
-/** The challenge of the API (WP-M2-07b) in the `altcha-lib` v1 format. */
+/** The challenge of the API (WP-M2-07b, WP-M60-14) in the `altcha-lib` 2 format. */
 const CHALLENGE = {
-  algorithm: 'SHA-256',
-  challenge: 'a1b2c3d4e5f6',
-  salt: 'salt123?expires=1800000000&',
+  parameters: {
+    algorithm: 'SHA-256',
+    cost: 1,
+    expiresAt: 1800000000,
+    keyLength: 32,
+    keyPrefix: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
+    keySignature: 'keysignature789',
+    nonce: '0123456789abcdef0123456789abcdef',
+    salt: 'fedcba9876543210fedcba9876543210',
+  },
   signature: 'signature456',
-  maxnumber: 10000,
 }
 
-/** The solved proof of work of the widget: base64 of the flat v1 payload. */
+/** The solved proof of work of the widget: base64 of the v2 payload. */
 const SOLVED = {
-  algorithm: 'SHA-256',
-  challenge: 'a1b2c3d4e5f6',
-  salt: 'salt123?expires=1800000000&',
-  signature: 'signature456',
-  number: 42,
-  took: 12,
+  challenge: CHALLENGE,
+  solution: {
+    counter: 42,
+    derivedKey: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
+    time: 12.5,
+  },
 }
 
 const RESOLVE: QrResolveResponse = {
@@ -407,13 +413,7 @@ describe('ReportFormPage', () => {
     )
 
     await waitFor(() => expect(bodies).toHaveLength(2))
-    expect(bodies[1]?.verification).toEqual({
-      algorithm: 'SHA-256',
-      challenge: CHALLENGE.challenge,
-      salt: CHALLENGE.salt,
-      signature: CHALLENGE.signature,
-      number: SOLVED.number,
-    })
+    expect(bodies[1]?.verification).toEqual(SOLVED)
     expect(await screen.findByText('Vorgangsnummer: ST-2026-0042')).toBeTruthy()
   })
 

@@ -95,19 +95,34 @@ export const photoDataUrlSchema = z
 
 /**
  * Altcha proof-of-work payload sent back after a `400 captcha_required`
- * (`specs/06-report-form.md` §7.6, WP-M2-07c). The server verifies the challenge
- * hash and signature again; `maxnumber` and `took` are diagnostic fields of the
- * widget and are not needed to recompute the proof.
+ * (`specs/06-report-form.md` §7.6, WP-M2-07c, WP-M60-14): the v2 protocol of
+ * `altcha-lib` 2 — the signed challenge parameters as the server issued them plus the
+ * counter and derived key the widget found. The server checks the signature, the
+ * expiry and the derived key again; `time` is a diagnostic field of the widget.
  */
+const altchaHexSchema = z.string().regex(/^(?:[0-9a-f]{2})+$/)
+
 export const altchaVerificationSchema = z.object({
-  algorithm: z.literal('SHA-256'),
-  challenge: z.string().min(1),
-  salt: z.string().min(1),
-  signature: z.string().min(1),
-  number: z.number().int().min(0),
-  maxnumber: z.number().int().positive().optional(),
-  took: z.number().int().nonnegative().optional(),
-  key: z.string().optional(),
+  challenge: z.object({
+    // Loose: every parameter is covered by the signature, so an unknown key must reach
+    // the server unchanged instead of being stripped and failing the check silently.
+    parameters: z.looseObject({
+      algorithm: z.literal('SHA-256'),
+      nonce: altchaHexSchema,
+      salt: altchaHexSchema,
+      cost: z.number().int().positive(),
+      keyLength: z.number().int().positive(),
+      keyPrefix: z.string().regex(/^[0-9a-fA-F]+$/),
+      keySignature: z.string().min(1).optional(),
+      expiresAt: z.number().positive().optional(),
+    }),
+    signature: z.string().min(1),
+  }),
+  solution: z.object({
+    counter: z.number().int().min(0),
+    derivedKey: altchaHexSchema,
+    time: z.number().nonnegative().optional(),
+  }),
 })
 
 export const publicReportRequestSchema = z.object({
