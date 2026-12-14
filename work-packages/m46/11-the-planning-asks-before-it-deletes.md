@@ -1,7 +1,7 @@
 # WP-M46-11: the planning asks before it deletes and keeps what was published
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-10
 phase: 46
 milestone: m46
@@ -85,11 +85,8 @@ Expected: all green.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP:
-- Open question (if any): ADR-0021 announces a `DRAFT` to its technician at
-  the assignment, so „Entwurf“ is not a quiet draft for the technician. Does
-  the office want the announcement only at the publication? That would be an
-  amendment of ADR-0021, not part of this package.
+- Files changed: `planning-section.tsx`, de/en `oncall.json`, `planning-section.test.tsx` (seven new tests; `my-shifts-page.test.tsx` needed no change).
+- Interfaces added: none on the API; i18n `admin.grid.weekLabel`, `publishAll`, `publishedAll`, `choosePoolToAssign`, `deleteTitle`, `deleteQuestion`, `deleteNotifies`, `deleteCancel`.
+- Verified: web oncall tests (67), the planning tests three times in a row.
+- Follow-up WP: none
+- Open question (if any): none

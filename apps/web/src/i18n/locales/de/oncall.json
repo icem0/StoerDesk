@@ -1,7 +1,7 @@
 {
   "readiness": {
     "title": "Bereitschaftskalender",
-    "hint": "Das aktuelle und das kommende Monat mit allen Schichten. Die Farbe eines Tages zeigt den Status der Schicht. Der jetrige Tag is specially marked. Die Zeiten gelten in Europe/Berlin.",
+    "hint": "Der aktuelle und der kommende Monat mit allen Schichten. Die Farbe eines Tages zeigt den Status der Schicht. Der heutige Tag ist hervorgehoben. Die Zeiten gelten in Europe/Berlin.",
     "previous": "Vorheriger Monat",
     "next": "Nächster Monat",
     "weekColumn": "KW",
@@ -97,7 +97,19 @@
       "offerGroup": "Anbieten statt zuweisen",
       "offerToPool": "Pool „{{pool}}“ anbieten",
       "offerToGroup": "Gruppe „{{group}}“ anbieten",
-      "details": "Details & Kommentare"
+      "details": "Details & Kommentare",
+      "releaseUnassigned": "Freigeben (nicht zugewiesen)",
+      "weekLabel": "KW {{label}}",
+      "publishAll": "Alle Entwürfe veröffentlichen ({{count}})",
+      "publishedAll": "{{published}} von {{count}} Entwürfen veröffentlicht.",
+      "choosePoolToAssign": "Pool wählen, um zuzuweisen",
+      "deleteTitle": "Schicht löschen?",
+      "deleteQuestion": "Die Schicht vom {{from}} bis {{to}} ({{technician}}) wird gelöscht.",
+      "deleteNotifies": "Der Techniker wird benachrichtigt, dass seine Bereitschaft entfällt.",
+      "deleteCancel": "Abbrechen",
+      "pattern": "{{weekdays}}, täglich {{start}}–{{end}}",
+      "bookedElsewhere": "Bereits eingeteilt in {{pool}}",
+      "pastShift": "Die Schicht liegt in der Vergangenheit."
     },
     "warnings": {
       "title": "Warnungen",
@@ -222,9 +234,11 @@
       "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen.",
       "oncall_shift_already_taken": "Die Schicht wurde bereits von jemand anderem übernommen.",
       "oncall_shift_not_offered": "Die Schicht ist nicht (mehr) angeboten.",
-      "oncall_shift_invalid_transition": "Die Schicht ist in diesem Zustand nicht änderbar.",
+      "oncall_shift_invalid_transition": "Dieser Schritt ist für die Schicht nicht möglich — eine abgelehnte Schicht braucht einen neuen Techniker.",
       "oncall_range_invalid": "Der Zeitraum ist ungültig: Das Ende muss nach dem Anfang liegen, höchstens ein Jahr später.",
-      "oncall_pool_inactive": "Der Pool ist inaktiv und erzeugt keine neuen Schichten."
+      "oncall_pool_inactive": "Der Pool ist inaktiv und erzeugt keine neuen Schichten.",
+      "oncall_shift_unassigned": "Eine Schicht ohne Techniker kann nicht veröffentlicht werden.",
+      "oncall_shift_range_invalid": "Das Ende der Schicht muss nach ihrem Beginn liegen."
     },
     "shiftDetail": {
       "title": "Schichtdetails",

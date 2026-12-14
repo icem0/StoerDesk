@@ -170,6 +170,21 @@ export const oncallShiftSchema = z.object({
   offeredAt: z.date().nullable().optional(),
   /** The user group of the offer; null: the pool (WP-M53-08). */
   offeredGroupId: z.uuid().nullable().optional(),
+  /**
+   * The duty pattern of the shift (WP-M46-12): every block with its weekdays
+   * and its daily window, as `parseOncallPatterns` reads the stored columns.
+   * A weekly shift of ADR-0080 carries several blocks; a shift without a
+   * pattern (the continuous plan) answers an empty list and covers its span.
+   */
+  patterns: z
+    .array(
+      z.object({
+        weekdays: z.array(z.number().int().min(0).max(6)),
+        dailyStart: z.string(),
+        dailyEnd: z.string(),
+      }),
+    )
+    .optional(),
 })
 
 /** The target of an offer: a user group, or the pool without one (WP-M53-08). */
