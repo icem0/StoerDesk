@@ -309,7 +309,8 @@
     "deadlines": {
       "title": "Deadlines",
       "sessionNotice": "The deadlines need a valid session.",
-      "forbiddenNotice": "No permission for the deadlines."
+      "forbiddenNotice": "No permission for the deadlines.",
+      "invalid": "Every deadline needs 1 to 8760 hours."
     },
     "escalation": {
       "title": "Workflow",
@@ -383,7 +384,7 @@
         "active": "Active"
       },
       "condition": {
-        "modeLabel": "Condition",
+        "join": "Combination",
         "mode": {
           "all": "all",
           "any": "any of"
@@ -538,7 +539,18 @@
         "config_invalid": "The saved workflow configuration is not valid: a stage, a rule or an action breaks the contract.",
         "load": "The workflow could not be read.",
         "stageChainInvalid": "The stages are invalid: check the IDs.",
-        "unknown": "Saving failed."
+        "unknown": "Saving failed.",
+        "invalidFields": "At least one value is invalid: {{fields}}",
+        "invalid_target": "A target no longer exists: {{fields}}",
+        "invalid_status_key": "A status no longer exists: {{fields}}"
+      },
+      "draft": {
+        "save": "Save",
+        "discard": "Discard",
+        "saving": "Saving …",
+        "saved": "Saved",
+        "invalid": "Please check the marked fields.",
+        "leaveConfirm": "There are unsaved changes. Leave the page anyway?"
       }
     },
     "channels": {
@@ -715,6 +727,11 @@
         "ticket": "Tickets",
         "oncall": "Readiness",
         "system": "System"
+      },
+      "draft": {
+        "save": "Save",
+        "saving": "Saving …",
+        "saved": "Saved"
       }
     },
     "delivery": {
@@ -958,7 +975,9 @@
       "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
       "loginWaiting": "Open this page and enter the code:",
       "loginDone": "Signed in as {{account}}.",
-      "loginDetail": "(Microsoft says: {{detail}})"
+      "loginDetail": "(Microsoft says: {{detail}})",
+      "secure": "Encrypted connection (SSL/TLS)",
+      "secureHelp": "Port 465 encrypts the connection at once: tick the box. Port 587 opens the connection first and upgrades it on the way (STARTTLS): leave the box unticked."
     },
     "customers": {
       "title": "Customer portal",

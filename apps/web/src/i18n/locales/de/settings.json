@@ -309,7 +309,8 @@
     "deadlines": {
       "title": "Fristen",
       "sessionNotice": "Die Fristen benötigen eine gültige Anmeldung.",
-      "forbiddenNotice": "Keine Berechtigung für die Fristen."
+      "forbiddenNotice": "Keine Berechtigung für die Fristen.",
+      "invalid": "Jede Frist braucht 1 bis 8760 Stunden."
     },
     "escalation": {
       "title": "Workflow",
@@ -383,7 +384,7 @@
         "active": "Aktiv"
       },
       "condition": {
-        "modeLabel": "Bedingung",
+        "join": "Verknüpfung",
         "mode": {
           "all": "alle",
           "any": "eine von"
@@ -538,7 +539,18 @@
         "config_invalid": "Der Workflow ist ungültig: Stufen, Regeln oder Aktionen sind ungültig.",
         "load": "Der Workflow konnte nicht gelesen werden.",
         "stageChainInvalid": "Die Stufen sind ungültig: die IDs prüfen.",
-        "unknown": "Speichern fehlgeschlagen."
+        "unknown": "Speichern fehlgeschlagen.",
+        "invalidFields": "Mindestens ein Wert ist ungültig: {{fields}}",
+        "invalid_target": "Ein Ziel gibt es nicht mehr: {{fields}}",
+        "invalid_status_key": "Einen Status gibt es nicht mehr: {{fields}}"
+      },
+      "draft": {
+        "save": "Speichern",
+        "discard": "Verwerfen",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert",
+        "invalid": "Bitte die markierten Felder prüfen.",
+        "leaveConfirm": "Es gibt ungespeicherte Änderungen. Die Seite trotzdem verlassen?"
       }
     },
     "channels": {
@@ -715,6 +727,11 @@
         "ticket": "Tickets",
         "oncall": "Bereitschaft",
         "system": "System"
+      },
+      "draft": {
+        "save": "Speichern",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert"
       }
     },
     "delivery": {
@@ -958,7 +975,9 @@
       "loginAs": "Angemeldet als {{account}}. Die Nachrichten gehen von diesem Postfach aus.",
       "loginWaiting": "Öffne diese Seite und gib den Code ein:",
       "loginDone": "Angemeldet als {{account}}.",
-      "loginDetail": "(Meldung von Microsoft: {{detail}})"
+      "loginDetail": "(Meldung von Microsoft: {{detail}})",
+      "secure": "Verschlüsselte Verbindung (SSL/TLS)",
+      "secureHelp": "Port 465 verschlüsselt die Verbindung sofort: Haken setzen. Port 587 baut die Verbindung erst auf und verschlüsselt sie dann unterwegs (STARTTLS): Haken nicht setzen."
     },
     "customers": {
       "title": "Kundenportal",

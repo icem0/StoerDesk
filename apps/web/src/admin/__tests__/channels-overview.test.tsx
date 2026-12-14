@@ -156,15 +156,17 @@ describe('ChannelsPage — the overview (WP-M48-04)', () => {
       true,
     )
 
+    // The policy is a draft (WP-M46-02): the changes send nothing until „Speichern“.
     fireEvent.click(document.getElementById('policy-required-ntfy') as HTMLInputElement)
-    await waitFor(() => expect(puts).toHaveLength(1))
-    expect(puts[0]).toEqual({ requiredChannels: ['email', 'ntfy'], minimumChannelCount: 1 })
-
     fireEvent.change(document.getElementById('policy-minimum') as HTMLInputElement, {
       target: { value: '2' },
     })
-    await waitFor(() => expect(puts).toHaveLength(2))
-    expect(puts[1]).toEqual({ requiredChannels: ['email'], minimumChannelCount: 2 })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(puts).toHaveLength(0)
+
+    fireEvent.click(screen.getByTestId('policy-save'))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0]).toEqual({ requiredChannels: ['email', 'ntfy'], minimumChannelCount: 2 })
   })
 
   it('shows the forbidden notice without notification.read', async () => {

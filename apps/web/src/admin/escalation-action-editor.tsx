@@ -45,6 +45,21 @@ type ActionShape = {
   condition: unknown
 }
 
+/**
+ * The smallest free key `action_<n>` of a rule (WP-M46-01): a removed and
+ * re-added action never takes a key another action of the rule still carries.
+ */
+export function freeActionKey(actions: readonly { key: string }[]): string {
+  const taken = new Set(actions.map((action) => action.key))
+  let number = 1
+
+  while (taken.has(`action_${number}`)) {
+    number += 1
+  }
+
+  return `action_${number}`
+}
+
 /** The current selection of a multi-select, with the raw value as a fallback. */
 function selectionOf(event: { target: unknown }): string[] {
   const target = event.target as { selectedOptions?: Iterable<unknown>; value?: unknown }
@@ -272,7 +287,7 @@ export function EscalationActionEditor({
                                   type === 'history'
                                     ? ''
                                     : entry.key === ''
-                                      ? `action_${index + 1}`
+                                      ? freeActionKey(actions)
                                       : entry.key,
                                 targetKind: type === 'notify' ? 'user' : 'pool',
                                 targetId: '',
@@ -654,7 +669,7 @@ export function EscalationActionEditor({
               publish([
                 ...actions,
                 {
-                  key: `action_${actions.length + 1}`,
+                  key: freeActionKey(actions),
                   type: 'notify',
                   channels: [],
                   targetKind: 'user',

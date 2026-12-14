@@ -536,16 +536,30 @@ export function EmailPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-sm" htmlFor="email-secure">
-                    {st('admin.channels.fields.secure')}
-                    <input
-                      className="rounded bg-slate-950 p-2"
-                      disabled={!mayWrite}
-                      id="email-secure"
-                      onChange={(event) => update('secure', event.target.value)}
-                      value={config.secure}
+                  {/* A checkbox, not a text field (WP-M46-02): the stored value
+                      stays the string 'true' or 'false' of the channel config. */}
+                  <div className="flex items-end gap-1">
+                    <label
+                      className="flex min-h-11 items-center gap-2 text-sm"
+                      htmlFor="email-secure"
+                    >
+                      <input
+                        checked={config.secure === 'true'}
+                        disabled={!mayWrite}
+                        id="email-secure"
+                        onChange={(event) =>
+                          update('secure', event.target.checked ? 'true' : 'false')
+                        }
+                        type="checkbox"
+                      />
+                      {st('admin.email.secure')}
+                    </label>
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      label={st('help:triggerFor', { name: st('admin.email.secure') })}
+                      text={st('admin.email.secureHelp')}
                     />
-                  </label>
+                  </div>
 
                   <label className="flex flex-col gap-1 text-sm" htmlFor="email-user">
                     {st('admin.channels.fields.user')}

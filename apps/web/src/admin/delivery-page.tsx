@@ -277,10 +277,7 @@ export function DeliveryPage() {
             </div>
             <ul className="flex flex-col gap-2">
               {problems.map((problem) => (
-                <li
-                  className="flex flex-col gap-1 panel p-4"
-                  key={problem.channel}
-                >
+                <li className="flex flex-col gap-1 panel p-4" key={problem.channel}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium text-slate-200">
                       {t(`admin.channels.kinds.${problem.channel}`)}
@@ -344,10 +341,7 @@ export function DeliveryPage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {failures.map((failure) => (
-                  <li
-                    className="flex flex-col gap-1 panel p-3"
-                    key={failure.id}
-                  >
+                  <li className="flex flex-col gap-1 panel p-3" key={failure.id}>
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <span className="font-medium text-slate-100">
                         {t(`admin.channels.kinds.${failure.channel}`)}
@@ -501,10 +495,7 @@ export function DeliveryPage() {
           ) : (
             <ul className="flex flex-col gap-2">
               {(protocol.data?.attempts ?? []).map((attempt) => (
-                <li
-                  className="flex flex-col gap-1 panel p-3"
-                  key={attempt.id}
-                >
+                <li className="flex flex-col gap-1 panel p-3" key={attempt.id}>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="font-medium text-slate-100">{attempt.recipient.name}</span>
                     <span className="text-slate-300">{eventName(attempt.eventType)}</span>
