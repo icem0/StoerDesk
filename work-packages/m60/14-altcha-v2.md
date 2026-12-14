@@ -1,8 +1,8 @@
-# WP-M60-13: the captcha speaks the protocol of `altcha-lib` 2
+# WP-M60-14: the captcha speaks the protocol of `altcha-lib` 2
 
 format: ctx-256k
 status: done
-depends-on: WP-M60-12, WP-M2-07d
+depends-on: WP-M60-13, WP-M2-07d
 phase: 60
 milestone: m60
 context-budget: 30k tokens
@@ -23,7 +23,7 @@ files-write:
 - apps/api/src/tickets/**tests**/altcha.spec.ts
 - apps/api/src/tickets/**tests**/report.integration.spec.ts
 - packages/shared/src/schemas/ticket.ts
-- apps/web/src/features/tickets/report-form-page.tsx
+- apps/web/src/features/tickets/report-form-helpers.ts
 - apps/web/src/features/tickets/**tests**/report-form-page.test.tsx
 - docs/repo-map/api-tickets.md
 

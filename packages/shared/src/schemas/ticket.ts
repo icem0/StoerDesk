@@ -95,7 +95,7 @@ export const photoDataUrlSchema = z
 
 /**
  * Altcha proof-of-work payload sent back after a `400 captcha_required`
- * (`specs/06-report-form.md` §7.6, WP-M2-07c, WP-M60-13): the v2 protocol of
+ * (`specs/06-report-form.md` §7.6, WP-M2-07c, WP-M60-14): the v2 protocol of
  * `altcha-lib` 2 — the signed challenge parameters as the server issued them plus the
  * counter and derived key the widget found. The server checks the signature, the
  * expiry and the derived key again; `time` is a diagnostic field of the widget.

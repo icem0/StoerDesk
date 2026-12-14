@@ -7,7 +7,7 @@ import fp from 'fastify-plugin'
 
 /**
  * Altcha proof-of-work primitives of the public report path
- * (`specs/06-report-form.md` §7.6, WP-M2-07b, WP-M60-13).
+ * (`specs/06-report-form.md` §7.6, WP-M2-07b, WP-M60-14).
  *
  * A captcha is only ever asked for a **suspicious** report — WP-M2-07 counts the
  * reports per IP and per QR token, WP-M2-07c decides — so this module only issues a

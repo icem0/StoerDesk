@@ -24,7 +24,7 @@ const SCANNED_TOKEN = 'Zx8Q_-3vLm2pQ7tYw4KdBe'
 const CURRENT_TOKEN = 'Ab3dEf6gHij2pQr7tYw4Kd'
 const NOTICE = 'Bei Brand oder Gefahr: Notruf 112. Dieses Formular ersetzt keinen Notruf.'
 
-/** The challenge of the API (WP-M2-07b, WP-M60-13) in the `altcha-lib` 2 format. */
+/** The challenge of the API (WP-M2-07b, WP-M60-14) in the `altcha-lib` 2 format. */
 const CHALLENGE = {
   parameters: {
     algorithm: 'SHA-256',
