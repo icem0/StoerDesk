@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **The toolbar names its help and the settings symbol is a cog (WP-M60-15).** The page help is a visible button „Hilfe“ with a chevron whose dropdown carries the explanation of the active page under its own heading; the inline ⓘ is a 44 px circle instead of a bare glyph, the panel lines up with the edge of the screen the trigger stands on, and the settings access wears a six-tooth cog — the feather gear read as a sun at 20 px.
 - The captcha of the report form uses `altcha-lib` 2 and the `altcha` widget 3.9 with the v2 protocol (challenge `{ parameters, signature }`, payload `{ challenge, solution }`); `ALTCHA_SECRET` and `ALTCHA_MAX_NUMBER` keep their meaning (WP-M60-14).
 - The helpers and the presentational parts of the public report form live in modules of their own (`report-form-helpers.ts`, `report-form-parts.tsx`), no behaviour changes (WP-M60-13).
 - Dependencies updated together: pg-boss 12.41, fastify 5.12.9, argon2 0.45.2, vitest 5.1.2, postgres 4.3, react-i18next 18, ESLint 10 (Node.js ≥ 22.13), setup-node v7, buildx v4, build-push v7; Dependabot skips `@types/node` majors (WP-M60-12).

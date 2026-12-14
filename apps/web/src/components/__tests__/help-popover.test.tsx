@@ -13,10 +13,13 @@ import { HelpPopover } from '../help-popover'
  * for a finger, for a keyboard or for a screen reader.
  */
 
-function renderPopover(text = 'Die Erklärung der Stelle.', label?: string) {
+function renderPopover(
+  text = 'Die Erklärung der Stelle.',
+  options: { label?: string; buttonLabel?: string; heading?: string; showChevron?: boolean } = {},
+) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <HelpPopover label={label} text={text} />
+      <HelpPopover text={text} {...options} />
     </I18nextProvider>,
   )
 }
@@ -84,8 +87,26 @@ describe('HelpPopover', () => {
   })
 
   it('takes the name of the caller', () => {
-    renderPopover('Die Erklärung.', 'Was bedeutet das?')
+    renderPopover('Die Erklärung.', { label: 'Was bedeutet das?' })
 
     expect(screen.getByRole('button', { name: 'Was bedeutet das?' })).toBeTruthy()
+  })
+
+  it('shows a visible label and a heading when the caller names the help', () => {
+    renderPopover('Die Erklärung der Seite.', {
+      buttonLabel: 'Hilfe',
+      heading: 'Hilfe zu dieser Seite',
+      label: 'Hilfe zu dieser Seite',
+      showChevron: true,
+    })
+
+    const trigger = screen.getByRole('button', { name: 'Hilfe zu dieser Seite' })
+
+    expect(trigger.textContent).toContain('Hilfe')
+
+    fireEvent.click(trigger)
+
+    expect(screen.getByRole('note').textContent).toContain('Hilfe zu dieser Seite')
+    expect(screen.getByRole('button', { name: 'Hilfe zu dieser Seite schließen' })).toBeTruthy()
   })
 })

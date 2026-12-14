@@ -82,19 +82,25 @@ describe('pageHelpKey', () => {
 })
 
 describe('PageHelp', () => {
-  it('opens the explanation of the page on a click', () => {
+  it('opens the explanation of the page from the labeled help button', () => {
     renderAt('/tickets')
 
     expect(screen.queryByRole('note')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Erklärung anzeigen' }))
+    const trigger = screen.getByRole('button', { name: 'Hilfe zu dieser Seite' })
+    expect(trigger.textContent).toContain('Hilfe')
 
-    expect(screen.getByRole('note').textContent).toContain('Die Meldungen der Installation.')
+    fireEvent.click(trigger)
+
+    const panel = screen.getByRole('note')
+
+    expect(panel.textContent).toContain('Hilfe zu dieser Seite')
+    expect(panel.textContent).toContain('Die Meldungen der Installation.')
   })
 
   it('renders no symbol on a page that explains itself', () => {
     renderAt('/help/web-push')
 
-    expect(screen.queryByRole('button', { name: 'Erklärung anzeigen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hilfe zu dieser Seite' })).toBeNull()
   })
 })

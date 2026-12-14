@@ -1,7 +1,10 @@
 {
   "trigger": "Show explanation",
   "triggerOpen": "Hide explanation",
+  "triggerCloseFor": "Close {{name}}",
   "triggerFor": "Explanation of {{name}}",
+  "button": "Help",
+  "pageHeading": "Help for this page",
   "settingsMenu": {
     "mySettingsMore": "Your own name, the language of the interface, the theme (light, dark or automatic) and your password. The name stands on the tickets you work on.",
     "notificationsMore": "The channels the system reaches you on: e-mail, Matrix, ntfy, Telegram, Signal, WhatsApp and the web push of the browser. A channel counts only after you confirmed it with a code.",
