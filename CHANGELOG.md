@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **An unknown route answers the error envelope of the API.** `GET /api/v1/<anything>` used to answer the route pattern of Fastify with the request URI inside, which handed the internal route table of the API to any caller that walks the paths and let one request amplify its own answer. The answer is `404 { code: 'route_not_found', params: {} }` now, for every method, and the log line of it names the method and the machine code only.
+
 ### Added
 - **Mention colleagues with @ in ticket comments (WP-M59-01, WP-M59-02, ADR-0085).** The normal and the internal comment of a ticket open the list of colleagues after `@`; a mentioned colleague who reads tickets receives a `ticket.mentioned` notice over the channels they chose, the author never, and the history marks the names.
 - **Legal footer everywhere (WP-M58-05).** The shell, the status page, the history, the object ticket view, the portal pages and the wall display carry „Impressum · Datenschutz · Cookie-Einstellungen“ (the wall display only the two links).
@@ -36,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **The rules of an escalation scan fire in a fixed order.** The rules were read without an order, so the rules of one ticket could fire in a different order from one scan to the next. They are read ordered by their key now.
 
 ### Changed
+- **The toolbar names its help and the settings symbol is a cog (WP-M60-15).** The page help is a visible button „Hilfe“ with a chevron whose dropdown carries the explanation of the active page under its own heading; the inline ⓘ is a 44 px circle instead of a bare glyph, the panel lines up with the edge of the screen the trigger stands on, and the settings access wears a six-tooth cog — the feather gear read as a sun at 20 px.
 - The captcha of the report form uses `altcha-lib` 2 and the `altcha` widget 3.9 with the v2 protocol (challenge `{ parameters, signature }`, payload `{ challenge, solution }`); `ALTCHA_SECRET` and `ALTCHA_MAX_NUMBER` keep their meaning (WP-M60-14).
 - The helpers and the presentational parts of the public report form live in modules of their own (`report-form-helpers.ts`, `report-form-parts.tsx`), no behaviour changes (WP-M60-13).
 - Dependencies updated together: pg-boss 12.41, fastify 5.12.9, argon2 0.45.2, vitest 5.1.2, postgres 4.3, react-i18next 18, ESLint 10 (Node.js ≥ 22.13), setup-node v7, buildx v4, build-push v7; Dependabot skips `@types/node` majors (WP-M60-12).
