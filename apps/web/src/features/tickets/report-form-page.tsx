@@ -75,23 +75,20 @@ const handledErrorCodes = [
 ] as const
 
 /**
- * The challenge of the API (`apps/api/src/tickets/altcha.ts`, WP-M2-07b) in the
- * `altcha-lib` v1 format: the widget of the form solves it and answers with the
- * solved payload.
+ * The challenge of the API (`apps/api/src/tickets/altcha.ts`, WP-M2-07b, WP-M60-13)
+ * in the v2 format of `altcha-lib` 2: signed parameters plus their signature. The
+ * widget of the form solves it and answers with the solved payload.
  */
 type AltchaChallenge = {
-  algorithm: string
-  challenge: string
-  salt: string
+  parameters: Record<string, unknown>
   signature: string
-  maxnumber?: number
 }
 
 /**
- * Decodes the solved proof of work of the widget into the flat payload of
- * `altchaVerificationSchema` (§7.6). The widget answers base64; only the fields the
- * server recomputes are sent — the `took` of the widget is a fraction and would not
- * pass the schema.
+ * Decodes the solved proof of work of the widget into the payload of
+ * `altchaVerificationSchema` (§7.6). The widget answers base64 of
+ * `{ challenge: { parameters, signature }, solution: { counter, derivedKey, time } }`;
+ * it is sent on unchanged, the server checks it again.
  */
 function verificationOf(payload: string): AltchaVerification | undefined {
   let decoded: unknown
@@ -102,18 +99,7 @@ function verificationOf(payload: string): AltchaVerification | undefined {
     return undefined
   }
 
-  if (typeof decoded !== 'object' || decoded === null) {
-    return undefined
-  }
-
-  const candidate = decoded as Record<string, unknown>
-  const parsed = altchaVerificationSchema.safeParse({
-    algorithm: candidate.algorithm,
-    challenge: candidate.challenge,
-    salt: candidate.salt,
-    signature: candidate.signature,
-    number: candidate.number,
-  })
+  const parsed = altchaVerificationSchema.safeParse(decoded)
 
   return parsed.success ? parsed.data : undefined
 }
