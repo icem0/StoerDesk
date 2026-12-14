@@ -197,6 +197,40 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
+    it('follows the final flag of the status administration (WP-M46-03)', async () => {
+      await db
+        .insert(schema.ticketStatuses)
+        .values([
+          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
+          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+        ])
+        .onConflictDoNothing()
+
+      const object = await createObject('7204_01')
+      const done = await createTicket(object.id, {
+        status: 'DONE',
+        reportedAt: new Date('2026-11-02T08:00:00.000Z'),
+      })
+      const onHold = await createTicket(object.id, {
+        status: 'ON_HOLD',
+        reportedAt: new Date('2026-11-02T09:00:00.000Z'),
+      })
+
+      const response = await openTickets({ qrToken: object.qrToken ?? '' })
+      const body = response.json<OpenTicketsBody>()
+
+      expect(body.tickets?.map((ticket) => ticket.ticketNo)).toEqual([onHold.ticketNo])
+
+      const closedResponse = await comment(done.ticketNo, {
+        qrToken: object.qrToken ?? '',
+        clientUuid: crypto.randomUUID(),
+        statusToken: object.qrToken ?? '',
+        text: 'Text',
+      })
+      expect(closedResponse.statusCode).toBe(422)
+      expect(closedResponse.json<ErrorBody>().code).toBe('ticket_closed')
+    })
+
     it('answers 404 for an unknown token', async () => {
       const unknownToken = await openTickets({ qrToken: 'unknownTokenXXXXXXXXXX' })
 

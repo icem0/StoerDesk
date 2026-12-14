@@ -7,10 +7,8 @@ import {
   gt,
   gte,
   ilike,
-  inArray,
   lt,
   lte,
-  notInArray,
   or,
   sql,
 } from 'drizzle-orm'
@@ -31,6 +29,7 @@ import { requireScopeOrPermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { objects, tickets, users } from '../db/schema'
 import { resolveStatsRange } from '../stats/filters'
+import { finalStatusCondition, openStatusCondition } from './status-service'
 
 /**
  * Ticket list (`PLAN.md` §6, WP-M2-17).
@@ -51,15 +50,13 @@ import { resolveStatsRange } from '../stats/filters'
 
 type Db = Database['database']
 
-/** A ticket is open while it is neither closed nor cancelled (`specs/06-report-form.md` §7.8). */
-const CLOSED_STATUSES: string[] = ['CLOSED', 'CANCELLED']
-
 /**
  * The deadline order puts the open tickets before the finished ones (WP-M9-20):
  * the nearest deadline is on top and the closed and cancelled tickets keep the
- * last places, so the list does not start with the oldest closed ticket.
+ * last places, so the list does not start with the oldest closed ticket. A
+ * ticket is finished when its status is marked final (WP-M46-03).
  */
-const OPEN_FIRST = sql`CASE WHEN ${tickets.status} IN ('CLOSED', 'CANCELLED') THEN 1 ELSE 0 END`
+const OPEN_FIRST = sql`CASE WHEN ${finalStatusCondition(tickets.status)} THEN 1 ELSE 0 END`
 
 /**
  * The urgency of the order of the office (WP-M16-24a): the highest urgency
@@ -105,7 +102,7 @@ export async function listTickets(
 
   if (query.open !== undefined) {
     conditions.push(
-      query.open ? notInArray(tickets.status, CLOSED_STATUSES) : inArray(tickets.status, CLOSED_STATUSES),
+      query.open ? openStatusCondition(tickets.status) : finalStatusCondition(tickets.status),
     )
   }
 
@@ -114,8 +111,8 @@ export async function listTickets(
 
     conditions.push(
       query.overdue
-        ? and(pastDeadline, notInArray(tickets.status, CLOSED_STATUSES))
-        : or(gte(tickets.deadlineAt, new Date()), inArray(tickets.status, CLOSED_STATUSES)),
+        ? and(pastDeadline, openStatusCondition(tickets.status))
+        : or(gte(tickets.deadlineAt, new Date()), finalStatusCondition(tickets.status)),
     )
   }
 
@@ -199,6 +196,7 @@ export async function listTickets(
       closedAt: tickets.closedAt,
       updatedAt: tickets.updatedAt,
       workOrderText: tickets.workOrderText,
+      statusFinal: sql<boolean>`${finalStatusCondition(tickets.status)}`,
       assignedUserName: sql`trim(${users.givenName} || ' ' || ${users.familyName})`.as('assigned_user_name'),
     })
     .from(tickets)
@@ -211,7 +209,7 @@ export async function listTickets(
 
   return {
     tickets: rows.map((row) => {
-      const terminal = row.status === 'CLOSED' || row.status === 'CANCELLED'
+      const terminal = row.statusFinal === true
       const stoppedAt = row.acknowledgedAt ??
         (terminal ? (row.closedAt ?? row.updatedAt) : null)
       const timeline = computeTicketTimeline({

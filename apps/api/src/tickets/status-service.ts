@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm'
+import { asc, eq, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import {
   ticketStatusInUseCode,
   ticketStatusKeyTakenCode,
@@ -51,6 +51,33 @@ function isUniqueViolation(error: unknown): boolean {
   }
 
   return isUniqueViolation((error as { cause?: unknown }).cause)
+}
+
+/**
+ * The SQL condition „the status of this row is not a final one“ (WP-M46-03).
+ *
+ * A ticket is open until it carries a status that the administration marked
+ * **Final** (`is_terminal`). A status key that is missing from
+ * `ticket_statuses` counts as open, so a ticket never drops out of the list of
+ * the office.
+ */
+export function openStatusCondition(column: AnyColumn | SQL): SQL {
+  return sql`${column} NOT IN (SELECT ${ticketStatuses.key} FROM ${ticketStatuses} WHERE ${ticketStatuses.isTerminal})`
+}
+
+/** The opposite of {@link openStatusCondition}: the status of the row is a final one. */
+export function finalStatusCondition(column: AnyColumn | SQL): SQL {
+  return sql`${column} IN (SELECT ${ticketStatuses.key} FROM ${ticketStatuses} WHERE ${ticketStatuses.isTerminal})`
+}
+
+/** The keys of the final statuses, for the checks in code (WP-M46-03). */
+export async function readFinalStatusKeys(database: Db): Promise<Set<string>> {
+  const rows = await database
+    .select({ key: ticketStatuses.key })
+    .from(ticketStatuses)
+    .where(eq(ticketStatuses.isTerminal, true))
+
+  return new Set(rows.map((row) => row.key))
 }
 
 /** The tickets that currently carry this status key. */
