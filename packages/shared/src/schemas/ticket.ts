@@ -272,6 +272,14 @@ export const publicTicketEventSchema = z.object({
   at: z.iso.datetime(),
 })
 
+/**
+ * The time of the acknowledgement in the public events of a ticket, or null
+ * (WP-M46-04): the public views then name the feedback instead of the deadline.
+ */
+export function publicAcknowledgedAt(events: readonly { type: string; at: string }[]): string | null {
+  return events.find((event) => event.type === 'acknowledged')?.at ?? null
+}
+
 export const publicTicketStatusResponseSchema = z.object({
   ticketNo: z.string(),
   status: ticketStatusKeySchema,
@@ -282,33 +290,6 @@ export const publicTicketStatusResponseSchema = z.object({
 
 export type PublicTicketEvent = z.infer<typeof publicTicketEventSchema>
 export type PublicTicketStatus = z.infer<typeof publicTicketStatusResponseSchema>
-
-/**
- * Open tickets of an object (`specs/06-report-form.md` §7.8.1, WP-M2-08).
- *
- * "Open" is every status of the workflow of `PLAN.md` §7 except `CLOSED` and
- * `CANCELLED`: a ticket stays open from the report until the office closes it.
- *
- * @deprecated WP-M46-03: „open“ follows the flag `is_terminal` of the status
- * administration — use `openStatusCondition` / `readFinalStatusKeys` of
- * `apps/api/src/tickets/status-service.ts`. WP-M46-04 removes the last readers.
- */
-export const OPEN_TICKET_STATUSES = [
-  'NEW',
-  'IN_REVIEW',
-  'WORK_ORDER_CREATED',
-  'OFFERED',
-  'ASSIGNED',
-  'ACCEPTED',
-  'ACKNOWLEDGED',
-] as const
-
-export type OpenTicketStatus = (typeof OPEN_TICKET_STATUSES)[number]
-
-/** @deprecated WP-M46-03: use `readFinalStatusKeys` of the API (see above). */
-export function isOpenTicketStatus(status: string): status is OpenTicketStatus {
-  return (OPEN_TICKET_STATUSES as readonly string[]).includes(status)
-}
 
 /**
  * The duplicate hint (`specs/06-report-form.md` §7.8.1): the current QR token of
@@ -761,6 +742,11 @@ export const ticketDetailResponseSchema = z.object({
       .nullable(),
     /** The state of the assignment: `offered`, `accepted` or `declined`. */
     assignmentStatus: z.enum(TICKET_ASSIGNMENT_STATUSES).nullable(),
+    /**
+     * The status of the ticket is marked **Final** in the status
+     * administration (`is_terminal`, WP-M46-04): the workflow is over.
+     */
+    statusFinal: z.boolean(),
   }),
   events: z.array(
     z.object({

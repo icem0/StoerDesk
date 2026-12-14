@@ -414,6 +414,34 @@ describe.skipIf(testDatabase.status === 'unavailable')('dashboard snapshot servi
     expect(snapshot.tiles.channels).toBeNull()
   })
 
+  it('counts a ticket in a custom final status as closed (WP-M46-04)', async () => {
+    await db
+      .insert(schema.ticketStatuses)
+      .values({ key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true })
+      .onConflictDoNothing()
+
+    const before = await resolveDashboardTiles(db, now)
+
+    await db.insert(tickets).values({
+      objectId,
+      ticketNo: 'ST-2026-0099',
+      status: 'DONE',
+      priority: 'normal',
+      source: 'QR',
+      reportedAt: new Date('2026-01-10T09:00:00Z'),
+      receivedAt: new Date('2026-01-10T09:00:00Z'),
+      deadlineAt: new Date('2026-01-11T09:00:00Z'),
+      isTest: false,
+      suspectedSpam: false,
+    })
+
+    const after = await resolveDashboardTiles(db, now)
+
+    expect(after.open).toBe(before.open)
+    expect(after.overdue).toBe(before.overdue)
+    expect(after.unreviewed).toBe(before.unreviewed)
+  })
+
   afterAll(async () => {
     await client.end({ timeout: 2 })
 

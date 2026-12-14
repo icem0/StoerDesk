@@ -295,6 +295,7 @@
     "ticketNo": "Vorgangsnummer {{ticketNo}}",
     "reportedAtLabel": "Gemeldet am:",
     "deadlineLabel": "Rückmeldung bis:",
+    "acknowledgedAtLabel": "Rückmeldung erfolgt am:",
     "timeline": "Verlauf",
     "values": {
       "NEW": "Neu",

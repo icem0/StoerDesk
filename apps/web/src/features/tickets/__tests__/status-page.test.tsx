@@ -69,6 +69,28 @@ describe('StatusPage', () => {
     expect(entries[2]).toContain('Auftrag angenommen')
   })
 
+  it('names the deadline while the ticket waits for the feedback', async () => {
+    stubStatus(Response.json(STATUS))
+    renderPage()
+
+    expect(await screen.findByText('Rückmeldung bis:')).toBeTruthy()
+    expect(screen.queryByText('Rückmeldung erfolgt am:')).toBeNull()
+  })
+
+  it('names the time of the feedback instead of the deadline once acknowledged (WP-M46-04)', async () => {
+    stubStatus(
+      Response.json({
+        ...STATUS,
+        status: 'ACKNOWLEDGED',
+        events: [...STATUS.events, { type: 'acknowledged', at: '2026-11-01T10:00:00.000Z' }],
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByText('Rückmeldung erfolgt am:')).toBeTruthy()
+    expect(screen.queryByText('Rückmeldung bis:')).toBeNull()
+  })
+
   it('renders the English labels when the stored language is en', async () => {
     stubStatus(Response.json(STATUS))
     await i18n.changeLanguage('en')

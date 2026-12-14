@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import { TICKET_STATUSES } from '../db/schema'
 import { resolveOnCallPerson } from '../oncall/coupling'
+import { openStatusCondition } from '../tickets/status-service'
 import {
   computeTicketTimeline,
   dashboardSnapshotSchema,
@@ -201,7 +202,7 @@ export async function resolveDashboardTiles(database: Db, now: Date): Promise<Ba
   const openByStatusRows = (await database.execute(sql`
     SELECT status, COUNT(*) AS cnt
     FROM stats_tickets
-    WHERE status NOT IN ('CLOSED', 'CANCELLED')
+    WHERE ${openStatusCondition(sql.raw('status'))}
     GROUP BY status
   `)) as { status: string; cnt: string }[]
 
@@ -223,7 +224,7 @@ export async function resolveDashboardTiles(database: Db, now: Date): Promise<Ba
     SELECT COUNT(*) AS cnt
     FROM stats_tickets
     WHERE deadline_at < ${sql.raw(`'${now.toISOString()}'`)}::timestamptz
-      AND status NOT IN ('CLOSED', 'CANCELLED')
+      AND ${openStatusCondition(sql.raw('status'))}
   `)) as { cnt: string }[]
 
   const unreviewedRows = (await database.execute(sql`
@@ -356,7 +357,7 @@ export async function resolveBurningNow(
       ORDER BY te.created_at DESC, te.id DESC
       LIMIT 1
     ) AS e ON TRUE
-    WHERE t.status NOT IN ('CLOSED', 'CANCELLED')
+    WHERE ${openStatusCondition(sql.raw('t.status'))}
       AND t.is_test = false
     ORDER BY t.deadline_at ASC
     LIMIT 10
