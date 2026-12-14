@@ -255,11 +255,41 @@ describe('generateOncallSlots', () => {
       durationDays: 3,
     })
 
-    expect(slots).toHaveLength(3)
+    // The fixed cadence of WP-M46-09: every third day from Monday 2024-01-01,
+    // so the slots of this range start on Wednesday 04.11. and Saturday 07.11.
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
+      '2026-11-04T06:00:00.000Z',
+      '2026-11-07T06:00:00.000Z',
+    ])
     for (const slot of slots) {
       expect(slot.endsAt.getTime() - slot.startsAt.getTime()).toBe(3 * 24 * HOUR)
     }
   })
+
+  it.each([3, 14])(
+    'keeps the slots of two consecutive weeks contiguous with %i days (WP-M46-09)',
+    (durationDays) => {
+      const generate = (from: string, to: string) =>
+        generateOncallSlots({
+          from: new Date(from),
+          to: new Date(to),
+          weekStartWeekday: 1,
+          startTime: '07:00',
+          durationDays,
+        })
+
+      const slots = [
+        ...generate('2026-11-30T00:00:00.000Z', '2026-12-07T00:00:00.000Z'),
+        ...generate('2026-12-07T00:00:00.000Z', '2026-12-14T00:00:00.000Z'),
+        ...generate('2026-12-14T00:00:00.000Z', '2026-12-21T00:00:00.000Z'),
+      ]
+
+      expect(slots.length).toBeGreaterThan(0)
+      for (let index = 1; index < slots.length; index += 1) {
+        expect(slots[index]!.startsAt.getTime()).toBe(slots[index - 1]!.endsAt.getTime())
+      }
+    },
+  )
 
   it('emits no slot when the range ends before the first start', () => {
     const slots = generateOncallSlots({
@@ -528,6 +558,32 @@ describe('mergeOncallBlocks', () => {
 
       expect(coverage(mergeOncallBlocks(blocks))).toEqual(coverage(blocks))
     }
+  })
+})
+
+describe('the generation from the middle of a week (WP-M46-09)', () => {
+  const blocks: OncallBlock[] = [
+    { fromWeekday: 1, toWeekday: 4, start: '07:00', end: '17:00' },
+    { fromWeekday: 5, toWeekday: 5, start: '07:00', end: '12:00' },
+  ]
+  // Wednesday 04.11.2026, 00:00 local.
+  const from = new Date('2026-11-03T23:00:00.000Z')
+  const to = new Date('2026-11-16T23:00:00.000Z')
+
+  it('emits no block slot that starts before the chosen day', () => {
+    const slots = generateOncallBlockSlots({ from, to, blocks })
+
+    expect(slots.length).toBeGreaterThan(0)
+    expect(slots.every((slot) => slot.startsAt >= from)).toBe(true)
+  })
+
+  it('emits no week slot that starts before the chosen day', () => {
+    const slots = generateOncallWeekSlots({ from, to, blocks })
+
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
+      '2026-11-09T06:00:00.000Z',
+      '2026-11-16T06:00:00.000Z',
+    ])
   })
 })
 

@@ -60,8 +60,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const first = await generateShifts(db, { poolId, from, to })
       const second = await generateShifts(db, { poolId, from, to })
 
-      expect(first).toEqual({ created: 3, skipped: 0 })
-      expect(second).toEqual({ created: 0, skipped: 3 })
+      expect(first).toEqual({ created: 3, skipped: 0, overlapping: 0 })
+      expect(second).toEqual({ created: 0, skipped: 3, overlapping: 0 })
 
       const shifts = await db
         .select({ startsAt: oncallShifts.startsAt, endsAt: oncallShifts.endsAt })

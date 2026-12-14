@@ -119,7 +119,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | done | yes |
 | WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | done | yes |
 | WP-M46-08 | the normalised plan keeps its free days — `mergeOncallBlocks` merges consecutive weekdays only, a free weekday separates two blocks + property test | done | yes |
-| WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | planned | yes |
+| WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | done | yes |
 | WP-M46-10 | a staffed shift always names its technician — publish needs a technician, unassign is `UNFILLED`, a declined shift is not republished to the decliner, the coupling ignores staffed shifts without technician, release only to a holder | planned | yes |
 | WP-M46-11 | the planning asks before it deletes and keeps what was published — delete dialog, reassignment stays published, publish all drafts, week snaps to its start, stale messages reset | planned | yes |
 | WP-M46-12 | the planning shows the pattern and the double booking — the shift list answers the pattern, overlap warning across pools, past-shift hint, German calendar hint | planned | yes |

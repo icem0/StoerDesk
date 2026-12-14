@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, max, sql } from 'drizzle-orm'
 
 import { loadEffectivePermissions } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
@@ -93,7 +93,11 @@ function toShiftResult(row: {
 
 async function requirePool(database: Db, poolId: string) {
   const [pool] = await database
-    .select({ id: oncallPools.id, weeklyWindows: oncallPools.weeklyWindows })
+    .select({
+      id: oncallPools.id,
+      weeklyWindows: oncallPools.weeklyWindows,
+      active: oncallPools.active,
+    })
     .from(oncallPools)
     .where(eq(oncallPools.id, poolId))
     .limit(1)
@@ -252,15 +256,25 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
 /**
  * Generates slots for one pool over `[from, to)` using the resolved on-call
  * settings and inserts them idempotently (`ON CONFLICT (pool_id, starts_at,
- * ends_at, slot) DO NOTHING`, WP-M53-09). Returns `{ created, skipped }` and never moves an existing slot.
+ * ends_at, slot) DO NOTHING`, WP-M53-09). Returns `{ created, skipped,
+ * overlapping }` and never moves an existing slot.
+ *
+ * WP-M46-09: an inactive pool offers no new slots (§4a.2, `409
+ * oncall_pool_inactive`), and a slot of the continuous plan that overlaps an
+ * existing shift of the pool with other times is not inserted but counted in
+ * `overlapping`.
  */
 export async function generateShifts(
   database: Db,
   input: GenerateShiftsInput,
-): Promise<{ created: number; skipped: number }> {
+): Promise<{ created: number; skipped: number; overlapping: number }> {
   const { poolId, from, to, createdByUserId } = input
 
   const pool = await requirePool(database, poolId)
+
+  if (!pool.active) {
+    throw new OncallServiceError(409, 'oncall_pool_inactive', { fields: ['poolId'] })
+  }
 
   const settings = await readOncallSettings(database)
 
@@ -286,14 +300,53 @@ export async function generateShifts(
         })
 
   if (slots.length === 0) {
-    return { created: 0, skipped: 0 }
+    return { created: 0, skipped: 0, overlapping: 0 }
   }
 
   return await database.transaction(async (tx) => {
+    // The shifts of the pool that touch the span of the new slots. A slot with
+    // the same times is the idempotent repetition of an earlier run (skipped
+    // by the conflict target below); a slot that only overlaps one is skipped
+    // and counted.
+    const spanStart = new Date(Math.min(...slots.map((slot) => slot.startsAt.getTime())))
+    const spanEnd = new Date(Math.max(...slots.map((slot) => slot.endsAt.getTime())))
+    const existing = await tx
+      .select({ startsAt: oncallShifts.startsAt, endsAt: oncallShifts.endsAt })
+      .from(oncallShifts)
+      .where(
+        and(
+          eq(oncallShifts.poolId, poolId),
+          lt(oncallShifts.startsAt, spanEnd),
+          gt(oncallShifts.endsAt, spanStart),
+        ),
+      )
+
+    // The week plan keeps its own rule (ADR-0080, WP-M53-13, later than this
+    // package): its weekly shift is added next to a shift of the older plan.
+    // The check guards the continuous plan, whose cadence could overlap the
+    // shifts of an earlier setting.
+    const overlapsExisting = (slot: GeneratedSlot) =>
+      blocks.length === 0 &&
+      existing.some(
+        (shift) =>
+          shift.startsAt < slot.endsAt &&
+          shift.endsAt > slot.startsAt &&
+          !(
+            shift.startsAt.getTime() === slot.startsAt.getTime() &&
+            shift.endsAt.getTime() === slot.endsAt.getTime()
+          ),
+      )
+    const fresh = slots.filter((slot) => !overlapsExisting(slot))
+    const overlapping = slots.length - fresh.length
+
+    if (fresh.length === 0) {
+      return { created: 0, skipped: 0, overlapping }
+    }
+
     const inserted = await tx
       .insert(oncallShifts)
       .values(
-        slots.map((slot, index) => ({
+        fresh.map((slot, index) => ({
           poolId,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
@@ -301,7 +354,7 @@ export async function generateShifts(
           // and a second run of the same range finds every slot and creates
           // nothing. Parallel shifts of the same hours are created by hand
           // (WP-M53-09).
-          slot: slots
+          slot: fresh
             .slice(0, index)
             .filter(
               (earlier) =>
@@ -336,7 +389,8 @@ export async function generateShifts(
 
     return {
       created: inserted.length,
-      skipped: slots.length - inserted.length,
+      skipped: fresh.length - inserted.length,
+      overlapping,
     }
   })
 }
@@ -391,8 +445,7 @@ export async function updateShift(
   // `PLANNED` with the new technician (WP-M23-10) — it counts for the coupling
   // again and the new technician has to accept it.
   const handover =
-    patch.userId !== undefined &&
-    (fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED')
+    patch.userId !== undefined && (fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED')
 
   if (handover) {
     // The handover belongs to the admin alone (WP-M23-10): the route is

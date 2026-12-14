@@ -1,7 +1,7 @@
 # WP-M46-09: the generation creates the slots of its range only
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-08
 phase: 46
 milestone: m46
@@ -112,10 +112,9 @@ reported as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP:
-- Open question (if any): is the anchor 2024-01-01 acceptable, or should a
-  change of `duration_days` re-anchor the cadence at the end of the last
-  generated shift of each pool?
+- Files changed: `packages/shared/src/oncall.ts`, `schemas/oncall.ts`, `oncall/service.ts`, `oncall/routes.ts`, `planning-section.tsx` (passes `overlapping` and knows the two codes), de/en `oncall.json` + shared and api tests.
+- Interfaces added: fixed cadence of `generateOncallSlots`; start rule of `generateOncallBlockSlots` and `generateOncallWeekSlots`; `overlapping` in the generate answer; codes `oncall_range_invalid`, `oncall_pool_inactive` (translated in the web locale, where every oncall code lives; the server locale has none).
+- Deviation: the overlap skip applies to the continuous plan only. ADR-0080 / WP-M53-13 (written after this package) adds the weekly shift of a pool next to a shift of the older plan on purpose, and its test stays green.
+- Verified: shared (324), api oncall (228), web oncall (60) tests against Postgres 16.
+- Follow-up WP: none
+- Open question (if any): none

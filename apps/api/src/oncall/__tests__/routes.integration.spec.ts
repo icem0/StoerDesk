@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -607,6 +609,62 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(second.statusCode).toBe(200)
       expect(secondBody.created).toBe(0)
       expect(secondBody.skipped).toBe(firstBody.created)
+    })
+
+    it('refuses an empty, reversed or too long range of the generation (WP-M46-09)', async () => {
+      for (const range of [
+        { from: '2026-11-09T00:00:00.000Z', to: '2026-11-09T00:00:00.000Z' },
+        { from: '2026-11-09T00:00:00.000Z', to: '2026-11-02T00:00:00.000Z' },
+        { from: '2026-01-01T00:00:00.000Z', to: '2027-06-01T00:00:00.000Z' },
+      ]) {
+        const response = await postGenerate(cookies['admin'], { poolId, ...range })
+
+        expect(response.statusCode).toBe(422)
+        expect(response.json<{ code: string }>().code).toBe('oncall_range_invalid')
+      }
+    })
+
+    it('generates nothing for an inactive pool (WP-M46-09)', async () => {
+      const [inactive] = await db
+        .insert(oncallPools)
+        .values({ name: `Ruhend ${randomUUID().slice(0, 6)}`, active: false })
+        .returning({ id: oncallPools.id })
+
+      const response = await postGenerate(cookies['admin'], {
+        poolId: inactive!.id,
+        from: '2026-11-02T00:00:00.000Z',
+        to: '2026-11-09T00:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json<{ code: string }>().code).toBe('oncall_pool_inactive')
+    })
+
+    it('counts a slot that overlaps an existing shift and does not insert it (WP-M46-09)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Überlappung ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      // A shift of an earlier setting that runs into the next slot of the cadence.
+      await db.insert(oncallShifts).values({
+        poolId: pool!.id,
+        state: 'UNFILLED',
+        startsAt: new Date('2026-11-12T06:00:00.000Z'),
+        endsAt: new Date('2026-11-17T06:00:00.000Z'),
+      })
+
+      const response = await postGenerate(cookies['admin'], {
+        poolId: pool!.id,
+        from: '2026-11-15T00:00:00.000Z',
+        to: '2026-11-30T00:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<{ created: number; overlapping: number }>()).toMatchObject({
+        created: 1,
+        overlapping: 1,
+      })
     })
 
     it('reads on-call settings with defaults', async () => {

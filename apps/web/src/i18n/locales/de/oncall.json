@@ -79,7 +79,7 @@
       "next": "Nächste Woche",
       "generate": "Schichten erzeugen",
       "generating": "Erzeuge …",
-      "generated": "{{created}} Schichten erzeugt, {{skipped}} bereits vorhanden.",
+      "generated": "{{created}} Schichten erzeugt, {{skipped}} bereits vorhanden, {{overlapping}} überschneiden eine bestehende Schicht.",
       "groupMembersHint": "Die Mitglieder dieser Gruppe werden in der Gruppenverwaltung gepflegt; hier stehen alle aktiven Benutzer zur Auswahl.",
       "empty": "Keine Schichten in dieser Woche.",
       "startsAt": "Beginn",
@@ -222,7 +222,9 @@
       "unknown": "Die Aktion ist fehlgeschlagen. Bitte später erneut versuchen.",
       "oncall_shift_already_taken": "Die Schicht wurde bereits von jemand anderem übernommen.",
       "oncall_shift_not_offered": "Die Schicht ist nicht (mehr) angeboten.",
-      "oncall_shift_invalid_transition": "Die Schicht ist in diesem Zustand nicht änderbar."
+      "oncall_shift_invalid_transition": "Die Schicht ist in diesem Zustand nicht änderbar.",
+      "oncall_range_invalid": "Der Zeitraum ist ungültig: Das Ende muss nach dem Anfang liegen, höchstens ein Jahr später.",
+      "oncall_pool_inactive": "Der Pool ist inaktiv und erzeugt keine neuen Schichten."
     },
     "shiftDetail": {
       "title": "Schichtdetails",
