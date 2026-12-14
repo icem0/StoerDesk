@@ -147,13 +147,13 @@ function stubUnresolvedToken() {
   )
 }
 
-function renderForm(token: string = SCANNED_TOKEN) {
+function renderForm(token: string = SCANNED_TOKEN, search = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/m/${token}/neu`]}>
+        <MemoryRouter initialEntries={[`/m/${token}/neu${search}`]}>
           <Routes>
             <Route path="/m/:token/neu" element={<ReportFormPage />} />
           </Routes>
@@ -163,8 +163,8 @@ function renderForm(token: string = SCANNED_TOKEN) {
   )
 }
 
-async function openForm(token?: string) {
-  renderForm(token)
+async function openForm(token?: string, search?: string) {
+  renderForm(token, search)
   await screen.findByRole('heading', { level: 1, name: 'Rathaus' })
 }
 
@@ -429,6 +429,30 @@ describe('ReportFormPage', () => {
       ).toBe(true),
     )
     expect(screen.queryByTestId('duplicate-hint')).toBeNull()
+  })
+
+  it('asks no second time when the landing page already chose a new report (WP-M46-06)', async () => {
+    stubPublicApi(201, REPORT, [OPEN_TICKET])
+    await openForm(undefined, '?neu=1')
+
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.some((call) => String(call[0]).includes('/public/tickets/open')),
+      ).toBe(true),
+    )
+    // Let the answer of the open tickets render before the check.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('duplicate-hint')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Störung melden' })).toBeTruthy()
+  })
+
+  it('shows the duplicate hint once on a direct visit of the form', async () => {
+    stubPublicApi(201, REPORT, [OPEN_TICKET])
+    await openForm()
+
+    expect(await screen.findByTestId('duplicate-hint')).toBeTruthy()
   })
 
   it('shows the duplicate hint and adds the text to the open ticket', async () => {

@@ -192,7 +192,9 @@
       "next": "Ältere",
       "account": "Mit einem Kundenkonto sehen Sie Ihre Meldungen jederzeit – freiwillig, nicht nötig zum Melden.",
       "login": "Anmelden",
-      "register": "Registrieren"
+      "register": "Registrieren",
+      "invalidTitle": "QR-Code ungültig",
+      "invalidText": "Zu diesem QR-Code gibt es kein aktives Objekt. Bitte scannen Sie den Aufkleber an der Anlage erneut; ist er beschädigt, melden Sie die Störung bitte telefonisch."
     },
     "registration": {
       "title": "Konto anlegen",

@@ -73,6 +73,9 @@ export function QrLandingPage() {
   const open = useOpenTickets(tokenIsValid ? token : undefined)
   const registration = useRegistrationAvailable(tokenIsValid)
   const locale = i18n.language === 'en' ? 'en' : 'de'
+  // An unknown, inactive or malformed token is a state of its own: no button
+  // leads into the same dead end again (WP-M46-06).
+  const tokenInvalid = !tokenIsValid || qr.isError
 
   const object = qr.data?.object
   // The open tickets come oldest first (§7.8.1); the **newest** one is the
@@ -89,111 +92,108 @@ export function QrLandingPage() {
         <span className="font-semibold tracking-tight">{t('common:app.title')}</span>
       </header>
 
-      <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-        <h2 className="text-lg font-semibold">{t('report.landing.title')}</h2>
-
-        {!tokenIsValid ? (
-          <p className="text-sm text-rose-400" role="alert">
-            {t('report.errors.qrTokenInvalid')}
+      {tokenInvalid ? (
+        <div className="mx-auto flex max-w-xl flex-col gap-4 p-4" data-testid="landing-invalid">
+          <h1 className="text-xl font-semibold">{t('report.landing.invalidTitle')}</h1>
+          <p className="text-sm text-slate-300" role="alert">
+            {t('report.landing.invalidText')}
           </p>
-        ) : null}
+        </div>
+      ) : (
+        <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
+          <h2 className="text-lg font-semibold">{t('report.landing.title')}</h2>
 
-        {tokenIsValid && qr.isPending ? (
-          <p className="text-sm text-slate-400">{t('report.loading')}</p>
-        ) : null}
+          {qr.isPending ? <p className="text-sm text-slate-400">{t('report.loading')}</p> : null}
 
-        {tokenIsValid && qr.isError ? (
-          <p className="text-sm text-rose-400" role="alert">
-            {t('report.errors.qr_token_not_found')}
-          </p>
-        ) : null}
-
-        {object ? (
-          <section className="flex flex-col gap-1 panel p-4">
-            <p className="text-xs uppercase tracking-wide text-slate-400">{object.objectNo}</p>
-            <h1 className="text-xl font-semibold">{object.name}</h1>
-            {addressLine(object) !== '' ? (
-              <p className="text-sm text-slate-400">{addressLine(object)}</p>
-            ) : null}
-          </section>
-        ) : null}
-
-        {tickets.length > 0 ? (
-          <>
-            <p className="text-sm text-slate-300">{t('report.landing.openHint')}</p>
-
-            <section className="flex flex-col gap-3">
-              {tickets.map((ticket, index) => (
-                <article
-                  className="flex flex-col gap-2 rounded-lg border border-amber-700 bg-amber-950/30 p-4"
-                  data-testid={index === 0 ? 'landing-open-ticket' : 'landing-open-ticket'}
-                  key={ticket.ticketId}
-                >
-                  <p className="text-sm font-semibold text-amber-200">
-                    {t('report.landing.ticket', {
-                      ticketNo: ticket.ticketNo,
-                      reportedAt: format(ticket.reportedAt),
-                    })}
-                  </p>
-                  <p className="text-xs text-amber-100/70">{t(`status.values.${ticket.status}`)}</p>
-                  <Link
-                    className="min-h-11 rounded border border-amber-500 px-3 py-2 text-center text-amber-100"
-                    to={`/m/${token}/tickets/${ticket.ticketNo}`}
-                  >
-                    {t('report.landing.open')}
-                  </Link>
-                </article>
-              ))}
+          {object ? (
+            <section className="flex flex-col gap-1 panel p-4">
+              <p className="text-xs uppercase tracking-wide text-slate-400">{object.objectNo}</p>
+              <h1 className="text-xl font-semibold">{object.name}</h1>
+              {addressLine(object) !== '' ? (
+                <p className="text-sm text-slate-400">{addressLine(object)}</p>
+              ) : null}
             </section>
-          </>
-        ) : null}
+          ) : null}
 
-        {tokenIsValid && open.isPending ? (
-          <p className="text-sm text-slate-400">{t('report.loading')}</p>
-        ) : null}
+          {tickets.length > 0 ? (
+            <>
+              <p className="text-sm text-slate-300">{t('report.landing.openHint')}</p>
 
-        {tokenIsValid && !open.isPending && tickets.length === 0 && object ? (
-          <p className="text-sm text-slate-300">{t('report.landing.noOpenTicket')}</p>
-        ) : null}
+              <section className="flex flex-col gap-3">
+                {tickets.map((ticket, index) => (
+                  <article
+                    className="flex flex-col gap-2 rounded-lg border border-amber-700 bg-amber-950/30 p-4"
+                    data-testid={index === 0 ? 'landing-open-ticket' : 'landing-open-ticket'}
+                    key={ticket.ticketId}
+                  >
+                    <p className="text-sm font-semibold text-amber-200">
+                      {t('report.landing.ticket', {
+                        ticketNo: ticket.ticketNo,
+                        reportedAt: format(ticket.reportedAt),
+                      })}
+                    </p>
+                    <p className="text-xs text-amber-100/70">
+                      {t(`status.values.${ticket.status}`)}
+                    </p>
+                    <Link
+                      className="min-h-11 rounded border border-amber-500 px-3 py-2 text-center text-amber-100"
+                      to={`/m/${token}/tickets/${ticket.ticketNo}`}
+                    >
+                      {t('report.landing.open')}
+                    </Link>
+                  </article>
+                ))}
+              </section>
+            </>
+          ) : null}
 
-        <Link
-          className="min-h-11 rounded bg-sky-800 px-3 py-2 text-center text-slate-100"
-          data-testid="landing-new-report"
-          to={`/m/${token}/neu`}
-        >
-          {tickets.length > 0 ? t('report.landing.newReport') : t('report.landing.report')}
-        </Link>
+          {tokenIsValid && open.isPending ? (
+            <p className="text-sm text-slate-400">{t('report.loading')}</p>
+          ) : null}
 
-        {object ? (
+          {tokenIsValid && !open.isPending && tickets.length === 0 && object ? (
+            <p className="text-sm text-slate-300">{t('report.landing.noOpenTicket')}</p>
+          ) : null}
+
           <Link
-            className="min-h-11 rounded border border-slate-700 px-3 py-2 text-center text-slate-100"
-            data-testid="landing-history-link"
-            to={`/m/${token}/historie`}
+            className="min-h-11 rounded bg-sky-800 px-3 py-2 text-center text-slate-100"
+            data-testid="landing-new-report"
+            to={tickets.length > 0 ? `/m/${token}/neu?neu=1` : `/m/${token}/neu`}
           >
-            {t('report.landing.history')}
+            {tickets.length > 0 ? t('report.landing.newReport') : t('report.landing.report')}
           </Link>
-        ) : null}
 
-        {registration.data?.available === true ? (
-          <section className="flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
-            <p className="text-sm text-slate-300">{t('report.landing.account')}</p>
-            <div className="flex gap-2">
-              <Link
-                className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to={`/portal/auth?qr=${encodeURIComponent(token ?? '')}`}
-              >
-                {t('report.landing.login')}
-              </Link>
-              <Link
-                className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to={`/portal/auth?tab=register&qr=${encodeURIComponent(token ?? '')}`}
-              >
-                {t('report.landing.register')}
-              </Link>
-            </div>
-          </section>
-        ) : null}
-      </div>
+          {object ? (
+            <Link
+              className="min-h-11 rounded border border-slate-700 px-3 py-2 text-center text-slate-100"
+              data-testid="landing-history-link"
+              to={`/m/${token}/historie`}
+            >
+              {t('report.landing.history')}
+            </Link>
+          ) : null}
+
+          {registration.data?.available === true ? (
+            <section className="flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
+              <p className="text-sm text-slate-300">{t('report.landing.account')}</p>
+              <div className="flex gap-2">
+                <Link
+                  className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
+                  to={`/portal/auth?qr=${encodeURIComponent(token ?? '')}`}
+                >
+                  {t('report.landing.login')}
+                </Link>
+                <Link
+                  className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
+                  to={`/portal/auth?tab=register&qr=${encodeURIComponent(token ?? '')}`}
+                >
+                  {t('report.landing.register')}
+                </Link>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      )}
       <LegalFooter />
     </main>
   )

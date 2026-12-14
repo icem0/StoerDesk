@@ -17,7 +17,14 @@ const TOKEN = 'Qr7tYw4KdBe3vLm2pQ7tYw'
 const OBJECT = {
   token: TOKEN,
   redirected: false,
-  object: { objectNo: 'ANL-1', name: 'Aufzug Nord', street: 'Hauptstraße', houseNumber: '3', postalCode: '12345', city: 'Musterstadt' },
+  object: {
+    objectNo: 'ANL-1',
+    name: 'Aufzug Nord',
+    street: 'Hauptstraße',
+    houseNumber: '3',
+    postalCode: '12345',
+    city: 'Musterstadt',
+  },
   titleEnabled: true,
 }
 
@@ -84,9 +91,7 @@ describe('QrLandingPage', () => {
 
   it('offers the report directly when no ticket is open', async () => {
     stubFetch((url) =>
-      url.includes('/public/tickets/open')
-        ? Response.json({ tickets: [] })
-        : Response.json(OBJECT),
+      url.includes('/public/tickets/open') ? Response.json({ tickets: [] }) : Response.json(OBJECT),
     )
     renderPage()
 
@@ -110,7 +115,8 @@ describe('QrLandingPage', () => {
 
     const report = await screen.findByTestId('landing-new-report')
 
-    expect(report.getAttribute('href')).toBe(`/m/${TOKEN}/neu`)
+    // The landing page asked the question; the form does not repeat it (WP-M46-06).
+    expect(report.getAttribute('href')).toBe(`/m/${TOKEN}/neu?neu=1`)
     expect(report.textContent).toBe('Trotzdem eine neue Meldung melden')
   })
 
@@ -118,11 +124,10 @@ describe('QrLandingPage', () => {
     stubFetch(() => Response.json({ code: 'qr_token_not_found', params: {} }, { status: 404 }))
     renderPage()
 
-    expect(
-      await screen.findByText(
-        'Dieser QR-Code gehört zu keinem aktiven Objekt. Bitte erneut scannen oder die Objektnummer dem Meldebuch nennen.',
-      ),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'QR-Code ungültig' })).toBeTruthy()
+    // No button leads into the same dead end again (WP-M46-06).
+    expect(screen.queryByTestId('landing-new-report')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Anlage' })).toBeNull()
   })
 
   it('rejects an invalid token before any request', async () => {
@@ -146,9 +151,8 @@ describe('QrLandingPage', () => {
       </QueryClientProvider>,
     )
 
-    expect(
-      await screen.findByText('Dieser QR-Code ist ungültig. Bitte den Aufkleber des Objekts scannen.'),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'QR-Code ungültig' })).toBeTruthy()
+    expect(screen.queryByTestId('landing-new-report')).toBeNull()
     expect(calls).toHaveLength(0)
   })
 })

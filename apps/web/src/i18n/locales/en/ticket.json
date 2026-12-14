@@ -192,7 +192,9 @@
       "next": "Older",
       "account": "With a customer account you see your reports any time — optional, not needed to report.",
       "login": "Sign in",
-      "register": "Register"
+      "register": "Register",
+      "invalidTitle": "Invalid QR code",
+      "invalidText": "There is no active object for this QR code. Please scan the sticker on the system again; if it is damaged, please report the fault by phone."
     },
     "registration": {
       "title": "Create an account",

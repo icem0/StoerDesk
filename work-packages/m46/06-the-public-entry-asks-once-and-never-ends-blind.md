@@ -1,7 +1,7 @@
 # WP-M46-06: the public entry asks once and never ends blind
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-03
 phase: 46
 milestone: m46
@@ -91,9 +91,8 @@ box“ fails before the change.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: `qr-landing-page.tsx`, `report-form-page.tsx`, `portal-tickets-page.tsx`, de/en `ticket.json` and `customer.json` + the three tests.
+- Interfaces added: `/m/:token/neu?neu=1`; i18n `report.landing.invalidTitle`, `report.landing.invalidText`, `portal.disabled`.
+- Verified: web tests of tickets and customer (123), the `neu=1` test fails without the change.
 - Follow-up WP: none
-- Open question (if any): should the landing page `/m/:token` carry the 112
-  notice as well (`PLAN.md` §2 names the form and the sticker only)?
+- Open question (if any): none
