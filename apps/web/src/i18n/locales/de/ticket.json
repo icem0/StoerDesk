@@ -26,7 +26,7 @@
     },
     "topFault": {
       "title": "Frequentest fault",
-      "count": "{{count}}-mal in the last 30 days"
+      "count": "{{count}}-mal in den letzten 30 Tagen"
     },
     "onCall": {
       "title": "Bereitschaft",
@@ -279,7 +279,7 @@
       "errors": {
         "systemNotFound": "Die gewählte Anlage gehört nicht zu diesem Objekt.",
         "invalidRequest": "Bitte prüfen Sie die Eingaben.",
-        "reportTimeFuture": "Die Meldezeit cannot be in the future. Please choose now or a past time.",
+        "reportTimeFuture": "Die Meldezeit darf nicht in der Zukunft liegen. Bitte jetzt oder eine vergangene Zeit wählen.",
         "objectNotFound": "Dieses Objekt existiert nicht mehr. Bitte wählen Sie ein anderes Objekt.",
         "sessionInvalid": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
         "ticketCreateFailed": "Die Meldung konnte technisch nicht angelegt werden. Bitte versuchen Sie es später erneut.",
@@ -459,7 +459,7 @@
       "forbidden": "Für diese Aktion fehlt die Berechtigung.",
       "dismiss": "Hinweis schließen",
       "deleteFailed": "Die Meldung konnte nicht gelöscht werden.",
-      "fieldRequired": "Please enter the required fields first.",
+      "fieldRequired": "Bitte zuerst die Pflichtfelder ausfüllen.",
       "deleteConfirmMismatch": "Bitte die Vorgangsnummer zur Bestätigung erneut eingeben.",
       "ticket_not_cancelled": "Diese Meldung ist nicht storniert und kann nicht gelöscht werden. Bitte zuerst stornieren.",
       "ticket_delete_audit_trigger": "Die Datenbank blockiert das Löschen (Audit-Sperre). Bitte migrieren Sie die Datenbank (Migration 0017).",
@@ -627,7 +627,7 @@
       "commentText": "Kommentartext:",
       "closeComment": "Kommentar beim Abschluss (optional):",
       "detectedErrors": "Festgestellte Fehler (optional, mehrere möglich):",
-      "deleteConfirmNumber": "Ticketnumber for confirmation:"
+      "deleteConfirmNumber": "Ticketnummer zur Bestätigung:"
     },
     "acknowledgeResult": {
       "fixed": "Behoben",
@@ -640,7 +640,7 @@
     "title": "Vorgang {{ticketNo}}",
     "save": "Als PDF speichern",
     "copy": "Kopieren (HTML)",
-    "copyHint": "Then paste the ticket into your e-mail program — it keeps the formatting.",
+    "copyHint": "Fügen Sie das Ticket danach in Ihr E-Mail-Programm ein — die Formatierung bleibt erhalten.",
     "notFound": "Meldung nicht gefunden.",
     "object": "Objekt",
     "objectNo": "Objektnummer",

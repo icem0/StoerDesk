@@ -121,7 +121,7 @@ describe('StatusPage', () => {
     expect(await screen.findByText('Neu')).toBeTruthy()
     expect(screen.getByText('Statusverwaltung')).toBeTruthy()
     expect(screen.getByText('final')).toBeTruthy()
-    expect(screen.getByText('inactive')).toBeTruthy()
+    expect(screen.getByText('inaktiv')).toBeTruthy()
     expect(screen.queryByText('Anlegen')).toBeNull()
   })
 
@@ -151,7 +151,7 @@ describe('StatusPage', () => {
     await openRowMenu(0)
 
     expect(screen.getByRole('menuitem', { name: 'Bearbeiten' })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: 'Lösch' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Löschen' })).toBeTruthy()
   })
 
   it('shows the session notice when /me answers 401', async () => {
@@ -160,14 +160,14 @@ describe('StatusPage', () => {
     })
     renderPage()
 
-    expect(await screen.findByText(/Status administration requires a valid login/)).toBeTruthy()
+    expect(await screen.findByText(/Statusverwaltung erfordert eine gültige Anmeldung/)).toBeTruthy()
   })
 
   it('shows the forbidden notice without settings.read', async () => {
     stubRoutes({ '/v1/me': meResponse(['user.read']) })
     renderPage()
 
-    expect(await screen.findByText('No permission for the Status administration.')).toBeTruthy()
+    expect(await screen.findByText('Keine Berechtigung für die Statusverwaltung.')).toBeTruthy()
   })
 
   it('a status a ticket still carries is never deleted', async () => {
@@ -183,14 +183,14 @@ describe('StatusPage', () => {
 
     await screen.findByText('Neu')
     await openRowMenu(0)
-    await vi.waitFor(() => void screen.getByRole('menuitem', { name: 'Lösch' }).click())
+    await vi.waitFor(() => void screen.getByRole('menuitem', { name: 'Löschen' }).click())
 
-    expect(await screen.findByText(/Remove the status NEW permanently/)).toBeTruthy()
+    expect(await screen.findByText(/Den Status NEW endgültig entfernen/)).toBeTruthy()
 
     const confirm = screen.getByRole('button', { name: 'Entfernen' })
     await vi.waitFor(() => void confirm.click())
 
-    expect(await screen.findByText('Tickets still use this status.')).toBeTruthy()
+    expect(await screen.findByText('Ein Ticket trägt diesen Status noch.')).toBeTruthy()
   })
 
   it('the last active status is never deleted and the error names the rule', async () => {
@@ -206,15 +206,15 @@ describe('StatusPage', () => {
 
     await screen.findByText('In Prüfung')
     await openRowMenu(1)
-    await vi.waitFor(() => void screen.getByRole('menuitem', { name: 'Lösch' }).click())
+    await vi.waitFor(() => void screen.getByRole('menuitem', { name: 'Löschen' }).click())
 
-    expect(await screen.findByText(/Remove the status IN_REVIEW permanently/)).toBeTruthy()
+    expect(await screen.findByText(/Den Status IN_REVIEW endgültig entfernen/)).toBeTruthy()
 
     const confirm = screen.getByRole('button', { name: 'Entfernen' })
     await vi.waitFor(() => void confirm.click())
 
     expect(
-      await screen.findByText('The last active status can neither be switched off nor deleted.'),
+      await screen.findByText('Der letzte aktive Status kann weder ausgeschaltet noch gelöscht werden.'),
     ).toBeTruthy()
   })
 })

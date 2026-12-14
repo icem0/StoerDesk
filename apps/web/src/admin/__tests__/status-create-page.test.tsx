@@ -90,7 +90,7 @@ describe('StatusCreatePage', () => {
 
     renderPage()
 
-    fireEvent.change(await screen.findByLabelText('Schl.'), {
+    fireEvent.change(await screen.findByLabelText('Schlüssel'), {
       target: { value: 'NEW' },
     })
     fireEvent.change(screen.getByLabelText('Name (de)'), { target: { value: 'Neu' } })
@@ -121,6 +121,6 @@ describe('StatusCreatePage', () => {
 
     renderPage()
 
-    expect(await screen.findByText(/Only readable/)).toBeTruthy()
+    expect(await screen.findByText(/Nur lesbar/)).toBeTruthy()
   })
 })

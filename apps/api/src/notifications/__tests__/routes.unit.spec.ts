@@ -435,7 +435,7 @@ describe('channel configuration routes — test send (WP-M14-05)', () => {
 
     expect(captured[0]?.title).toBe('StörDesk test')
     expect(captured[0]?.body).toBe('This is a test notification.')
-    expect(captured[1]?.body).toBe('This ist a test notification.')
+    expect(captured[1]?.body).toBe('Dies ist eine Testbenachrichtigung.')
   })
 
   it('answers push_no_subscription while no device is subscribed (WP-M15-10)', async () => {

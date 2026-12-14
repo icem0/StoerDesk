@@ -116,7 +116,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-02 | the channel settings save what was typed — draft and one save per section for the alarm and the channel policy, the SMTP switch „Verschlüsselt“ is a checkbox, de/en + tests | planned | yes |
 | WP-M46-03 | an open ticket is a ticket without a final status — `openStatusCondition`/`readFinalStatusKeys` from `is_terminal`, list, QR landing, duplicate hint, report and portal + db tests | done | yes |
 | WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | done | yes |
-| WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | planned | yes |
+| WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | done | yes |
 | WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | planned | yes |
 | WP-M46-08 | the normalised plan keeps its free days — `mergeOncallBlocks` merges consecutive weekdays only, a free weekday separates two blocks + property test | planned | yes |
 | WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | planned | yes |

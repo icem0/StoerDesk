@@ -513,7 +513,7 @@ describe('InternalCreatePage', () => {
     // so the office cannot forward to a ticket that was never created.
     await waitFor(() =>
       expect(
-        screen.getByText('Die Meldezeit cannot be in the future. Please choose now or a past time.'),
+        screen.getByText('Die Meldezeit darf nicht in der Zukunft liegen. Bitte jetzt oder eine vergangene Zeit wählen.'),
       ).toBeTruthy(),
     )
     expect(bodies.length).toBe(0)
