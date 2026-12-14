@@ -221,7 +221,7 @@ export async function requestSwap(
   }
 
   return await database.transaction(async (tx) => {
-    let created: SwapResult | undefined = undefined
+    let created: SwapResult | undefined
 
     try {
       ;[created] = await tx

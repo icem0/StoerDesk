@@ -15,6 +15,8 @@ import {
   type ObjectImportTarget,
 } from '@stoerdesk/shared'
 import type { TFunction } from 'i18next'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * CSV import page (`specs/08-objects-api.md` §9.4, WP-M10-14).
@@ -197,8 +199,14 @@ export function ObjectImportPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-semibold">{t('import.title')}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t('import.hint')}</p>
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold">{t('import.title')}</h1>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('import.title') })}
+            text={t('import.hint')}
+          />
+        </div>
       </div>
 
       {error !== null ? <p className="text-sm text-rose-400" role="alert">{t(error)}</p> : null}
@@ -210,7 +218,14 @@ export function ObjectImportPage() {
       ) : null}
 
       <label className="flex flex-col gap-1 text-sm">
-        {t('import.fileLabel')}
+        <span className="inline-flex items-center gap-1">
+          {t('import.fileLabel')}
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('import.fileLabel') })}
+            text={t('import.fileHint')}
+          />
+        </span>
         <input
           accept="text/csv,text/plain"
           className="rounded bg-slate-900 p-2 text-slate-100"
@@ -220,7 +235,6 @@ export function ObjectImportPage() {
           type="file"
         />
       </label>
-      <p className="text-xs text-slate-400">{t('import.fileHint')}</p>
 
       {columns.length === 0 ? null : (
         <section className="panel p-4">

@@ -177,10 +177,9 @@ export function LegalPage() {
         <HelpPopover
           className={popoverClass}
           label={t('help:triggerFor', { name: t('admin.legal.title') })}
-          text={t('help:settingsMenu.legalMore')}
+          text={[t('admin.legal.intro'), t('help:settingsMenu.legalMore')].join('\n\n')}
         />
       </div>
-      <p className="text-sm text-slate-300">{t('admin.legal.intro')}</p>
 
       {query.data && !query.data.complete ? (
         <div

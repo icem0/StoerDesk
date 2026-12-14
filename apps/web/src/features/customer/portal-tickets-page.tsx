@@ -7,6 +7,8 @@ import type { CustomerObject, CustomerTicketDetail, CustomerTicketSummary } from
 
 import { ApiError, apiFetch } from '../../lib/api'
 import { useMe } from '../../auth/usePermission'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The portal of the customer (`specs/19-customer-portal.md` §19.5, ADR-0053):
@@ -87,9 +89,14 @@ export function PortalTicketsPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
-        <p className="text-sm text-slate-600">{t('portal.hint')}</p>
-        <p className="text-xs text-slate-500">{t('portal.addressHint')}</p>
+        <div className="flex items-center gap-1">
+          <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('portal.title') })}
+            text={[t('portal.hint'), t('portal.addressHint')].join('\n\n')}
+          />
+        </div>
       </div>
 
       {ticketsQuery.isError ? (

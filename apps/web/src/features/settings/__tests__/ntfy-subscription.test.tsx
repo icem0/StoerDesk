@@ -45,10 +45,10 @@ describe('NtfySubscription', () => {
   it('renders the label, the hint and one QR code for a configured topic', () => {
     const { container } = renderCard({ publicUrl: 'https://ntfy.sh', topic: 'stoerdesk' })
 
-    expect(screen.getByText(SUBSCRIBE_DE)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: SUBSCRIBE_DE })).toBeTruthy()
     expect(screen.getByText(HINT_DE)).toBeTruthy()
-    expect(container.querySelectorAll('svg')).toHaveLength(1)
-    expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe(QR_LABEL_DE)
+    expect(container.querySelectorAll('svg[role="img"]')).toHaveLength(1)
+    expect(container.querySelector('svg[role="img"]')?.getAttribute('aria-label')).toBe(QR_LABEL_DE)
   })
 
   it('renders nothing while the topic or the server address is empty', () => {
@@ -62,8 +62,8 @@ describe('NtfySubscription', () => {
     void i18n.changeLanguage('en')
     const { container } = renderCard({ publicUrl: 'https://ntfy.sh', topic: 'stoerdesk', deepLink: true })
 
-    expect(screen.getByText('Subscribe in the ntfy app')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Subscribe in the ntfy app' })).toBeTruthy()
     expect(screen.getByText('scan it with your phone')).toBeTruthy()
-    expect(container.querySelectorAll('svg')).toHaveLength(1)
+    expect(container.querySelectorAll('svg[role="img"]')).toHaveLength(1)
   })
 })

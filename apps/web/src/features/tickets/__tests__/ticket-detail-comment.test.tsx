@@ -182,12 +182,12 @@ describe('TicketDetailPage — the internal comment', () => {
     renderPage({ permissions: [] })
 
     await waitFor(() => composer())
-    expect(screen.queryByLabelText(/Interner Kommentar|Internal comment/i)).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /Interner Kommentar|Internal comment/i })).toBeNull()
 
     renderPage({ permissions: ['ticket.comment.internal'] })
 
     await waitFor(() =>
-      expect(screen.getByLabelText(/Interner Kommentar|Internal comment/i)).toBeTruthy(),
+      expect(screen.getByRole('checkbox', { name: /Interner Kommentar|Internal comment/i })).toBeTruthy(),
     )
   })
 
@@ -197,7 +197,7 @@ describe('TicketDetailPage — the internal comment', () => {
     })
 
     const field = await waitFor(() => composer())
-    fireEvent.click(screen.getByLabelText(/Interner Kommentar|Internal comment/i))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Interner Kommentar|Internal comment/i }))
     fireEvent.change(field, { target: { value: 'Nur für die Kollegen' } })
     fireEvent.click(screen.getByRole('button', { name: /Internen Kommentar speichern|Save the internal comment/i }))
 
@@ -217,7 +217,7 @@ describe('TicketDetailPage — the internal comment', () => {
     const field = await waitFor(() => composer())
     expect((field as HTMLElement).style.backgroundColor).toBe('')
 
-    fireEvent.click(screen.getByLabelText(/Interner Kommentar|Internal comment/i))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Interner Kommentar|Internal comment/i }))
 
     await waitFor(() =>
       expect((field as HTMLElement).style.backgroundColor).toBe('rgb(69, 10, 10)'),

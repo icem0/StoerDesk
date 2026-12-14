@@ -440,6 +440,17 @@ COOKIE_SECURE=true
 CORS_ORIGIN=https://stoerdesk.example.org
 ```
 
+and tell nginx in the `web` container which addresses belong to the proxy, so
+the API sees the real visitor address (rate limits, audit log; WP-M60-02):
+
+```
+WEB_TRUSTED_PROXIES=172.16.0.0/12      # the network of the proxy, comma-separated
+WEB_REAL_IP_HEADER=X-Forwarded-For     # CF-Connecting-IP behind a Cloudflare Tunnel
+```
+
+Without `WEB_TRUSTED_PROXIES` every visitor arrives with the address of the
+proxy and all of them share one rate-limit bucket.
+
 ## Consent banner and third-party scripts (ADR-0084)
 
 The administration page „Cookies & Einwilligung“ (`/admin/consent`) lists the third-party services of the installation. A service with a script address is loaded by the browser only after the visitor consented. If the reverse proxy sends a `Content-Security-Policy`, add the host of every script address to `script-src` (and the hosts the script talks to to `connect-src`), otherwise the browser blocks the script. The operator remains responsible for the texts and for a processing agreement with each provider.

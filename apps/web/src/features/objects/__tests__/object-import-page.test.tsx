@@ -151,7 +151,7 @@ describe('ObjectImportPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Preview|Preview/i }))
     await waitFor(() => expect(posts).toHaveLength(1))
 
-    fireEvent.click(screen.getByRole('button', { name: /Import|Import/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Import/i }))
 
     await waitFor(() => expect(posts).toHaveLength(2))
     expect(posts[1]?.url).toContain('/v1/objects/import')

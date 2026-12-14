@@ -1,10 +1,9 @@
 import { and, eq, inArray, isNotNull, lte, or } from 'drizzle-orm'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import { PgBoss } from 'pg-boss'
+import type { PgBoss } from 'pg-boss'
 import { CONSENT_EVENT_RETENTION_MONTHS } from '@stoerdesk/shared'
 
-import { createDatabase } from '../db/client'
 import type { Database } from '../db/client'
 import {
   bmaSyncRuns,
@@ -16,6 +15,7 @@ import {
 } from '../db/schema'
 import { readPrivacyRetentionSettings } from '../settings/privacy'
 import type { QrCleanupLogger } from './qr-cleanup'
+import { jobRuntime } from '../jobs/boss'
 
 /**
  * Daily privacy retention job (`specs/14-nfr.md` §15.2, ADR-0014 decision 1–3,
@@ -292,52 +292,45 @@ export async function runPrivacyRetention(
 /**
  * Starts pg-boss, creates the `privacy-retention` queue, registers the worker and
  * the daily 03:30 schedule and returns the instance so the caller can `stop()`
- * it. Each run opens its own short-lived pool, so the worker never shares the
- * request pool, and logs the four counters only.
+ * it. The jobs share one instance and one small pool (`jobs/boss.ts`,
+ * WP-M60-07), never the request pool; it logs the counters only.
  */
 export async function startPrivacyRetentionJob(
   connectionString: string,
   uploadDir: string,
   log?: QrCleanupLogger,
 ): Promise<PgBoss> {
-  const boss = new PgBoss({ connectionString })
+  const { boss, database } = await jobRuntime(connectionString)
 
   boss.on('error', (error: Error) => {
     // Message and stack only: pg-boss errors never carry credentials.
     log?.error({ err: error, queue: PRIVACY_RETENTION_QUEUE }, 'privacy retention job failed')
   })
 
-  await boss.start()
   await boss.createQueue(PRIVACY_RETENTION_QUEUE)
 
   await boss.work(PRIVACY_RETENTION_QUEUE, async () => {
-    const { client, database } = createDatabase(connectionString)
+    const {
+      anonymized,
+      contactsDeleted,
+      photosDeleted,
+      throttleDeleted,
+      syncRunsDeleted,
+      consentEventsDeleted,
+    } = await runPrivacyRetention(database, { uploadDir })
 
-    try {
-      const {
+    log?.info(
+      {
+        queue: PRIVACY_RETENTION_QUEUE,
         anonymized,
         contactsDeleted,
         photosDeleted,
         throttleDeleted,
         syncRunsDeleted,
         consentEventsDeleted,
-      } = await runPrivacyRetention(database, { uploadDir })
-
-      log?.info(
-        {
-          queue: PRIVACY_RETENTION_QUEUE,
-          anonymized,
-          contactsDeleted,
-          photosDeleted,
-          throttleDeleted,
-          syncRunsDeleted,
-          consentEventsDeleted,
-        },
-        'privacy retention run finished',
-      )
-    } finally {
-      await client.end({ timeout: 5 })
-    }
+      },
+      'privacy retention run finished',
+    )
   })
 
   await boss.schedule(PRIVACY_RETENTION_QUEUE, PRIVACY_RETENTION_CRON)

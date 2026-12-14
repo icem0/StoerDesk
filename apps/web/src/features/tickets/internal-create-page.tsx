@@ -19,6 +19,8 @@ import { ApiError, apiFetch } from '../../lib/api'
 import { ContactPicker } from './contact-picker'
 import { PhotoUpload } from './photo-upload'
 import { useFaultCatalog } from './use-fault-catalog'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Internal ticket creation page (`PLAN.md` §7 rule 1, WP-M2-16).
@@ -544,12 +546,19 @@ export function InternalCreatePage() {
         </div>
         {pickedObject?.pinned === true ? (
           <div className="flex flex-col gap-2 col-span-full">
-            <label
-              className="text-sm font-medium text-slate-200"
-              htmlFor="internal-create-object-info"
-            >
-              {t('internal.create.fields.objectInfo')}
-            </label>
+            <div className="flex items-center gap-1">
+              <label
+                className="text-sm font-medium text-slate-200"
+                htmlFor="internal-create-object-info"
+              >
+                {t('internal.create.fields.objectInfo')}
+              </label>
+              <HelpPopover
+                className={helpTriggerClass}
+                label={t('help:triggerFor', { name: t('internal.create.fields.objectInfo') })}
+                text={t('internal.create.fields.objectInfoHint')}
+              />
+            </div>
             <textarea
               className="rounded bg-slate-900 p-2 text-slate-100"
               id="internal-create-object-info"
@@ -558,7 +567,6 @@ export function InternalCreatePage() {
               onChange={(event) => setObjectInfo(event.target.value)}
               rows={3}
             />
-            <p className="text-xs text-slate-500">{t('internal.create.fields.objectInfoHint')}</p>
           </div>
         ) : null}
 
@@ -642,9 +650,15 @@ export function InternalCreatePage() {
 
         <fieldset className="col-span-full rounded border border-slate-700 p-3">
           <legend className="px-1 text-sm font-medium text-slate-200">
-            {t('internal.create.fields.reporter')}
+            <span className="inline-flex items-center gap-1">
+              {t('internal.create.fields.reporter')}
+              <HelpPopover
+                className={helpTriggerClass}
+                label={t('help:triggerFor', { name: t('internal.create.fields.reporter') })}
+                text={t('internal.create.fields.contactHint')}
+              />
+            </span>
           </legend>
-          <p className="mb-3 text-xs text-slate-500">{t('internal.create.fields.contactHint')}</p>
 
           <div className="mb-3 flex flex-wrap gap-4">
             <label className="flex items-center gap-2 text-sm text-slate-200">
@@ -797,9 +811,16 @@ export function InternalCreatePage() {
             {t('internal.create.fields.reportedAt')}
           </legend>
           <div className="flex flex-col gap-2 sm:max-w-xs">
-            <label className="text-sm font-medium text-slate-200" htmlFor="internal-reported-at">
-              {t('internal.create.fields.reportedAtLabel')}
-            </label>
+            <div className="flex items-center gap-1">
+              <label className="text-sm font-medium text-slate-200" htmlFor="internal-reported-at">
+                {t('internal.create.fields.reportedAtLabel')}
+              </label>
+              <HelpPopover
+                className={helpTriggerClass}
+                label={t('help:triggerFor', { name: t('internal.create.fields.reportedAtLabel') })}
+                text={t('internal.create.fields.reportedAtHint')}
+              />
+            </div>
             <input
               className="rounded bg-slate-900 p-2 text-slate-100"
               id="internal-reported-at"
@@ -807,7 +828,6 @@ export function InternalCreatePage() {
               value={reportedAt}
               onChange={(event) => setReportedAt(event.target.value)}
             />
-            <p className="text-xs text-slate-500">{t('internal.create.fields.reportedAtHint')}</p>
             {reportTimeWarning ? (
               <p className="text-sm text-rose-400" role="alert">
                 {t('internal.create.errors.reportTimeFuture')}

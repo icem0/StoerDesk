@@ -1,4 +1,4 @@
-import { PgBoss } from 'pg-boss'
+import type { PgBoss } from 'pg-boss'
 
 import type { Env } from '../config/env'
 import { createDatabase } from '../db/client'
@@ -9,11 +9,13 @@ import {
   type BmaSyncScheduleEnv,
 } from '../integrations/bmacloud/routes'
 import { syncBmaAnlagen } from '../integrations/bmacloud/sync'
+import { jobRuntime } from '../jobs/boss'
 
 /**
  * Scheduled BMAcloud pull (`specs/17-bmacloud-sync.md` §17.5, ADR-0003,
  * WP-M2-36, WP-M2-46). The shape follows `jobs/qr-cleanup.ts`: pg-boss owns the
- * cron, every job opens its own short-lived pool and the scheduler is started
+ * cron, the jobs share one instance and one small pool (`jobs/boss.ts`,
+ * WP-M60-07) and the scheduler is started
  * only from the direct API start — `buildServer()` and the test suite never
  * create the pg-boss schema.
  *
@@ -91,7 +93,7 @@ export async function startBmaAnlageSync(
     return undefined
   }
 
-  const boss = new PgBoss({ connectionString })
+  const { boss, database } = await jobRuntime(connectionString)
 
   boss.on('error', (error: Error) => {
     // Message and stack only: pg-boss errors never carry credentials.
@@ -101,12 +103,9 @@ export async function startBmaAnlageSync(
     })
   })
 
-  await boss.start()
   await boss.createQueue(BMA_ANLAGE_SYNC_QUEUE)
 
   await boss.work(BMA_ANLAGE_SYNC_QUEUE, async () => {
-    const { client: pool, database } = createDatabase(connectionString)
-
     try {
       // Resolved per run, so a key stored or deleted on the admin page needs no restart.
       const apiKey = await readBmaApiKey(database, env)
@@ -152,8 +151,6 @@ export async function startBmaAnlageSync(
         },
         'BMA sync run failed',
       )
-    } finally {
-      await pool.end({ timeout: 5 })
     }
   })
 

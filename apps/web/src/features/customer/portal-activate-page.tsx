@@ -5,6 +5,8 @@ import { useParams } from 'react-router-dom'
 import type { CustomerTokenAnswer } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * The activation of an account (`specs/19-customer-portal.md` §19.3,
@@ -49,8 +51,14 @@ export function PortalActivatePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t('auth.activate.title')}</h1>
-      <p className="text-sm text-slate-600">{t('auth.activate.hint')}</p>
+      <div className="flex items-center gap-1">
+        <h1 className="text-xl font-semibold">{t('auth.activate.title')}</h1>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('auth.activate.title') })}
+          text={t('auth.activate.hint')}
+        />
+      </div>
 
       {tokenQuery.data !== undefined ? (
         <p className="text-sm text-slate-700">{tokenQuery.data.email}</p>

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { t, type ServerLocale } from '@stoerdesk/shared'
+import { CHANNEL_TIMEOUT_MS, withDeadline } from './deadline'
 
 export interface SignalConfig {
   /** Base URL of an existing signal-cli JSON-RPC bridge, e.g. https://signal.example.org */
@@ -68,7 +69,10 @@ export async function sendSignalNotification(
     .update(`${config.source}:${text}:${Date.now()}:${Math.random()}`)
     .digest('hex')
 
-  const response = await fetchImpl(`${config.url.replace(/\/$/, '')}/api/v1/rpc`, {
+  const response = await withDeadline(
+    fetchImpl,
+    () => new SignalError('http_timeout', `signal-cli did not answer within ${CHANNEL_TIMEOUT_MS} ms`),
+  )(`${config.url.replace(/\/$/, '')}/api/v1/rpc`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
