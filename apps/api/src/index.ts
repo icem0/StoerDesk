@@ -32,6 +32,7 @@ import { settingsTextTemplateRoutes } from './settings/text-templates'
 import { settingsTicketDefaultsRoutes } from './settings/ticket-defaults'
 import { detectedErrorsRoutes } from './settings/detected-errors'
 import { corsOrigins, databaseConnectionUrl, loadDotEnvFile, loadEnv } from './config/env'
+import { notFoundHandler } from './config/notFound'
 import { createDatabase } from './db/client'
 import { runMigrations } from './db/migrate'
 import { externalObjectRoutes } from './objects/external'
@@ -156,6 +157,11 @@ export async function buildServer() {
       .code(envelope.statusCode ?? 500)
       .send({ code: envelope.code, params: envelope.params ?? {} })
   })
+
+  // An unknown route answers the same envelope: the handler of Fastify would name
+  // the route pattern and interpolate the request URI, which walks the internal
+  // route table of the API for any caller and amplifies its own answer.
+  app.setNotFoundHandler(notFoundHandler)
 
   // The session hook has to run before the routes that read `request.user`.
   await app.register(sessionPlugin, { database, env })

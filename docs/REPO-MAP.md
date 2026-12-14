@@ -79,7 +79,7 @@ The module table is split by area so an agent loads only the part it works in. A
 - [`docs/repo-map/api-oncall.md`](repo-map/api-oncall.md) — API: readiness (on-call) (18 modules)
 - [`docs/repo-map/api-stats.md`](repo-map/api-stats.md) — API: statistics and dashboard (12 modules)
 - [`docs/repo-map/api-objects.md`](repo-map/api-objects.md) — API: objects, customers and BMAcloud (17 modules)
-- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (47 modules)
+- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (48 modules)
 - [`docs/repo-map/web-features.md`](repo-map/web-features.md) — Web: features (50 modules)
 - [`docs/repo-map/web-admin.md`](repo-map/web-admin.md) — Web: administration (46 modules)
 - [`docs/repo-map/web.md`](repo-map/web.md) — Web: all other modules (35 modules)

@@ -139,6 +139,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-12 | the open dependency updates land together — pg-boss, fastify, argon2, vitest, postgres 4, react-i18next 18, ESLint 10, actions | done | yes |
 | WP-M60-13 | the report form page loses its helpers — report-form-helpers.ts, report-form-parts.tsx | done | yes |
 | WP-M60-14 | the captcha speaks the protocol of `altcha-lib` 2 — v2 challenge and payload, widget 3.9 | done | yes |
+| WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
 
 ## Validation
 
