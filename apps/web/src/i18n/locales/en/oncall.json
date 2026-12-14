@@ -106,7 +106,10 @@
       "deleteTitle": "Delete the shift?",
       "deleteQuestion": "The shift from {{from}} to {{to}} ({{technician}}) is deleted.",
       "deleteNotifies": "The technician is told that the duty is gone.",
-      "deleteCancel": "Cancel"
+      "deleteCancel": "Cancel",
+      "pattern": "{{weekdays}}, daily {{start}}–{{end}}",
+      "bookedElsewhere": "Already on duty in {{pool}}",
+      "pastShift": "The shift lies in the past."
     },
     "warnings": {
       "title": "Warnings",

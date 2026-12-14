@@ -626,6 +626,45 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(resolution.kind).toBe('unstaffed')
     })
 
+    it('answers the pattern of a block shift and none for a continuous one (WP-M46-12)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Muster ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      await db.insert(oncallShifts).values([
+        {
+          poolId: pool!.id,
+          state: 'UNFILLED',
+          startsAt: new Date('2031-04-07T05:00:00.000Z'),
+          endsAt: new Date('2031-04-10T15:00:00.000Z'),
+          patternBlocks: [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+        },
+        {
+          poolId: pool!.id,
+          state: 'UNFILLED',
+          startsAt: new Date('2031-04-11T05:00:00.000Z'),
+          endsAt: new Date('2031-04-12T05:00:00.000Z'),
+        },
+      ])
+
+      const response = await getShifts(
+        {
+          poolId: pool!.id,
+          from: '2031-04-06T00:00:00.000Z',
+          to: '2031-04-13T00:00:00.000Z',
+        },
+        cookies['oncall'],
+      )
+      const body = response.json<{ shifts: { patterns?: unknown[] }[] }>()
+
+      expect(response.statusCode).toBe(200)
+      expect(body.shifts.map((shift) => shift.patterns)).toEqual([
+        [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+        [],
+      ])
+    })
+
     it('refuses a shift that ends before it starts (WP-M46-10)', async () => {
       const response = await postShift(cookies['admin'], {
         poolId,

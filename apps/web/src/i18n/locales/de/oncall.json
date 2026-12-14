@@ -1,7 +1,7 @@
 {
   "readiness": {
     "title": "Bereitschaftskalender",
-    "hint": "Das aktuelle und das kommende Monat mit allen Schichten. Die Farbe eines Tages zeigt den Status der Schicht. Der jetrige Tag is specially marked. Die Zeiten gelten in Europe/Berlin.",
+    "hint": "Der aktuelle und der kommende Monat mit allen Schichten. Die Farbe eines Tages zeigt den Status der Schicht. Der heutige Tag ist hervorgehoben. Die Zeiten gelten in Europe/Berlin.",
     "previous": "Vorheriger Monat",
     "next": "Nächster Monat",
     "weekColumn": "KW",
@@ -106,7 +106,10 @@
       "deleteTitle": "Schicht löschen?",
       "deleteQuestion": "Die Schicht vom {{from}} bis {{to}} ({{technician}}) wird gelöscht.",
       "deleteNotifies": "Der Techniker wird benachrichtigt, dass seine Bereitschaft entfällt.",
-      "deleteCancel": "Abbrechen"
+      "deleteCancel": "Abbrechen",
+      "pattern": "{{weekdays}}, täglich {{start}}–{{end}}",
+      "bookedElsewhere": "Bereits eingeteilt in {{pool}}",
+      "pastShift": "Die Schicht liegt in der Vergangenheit."
     },
     "warnings": {
       "title": "Warnungen",

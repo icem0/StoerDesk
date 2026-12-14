@@ -143,6 +143,81 @@ function weekBounds(iso: string): { from: string; to: string } {
   }
 }
 
+type ShiftPattern = { weekdays: number[]; dailyStart: string; dailyEnd: string }
+
+/** The short local name of a weekday (0 = Sunday), „Mo“ in German. */
+function weekdayShort(weekday: number, locale: string): string {
+  // 07.01.2024 is a Sunday.
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(2024, 0, 7 + weekday)))
+    .replace(/\.$/, '')
+}
+
+/** „Mo–Do“ for consecutive weekdays of the week from Monday, else „Mo, Mi“. */
+function weekdaysLabel(weekdays: number[], locale: string): string {
+  const order = (weekday: number) => (weekday + 6) % 7
+  const sorted = [...weekdays].sort((a, b) => order(a) - order(b))
+  const consecutive = sorted.every(
+    (weekday, index) => index === 0 || order(weekday) === order(sorted[index - 1]!) + 1,
+  )
+
+  if (sorted.length > 2 && consecutive) {
+    return `${weekdayShort(sorted[0]!, locale)}–${weekdayShort(sorted[sorted.length - 1]!, locale)}`
+  }
+
+  return sorted.map((weekday) => weekdayShort(weekday, locale)).join(', ')
+}
+
+/**
+ * The instants of duty of a shift (WP-M46-12): its whole span without a
+ * pattern, else the daily window of every covered day inside the span.
+ */
+function dutyIntervals(shift: OnCallShift): { from: number; to: number }[] {
+  const spanFrom = new Date(shift.startsAt).getTime()
+  const spanTo = new Date(shift.endsAt).getTime()
+  const patterns: ShiftPattern[] = shift.patterns ?? []
+
+  if (patterns.length === 0) {
+    return [{ from: spanFrom, to: spanTo }]
+  }
+
+  const intervals: { from: number; to: number }[] = []
+  const lastDay = localIsoDate(new Date(spanTo))
+
+  for (let day = localIsoDate(new Date(spanFrom)); day <= lastDay; day = addDaysToIso(day, 1)) {
+    const [year, month, date] = day.split('-').map((part) => Number(part))
+    const weekday = new Date(Date.UTC(year!, month! - 1, date!)).getUTCDay()
+
+    for (const pattern of patterns) {
+      if (!pattern.weekdays.includes(weekday)) {
+        continue
+      }
+
+      const endDay = pattern.dailyEnd <= pattern.dailyStart ? addDaysToIso(day, 1) : day
+      const endTime = pattern.dailyEnd === '24:00' ? '00:00' : pattern.dailyEnd
+      const from = fromZonedTime(`${day}T${pattern.dailyStart}:00`, ONCALL_TIMEZONE).getTime()
+      const to = fromZonedTime(
+        `${pattern.dailyEnd === '24:00' ? addDaysToIso(day, 1) : endDay}T${endTime}:00`,
+        ONCALL_TIMEZONE,
+      ).getTime()
+
+      intervals.push({ from: Math.max(from, spanFrom), to: Math.min(to, spanTo) })
+    }
+  }
+
+  return intervals.filter((interval) => interval.to > interval.from)
+}
+
+/** Whether the duty of two shifts meets, pattern aware (WP-M46-12). */
+function dutiesOverlap(left: OnCallShift, right: OnCallShift): boolean {
+  const rightIntervals = dutyIntervals(right)
+
+  return dutyIntervals(left).some((a) => rightIntervals.some((b) => a.from < b.to && b.from < a.to))
+}
+
+/** The states in which a technician holds a shift. */
+const HOLDING_STATES = new Set(['DRAFT', 'PLANNED', 'CONFIRMED', 'SWAP_REQUESTED'])
+
 function displayName(member: PoolMember): string {
   const name = `${member.givenName} ${member.familyName}`.trim()
 
@@ -255,6 +330,8 @@ export function PlanningSection({
   const weekStartWeekday = settings.data?.weekStartWeekday ?? 1
   const poolId = chosenPoolId ?? defaultPoolId ?? settings.data?.defaultPoolId ?? pools[0]?.id ?? ''
   const shifts = useShifts(poolId, weekStart)
+  // The shifts of every pool of the week, for the double-booking hint (WP-M46-12).
+  const allShifts = useShifts('', weekStart)
   const members = useMembers(poolId)
 
   const activePool = pools.find((pool) => pool.id === poolId)
@@ -395,6 +472,26 @@ export function PlanningSection({
     }
   }
 
+  /** The pool of another shift that already holds `userId` during `shift`. */
+  const bookedElsewhere = (shift: OnCallShift, userId: string | null): string | null => {
+    if (userId === null) {
+      return null
+    }
+
+    const clash = (allShifts.data?.shifts ?? []).find(
+      (other) =>
+        other.id !== shift.id &&
+        other.poolId !== shift.poolId &&
+        other.userId === userId &&
+        HOLDING_STATES.has(other.state) &&
+        dutiesOverlap(shift, other),
+    )
+
+    return clash === undefined
+      ? null
+      : (pools.find((pool) => pool.id === clash.poolId)?.name ?? '—')
+  }
+
   const declined = rows.filter((shift) => shift.state === 'DECLINED').length
   const unfilled = rows.filter((shift) => shift.state === 'UNFILLED').length
 
@@ -528,7 +625,22 @@ export function PlanningSection({
                         shift.state === 'DECLINED' ? 'bg-rose-950/20' : ''
                       }`}
                     >
-                      <td className="py-2 pr-2">{formatInstant(shift.startsAt, i18n.language)}</td>
+                      <td className="py-2 pr-2">
+                        {formatInstant(shift.startsAt, i18n.language)}
+                        {(shift.patterns ?? []).map((pattern, index) => (
+                          <span
+                            className="block text-xs text-slate-400"
+                            data-testid="planning-pattern"
+                            key={index}
+                          >
+                            {t('admin.grid.pattern', {
+                              weekdays: weekdaysLabel(pattern.weekdays, i18n.language),
+                              start: pattern.dailyStart,
+                              end: pattern.dailyEnd,
+                            })}
+                          </span>
+                        ))}
+                      </td>
                       <td className="py-2 pr-2">{formatInstant(shift.endsAt, i18n.language)}</td>
                       <td className="py-2 pr-2">{pool?.name ?? '—'}</td>
                       <td
@@ -605,11 +717,19 @@ export function PlanningSection({
                               ? t('admin.grid.releaseUnassigned')
                               : t('admin.grid.unassigned')}
                           </option>
-                          {candidates.map((member) => (
-                            <option key={member.id} value={member.id}>
-                              {displayName(member)}
-                            </option>
-                          ))}
+                          {candidates.map((member) => {
+                            const elsewhere = bookedElsewhere(shift, member.id)
+
+                            return (
+                              <option key={member.id} value={member.id}>
+                                {elsewhere === null
+                                  ? displayName(member)
+                                  : `${displayName(member)} — ${t('admin.grid.bookedElsewhere', {
+                                      pool: elsewhere,
+                                    })}`}
+                              </option>
+                            )
+                          })}
                           {shift.userId !== null && !inMembers ? (
                             <option value={shift.userId}>{technicianName(shift)}</option>
                           ) : null}
@@ -628,6 +748,21 @@ export function PlanningSection({
                             </optgroup>
                           ) : null}
                         </select>
+                        {bookedElsewhere(shift, shift.userId) !== null ? (
+                          <p
+                            className="mt-1 text-xs text-amber-300"
+                            data-testid="planning-double-booking"
+                          >
+                            {t('admin.grid.bookedElsewhere', {
+                              pool: bookedElsewhere(shift, shift.userId),
+                            })}
+                          </p>
+                        ) : null}
+                        {new Date(shift.endsAt) < new Date() ? (
+                          <p className="mt-1 text-xs text-slate-400" data-testid="planning-past">
+                            {t('admin.grid.pastShift')}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="py-2">
                         <div className="flex flex-wrap gap-2">

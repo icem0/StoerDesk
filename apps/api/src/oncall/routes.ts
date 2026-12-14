@@ -252,6 +252,10 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             updatedAt: oncallShifts.updatedAt,
             offeredAt: oncallShifts.offeredAt,
             offeredGroupId: oncallShifts.offeredGroupId,
+            weekdays: oncallShifts.weekdays,
+            dailyStart: oncallShifts.dailyStart,
+            dailyEnd: oncallShifts.dailyEnd,
+            patternBlocks: oncallShifts.patternBlocks,
           })
           .from(oncallShifts)
           .innerJoin(oncallPools, eq(oncallPools.id, oncallShifts.poolId))
@@ -318,6 +322,8 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             shifts: rows.map((row) => ({
               ...shiftRow(row),
               technician: row.userId === null ? null : (technicians.get(row.userId) ?? null),
+              // The planning shows what a block shift means (WP-M46-12).
+              patterns: parseOncallPatterns(row),
             })),
           }),
         )

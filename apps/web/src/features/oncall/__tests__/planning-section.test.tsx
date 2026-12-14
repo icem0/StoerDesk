@@ -388,3 +388,139 @@ describe('PlanningSection — the handling of the planning (WP-M46-11)', () => {
     expect(screen.queryByText(/1 Schichten erzeugt/)).toBeNull()
   })
 })
+
+describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
+  const technicianId = '44444444-4444-4444-8444-444444444444'
+  const otherPoolId = '88888888-8888-4888-8888-888888888888'
+
+  // Monday 07.12.2026 07:00 to Thursday 10.12.2026 17:00 in Berlin.
+  const block = {
+    ...weekShift(),
+    state: 'PLANNED',
+    userId: technicianId,
+    technician: {
+      id: technicianId,
+      givenName: 'Tina',
+      familyName: 'Technik',
+      email: 'tina@example.org',
+    },
+    startsAt: '2026-12-07T06:00:00.000Z',
+    endsAt: '2026-12-10T16:00:00.000Z',
+    patterns: [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+  }
+
+  function stubWith(otherShift: Record<string, unknown>) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-06T12:00:00.000Z'))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.includes('/v1/me')) {
+          return Response.json({
+            user: {
+              id: '11111111-1111-4111-8111-111111111111',
+              email: 'admin@example.org',
+              locale: 'de',
+              roles: ['admin'],
+              permissions: ['oncall.read', 'oncall.admin', 'oncall.plan', 'oncall.read_names'],
+            },
+          })
+        }
+
+        if (url.includes('/members')) {
+          return Response.json({
+            members: [
+              {
+                id: technicianId,
+                givenName: 'Tina',
+                familyName: 'Technik',
+                email: 'tina@example.org',
+              },
+            ],
+          })
+        }
+
+        if (url.includes('/settings/oncall')) {
+          return Response.json({ weekStartWeekday: 1, defaultPoolId: poolId })
+        }
+
+        if (url.includes('/v1/oncall/shifts?')) {
+          return Response.json({
+            shifts: url.includes('poolId=')
+              ? [block]
+              : [block, { ...otherShift, poolId: otherPoolId }],
+          })
+        }
+
+        return Response.json({ groups: [] })
+      }),
+    )
+  }
+
+  function renderBoth() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    return render(
+      <QueryClientProvider client={client}>
+        <I18nextProvider i18n={i18n}>
+          <PlanningSection
+            defaultPoolId={poolId}
+            mayAdmin
+            mayPlan
+            pools={[
+              { id: poolId, name: 'Verwaltung' },
+              { id: otherPoolId, name: 'Elektro' },
+            ]}
+          />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    )
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the pattern of a block shift and warns about an overlapping duty elsewhere', async () => {
+    stubWith({
+      ...block,
+      id: '99999999-9999-4999-8999-999999999999',
+      startsAt: '2026-12-08T11:00:00.000Z',
+      endsAt: '2026-12-08T13:00:00.000Z',
+      patterns: [],
+    })
+    renderBoth()
+
+    expect((await screen.findByTestId('planning-pattern')).textContent).toBe(
+      'Mo–Do, täglich 07:00–17:00',
+    )
+    expect((await screen.findByTestId('planning-double-booking')).textContent).toBe(
+      'Bereits eingeteilt in Elektro',
+    )
+  })
+
+  it('does not warn when the daily windows of the two shifts never meet', async () => {
+    stubWith({
+      ...block,
+      id: '99999999-9999-4999-8999-999999999999',
+      // The night duty of the other pool: 18:00 to 06:00 every day.
+      startsAt: '2026-12-07T17:00:00.000Z',
+      endsAt: '2026-12-11T05:00:00.000Z',
+      patterns: [{ weekdays: [1, 2, 3, 4], dailyStart: '18:00', dailyEnd: '06:00' }],
+    })
+    renderBoth()
+
+    await screen.findByTestId('planning-pattern')
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.filter((call) => String(call[0]).includes('/v1/oncall/shifts?')),
+      ).toHaveLength(2),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('planning-double-booking')).toBeNull()
+  })
+})
