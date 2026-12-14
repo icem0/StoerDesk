@@ -1579,7 +1579,7 @@ export function TicketDetailPage() {
         </div>
 
         <div className="flex flex-col gap-3 border-b border-slate-700/70 px-4 py-3">
-          {status !== 'CLOSED' && status !== 'CANCELLED' && stageButtons.length > 0 && (
+          {!ticket.statusFinal && stageButtons.length > 0 && (
             <div>
               <p className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">
                 {t('detail.escalation.stageLabel')}
@@ -1620,7 +1620,7 @@ export function TicketDetailPage() {
           )}
         </div>
 
-        {status !== 'CLOSED' && status !== 'CANCELLED' && (
+        {!ticket.statusFinal && (
           <div className="p-4">
             {mayWriteInternal ? (
               <div className="flex items-center gap-1">

@@ -1,7 +1,7 @@
 # WP-M46-04: every reader of „open“ follows the final flag
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-03
 phase: 46
 milestone: m46
@@ -97,8 +97,8 @@ finds no reader outside the seed and the tests.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: `dashboard/service.ts`, `stats/compliance.ts`, `tickets/escalation.ts`, `tickets/pauses.ts`, `tickets/detail.ts`, `packages/shared/src/schemas/ticket.ts`, `ticket-detail-page.tsx`, `status-page.tsx`, `object-ticket-page.tsx`, de/en `ticket.json` + dashboard and status page tests.
+- Interfaces added: `ticket.statusFinal` in the detail answer; `publicAcknowledgedAt(events)` in the shared contract; `status.acknowledgedAtLabel`. `OPEN_TICKET_STATUSES` and `isOpenTicketStatus` are gone.
+- Verified: typecheck, vitest of api dashboard/tickets/stats/escalation (300) and web tickets (116) against Postgres 16.
 - Follow-up WP: none
-- Open question (if any):
+- Open question (if any): none

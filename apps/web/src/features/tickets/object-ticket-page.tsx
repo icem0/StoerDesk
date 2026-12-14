@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
-import { qrTokenSchema, type PublicObjectComment, type PublicObjectTicket } from '@stoerdesk/shared'
+import { publicAcknowledgedAt, qrTokenSchema, type PublicObjectComment, type PublicObjectTicket } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
 
@@ -79,6 +79,7 @@ export function ObjectTicketPage() {
     )
 
   const data = ticket.data
+  const feedbackAt = data === undefined ? null : publicAcknowledgedAt(data.events)
 
   return (
     <main className="min-h-dvh bg-slate-950 text-slate-100">
@@ -122,10 +123,18 @@ export function ObjectTicketPage() {
                   <dt className="inline text-slate-400">{t('status.reportedAtLabel')} </dt>
                   <dd className="inline">{format(data.reportedAt)}</dd>
                 </div>
-                <div>
-                  <dt className="inline text-slate-400">{t('status.deadlineLabel')} </dt>
-                  <dd className="inline">{format(data.deadlineAt)}</dd>
-                </div>
+                {/* An acknowledged ticket names the time of the feedback, not the deadline (WP-M46-04). */}
+                {feedbackAt === null ? (
+                  <div>
+                    <dt className="inline text-slate-400">{t('status.deadlineLabel')} </dt>
+                    <dd className="inline">{format(data.deadlineAt)}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt className="inline text-slate-400">{t('status.acknowledgedAtLabel')} </dt>
+                    <dd className="inline">{format(feedbackAt)}</dd>
+                  </div>
+                )}
               </dl>
 
               <div className="flex flex-col gap-2">

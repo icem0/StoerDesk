@@ -295,6 +295,7 @@
     "ticketNo": "Reference number {{ticketNo}}",
     "reportedAtLabel": "Reported on:",
     "deadlineLabel": "Feedback by:",
+    "acknowledgedAtLabel": "Feedback given on:",
     "timeline": "History",
     "values": {
       "NEW": "New",
