@@ -34,7 +34,14 @@ type GeneratedSlot = OncallSlot & { patterns?: OncallBlockPattern[] }
 
 const CREATABLE_STATES = new Set<OnCallShiftState>(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
 
-const UPDATABLE_TO = new Set<OnCallShiftState>(['DRAFT', 'PLANNED'])
+/** The states whose technician holds the shift and is told of its delete. */
+const RELEASE_STATES = new Set<OnCallShiftState>([
+  'DRAFT',
+  'PLANNED',
+  'CONFIRMED',
+  'SWAP_REQUESTED',
+])
+const UPDATABLE_TO = new Set<OnCallShiftState>(['UNFILLED', 'DRAFT', 'PLANNED'])
 
 export class OncallServiceError extends Error {
   readonly statusCode: number
@@ -181,6 +188,13 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
   const now = new Date()
   const slotStart = startsAt ?? new Date(now.getTime() + 24 * 60 * 60 * 1000)
   const slotEnd = endsAt ?? new Date(slotStart.getTime() + 7 * 24 * 60 * 60 * 1000)
+
+  // A shift ends after it starts (WP-M46-10).
+  if (slotEnd.getTime() <= slotStart.getTime()) {
+    throw new OncallServiceError(422, 'oncall_shift_range_invalid', {
+      fields: ['startsAt', 'endsAt'],
+    })
+  }
 
   return await database.transaction(async (tx) => {
     // A parallel shift of the same pool takes the next free slot (WP-M53-09).
@@ -431,7 +445,11 @@ export async function updateShift(
   const fromState = shift.state as OnCallShiftState
   let toState: OnCallShiftState | undefined
 
-  if (patch.userId !== undefined) {
+  // A staffed shift always names its technician (WP-M46-10): removing the
+  // technician makes the shift `UNFILLED` again, whatever it was.
+  if (patch.userId === null) {
+    toState = 'UNFILLED'
+  } else if (patch.userId !== undefined) {
     toState = patch.publish === true ? 'PLANNED' : 'DRAFT'
   } else if (patch.publish === true) {
     toState = 'PLANNED'
@@ -441,11 +459,37 @@ export async function updateShift(
     return toShiftResult(shift)
   }
 
+  const staffed = fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED'
+
+  // A handover to the technician who already holds the shift changes nothing.
+  if (staffed && patch.userId !== undefined && patch.userId === shift.userId) {
+    return toShiftResult(shift)
+  }
+
+  const nextUserId = patch.userId !== undefined ? patch.userId : shift.userId
+
+  if (toState === 'PLANNED' && nextUserId === null) {
+    throw new OncallServiceError(409, 'oncall_shift_unassigned', { shiftId })
+  }
+
+  // The technician who declined never gets the shift back silently: the
+  // publication of a declined shift needs a new technician.
+  if (
+    fromState === 'DECLINED' &&
+    toState === 'PLANNED' &&
+    (patch.userId === undefined || patch.userId === shift.userId)
+  ) {
+    throw new OncallServiceError(409, 'oncall_shift_invalid_transition', {
+      shiftId,
+      from: fromState,
+      to: toState,
+    })
+  }
+
   // The handover of the admin: a confirmed or swapped shift goes back to
   // `PLANNED` with the new technician (WP-M23-10) — it counts for the coupling
   // again and the new technician has to accept it.
-  const handover =
-    patch.userId !== undefined && (fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED')
+  const handover = patch.userId !== undefined && staffed
 
   if (handover) {
     // The handover belongs to the admin alone (WP-M23-10): the route is
@@ -455,7 +499,9 @@ export async function updateShift(
       throw new OncallServiceError(403, 'forbidden', { fields: ['shiftId'] })
     }
 
-    toState = 'PLANNED'
+    // A release (no technician) is the release of ADR-0058: the shift is
+    // `UNFILLED` again and the technician learns that his duty is gone.
+    toState = patch.userId === null ? 'UNFILLED' : 'PLANNED'
   }
 
   if (!handover && (!CREATABLE_STATES.has(fromState) || !UPDATABLE_TO.has(toState))) {
@@ -689,7 +735,13 @@ export async function deleteShift(
     // shift, so it survives the delete of the shift. The technician of a
     // locked shift of the past is not told: the duty was held already
     // (ADR-0066).
-    if (lock === undefined && shift.userId !== null) {
+    // Only a technician who holds the shift loses a duty: the one who declined
+    // it gave it back himself (WP-M46-10).
+    if (
+      lock === undefined &&
+      shift.userId !== null &&
+      RELEASE_STATES.has(shift.state as OnCallShiftState)
+    ) {
       await enqueueOncallOutbox(
         tx,
         {

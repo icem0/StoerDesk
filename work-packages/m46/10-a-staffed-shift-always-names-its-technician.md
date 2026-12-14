@@ -1,7 +1,7 @@
 # WP-M46-10: a staffed shift always names its technician
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: —
 phase: 46
 milestone: m46
@@ -117,8 +117,10 @@ it the gate is reported as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP:
-- Open question (if any):
+- Files changed: `oncall/service.ts`, `oncall/coupling.ts`, `planning-section.tsx`, de/en `oncall.json`, `routes.integration.spec.ts`.
+- Interfaces added: codes `oncall_shift_unassigned`, `oncall_shift_range_invalid`; `UNFILLED` is a target of `updateShift`.
+- Deviation: `409 oncall_shift_exists` is not added. Parallel shifts (WP-M53-09, written later) made the unique key `(pool_id, starts_at, ends_at, slot)` and `createShift` takes the next free slot, so a second shift of the same start is wanted now.
+- Existing data: `SELECT id FROM oncall_shifts WHERE state IN ('PLANNED','CONFIRMED','SWAP_REQUESTED') AND user_id IS NULL` finds the staffed shifts without technician; the coupling now treats them as unstaffed.
+- Verified: api oncall, tickets, notifications tests and web oncall tests against Postgres 16.
+- Follow-up WP: none
+- Open question (if any): none

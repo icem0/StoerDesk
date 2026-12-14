@@ -46,6 +46,9 @@ const handledErrorCodes = [
   'oncall_shift_started',
   'oncall_range_too_large',
   'oncall_range_invalid',
+  'oncall_shift_unassigned',
+  'oncall_shift_invalid_transition',
+  'oncall_shift_range_invalid',
   'oncall_pool_inactive',
 ] as const
 
@@ -231,11 +234,14 @@ export function PlanningSection({
     mutationFn: () => {
       const { from, to } = weekBounds(weekStart)
 
-      return apiFetch<{ created: number; skipped: number; overlapping: number }>('/v1/oncall/shifts/generate', {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: JSON.stringify({ poolId, from, to }),
-      })
+      return apiFetch<{ created: number; skipped: number; overlapping: number }>(
+        '/v1/oncall/shifts/generate',
+        {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: JSON.stringify({ poolId, from, to }),
+        },
+      )
     },
     onSuccess: (result) => {
       setFeedback(
@@ -450,10 +456,19 @@ export function PlanningSection({
                               return
                             }
 
+                            // „Nicht zugewiesen“ never publishes: the shift
+                            // is unfilled again and its technician is told
+                            // (WP-M46-10).
+                            if (value === '') {
+                              update.mutate({ id: shift.id, body: { userId: null } })
+
+                              return
+                            }
+
                             update.mutate({
                               id: shift.id,
                               body: {
-                                userId: value === '' ? null : value,
+                                userId: value,
                                 // The handover of a confirmed or swapped shift
                                 // stays published (WP-M23-10); every other
                                 // assignment waits for the publication.
@@ -465,7 +480,11 @@ export function PlanningSection({
                           }}
                           disabled={!mayAdmin || update.isPending || offer.isPending}
                         >
-                          <option value="">{t('admin.grid.unassigned')}</option>
+                          <option value="">
+                            {shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED'
+                              ? t('admin.grid.releaseUnassigned')
+                              : t('admin.grid.unassigned')}
+                          </option>
                           {candidates.map((member) => (
                             <option key={member.id} value={member.id}>
                               {displayName(member)}

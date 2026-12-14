@@ -11,6 +11,7 @@ import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { oncallPools, oncallShifts } from '../../db/schema'
+import { resolveOnCallPerson } from '../coupling'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -534,14 +535,106 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     })
 
     it('publishes a DRAFT shift via PATCH', async () => {
-      const draft = await postShift(cookies['admin'], { poolId })
+      const draft = await postShift(cookies['admin'], {
+        poolId,
+        userId: oncallId,
+        startsAt: '2031-01-06T06:00:00.000Z',
+        endsAt: '2031-01-13T06:00:00.000Z',
+      })
       const draftId = draft.json<ShiftRow>().id
+
+      expect(draft.json<ShiftRow>().state).toBe('DRAFT')
 
       const response = await patchShift(cookies['admin'], draftId, { publish: true })
       const body = response.json<ShiftRow>()
 
       expect(response.statusCode).toBe(200)
       expect(body.state).toBe('PLANNED')
+    })
+
+    it('never publishes a shift without a technician (WP-M46-10)', async () => {
+      const unfilled = await postShift(cookies['admin'], {
+        poolId,
+        startsAt: '2031-01-13T06:00:00.000Z',
+        endsAt: '2031-01-20T06:00:00.000Z',
+      })
+
+      const response = await patchShift(cookies['admin'], unfilled.json<ShiftRow>().id, {
+        publish: true,
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json<ErrorResponseBody>().code).toBe('oncall_shift_unassigned')
+    })
+
+    it('makes a shift unfilled when its technician is removed (WP-M46-10)', async () => {
+      const planned = await postShift(cookies['admin'], {
+        poolId,
+        userId: oncallId,
+        publish: true,
+        startsAt: '2031-01-20T06:00:00.000Z',
+        endsAt: '2031-01-27T06:00:00.000Z',
+      })
+
+      const response = await patchShift(cookies['admin'], planned.json<ShiftRow>().id, {
+        userId: null,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<ShiftRow>()).toMatchObject({ state: 'UNFILLED', userId: null })
+    })
+
+    it('gives a declined shift back only to a new technician (WP-M46-10)', async () => {
+      const [declined] = await db
+        .insert(oncallShifts)
+        .values({
+          poolId,
+          userId: oncallId,
+          state: 'DECLINED',
+          startsAt: new Date('2031-02-10T06:00:00.000Z'),
+          endsAt: new Date('2031-02-17T06:00:00.000Z'),
+          declinedAt: new Date(),
+        })
+        .returning({ id: oncallShifts.id })
+
+      const republished = await patchShift(cookies['admin'], declined!.id, { publish: true })
+
+      expect(republished.statusCode).toBe(409)
+      expect(republished.json<ErrorResponseBody>().code).toBe('oncall_shift_invalid_transition')
+    })
+
+    it('counts a staffed shift without a technician as unstaffed (WP-M46-10)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Ohne Techniker ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      // The technician was deleted: `ON DELETE SET NULL` left the shift.
+      await db.insert(oncallShifts).values({
+        poolId: pool!.id,
+        userId: null,
+        state: 'CONFIRMED',
+        startsAt: new Date('2031-03-03T06:00:00.000Z'),
+        endsAt: new Date('2031-03-10T06:00:00.000Z'),
+      })
+
+      const resolution = await resolveOnCallPerson(db, {
+        at: new Date('2031-03-04T10:00:00.000Z'),
+        poolId: pool!.id,
+      })
+
+      expect(resolution.kind).toBe('unstaffed')
+    })
+
+    it('refuses a shift that ends before it starts (WP-M46-10)', async () => {
+      const response = await postShift(cookies['admin'], {
+        poolId,
+        startsAt: '2031-02-03T06:00:00.000Z',
+        endsAt: '2031-02-03T06:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(422)
+      expect(response.json<ErrorResponseBody>().code).toBe('oncall_shift_range_invalid')
     })
 
     it('rejects PATCH and DELETE on an unknown shift with 404', async () => {
