@@ -230,6 +230,12 @@ export const TICKET_STATUS_VALUES = [
 
 export const ticketStatusSchema = z.enum(TICKET_STATUS_VALUES)
 
+/**
+ * The key of a status of the administration (WP-M14-36): one of the seeded
+ * keys or a status the office created, such as a final `DONE` (WP-M46-03).
+ */
+export const ticketStatusKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/)
+
 /** Only these event types are visible to the reporter; everything else stays internal. */
 export const PUBLIC_TICKET_EVENT_TYPES = [
   'created',
@@ -268,7 +274,7 @@ export const publicTicketEventSchema = z.object({
 
 export const publicTicketStatusResponseSchema = z.object({
   ticketNo: z.string(),
-  status: ticketStatusSchema,
+  status: ticketStatusKeySchema,
   reportedAt: z.iso.datetime(),
   deadlineAt: z.iso.datetime(),
   events: z.array(publicTicketEventSchema),
@@ -282,6 +288,10 @@ export type PublicTicketStatus = z.infer<typeof publicTicketStatusResponseSchema
  *
  * "Open" is every status of the workflow of `PLAN.md` §7 except `CLOSED` and
  * `CANCELLED`: a ticket stays open from the report until the office closes it.
+ *
+ * @deprecated WP-M46-03: „open“ follows the flag `is_terminal` of the status
+ * administration — use `openStatusCondition` / `readFinalStatusKeys` of
+ * `apps/api/src/tickets/status-service.ts`. WP-M46-04 removes the last readers.
  */
 export const OPEN_TICKET_STATUSES = [
   'NEW',
@@ -295,6 +305,7 @@ export const OPEN_TICKET_STATUSES = [
 
 export type OpenTicketStatus = (typeof OPEN_TICKET_STATUSES)[number]
 
+/** @deprecated WP-M46-03: use `readFinalStatusKeys` of the API (see above). */
 export function isOpenTicketStatus(status: string): status is OpenTicketStatus {
   return (OPEN_TICKET_STATUSES as readonly string[]).includes(status)
 }
@@ -312,7 +323,7 @@ export const publicOpenTicketsQuerySchema = z.object({
 export const publicOpenTicketSchema = z.object({
   ticketId: z.uuid(),
   ticketNo: z.string(),
-  status: ticketStatusSchema,
+  status: ticketStatusKeySchema,
   reportedAt: z.iso.datetime(),
 })
 
@@ -382,7 +393,7 @@ export const publicTicketCommentResponseSchema = z.object({
  */
 export const publicObjectTicketSchema = z.object({
   ticketNo: z.string(),
-  status: ticketStatusSchema,
+  status: ticketStatusKeySchema,
   reportedAt: z.iso.datetime(),
   deadlineAt: z.iso.datetime(),
   events: z.array(publicTicketEventSchema),
@@ -818,7 +829,6 @@ export type DbTicketStatus = {
  * the escalation stages and the tickets reference it.
  */
 
-export const ticketStatusKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/)
 
 export const ticketStatusCreateRequestSchema = z.object({
   key: ticketStatusKeySchema,

@@ -2,7 +2,6 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import {
   PUBLIC_TICKET_EVENT_TYPES,
-  isOpenTicketStatus,
   publicObjectCommentRequestSchema,
   publicObjectCommentResponseSchema,
   publicObjectTicketSchema,
@@ -13,6 +12,7 @@ import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
 import { isReportSuspicious, recordReportAttempt } from './spam'
+import { readFinalStatusKeys } from './status-service'
 
 /**
  * The public view of an open ticket of an object and the comment of the object
@@ -77,7 +77,9 @@ async function resolveOpenTicket(database: Db, qrToken: string, ticketNo: string
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 
-  if (!isOpenTicketStatus(ticket.status)) {
+  const finalKeys = await readFinalStatusKeys(database)
+
+  if (finalKeys.has(ticket.status)) {
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 
