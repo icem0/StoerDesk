@@ -149,7 +149,12 @@ describe.skipIf(testDatabase.status === 'unavailable')('rbac tables and seed (in
     const custom = onlyRow(
       await db
         .insert(roles)
-        .values({ key: 'dispatch_lead', isSystem: false })
+        .values({
+          key: 'dispatch_lead',
+          labelDe: 'Einsatzleitung',
+          labelEn: 'Dispatch lead',
+          isSystem: false,
+        })
         .returning({ id: roles.id }),
       'custom role',
     )

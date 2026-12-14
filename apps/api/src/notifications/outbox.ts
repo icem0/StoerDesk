@@ -438,6 +438,20 @@ const cooperationMessageOf = (
 const COOPERATION_EVENTS = new Set(['oncall.offered', 'oncall.mentioned', 'oncall.shift_reminder'])
 
 /**
+ * The mention in a comment of a ticket (ADR-0085): the colleague learns who
+ * wrote, in which ticket and the start of the text. An internal comment is
+ * only ever sent to colleagues, so its excerpt may travel.
+ */
+const ticketMentionMessageOf = (target: Record<string, unknown>): MessagePriority => ({
+  title: t('de', 'notification.ticket_mentioned_title', { ticket: param(target.ticketNo) }),
+  body: t('de', 'notification.ticket_mentioned_body', {
+    author: param(target.authorName),
+    excerpt: param(target.excerpt),
+  }),
+  priority: param(target.priority),
+})
+
+/**
  * Builds the channel message from the machine-readable row params — ticket
  * number, priority, object name and location, system type, short text and the
  * AA/SA work order number — no photo, no contact data, no translated UI text
@@ -457,6 +471,10 @@ export const messageOf = (target: Record<string, unknown>, eventType = ''): Mess
 
   if (COOPERATION_EVENTS.has(eventType)) {
     return cooperationMessageOf(target, eventType)
+  }
+
+  if (eventType === 'ticket.mentioned') {
+    return ticketMentionMessageOf(target)
   }
 
   if (target.shiftId !== undefined && target.shiftId !== null) {

@@ -622,7 +622,49 @@
       "idx": 88,
       "version": "7",
       "when": 1797127601010,
-      "tag": "0088_public_attempt_dimensions",
+      "tag": "0088_role_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797127602010,
+      "tag": "0089_contact_given_family_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797127603010,
+      "tag": "0090_contact_change_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797127604010,
+      "tag": "0091_privacy_notice_and_contact_use",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797128604010,
+      "tag": "0092_consent_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797129604010,
+      "tag": "0093_ticket_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797130604010,
+      "tag": "0094_public_attempt_dimensions",
       "breakpoints": true
     }
   ]

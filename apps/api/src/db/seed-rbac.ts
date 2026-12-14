@@ -4,6 +4,7 @@ import {
   DEFAULT_ROLES,
   PERMISSION_KEYS,
   SYSTEM_ROLE_KEYS,
+  SYSTEM_ROLE_LABELS,
   type PermissionKey,
   type SystemRoleKey,
 } from '@stoerdesk/shared'
@@ -60,7 +61,13 @@ export async function seedRbac(database: RbacDatabase): Promise<RbacSeedResult> 
     for (const roleKey of SYSTEM_ROLE_KEYS) {
       await tx
         .insert(schema.roles)
-        .values({ key: roleKey, isSystem: true })
+        .values({
+          key: roleKey,
+          labelDe: SYSTEM_ROLE_LABELS[roleKey].de,
+          labelEn: SYSTEM_ROLE_LABELS[roleKey].en,
+          isSystem: true,
+        })
+        // The labels are set once: a label the administration changed survives the seed.
         .onConflictDoUpdate({
           target: schema.roles.key,
           set: { isSystem: true, updatedAt: new Date() },

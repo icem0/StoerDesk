@@ -75,4 +75,25 @@ describe('the diagrams of the statistics', () => {
     // The bucket without a sample has no value and no point.
     expect(titles).toHaveLength(3)
   })
+
+  it('bridges a day without a value with a dashed line between the known values', () => {
+    const { container } = render(
+      <LineChart
+        ariaLabel="Verlauf"
+        formatValue={(value) => String(value)}
+        labels={['10.03.', '11.03.', '12.03.', '13.03.']}
+        series={series}
+      />,
+    )
+
+    // 1 → 2 are neighbours: a solid line. 2 → 4 skip the day without a value: a dashed bridge.
+    const solid = container.querySelectorAll('polyline')
+    const bridges = Array.from(container.querySelectorAll('line')).filter((node) =>
+      node.getAttribute('stroke-dasharray'),
+    )
+
+    expect(solid).toHaveLength(2)
+    expect(solid[0]?.getAttribute('points')?.split(' ')).toHaveLength(2)
+    expect(bridges).toHaveLength(1)
+  })
 })

@@ -31,7 +31,7 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
     )
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+    <section className="flex flex-col gap-4 panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">
           {t('status.ticketNo', { ticketNo: status.ticketNo })}

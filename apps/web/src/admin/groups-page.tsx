@@ -92,7 +92,7 @@ function EditGroupForm({ group }: { group: GroupSummary }) {
 
   return (
     <form
-      className="mt-4 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4"
+      className="mt-4 flex flex-col gap-3 panel p-4"
       onSubmit={(event) => {
         event.preventDefault()
         mutation.mutate()
@@ -175,7 +175,7 @@ function MemberPanel({ group }: { group: GroupSummary }) {
   const error = addition.error ?? removal.error ?? members.error ?? users.error
 
   return (
-    <section className="mt-4 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-4 flex flex-col gap-3 panel p-4">
       <h2 className="text-lg font-semibold">
         {t('admin.groups.members.title', { name: group.name })}
       </h2>

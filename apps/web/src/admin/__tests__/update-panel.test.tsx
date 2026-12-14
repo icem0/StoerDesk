@@ -68,16 +68,14 @@ afterEach(() => {
 })
 
 describe('UpdatePanel', () => {
-  it('shows the installed version, the newest commit and the commits behind', async () => {
-    stubRoutes({ '/v1/admin/update/check': checkPayload() })
+  it('says that an update is available and names the newest version', async () => {
+    stubRoutes({ '/v1/admin/update/check': checkPayload({ latestVersion: 'v1.2.353' }) })
 
     renderPanel()
 
-    expect(await screen.findByText('abc1234def5678')).toBeTruthy()
-    expect(screen.getAllByText('1a2b3c4').length).toBeGreaterThan(0)
-    expect(screen.getByText(/2 Commits seit der installierten Version/)).toBeTruthy()
-    expect(screen.getByText('fix(api): answer the check')).toBeTruthy()
-    expect(screen.getByText('feat(web): the update menu')).toBeTruthy()
+    expect(await screen.findByText('Ein Update ist verfügbar.')).toBeTruthy()
+    expect(screen.getByText('v1.2.353')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Update starten/ })).toBeTruthy()
   })
 
   it('says that the installed version is up to date', async () => {
@@ -91,11 +89,11 @@ describe('UpdatePanel', () => {
 
     renderPanel()
 
-    expect(await screen.findByText('Die installierte Version ist aktuell.')).toBeTruthy()
+    expect(await screen.findByText('Kein Update – die installierte Version ist aktuell.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Update starten/ })).toBeNull()
   })
 
-  it('says that the versions cannot be compared', async () => {
+  it('says that the update state is unknown', async () => {
     stubRoutes({
       '/v1/admin/update/check': checkPayload({
         updateAvailable: false,
@@ -106,7 +104,7 @@ describe('UpdatePanel', () => {
 
     renderPanel()
 
-    expect(await screen.findByText('Die Versionen lassen sich nicht vergleichen.')).toBeTruthy()
+    expect(await screen.findByText(/Ob ein Update vorliegt, ließ sich nicht ermitteln/)).toBeTruthy()
   })
 
   it('offers the update even when the versions cannot be compared', async () => {

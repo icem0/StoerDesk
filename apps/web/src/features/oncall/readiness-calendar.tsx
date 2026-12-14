@@ -307,7 +307,7 @@ export function ReadinessCalendar(props: {
   }, [i18n.language])
 
   return (
-    <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+    <section className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('readiness.title')}</h2>

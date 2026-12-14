@@ -2,10 +2,18 @@ import { and, eq, inArray, isNotNull, lte, or } from 'drizzle-orm'
 import { rm } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { PgBoss } from 'pg-boss'
+import { CONSENT_EVENT_RETENTION_MONTHS } from '@stoerdesk/shared'
 
 import { createDatabase } from '../db/client'
 import type { Database } from '../db/client'
-import { bmaSyncRuns, reportThrottle, ticketPhotos, tickets } from '../db/schema'
+import {
+  bmaSyncRuns,
+  consentEvents,
+  objectContacts,
+  reportThrottle,
+  ticketPhotos,
+  tickets,
+} from '../db/schema'
 import { readPrivacyRetentionSettings } from '../settings/privacy'
 import type { QrCleanupLogger } from './qr-cleanup'
 
@@ -127,9 +135,13 @@ export type PrivacyRetentionOptions = {
 
 export type PrivacyRetentionResult = {
   anonymized: number
+  /** Contacts of objects that came from reports and were not used for the contact window (ADR-0081 §6). */
+  contactsDeleted: number
   photosDeleted: number
   throttleDeleted: number
   syncRunsDeleted: number
+  /** Anonymous consent proofs older than `CONSENT_EVENT_RETENTION_MONTHS` (ADR-0084 §5). */
+  consentEventsDeleted: number
 }
 
 /**
@@ -178,6 +190,20 @@ async function deleteExpiredPhotos(database: Db, uploadDir: string, cutoff: Date
 }
 
 /**
+ * Deletes the contacts of objects that a report saved (`source = 'report'`) and
+ * that no report used since `cutoff` (ADR-0081 §6). Contacts of BMAcloud and of
+ * the staff are managed elsewhere and stay.
+ */
+async function deleteUnusedReportContacts(database: Db, cutoff: Date): Promise<number> {
+  const deleted = await database
+    .delete(objectContacts)
+    .where(and(eq(objectContacts.source, 'report'), lte(objectContacts.lastUsedAt, cutoff)))
+    .returning({ id: objectContacts.id })
+
+  return deleted.length
+}
+
+/**
  * Drops `report_throttle` rows older than `THROTTLE_RETENTION_DAYS`: the request
  * IP exists only for the spam window and is never part of a ticket.
  */
@@ -203,6 +229,16 @@ async function deleteExpiredSyncRunRows(database: Db, cutoff: Date): Promise<num
   return deleted.length
 }
 
+/** Drops the anonymous consent proofs after their retention (ADR-0084 §5). */
+async function deleteExpiredConsentEvents(database: Db, cutoff: Date): Promise<number> {
+  const deleted = await database
+    .delete(consentEvents)
+    .where(lte(consentEvents.createdAt, cutoff))
+    .returning({ id: consentEvents.id })
+
+  return deleted.length
+}
+
 /**
  * Runs the four retention steps with the configured windows (24-month defaults)
  * and answers the aggregate counters. The retention settings are read inside so
@@ -220,6 +256,10 @@ export async function runPrivacyRetention(
     monthsBefore(now, windows.contactRetentionMonths),
     batchSize,
   )
+  const contactsDeleted = await deleteUnusedReportContacts(
+    database,
+    monthsBefore(now, windows.contactRetentionMonths),
+  )
   const photosDeleted = await deleteExpiredPhotos(
     database,
     uploadDir,
@@ -234,7 +274,19 @@ export async function runPrivacyRetention(
     new Date(now.getTime() - SYNC_RUN_RETENTION_DAYS * DAY_MS),
   )
 
-  return { anonymized, photosDeleted, throttleDeleted, syncRunsDeleted }
+  const consentEventsDeleted = await deleteExpiredConsentEvents(
+    database,
+    monthsBefore(now, CONSENT_EVENT_RETENTION_MONTHS),
+  )
+
+  return {
+    anonymized,
+    contactsDeleted,
+    photosDeleted,
+    throttleDeleted,
+    syncRunsDeleted,
+    consentEventsDeleted,
+  }
 }
 
 /**
@@ -262,16 +314,24 @@ export async function startPrivacyRetentionJob(
     const { client, database } = createDatabase(connectionString)
 
     try {
-      const { anonymized, photosDeleted, throttleDeleted, syncRunsDeleted } =
-        await runPrivacyRetention(database, { uploadDir })
+      const {
+        anonymized,
+        contactsDeleted,
+        photosDeleted,
+        throttleDeleted,
+        syncRunsDeleted,
+        consentEventsDeleted,
+      } = await runPrivacyRetention(database, { uploadDir })
 
       log?.info(
         {
           queue: PRIVACY_RETENTION_QUEUE,
           anonymized,
+          contactsDeleted,
           photosDeleted,
           throttleDeleted,
           syncRunsDeleted,
+          consentEventsDeleted,
         },
         'privacy retention run finished',
       )

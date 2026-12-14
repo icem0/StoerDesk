@@ -132,7 +132,7 @@ describe('AuditPage', () => {
     const calls = stub([])
     renderPage()
 
-    expect(await screen.findByText('Ihnen fehlt die Berechtigung audit.read.')).toBeTruthy()
+    expect(await screen.findByText('Ihnen fehlt die Berechtigung „Historie der Installation lesen“.')).toBeTruthy()
     expect(calls.some((url) => url.includes('/v1/audit'))).toBe(false)
   })
 })

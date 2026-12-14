@@ -111,6 +111,7 @@ describe('AppVersion', () => {
     fireEvent.click(badge)
 
     expect(await screen.findByText('Installierte Version')).toBeTruthy()
-    expect(await screen.findByText('abc1234def5678')).toBeTruthy()
+    expect(await screen.findByText('Verfügbare Version')).toBeTruthy()
+    expect(await screen.findByText('1a2b3c4')).toBeTruthy()
   })
 })

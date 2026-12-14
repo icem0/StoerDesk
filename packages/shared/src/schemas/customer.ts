@@ -56,13 +56,32 @@ export const customerRegisterRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   givenName: trimmedText(80),
   familyName: trimmedText(80),
-  /** Hidden honeypot field (ADR-0081): absent or empty is human, filled is spam. */
+  /** Hidden honeypot field (ADR-0086): absent or empty is human, filled is spam. */
   website: z.string().optional(),
-  /** Proof of work, only asked for a suspicious attempt (ADR-0081). */
+  /** Proof of work, only asked for a suspicious attempt (ADR-0086). */
   verification: altchaVerificationSchema.optional(),
+  /**
+   * The customer acknowledged the privacy notice (ADR-0081 §4, WP-M56-04): the
+   * registration is refused without it, the server stores the version it showed.
+   */
+  privacyAccepted: z.literal(true),
 })
 
 export type CustomerRegisterRequest = z.infer<typeof customerRegisterRequestSchema>
+
+/**
+ * `POST /api/v1/public/m/:token/register` — the registration that starts at the
+ * QR code of an object (ADR-0082 §1, §2): the customer chooses the password in
+ * the form, the account becomes usable once the link of the mail is opened, and
+ * the object of the QR code is linked in the same step.
+ */
+export const qrRegisterRequestSchema = customerRegisterRequestSchema.extend({
+  password: z.string().min(12).max(256),
+  /** Optional phone, used to match the Ansprechpartner of the object (ADR-0082 §4). */
+  phone: z.string().trim().max(60).optional(),
+})
+
+export type QrRegisterRequest = z.infer<typeof qrRegisterRequestSchema>
 
 /**
  * `POST /api/v1/public/auth/password-reset` — the request of a new password.
@@ -70,9 +89,9 @@ export type CustomerRegisterRequest = z.infer<typeof customerRegisterRequestSche
  */
 export const customerPasswordResetRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
-  /** Hidden honeypot field (ADR-0081): absent or empty is human, filled is spam. */
+  /** Hidden honeypot field (ADR-0086): absent or empty is human, filled is spam. */
   website: z.string().optional(),
-  /** Proof of work, only asked for a suspicious attempt (ADR-0081). */
+  /** Proof of work, only asked for a suspicious attempt (ADR-0086). */
   verification: altchaVerificationSchema.optional(),
 })
 

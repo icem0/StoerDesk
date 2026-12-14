@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   altchaVerificationSchema,
+  qrTokenSchema,
   type AltchaVerification,
+  type MeResponse,
 } from '@stoerdesk/shared'
-import type { MeResponse } from '@stoerdesk/shared'
 // The JSX types of the Altcha web component (`<altcha-widget>`).
 import type {} from 'altcha/types/react'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { LegalFooter } from '../legal/legal-footer'
+import { ReportRegistration } from '../tickets/report-registration'
 
 /**
  * The sign in of the customer portal (`specs/19-customer-portal.md` §19.3,
@@ -21,7 +24,7 @@ import { ApiError, apiFetch } from '../../lib/api'
  * of the office. The registration exists only when the instance has a mailbox;
  * the page asks the server before it offers the tab.
  *
- * ADR-0081: the two write tabs carry the hidden honeypot of the report form and
+ * ADR-0086: the two write tabs carry the hidden honeypot of the report form and
  * answer `400 captcha_required` the same way — the Altcha widget only appears
  * after the server asked for a proof of work, a human never sees it.
  */
@@ -81,7 +84,7 @@ interface Availability {
 }
 
 /**
- * The Altcha widget of the portal (ADR-0081): the third-party web component the
+ * The Altcha widget of the portal (ADR-0086): the third-party web component the
  * public report form uses as well. It is loaded **only** after the server answered
  * `400 captcha_required`, so a human never downloads it.
  */
@@ -150,20 +153,26 @@ export function PortalAuthPage() {
   // The link of the login page of the homepage opens the registration
   // directly (§19.3): `/portal/auth?tab=register`.
   const [tab, setTab] = useState<Tab>(tabOf(searchParams.get('tab')))
+  // ADR-0082 §2 (WP-M57-01): a visit from the QR code of an object carries its
+  // token — the registration and the sign-in link the customer to the object.
+  const qrParsed = qrTokenSchema.safeParse(searchParams.get('qr') ?? '')
+  const qr = qrParsed.success ? qrParsed.data : null
+  const confirmed = searchParams.get('confirmed')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [givenName, setGivenName] = useState('')
   const [familyName, setFamilyName] = useState('')
+  const [privacyRead, setPrivacyRead] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  /** ADR-0081: the honeypot is invisible for a human, a bot fills it. */
+  /** ADR-0086: the honeypot is invisible for a human, a bot fills it. */
   const [website, setWebsite] = useState('')
   /** The last solved proof of work, sent with the next attempt. */
   const [verification, setVerification] = useState<AltchaVerification | undefined>(undefined)
   /** The challenge of the API — it exists only after `400 captcha_required`. */
   const [challenge, setChallenge] = useState<AltchaChallenge | null>(null)
 
-  /** ADR-0081: the challenge is fetched after that answer, never before. */
+  /** ADR-0086: the challenge is fetched after that answer, never before. */
   const requestChallenge = useCallback(
     async () => {
       try {
@@ -190,7 +199,13 @@ export function PortalAuthPage() {
         headers: jsonHeaders,
         body: JSON.stringify({ email, password }),
       }),
-    onSuccess: (me) => {
+    onSuccess: async (me) => {
+      if (qr !== null) {
+        // The link to the object never blocks the sign-in.
+        await apiFetch<unknown>(`/v1/public/m/${encodeURIComponent(qr)}/link`, {
+          method: 'POST',
+        }).catch(() => undefined)
+      }
       queryClient.setQueryData(['me'], me)
       void queryClient.invalidateQueries({ queryKey: ['me'] })
       navigate('/portal')
@@ -211,19 +226,20 @@ export function PortalAuthPage() {
           familyName,
           website,
           verification: proof,
+          privacyAccepted: privacyRead,
         }),
       }),
     onSuccess: () => {
       setError(null)
       setNotice(t('auth.register.sent', { email }))
-      // ADR-0081: the attempt went through, so the captcha is gone.
+      // ADR-0086: the attempt went through, so the captcha is gone.
       setChallenge(null)
     },
     onError: (known: unknown) => {
       setError(known instanceof ApiError ? (known.code ?? 'internal_error') : 'internal_error')
 
       if (known instanceof ApiError && known.code === 'captcha_required') {
-        // ADR-0081: only a suspicious attempt gets a captcha — the challenge is
+        // ADR-0086: only a suspicious attempt gets a captcha — the challenge is
         // fetched here and the widget below shows it.
         void requestChallenge()
       }
@@ -330,88 +346,133 @@ export function PortalAuthPage() {
         </button>
       </div>
 
-      <form className="flex flex-col gap-3" onSubmit={submit}>
-        <label className="flex flex-col gap-1 text-sm">
-          {t('auth.fields.email')}
-          <input
-            type="email"
-            autoComplete="email"
-            className="rounded border border-slate-300 px-2 py-1"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
+      {confirmed !== null ? (
+        <p
+          role="status"
+          className={confirmed === '1' ? 'text-sm text-emerald-400' : 'text-sm text-amber-300'}
+        >
+          {t(
+            confirmed === '1'
+              ? 'ticket:report.registration.confirmed'
+              : 'ticket:report.registration.confirmFailed',
+          )}
+        </p>
+      ) : null}
 
-        {tab === 'login' ? (
+      {tab === 'register' && qr !== null && registerAvailable ? (
+        <ReportRegistration qrToken={qr} prefill={{ name: '', email: '' }} />
+      ) : (
+        <form className="flex flex-col gap-3" onSubmit={submit}>
           <label className="flex flex-col gap-1 text-sm">
-            {t('auth.fields.password')}
+            {t('auth.fields.email')}
             <input
-              type="password"
-              autoComplete="current-password"
+              id="portal-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               className="rounded border border-slate-300 px-2 py-1"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-        ) : null}
 
-        {tab === 'register' ? (
-          <>
+          {tab === 'login' ? (
             <label className="flex flex-col gap-1 text-sm">
-              {t('auth.fields.givenName')}
+              {t('auth.fields.password')}
               <input
-                autoComplete="given-name"
+                id="portal-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
                 className="rounded border border-slate-300 px-2 py-1"
-                value={givenName}
-                onChange={(event) => setGivenName(event.target.value)}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              {t('auth.fields.familyName')}
+          ) : null}
+
+          {tab === 'register' ? (
+            <>
+              <label className="flex flex-col gap-1 text-sm">
+                {t('auth.fields.givenName')}
+                <input
+                  name="given-name"
+                  autoComplete="given-name"
+                  className="rounded border border-slate-300 px-2 py-1"
+                  value={givenName}
+                  onChange={(event) => setGivenName(event.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                {t('auth.fields.familyName')}
+                <input
+                  name="family-name"
+                  autoComplete="family-name"
+                  className="rounded border border-slate-300 px-2 py-1"
+                  value={familyName}
+                  onChange={(event) => setFamilyName(event.target.value)}
+                />
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={privacyRead}
+                  onChange={(event) => setPrivacyRead(event.target.checked)}
+                />
+                <span>
+                  {t('auth.register.privacy')}{' '}
+                  <Link className="text-accent-700 underline" target="_blank" to="/datenschutz">
+                    {t('auth.register.privacyLink')}
+                  </Link>
+                </span>
+              </label>
+              <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
+            </>
+          ) : null}
+
+          {tab === 'login' ? null : (
+            <>
+              {/* ADR-0086: the honeypot is invisible for a human — no label, no tab stop. */}
               <input
-                autoComplete="family-name"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={familyName}
-                onChange={(event) => setFamilyName(event.target.value)}
+                aria-hidden="true"
+                autoComplete="off"
+                className="sr-only"
+                name="website"
+                tabIndex={-1}
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
               />
-            </label>
-            <p className="text-xs text-slate-500">{t('auth.register.hint')}</p>
-          </>
-        ) : null}
+            </>
+          )}
 
-        {tab === 'login' ? null : (
-          <>
-            {/* ADR-0081: the honeypot is invisible for a human — no label, no tab stop. */}
-            <input
-              aria-hidden="true"
-              autoComplete="off"
-              className="sr-only"
-              name="website"
-              tabIndex={-1}
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-            />
-          </>
-        )}
-
-        <button
-          type="submit"
-          className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-          disabled={login.isPending || register.isPending || reset.isPending || email === ''}
-        >
-          {tab === 'login'
-            ? login.isPending
-              ? t('auth.login.submitting')
-              : t('auth.login.submit')
-            : tab === 'register'
-              ? register.isPending
-                ? t('auth.register.submitting')
-                : t('auth.register.submit')
-              : reset.isPending
-                ? t('auth.reset.submitting')
-                : t('auth.reset.submit')}
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            disabled={
+              login.isPending ||
+              register.isPending ||
+              reset.isPending ||
+              email === '' ||
+              (tab === 'register' && !privacyRead)
+            }
+          >
+            {tab === 'login'
+              ? login.isPending
+                ? t('auth.login.submitting')
+                : t('auth.login.submit')
+              : tab === 'register'
+                ? register.isPending
+                  ? t('auth.register.submitting')
+                  : t('auth.register.submit')
+                : reset.isPending
+                  ? t('auth.reset.submitting')
+                  : t('auth.reset.submit')}
+          </button>
+        </form>
+      )}
 
       {tab !== 'login' && challenge !== null ? (
         <AltchaCaptcha challenge={challenge} onVerified={handleVerified} />
@@ -428,6 +489,7 @@ export function PortalAuthPage() {
           {t(`auth.errors.${error}`)}
         </p>
       ) : null}
+      <LegalFooter />
     </main>
   )
 }

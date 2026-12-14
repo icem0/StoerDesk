@@ -31,3 +31,15 @@ describe('resolveInstalledVersion', () => {
     ).toBeNull()
   })
 })
+
+describe('compareVersionTags', () => {
+  it('orders version tags by number, not by text', async () => {
+    const { compareVersionTags } = await import('../installed-version')
+
+    expect(compareVersionTags('v1.2.347', 'v1.2.353')).toBe(-1)
+    expect(compareVersionTags('v1.2.99', 'v1.2.100')).toBe(-1)
+    expect(compareVersionTags('v1.2.353', 'v1.2.353')).toBe(0)
+    expect(compareVersionTags('v1.3.0', 'v1.2.999')).toBe(1)
+    expect(compareVersionTags('abc1234', 'v1.2.353')).toBeNull()
+  })
+})

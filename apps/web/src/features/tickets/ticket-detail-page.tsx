@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
 import { TicketTimeline } from './ticket-timeline'
+import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
 
 /**
  * Ticket detail page (`PLAN.md` §14, WP-M2-18b / WP-M2-19d / WP-M4-07 / WP-M12-06).
@@ -187,6 +188,9 @@ export function TicketDetailPage() {
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
   const [commentConfirmOpen, setCommentConfirmOpen] = useState(false)
   const [internalComment, setInternalComment] = useState(false)
+  // The colleagues the comment text mentions with `@` (ADR-0085).
+  const [mentionIds, setMentionIds] = useState<string[]>([])
+  const changeMentions = useCallback((ids: string[]) => setMentionIds(ids), [])
   const [detectedErrorKeysSelected, setDetectedErrorKeysSelected] = useState<string[]>([])
   const [detectedErrorsOptions, setDetectedErrorsOptions] = useState<{
     key: string
@@ -233,6 +237,18 @@ export function TicketDetailPage() {
     queryKey: ['settings', 'display'],
     queryFn: () => apiFetch<DisplaySettingsResponse>('/v1/settings/display'),
     retry: false,
+  })
+
+  // The list after `@` in the comment field (ADR-0085).
+  const mentionable = useQuery({
+    queryKey: ['tickets', 'mentionable'],
+    queryFn: async () => {
+      const answer = await apiFetch<{ users?: MentionPerson[] }>('/v1/tickets/mentionable')
+
+      return Array.isArray(answer.users) ? answer.users : []
+    },
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   })
 
   /**
@@ -629,7 +645,7 @@ export function TicketDetailPage() {
     // colleagues never reaches the customer.
     const event = internalComment ? 'internal_commented' : 'commented'
 
-    if (await handleAction(event, { text })) {
+    if (await handleAction(event, { text, ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}) })) {
       setNotice(t(internalComment ? 'detail.comment.internalSaved' : 'detail.comment.saved'))
       setInternalComment(false)
     }
@@ -1744,8 +1760,10 @@ export function TicketDetailPage() {
             >
               {t('detail.escalation.textLabel')}
             </label>
-            <textarea
+            <MentionTextarea
               id="ticket-comment"
+              people={mentionable.data ?? []}
+              onMentionsChange={changeMentions}
               className="min-h-24 w-full resize-y rounded-lg border border-slate-600 bg-slate-950/40 px-3.5 py-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
               style={
                 internalComment
@@ -1756,16 +1774,10 @@ export function TicketDetailPage() {
               maxLength={2000}
               name="commentText"
               lang={locale}
-              spellCheck
               placeholder={t('detail.escalation.placeholder')}
               value={fields.commentText ?? ''}
-              onChange={(event) => setFields({ ...fields, commentText: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                  event.preventDefault()
-                  void saveComment()
-                }
-              }}
+              onChange={(value) => setFields({ ...fields, commentText: value })}
+              onSubmitShortcut={() => void saveComment()}
             />
             <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -1927,7 +1939,14 @@ export function TicketDetailPage() {
                                 : undefined
                             }
                           >
-                            {text}
+                            {renderMentions(
+                              text,
+                              Array.isArray(event.payload.mentions)
+                                ? (event.payload.mentions as { name?: unknown }[]).flatMap((m) =>
+                                    typeof m.name === 'string' ? [m.name] : [],
+                                  )
+                                : [],
+                            )}
                           </p>
                         )}
                       </>

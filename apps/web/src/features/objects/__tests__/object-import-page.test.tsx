@@ -164,7 +164,7 @@ describe('ObjectImportPage', () => {
     stubFetch(['object.read'])
     renderPage()
 
-    expect(await screen.findByText(/Read-only|read-only/i)).toBeTruthy()
+    expect(await screen.findByText(/Nur Lesen/)).toBeTruthy()
 
     const input = (await screen.findByTestId('csv-file')) as HTMLInputElement
     expect(input.disabled).toBe(true)

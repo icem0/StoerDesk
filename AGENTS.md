@@ -166,6 +166,12 @@ Docker checks a Docker-related WP adds and which development commands exist is
   not run the Docker smoke test, and this development container has no Docker
   daemon.
 
+## Merge after success (hard rule of the owner)
+
+- Work that stays on a branch is worth nothing. When the CI of a pull request
+  is green, the agent **merges it into `main` itself, immediately**, without
+  asking. A PR is never left waiting for a "merge" from the owner.
+
 ## Todo list (mandatory)
 
 From three sub-steps onwards keep a todo list via `todowrite`:

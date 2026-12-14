@@ -233,7 +233,7 @@ export function StickerTemplatePage() {
           })
         }}
       >
-        <fieldset className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
+        <fieldset className="flex flex-col gap-2 panel p-4">
           <legend className="px-2 text-sm font-medium">{t('stickerTemplate.section.sheet')}</legend>
 
           <div className="flex items-end gap-1">
@@ -307,7 +307,7 @@ export function StickerTemplatePage() {
           />
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900 p-4">
+        <fieldset className="flex flex-col gap-2 panel p-4">
           <legend className="px-2 text-sm font-medium">{t('stickerTemplate.section.look')}</legend>
 
           <div className="flex items-end gap-1">

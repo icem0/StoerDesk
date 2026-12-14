@@ -26,6 +26,11 @@ export interface EmailConfig {
     /** The report of the reporter (§19.8, ADR-0056). */
     customerTicket?: string
   }
+  /**
+   * The business-letter footer of the instance (ADR-0081 §3): plain text lines,
+   * appended to the text and the HTML body. Empty when no legal data is entered.
+   */
+  footer?: string
   /** The way to send (ADR-0069): `smtp` is the default, `m365` sends over Microsoft Graph. */
   transport?: 'smtp' | 'm365'
   /** Microsoft 365 only: the directory (tenant) ID of the tenant. */
@@ -201,7 +206,14 @@ export const renderHtmlBody = (
       ? ''
       : `<p><a href="${escapeHtml(pwaUrl)}">${escapeHtml(actionLabel(config))}</a></p>`
 
-  return `<html><body>${paragraphs}${link}</body></html>`
+  const footer = (config.footer ?? '')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => escapeHtml(line))
+    .join('<br />')
+  const footerHtml = footer === '' ? '' : `<hr /><p>${footer}</p>`
+
+  return `<html><body>${paragraphs}${link}${footerHtml}</body></html>`
 }
 
 export async function sendEmailNotification(
@@ -221,7 +233,8 @@ export async function sendEmailNotification(
     throw new EmailError('no_recipients', 'No recipient address configured')
   }
 
-  const text = pwaUrl === '' ? message.body : `${message.body}\n\n${actionLabel(config)}: ${pwaUrl}`
+  const body = pwaUrl === '' ? message.body : `${message.body}\n\n${actionLabel(config)}: ${pwaUrl}`
+  const text = (config.footer ?? '').trim() === '' ? body : `${body}\n\n--\n${config.footer}`
   const html = renderHtmlBody(config, message, pwaUrl)
 
   if (config.transport === 'm365') {

@@ -31,6 +31,8 @@ export const updateCheckResponseSchema = z.object({
   updateAvailable: z.boolean(),
   commitsBehind: z.number().int().nonnegative().nullable(),
   commits: z.array(updateCommitSchema),
+  /** The newest release of GitHub (`v1.2.353`); `null` when there is none. */
+  latestVersion: z.string().nullable().optional(),
   checkedAt: z.string(),
 })
 

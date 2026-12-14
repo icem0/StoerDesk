@@ -79,6 +79,8 @@ const SETTINGS_SECTIONS = [
       { key: 'protocol', path: '/admin/delivery#protokoll', icon: 'file-text' },
       { key: 'email', path: '/admin/email', icon: 'mail' },
       { key: 'customers', path: '/admin/customers', icon: 'user' },
+      { key: 'legal', path: '/admin/legal', icon: 'file-text' },
+      { key: 'consent', path: '/admin/consent', icon: 'shield' },
       { key: 'webhooks', path: '/admin/webhooks', icon: 'link' },
       { key: 'apiKeys', path: '/admin/api-keys', icon: 'key' },
       { key: 'logs', path: '/admin/logs', icon: 'search' },
@@ -149,7 +151,7 @@ export function SettingsPage() {
       />
 
       {alarmQuery.isSuccess && alarmQuery.data.toneEnabled && !toneUnlocked ? (
-        <section className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+        <section className="flex flex-col gap-2 panel p-4">
           <div className="flex items-center gap-1">
             <h2 className="text-sm font-semibold">{t('alarm.settings.heading')}</h2>
             <HelpPopover
@@ -176,7 +178,7 @@ export function SettingsPage() {
         <h2 className="text-xs font-medium uppercase tracking-wide text-slate-300">
           {t('app.settingsGroups.account')}
         </h2>
-        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-2 [&>button]:min-h-11 [&>button]:w-full">
+        <div className="panel p-2 [&>button]:min-h-11 [&>button]:w-full">
           <LogoutButton />
         </div>
       </section>

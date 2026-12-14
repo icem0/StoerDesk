@@ -10,6 +10,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 
 const testDatabase = await openTestDatabase()
 
@@ -195,6 +196,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     })
 
     it('switches the registration on with a cleanly set up mailbox', async () => {
+      await db.insert(schema.settings).values({ key: 'legal', value: COMPLETE_LEGAL }).onConflictDoNothing()
       const answer = await switchPortal(true, true)
 
       expect(answer.statusCode).toBe(200)

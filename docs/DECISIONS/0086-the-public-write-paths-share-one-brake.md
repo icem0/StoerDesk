@@ -1,4 +1,4 @@
-# ADR-0081: The public write paths share one brake
+# ADR-0086: The public write paths share one brake
 
 - Status: accepted, amends ADR-0054 and the throttle of WP-M2-07
 - Date: 2026-12-11
@@ -57,7 +57,7 @@ answers `{"available":true}` and the registration of the portal is switched on.
 
 ## Consequences
 
-- Migration `0088` drops the `NOT NULL` of `report_throttle.qr_token` and adds
+- Migration `0094` drops the `NOT NULL` of `report_throttle.qr_token` and adds
   the nullable `account` column with its index.
 - The IP dimension is shared: a caller who hammered the report form inside the
   window is suspicious at the portal as well. That is deliberate — one

@@ -149,6 +149,6 @@ describe('LogsPage', () => {
     stub(['user.read'])
     renderPage()
 
-    expect(await screen.findByText(/log\.read/)).toBeTruthy()
+    expect(await screen.findByText(/Protokoll lesen/)).toBeTruthy()
   })
 })

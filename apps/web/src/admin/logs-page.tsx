@@ -112,7 +112,7 @@ function Entry(props: { entry: LogEntry }) {
 
   return (
     <li
-      className="relative flex flex-col gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-3 pr-24"
+      className="relative flex flex-col gap-1 panel p-3 pr-24"
       data-testid="log-entry"
     >
       <div className="absolute right-2 top-2">
@@ -186,7 +186,7 @@ function LevelPanel(props: { mayWrite: boolean }) {
   })
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+    <section className="flex flex-col gap-2 panel p-4">
       <div className="flex items-center gap-2">
         <h2 className="text-sm font-semibold">{t('logs.level.heading')}</h2>
         <HelpPopover
@@ -300,7 +300,7 @@ export function LogsPage() {
 
           <section
             aria-label={t('logs.filter.heading')}
-            className="grid gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-3 panel p-4 sm:grid-cols-2 lg:grid-cols-4"
           >
             <Field label={t('logs.filter.level')}>{levelSelect('level')}</Field>
             <Field label={t('logs.filter.onlyLevel')}>{levelSelect('onlyLevel')}</Field>

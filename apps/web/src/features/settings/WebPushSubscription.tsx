@@ -235,7 +235,7 @@ export function WebPushSubscription() {
 
   return (
     <section
-      className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      className="mt-6 flex flex-col gap-3 panel p-4"
       aria-labelledby="webpush-heading"
     >
       <h2 id="webpush-heading" className="text-lg font-semibold">

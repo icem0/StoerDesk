@@ -12,11 +12,11 @@ import { reportThrottle } from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
+import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 import { SUSPICION_MAX } from '../../tickets/spam'
 
-/** The account key of the throttle (ADR-0081) — the hash the route writes. */
-const accountKey = (email: string) =>
-  createHash('sha256').update(email).digest('hex')
+/** The account key of the throttle (ADR-0086) — the hash the route writes. */
+const accountKey = (email: string) => createHash('sha256').update(email).digest('hex')
 
 const testDatabase = await openTestDatabase()
 
@@ -45,6 +45,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.insert(settings).values([
         { key: 'customer.portal_enabled', value: true },
         { key: 'customer.registration_enabled', value: true },
+        { key: 'legal', value: COMPLETE_LEGAL },
       ])
       await seedRbac(db)
 
@@ -52,7 +53,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       process.env.NODE_ENV = 'test'
       process.env.API_LOG_LEVEL = 'silent'
       process.env.RATE_LIMIT_MAX = '10000'
-      // ADR-0081: the throttle counts one attempt per caller IP, and the tests
+      // ADR-0086: the throttle counts one attempt per caller IP, and the tests
       // name that caller — behind the nginx of the stack the header carries the
       // real address of the client, never a client-chosen one.
       process.env.TRUST_PROXY = 'true'
@@ -92,7 +93,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     }
 
     /**
-     * The route of the registration. ADR-0081 counts an attempt per caller and
+     * The route of the registration. ADR-0086 counts an attempt per caller and
      * per account, so every test names its own TEST-NET caller.
      */
     function register(email: string, ip?: string) {
@@ -103,7 +104,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           'content-type': 'application/json',
           ...(ip === undefined ? {} : { 'x-forwarded-for': ip }),
         },
-        payload: { email },
+        payload: { email, privacyAccepted: true },
       })
     }
 
@@ -249,7 +250,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .where(eq(reportThrottle.ip, '203.0.113.21'))
 
       expect(rows).toHaveLength(1)
-      // ADR-0081: the rows carry the hash of the address, never the address.
+      // ADR-0086: the rows carry the hash of the address, never the address.
       expect(rows[0]?.account).toBe(accountKey(email))
       expect(rows[0]?.account).not.toBe(email)
     })

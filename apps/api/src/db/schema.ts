@@ -50,6 +50,13 @@ export const users = pgTable(
      * written in the own settings, named to the parties of a readiness shift.
      */
     mobilePhone: text('mobile_phone'),
+    /**
+     * The version of the privacy notice the customer acknowledged at the
+     * registration and when (ADR-0081 §4, WP-M56-04); `NULL` for accounts of the
+     * administration and for registrations before the notice existed.
+     */
+    privacyAcceptedVersion: integer('privacy_accepted_version'),
+    privacyAcceptedAt: timestamp('privacy_accepted_at', timestampOptions),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
@@ -275,6 +282,9 @@ export const roles = pgTable(
   {
     id: uuid('id').primaryKey().default(uuidDefault),
     key: text('key').notNull(),
+    /** Bezeichnung in beiden Sprachen (`specs/01-rbac.md` §3.8, migration 0088). */
+    labelDe: text('label_de').notNull(),
+    labelEn: text('label_en').notNull(),
     isSystem: boolean('is_system').notNull().default(false),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
@@ -394,12 +404,18 @@ export const objectContacts = pgTable(
     objectId: uuid('object_id')
       .notNull()
       .references(() => objects.id, { onDelete: 'cascade' }),
+    /** The display name: first and last name (ADR-0082 §3). */
     name: text('name').notNull(),
+    /** First name(s) and last name in the shape of BMAcloud (WP-M57-02). */
+    givenName: text('given_name').notNull().default(''),
+    familyName: text('family_name').notNull().default(''),
     email: text('email'),
     phone: text('phone'),
     role: text('role'),
     source: text('source').notNull(),
     externalId: text('external_id'),
+    /** When a report last named or used this contact — the retention of contacts from reports runs on it (ADR-0081 §6). */
+    lastUsedAt: timestamp('last_used_at', timestampOptions).notNull().defaultNow(),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
@@ -412,6 +428,32 @@ export const objectContacts = pgTable(
       .on(table.objectId, table.phone)
       .where(sql`${table.phone} IS NOT NULL`),
   ],
+)
+
+/**
+ * „Ich bin der neue Ansprechpartner“ (ADR-0082 §4–§6, WP-M57-03): a reporter only
+ * proposes; the office approves (written into BMAcloud) or rejects. A pull of
+ * BMAcloud that already holds the proposal closes it as `superseded`.
+ */
+export const contactChangeRequests = pgTable(
+  'contact_change_requests',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    objectId: uuid('object_id')
+      .notNull()
+      .references(() => objects.id, { onDelete: 'cascade' }),
+    slot: text('slot').notNull().default('ansprechp'),
+    givenName: text('given_name').notNull().default(''),
+    familyName: text('family_name').notNull(),
+    email: text('email'),
+    phone: text('phone'),
+    status: text('status').notNull().default('pending'),
+    decidedByUserId: uuid('decided_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', timestampOptions),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [index('contact_change_requests_object_status_idx').on(table.objectId, table.status)],
 )
 
 /**
@@ -916,6 +958,8 @@ export const NOTIFICATION_CHANNEL_KINDS = [
 export const NOTIFICATION_EVENT_TYPES = [
   'ticket.created',
   'ticket.assigned',
+  /** The mention of a user in a comment of a ticket — normal or internal (ADR-0085). */
+  'ticket.mentioned',
   'ticket.escalated',
   'ticket.resolved',
   'oncall.assigned',
@@ -1258,7 +1302,7 @@ export const reportThrottle = pgTable(
     /** The QR token the attempt arrived with — null on a route that has none. */
     qrToken: text('qr_token'),
     /**
-     * The attempt of a route of the customer portal (ADR-0081): the SHA-256 hex
+     * The attempt of a route of the customer portal (ADR-0086): the SHA-256 hex
      * of the normalised address, never the address itself.
      */
     account: text('account'),
@@ -1484,7 +1528,10 @@ export const oncallShiftComments = pgTable(
       .references(() => oncallShifts.id, { onDelete: 'cascade' }),
     authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
     body: text('body').notNull(),
-    mentions: uuid('mentions').array().notNull().default(sql`'{}'`),
+    mentions: uuid('mentions')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
   },
   (table) => [
@@ -1827,7 +1874,9 @@ export const appLogs = pgTable(
     actorId: uuid('actor_id'),
     code: text('code'),
     requestId: text('request_id'),
-    details: jsonb('details').notNull().default(sql`'{}'::jsonb`),
+    details: jsonb('details')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
   },
   (table) => [
     index('app_logs_created_at_idx').on(table.createdAt),
@@ -1867,6 +1916,26 @@ export type NewPushSubscription = typeof pushSubscriptions.$inferInsert
 export type OutboxRow = typeof outbox.$inferSelect
 export type NewOutboxRow = typeof outbox.$inferInsert
 export type OutboxStatus = (typeof OUTBOX_STATUSES)[number]
+/**
+ * The anonymous proof of a consent choice (ADR-0084 §5, WP-M58-04; Art. 7(1)
+ * GDPR). One row per choice: the version of the service register, the language
+ * and the choice per service — **no IP address, no user id, no device id**, so
+ * the row identifies nobody. The `privacy-retention` job deletes it after
+ * `CONSENT_EVENT_RETENTION_MONTHS`.
+ */
+export const consentEvents = pgTable(
+  'consent_events',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    registerVersion: integer('register_version').notNull(),
+    lang: text('lang').notNull(),
+    choices: jsonb('choices').$type<Record<string, boolean>>().notNull(),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [index('consent_events_created_at_idx').on(table.createdAt)],
+)
+
+export type ConsentEvent = typeof consentEvents.$inferSelect
 export type ReportThrottle = typeof reportThrottle.$inferSelect
 export type NewReportThrottle = typeof reportThrottle.$inferInsert
 export type BmaSyncRun = typeof bmaSyncRuns.$inferSelect

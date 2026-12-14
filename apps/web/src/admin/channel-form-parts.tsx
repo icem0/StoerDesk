@@ -244,7 +244,7 @@ export function ChannelCard(props: {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+    <section className="flex flex-col gap-3 panel p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           {showTitle && <h2 className="text-lg font-semibold">{channel.label}</h2>}

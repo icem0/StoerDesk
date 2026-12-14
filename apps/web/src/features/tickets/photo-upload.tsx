@@ -82,7 +82,7 @@ export function PhotoUpload({ photos, onAdd, onRemove, compress = compressImage 
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium">{t('report.photos.label')}</legend>
       <p className="text-sm text-slate-400">{t('report.photos.hint', { max: MAX_REPORT_PHOTOS })}</p>
-      <label className="min-h-11 inline-flex cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 px-4 text-sm text-slate-200">
+      <label className="min-h-11 inline-flex cursor-pointer items-center justify-center panel px-4 text-sm text-slate-200">
         {t('report.photos.add')}
         <input
           accept="image/*"
@@ -99,7 +99,7 @@ export function PhotoUpload({ photos, onAdd, onRemove, compress = compressImage 
         <ul className="flex flex-col gap-2">
           {photos.map((photo, index) => (
             <li
-              className="flex items-center gap-3 rounded border border-slate-800 bg-slate-900/50 p-2"
+              className="flex items-center gap-3 panel p-2"
               data-testid="photo-preview"
               key={`${index}-${photo.slice(0, 24)}`}
             >

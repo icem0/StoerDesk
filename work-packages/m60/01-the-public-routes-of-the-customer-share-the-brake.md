@@ -1,10 +1,10 @@
-# WP-M55-01: the public routes of the customer share the brake of the report path
+# WP-M60-01: the public routes of the customer share the brake of the report path
 
 format: ctx-256k
 status: done
 depends-on: WP-M2-07c
-phase: 55
-milestone: m55
+phase: 60
+milestone: m60
 context-budget: 70k tokens
 spec: specs/19-customer-portal.md §19.3, §19.4, §19.12; PLAN.md §10
 spec-lines: 60
@@ -28,7 +28,7 @@ files-read:
 files-write:
 
 - apps/api/src/db/schema.ts
-- apps/api/src/db/migrations/0088_public_attempt_dimensions.sql
+- apps/api/src/db/migrations/0094_public_attempt_dimensions.sql
 - apps/api/src/db/migrations/meta/_journal.json
 - apps/api/src/tickets/spam.ts
 - apps/api/src/customers/public-routes.ts
@@ -54,8 +54,8 @@ interfaces:
    `NOT NULL` of `qr_token` (a route of the customer has no QR token) and gains
    the nullable column `account` with the index
    `report_throttle_account_created_at_idx`. Migration
-   `0088_public_attempt_dimensions.sql` says the same in the journal of
-   `_journal.json` (idx 88). The column holds the SHA-256 hex of the
+   `0094_public_attempt_dimensions.sql` says the same in the journal of
+   `_journal.json` (idx 94). The column holds the SHA-256 hex of the
    normalised address, never the address.
 2. **Service.** `spam.ts` widens `ReportAttempt` to the optional dimensions a
    route has and counts over the ones that are present. `recordReportAttempt`

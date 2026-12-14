@@ -405,5 +405,36 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       )
       expect(refused.statusCode).toBe(403)
     })
+
+    it('offers the shift of a pool without a group to everybody who may confirm a shift', async () => {
+      // WP-M53-15: a pool without a group counts every active user with
+      // `oncall.confirm` as a candidate of the offer — the administrator too,
+      // not only the users of the role `oncall`.
+      const [open] = await db
+        .insert(oncallPools)
+        .values({ name: 'Angebotspool ohne Gruppe' })
+        .returning({ id: oncallPools.id })
+      const shiftId = await shiftAt(12, { poolId: open!.id })
+
+      await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`)
+
+      const forAdmin = await app.inject({
+        method: 'GET',
+        url: '/api/v1/oncall/offers',
+        headers: { cookie: cookies['admin'] },
+      })
+
+      expect(forAdmin.json<{ shifts: { id: string }[] }>().shifts.map((s) => s.id)).toContain(
+        shiftId,
+      )
+
+      const claimed = await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/claim`)
+
+      expect(claimed.statusCode).toBe(200)
+      expect(claimed.json<{ userId: string; state: string }>()).toMatchObject({
+        userId: adminId,
+        state: 'CONFIRMED',
+      })
+    })
   },
 )

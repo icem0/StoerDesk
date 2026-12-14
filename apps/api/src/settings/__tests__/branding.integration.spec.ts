@@ -159,19 +159,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const response = await getBranding(cookies['admin'])
 
       expect(response.statusCode).toBe(200)
-      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('stores and returns the company name', async () => {
       const put = await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH' })
 
       expect(put.statusCode).toBe(200)
-      expect(put.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(put.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
 
       const get = await getBranding(cookies['admin'])
 
       expect(get.statusCode).toBe(200)
-      expect(get.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(get.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('resets to the empty name', async () => {
@@ -180,7 +180,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const response = await getBranding(cookies['admin'])
 
       expect(response.statusCode).toBe(200)
-      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('rejects a too long name with 400 invalid_request', async () => {
@@ -209,19 +209,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const response = await getBranding(cookies['admin'])
 
       expect(response.statusCode).toBe(200)
-      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: '', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('stores and returns titleEnabled true', async () => {
       const put = await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', titleEnabled: true })
 
       expect(put.statusCode).toBe(200)
-      expect(put.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(put.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
 
       const get = await getBranding(cookies['admin'])
 
       expect(get.statusCode).toBe(200)
-      expect(get.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(get.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('resets titleEnabled to false', async () => {
@@ -230,7 +230,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const response = await getBranding(cookies['admin'])
 
       expect(response.statusCode).toBe(200)
-      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      expect(response.json<BrandingResponseBody>()).toEqual({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
 
     it('rejects a logo whose bytes do not match the claim', async () => {
@@ -317,6 +317,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         backgroundColor: '',
         backgroundGradient: 'none',
         gradientColor: '',
+        panelColor: '',
         icon: '',
       })
 
@@ -388,7 +389,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stored.historySortDirection).toBe('asc')
       expect(stored).not.toHaveProperty('ticketSortDirection')
 
-      await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', icon: '' })
+      await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', historySortDirection: 'desc', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', icon: '' })
     })
     it('stores the background, the gradient and the app icon of the look (WP-M54-03)', async () => {
       const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])

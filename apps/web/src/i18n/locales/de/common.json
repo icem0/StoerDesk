@@ -55,7 +55,9 @@
       "logs": "System-Log",
       "bmaSync": "BMAcloud-Abgleich",
       "customers": "Kundenportal",
-      "contacts": "Ansprechpartner"
+      "contacts": "Ansprechpartner",
+      "legal": "Rechtliches",
+      "consent": "Cookies & Einwilligung"
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -90,7 +92,8 @@
       "backgroundColor": "Hintergrundfarbe",
       "backgroundGradient": "Farbverlauf im Hintergrund",
       "gradientColor": "Farbe des Verlaufs",
-      "icon": "App-Symbol"
+      "icon": "App-Symbol",
+      "panelColor": "Rahmenfarbe"
     },
     "hintLogo": "PNG oder JPEG, höchstens 500 kB. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
     "hintInternalCommentColor": "Der Hintergrund des Feldes und des Eintrags im Verlauf der Ticketansicht. Ein Hex-Wert wie #7f1d1d; Standard ist ein dunkles Rot.",
@@ -100,7 +103,8 @@
       "internalCommentColor": "Picker (internen Kommentar)",
       "accentColor": "Picker (Interface)",
       "backgroundColor": "Farbwähler (Hintergrund)",
-      "gradientColor": "Farbwähler (Verlauf)"
+      "gradientColor": "Farbwähler (Verlauf)",
+      "panelColor": "Rahmenfarbe wählen"
     },
     "hintPicker": "Der Farbwähler wählt einen Ton per Auge; das Feld daneben nimmt den genauen Hex-Wert (z. B. #0ea5e9).",
     "logoRemove": "Logo entfernen",
@@ -135,7 +139,8 @@
     "previewTheme": {
       "dark": "Dunkel",
       "light": "Hell"
-    }
+    },
+    "hintPanelColor": "Tönt die Rahmen um alle Seiten. Leer lassen für das neutrale Grau."
   },
   "auth": {
     "title": "Anmeldung",
@@ -322,6 +327,7 @@
       "ticket.assignment_answered": "Zuweisung beantwortet",
       "ticket.escalated": "Eskaliert",
       "ticket.resolved": "Erledigt",
+      "ticket.mentioned": "Erwähnung in einem Ticket",
       "oncall.assigned": "Bereitschaft zugewiesen",
       "oncall.swap_requested": "Tausch angefragt",
       "oncall.unconfirmed_reminder": "Nicht bestätigte Bereitschaft",
@@ -419,6 +425,7 @@
       "releasedToPool": "wieder für den Pool freigegeben",
       "releasedBy": "{{cause}} (durch {{actor}})",
       "oncallOffered": "Im Pool {{pool}} ist eine Schicht frei — wer sie zuerst übernimmt, hat sie.",
+      "ticketMentioned": "{{author}} hat dich im Ticket {{ticket}} erwähnt.",
       "oncallMentioned": "{{author}} hat dich in einer Schicht des Pools {{pool}} erwähnt.",
       "oncallShiftReminder": "Deine Bereitschaft im Pool {{pool}} beginnt bald."
     },
@@ -635,5 +642,40 @@
     },
     "hintQrSize": "Ohne eigene Größe richtet sich der QR-Code nach der Höhe des Etiketts.",
     "previewLabel": "Das Raster der Vorlage"
+  },
+  "legalFooter": {
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "legalPage": {
+    "back": "Zurück",
+    "loading": "Lädt …",
+    "unavailable": "Diese Seite ist gerade nicht verfügbar.",
+    "updated": "Stand: {{date}}",
+    "incomplete": "Die Angaben sind noch unvollständig. Bitte wende dich an den Betrieb."
+  },
+  "consent": {
+    "title": "Cookies und Einwilligung",
+    "intro": "Wir setzen Dienste ein, die nur mit Ihrer Einwilligung laufen. Notwendiges läuft immer. Sie können Ihre Auswahl jederzeit über „Cookie-Einstellungen“ im Seitenfuß ändern oder widerrufen.",
+    "necessaryTitle": "Notwendig",
+    "necessaryHint": "Immer aktiv, ohne diese Speicherungen funktioniert die Anwendung nicht.",
+    "rejectAll": "Alle ablehnen",
+    "acceptAll": "Alle akzeptieren",
+    "settings": "Einstellungen",
+    "saveChoice": "Auswahl speichern",
+    "provider": "Anbieter",
+    "storage": "Speicherung",
+    "retention": "Dauer",
+    "thirdCountry": "Drittland (außerhalb EU/EWR)",
+    "providerPrivacy": "Datenschutz des Anbieters",
+    "footerLink": "Cookie-Einstellungen",
+    "gate": {
+      "blocked": "Dieser Inhalt wird erst nach Ihrer Einwilligung geladen."
+    },
+    "categories": {
+      "functional": "Funktional",
+      "statistics": "Statistik",
+      "marketing": "Marketing"
+    }
   }
 }

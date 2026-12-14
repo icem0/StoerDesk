@@ -1,6 +1,7 @@
 import { and, asc, eq, ilike, or, sql } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import {
+  contactNames,
   objectContactInputSchema,
   objectContactListQuerySchema,
   objectContactSchema,
@@ -73,6 +74,8 @@ const selection = {
   objectNo: objects.objectNo,
   objectName: objects.name,
   name: objectContacts.name,
+  givenName: objectContacts.givenName,
+  familyName: objectContacts.familyName,
   email: objectContacts.email,
   phone: objectContacts.phone,
   role: objectContacts.role,
@@ -169,11 +172,12 @@ export async function upsertObjectContact(
     await database
       .update(objectContacts)
       .set({
-        name: input.name,
+        ...contactNames(input),
         // A known way of contact is never erased by a report that left it out.
         email: email ?? existing.email,
         phone: phone ?? existing.phone,
         ...(input.role !== undefined && input.role !== null ? { role: input.role } : {}),
+        lastUsedAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(objectContacts.id, existing.id))
@@ -183,10 +187,37 @@ export async function upsertObjectContact(
 
   const [inserted] = await database
     .insert(objectContacts)
-    .values({ objectId, name: input.name, email, phone, role: input.role ?? null, source })
+    .values({ objectId, ...contactNames(input), email, phone, role: input.role ?? null, source })
     .returning({ id: objectContacts.id })
 
   return inserted === undefined ? undefined : contactById(database, inserted.id)
+}
+
+/**
+ * A report used a stored contact (ADR-0081 §6): the contact of the object with
+ * the same e-mail (case-insensitive) or phone is marked as used now, so the
+ * retention of contacts from reports measures the time since the last use.
+ */
+export async function touchObjectContact(
+  database: Executor,
+  objectId: string,
+  contact: { email?: string | null; phone?: string | null },
+): Promise<void> {
+  const email = (contact.email ?? '').trim()
+  const phone = (contact.phone ?? '').trim()
+  const match = [
+    ...(email !== '' ? [eq(sql`lower(${objectContacts.email})`, email.toLowerCase())] : []),
+    ...(phone !== '' ? [eq(objectContacts.phone, phone)] : []),
+  ]
+
+  if (match.length === 0) {
+    return
+  }
+
+  await database
+    .update(objectContacts)
+    .set({ lastUsedAt: new Date() })
+    .where(and(eq(objectContacts.objectId, objectId), or(...match)))
 }
 
 /** Every contact, filtered by object number, object name, name, e-mail or phone. */
@@ -381,7 +412,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
           try {
             await pushBmaContact(client, link.aid, {
               slot: link.slot,
-              name: body.data.name,
+              ...contactNames(body.data),
               email: body.data.email ?? null,
               phone: body.data.phone ?? null,
             })
@@ -398,7 +429,7 @@ export const objectContactRoutes = fp<ObjectContactRouteOptions>(
           await database
             .update(objectContacts)
             .set({
-              name: body.data.name,
+              ...contactNames(body.data),
               email: body.data.email ?? null,
               phone: body.data.phone ?? null,
               role: body.data.role ?? null,

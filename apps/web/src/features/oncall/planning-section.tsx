@@ -301,7 +301,7 @@ export function PlanningSection({
   const unfilled = rows.filter((shift) => shift.state === 'UNFILLED').length
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.grid.title')}</h2>
         <HelpPopover

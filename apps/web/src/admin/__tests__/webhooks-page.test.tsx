@@ -71,7 +71,7 @@ describe('WebhooksPage', () => {
 
     expect(await screen.findByText('https://example.org/hook')).toBeTruthy()
     expect(screen.queryByText('Neuen Endpunkt anlegen')).toBeNull()
-    expect(screen.getByText(/settings.write/)).toBeTruthy()
+    expect(screen.getByText(/Einstellungen ändern/)).toBeTruthy()
   })
 
   it('offers the button of the own page of a new endpoint with settings.write', async () => {

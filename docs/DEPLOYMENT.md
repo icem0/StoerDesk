@@ -63,7 +63,7 @@ The default host update is a shell script on the server — no API access needed
 
 ```bash
 sh scripts/update.sh          # check GitHub, pull/build, clean up the images
-sh scripts/update.sh --check  # only compare the local and remote version
+sh scripts/update.sh --check  # only compare the running and the newest commit
 sh scripts/update.sh --yes    # update without the confirmation
 sh scripts/update.sh --cleanup # only clean up images: no pull, no rebuild
 sh scripts/update.sh --gc     # additionally drop tagless images and build cache
@@ -439,6 +439,10 @@ front of port `WEB_PORT` for a public installation and set
 COOKIE_SECURE=true
 CORS_ORIGIN=https://stoerdesk.example.org
 ```
+
+## Consent banner and third-party scripts (ADR-0084)
+
+The administration page „Cookies & Einwilligung“ (`/admin/consent`) lists the third-party services of the installation. A service with a script address is loaded by the browser only after the visitor consented. If the reverse proxy sends a `Content-Security-Policy`, add the host of every script address to `script-src` (and the hosts the script talks to to `connect-src`), otherwise the browser blocks the script. The operator remains responsible for the texts and for a processing agreement with each provider.
 
 ## Local development
 

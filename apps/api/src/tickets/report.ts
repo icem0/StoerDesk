@@ -2,8 +2,10 @@ import { and, count, eq } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
+  contactNames,
   DEADLINE_HOURS,
   deadlineAtFor,
+  legalCompleteness,
   publicReportRequestSchema,
   publicReportResponseSchema,
   type PublicReport,
@@ -19,7 +21,8 @@ import type { Database } from '../db/client'
 import { objectAssignments, objects, ticketEvents, ticketPhotos, tickets } from '../db/schema'
 import { enqueueOutbox } from '../notifications/outbox'
 import { effectiveNtfyConfig } from '../notifications/verification'
-import { upsertObjectContact } from '../objects/contacts'
+import { touchObjectContact, upsertObjectContact } from '../objects/contacts'
+import { readLegal } from '../settings/legal'
 import { readObjectPriority } from '../objects/priority'
 import { generateQrToken } from '../objects/qr'
 import { readTitleEnabled } from '../settings/branding-state'
@@ -261,7 +264,7 @@ export async function createPublicReport(
     source: 'QR',
     description: input.text ?? null,
     faultTemplateKeys: input.faultTemplateKeys,
-    reporterName: input.contact.name ?? null,
+    reporterName: contactNames(input.contact).name || null,
     reporterPhone: input.contact.phone ?? null,
     reporterEmail: input.contact.email ?? null,
     clientUuid: input.clientUuid,
@@ -314,24 +317,35 @@ export async function createPublicReport(
   // the object and the token are written in the transaction of the report, so
   // the ticket belongs to the customer from the first moment.
   const registration: { email: string; token: string }[] = []
+  const legalNow = await readLegal(database)
+  const legalOk = legalCompleteness(legalNow.data).complete
 
   try {
     created = await database.transaction(async (tx) => {
       let customerUserId: string | null = null
 
+      // The contact of the report was used: the retention of contacts measures
+      // the time since the last use (ADR-0081 §6).
+      await touchObjectContact(tx, object.id, input.contact)
+
       // ADR-0076 §2: the contact of the report is kept for the object only
       // with the opt-in of the reporter, and only with a name and a way to
-      // reach the contact.
-      if (input.saveContact === true && input.contact.name !== undefined) {
+      // reach the contact. ADR-0081 §5: while the legal data is incomplete the
+      // choice is ignored — the fault report itself is never locked.
+      if (legalOk && input.saveContact === true && contactNames(input.contact).name !== '') {
         await upsertObjectContact(
           tx,
           object.id,
-          { name: input.contact.name, email: input.contact.email, phone: input.contact.phone },
+          {
+            ...contactNames(input.contact),
+            email: input.contact.email,
+            phone: input.contact.phone,
+          },
           'report',
         )
       }
 
-      if (input.register !== undefined) {
+      if (legalOk && input.register !== undefined) {
         const existing = await findCustomerByEmail(tx, input.register.email)
 
         if (existing === null) {
@@ -340,6 +354,7 @@ export async function createPublicReport(
             givenName: input.register.givenName,
             familyName: input.register.familyName,
             createdVia: 'qr_registration',
+            privacyVersion: legalNow.version,
           })
 
           customerUserId = customer.userId

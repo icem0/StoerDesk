@@ -65,7 +65,7 @@ function EditErrorForm({ item, onClose }: { item: DetectedErrorResponse; onClose
 
   return (
     <form
-      className="mt-6 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4"
+      className="mt-6 flex flex-col gap-3 panel p-4"
       onSubmit={(event) => {
         event.preventDefault()
         mutation.mutate({ key, labelDe, labelEn, archivedAt: item.archivedAt })

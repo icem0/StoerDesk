@@ -297,7 +297,7 @@ export function EmailPage() {
         <p className="mt-6 text-sm text-amber-400">{st('admin.email.forbidden')}</p>
       ) : (
         <div className="mt-6 flex flex-col gap-6">
-          <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="flex flex-col gap-3 panel p-4">
             <div className="flex items-center gap-1">
               <h2 className="text-lg font-semibold">
                 {isM365 ? st('admin.email.m365Connection') : st('admin.email.connection')}
@@ -578,7 +578,7 @@ export function EmailPage() {
             )}
           </section>
 
-          <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="flex flex-col gap-3 panel p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.sender')}</h2>
 
             <div className="flex items-end gap-1">
@@ -624,7 +624,7 @@ export function EmailPage() {
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="flex flex-col gap-3 panel p-4">
             <div className="flex items-center gap-1">
               <h2 className="text-lg font-semibold">{st('admin.email.templates')}</h2>
               <HelpPopover
@@ -759,7 +759,7 @@ export function EmailPage() {
             </label>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="flex flex-col gap-3 panel p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.test')}</h2>
 
             <label className="flex flex-col gap-1 text-sm" htmlFor="email-test-address">
@@ -803,7 +803,7 @@ export function EmailPage() {
             ) : null}
           </section>
 
-          <section className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="flex flex-col gap-3 panel p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.log')}</h2>
 
             {(deliveries.data?.deliveries ?? []).length === 0 ? (

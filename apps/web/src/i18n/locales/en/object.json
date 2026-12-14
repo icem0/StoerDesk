@@ -121,7 +121,7 @@
     "back": "Objects",
     "title": "CSV import of objects",
     "hint": "The browser reads the CSV file and posts its text — the file itself is never uploaded. The first line is the header, comma or semicolon separated. Objects are compared by object number.",
-    "readOnly": "Read-only: without object.import the file is not sent and nothing is imported.",
+    "readOnly": "Read-only: without the “Import objects” permission the file is not sent and nothing is imported.",
     "fileLabel": "CSV file",
     "fileHint": "UTF-8, max. 2 MB and 5,000 rows.",
     "mapTitle": "Header mapping",
@@ -164,7 +164,7 @@
       "fileRead": "The file could not be read.",
       "invalidRequest": "The file was rejected: please check the header and the mapping.",
       "objectNoTaken": "This object number is already taken.",
-      "forbidden": "You lack object.import.",
+      "forbidden": "You lack the “Import objects” permission.",
       "sessionInvalid": "The session has expired, please sign in again.",
       "unknown": "The import failed."
     }

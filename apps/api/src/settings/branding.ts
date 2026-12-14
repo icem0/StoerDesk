@@ -207,6 +207,7 @@ function storedLook(value: unknown) {
     backgroundColor: storedOptionalColor(value, 'backgroundColor'),
     backgroundGradient: storedGradient(value),
     gradientColor: storedOptionalColor(value, 'gradientColor'),
+    panelColor: storedOptionalColor(value, 'panelColor'),
     icon: storedIcon(value),
   }
 }
@@ -352,6 +353,7 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
           backgroundColor: parsed.data.backgroundColor ?? storedLookValues.backgroundColor,
           backgroundGradient: parsed.data.backgroundGradient ?? storedLookValues.backgroundGradient,
           gradientColor: parsed.data.gradientColor ?? storedLookValues.gradientColor,
+          panelColor: parsed.data.panelColor ?? storedLookValues.panelColor,
           icon,
         }
 

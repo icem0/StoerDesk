@@ -86,8 +86,20 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     }
 
+    /** Every created role carries a label in both languages (`specs/01-rbac.md` §3.8). */
     function postRoles(cookie: string, payload: Record<string, unknown>) {
-      return app.inject({ method: 'POST', url: '/api/v1/roles', headers: { cookie }, payload })
+      const labelled = {
+        labelDe: typeof payload['key'] === 'string' ? payload['key'] : '',
+        labelEn: typeof payload['key'] === 'string' ? payload['key'] : '',
+        ...payload,
+      }
+
+      return app.inject({
+        method: 'POST',
+        url: '/api/v1/roles',
+        headers: { cookie },
+        payload: labelled,
+      })
     }
 
     function patchRole(cookie: string, key: string, payload: Record<string, unknown>) {
@@ -202,6 +214,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.json<RoleSummary>()).toEqual({
         id: expect.any(String),
         key: 'stats_viewer',
+        labelDe: 'stats_viewer',
+        labelEn: 'stats_viewer',
         isSystem: false,
         permissionKeys: ['stats.export', 'ticket.read'],
         userCount: 0,
@@ -353,6 +367,102 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .where(eq(roles.key, 'stats_viewer'))
 
       expect(grantRows).toHaveLength(0)
+    })
+
+    it('stores the label of a role in both languages and changes it', async () => {
+      const created = await postRoles(cookies['admin'], {
+        key: 'shift_lead',
+        labelDe: 'Schichtleitung',
+        labelEn: 'Shift lead',
+        permissionKeys: [],
+      })
+
+      expect(created.statusCode).toBe(201)
+      expect(created.json<RoleSummary>()).toMatchObject({
+        key: 'shift_lead',
+        labelDe: 'Schichtleitung',
+        labelEn: 'Shift lead',
+      })
+
+      const renamed = await patchRole(cookies['admin'], 'shift_lead', { labelEn: 'Duty lead' })
+
+      expect(renamed.statusCode).toBe(200)
+      expect(renamed.json<RoleSummary>()).toMatchObject({
+        labelDe: 'Schichtleitung',
+        labelEn: 'Duty lead',
+      })
+    })
+
+    it('refuses a role without a label in one language', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/v1/roles',
+        headers: { cookie: cookies['admin'] },
+        payload: { key: 'no_label', labelDe: 'Ohne Englisch', permissionKeys: [] },
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json<ErrorResponseBody>().code).toBe('invalid_request')
+    })
+
+    it('replaces the holders of a role and needs the right to write users', async () => {
+      const colleague = onlyRow(
+        await db
+          .insert(users)
+          .values({ email: 'colleague@example.org', passwordHash: 'unused', locale: 'de' })
+          .returning({ id: users.id }),
+        'colleague',
+      )
+
+      const denied = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/roles/shift_lead/users',
+        headers: { cookie: cookies['office'] },
+        payload: { userIds: [colleague.id] },
+      })
+
+      expect(denied.statusCode).toBe(403)
+
+      const assigned = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/roles/shift_lead/users',
+        headers: { cookie: cookies['admin'] },
+        payload: { userIds: [colleague.id] },
+      })
+
+      expect(assigned.statusCode).toBe(200)
+      expect(assigned.json<RoleSummary>().userCount).toBe(1)
+
+      const cleared = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/roles/shift_lead/users',
+        headers: { cookie: cookies['admin'] },
+        payload: { userIds: [] },
+      })
+
+      expect(cleared.json<RoleSummary>().userCount).toBe(0)
+    })
+
+    it('refuses holders of the admin role and unknown users', async () => {
+      const adminRole = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/roles/admin/users',
+        headers: { cookie: cookies['admin'] },
+        payload: { userIds: [] },
+      })
+
+      expect(adminRole.statusCode).toBe(409)
+      expect(adminRole.json<ErrorResponseBody>().code).toBe('system_role_protected')
+
+      const unknown = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/roles/shift_lead/users',
+        headers: { cookie: cookies['admin'] },
+        payload: { userIds: ['00000000-0000-4000-8000-000000000000'] },
+      })
+
+      expect(unknown.statusCode).toBe(400)
+      expect(unknown.json<ErrorResponseBody>().params).toEqual({ fields: ['userIds'] })
     })
   },
 )

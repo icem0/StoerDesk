@@ -56,7 +56,7 @@ export function QrHistoryPage() {
         <ul className="flex flex-col gap-2" data-testid="landing-history">
           {data?.tickets.map((ticket) => (
             <li
-              className="flex flex-col gap-1 rounded-lg border border-slate-800 bg-slate-900/50 p-3"
+              className="flex flex-col gap-1 panel p-3"
               key={ticket.ticketId}
             >
               <p className="text-sm font-semibold">

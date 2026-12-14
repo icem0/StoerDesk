@@ -185,7 +185,8 @@ describe('ReportFormPage', () => {
     expect(screen.getByText('12345_01')).toBeTruthy()
     expect(screen.getByText('Bahnhofstrasse 12, 12345 Beispielstadt')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Störung Melder' })).toBeTruthy()
-    expect(screen.getAllByRole('button')).toHaveLength(9)
+    // Nine buttons of the form plus the footer link „Cookie-Einstellungen“ (ADR-0084).
+    expect(screen.getAllByRole('button')).toHaveLength(10)
     // The stub resolves with `titleEnabled: false` — no title input at all.
     expect(screen.queryByRole('textbox', { name: 'Kurztitok (optional)' })).toBeNull()
     expect(screen.getByText(NOTICE)).toBeTruthy()
@@ -256,7 +257,7 @@ describe('ReportFormPage', () => {
     expect(body.clientUuid).toMatch(/^[0-9a-f-]{36}$/)
     expect(body.text).toBe('Rauchmelder im 2. Obergeschoss blinkt.')
     expect(body.faultTemplateKeys).toEqual(['bma.detector_fault'])
-    expect(body.contact).toEqual({ name: '', phone: '030 123456', email: '' })
+    expect(body.contact).toEqual({ givenName: '', familyName: '', phone: '030 123456', email: '' })
     expect(body.locale).toBe('de')
     expect(body.photos).toEqual([])
     expect(body.title).toBeUndefined()

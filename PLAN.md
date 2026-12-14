@@ -775,7 +775,8 @@ Requirements:
   theme as a tint so the text keeps its contrast), a background gradient
   (none, linear, radial) with its colour, the logo of the header and the app
   icon of the tab and the home screen; the page is ordered in the sections
-  Marke, Farben and Ticketansicht (WP-M54-03),
+  Marke, Farben and Ticketansicht (WP-M54-03); every page sits in one frame
+  whose colour is set under Darstellung (WP-M55-01),
 - the colours of a part of the domain stand where that part is set up: the
   colour of a readiness pool in the pool, of a workflow stage in the stage, of
   a notification kind in the notification settings (WP-M54-04 … WP-M54-06),
@@ -4577,14 +4578,14 @@ year of the readiness prints as a PDF for the audit with the date of the print,
 the version of the tool and every shift with its history and comments
 (`specs/04-oncall.md` §4a.11).
 
-**The public write paths share one brake (WP-M55-01, ADR-0081, done).**
+**The public write paths share one brake (WP-M60-01, ADR-0086, done).**
 `POST /api/v1/public/auth/register` and `POST /api/v1/public/auth/password-reset`
 were the second group of unauthenticated write paths of the API and their only
 brake was five requests per minute and IP — each accepted request writes an
-account and starts a mail. ADR-0081 puts them on the machinery of the report
+account and starts a mail. ADR-0086 puts them on the machinery of the report
 path: one append-only throttle table counts the attempts over one window per IP
 **and** per shared dimension, and the table gains the `account` column of
-migration `0088`, which holds the SHA-256 hex of the normalised address — never
+migration `0094`, which holds the SHA-256 hex of the normalised address — never
 an address. A filled honeypot field is refused silently and writes nothing, a
 suspicious attempt has to carry a solved Altcha challenge, and without a
 configured captcha a suspicious attempt is refused with `409 registration_suspicious`

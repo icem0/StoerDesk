@@ -6,6 +6,7 @@ import type { Database } from '../db/client'
 import {
   groups,
   oncallPools,
+  users,
   oncallShifts,
   oncallSwapRequests,
   outbox,
@@ -676,9 +677,44 @@ async function offerMemberIds(
   database: Db,
   shift: { poolId: string; offeredGroupId: string | null },
 ): Promise<string[]> {
-  return shift.offeredGroupId === null
-    ? resolvePoolMemberIds(database, shift.poolId)
-    : resolveGroupMemberIds(database, shift.offeredGroupId)
+  if (shift.offeredGroupId !== null) {
+    return resolveGroupMemberIds(database, shift.offeredGroupId)
+  }
+
+  const [pool] = await database
+    .select({ groupId: oncallPools.groupId })
+    .from(oncallPools)
+    .where(eq(oncallPools.id, shift.poolId))
+    .limit(1)
+
+  if (pool?.groupId !== null && pool?.groupId !== undefined) {
+    return resolvePoolMemberIds(database, shift.poolId)
+  }
+
+  // A pool without a group (WP-M53-15): everybody who may confirm a shift
+  // may take the offer — not only the users of the system role `oncall`. An
+  // administrator or a user of an own role with `oncall.confirm` would
+  // otherwise never see the offer of such a pool.
+  return resolveConfirmingUserIds(database)
+}
+
+/** The active users who hold `oncall.confirm` through any of their roles. */
+async function resolveConfirmingUserIds(database: Db): Promise<string[]> {
+  const rows = await database
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.active, true))
+    .orderBy(asc(users.familyName), asc(users.givenName), asc(users.email))
+
+  const confirming: string[] = []
+
+  for (const row of rows) {
+    if ((await loadEffectivePermissions(database, row.id)).includes(PERMISSIONS.oncall.confirm)) {
+      confirming.push(row.id)
+    }
+  }
+
+  return confirming
 }
 
 /** The states a shift may be offered from: every state that holds no duty. */

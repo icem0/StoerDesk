@@ -31,6 +31,7 @@ describe('the contracts of the customer portal', () => {
       email: '  Kunde@Beispiel.ORG ',
       givenName: 'Erika',
       familyName: 'Mustermann',
+      privacyAccepted: true,
     })
 
     expect(parsed.email).toBe('kunde@beispiel.org')
@@ -40,9 +41,12 @@ describe('the contracts of the customer portal', () => {
 
   it('refuses an address that is no address', () => {
     expect(customerRegisterRequestSchema.safeParse({ email: 'not-an-address' }).success).toBe(false)
+    expect(
+      customerRegisterRequestSchema.safeParse({ email: 'a@b.org', givenName: 'A', familyName: 'B' }).success,
+    ).toBe(false)
   })
 
-  it('carries the honeypot and the proof of work of ADR-0081', () => {
+  it('carries the honeypot and the proof of work of ADR-0086', () => {
     const verification = {
       algorithm: 'SHA-256',
       challenge: 'a-challenge',
@@ -53,6 +57,9 @@ describe('the contracts of the customer portal', () => {
 
     const register = customerRegisterRequestSchema.parse({
       email: ' Kunde@Beispiel.ORG ',
+      givenName: 'Erika',
+      familyName: 'Mustermann',
+      privacyAccepted: true,
       website: 'https://bot.example.org',
       verification,
     })
@@ -97,7 +104,12 @@ describe('the contracts of the customer portal', () => {
       contact: { name: undefined, phone: '000' },
       trainedPersonConfirmed: true,
       emailNotifications: true,
-      register: { email: 'kunde@beispiel.org' },
+      register: {
+        email: 'kunde@beispiel.org',
+        givenName: 'Erika',
+        familyName: 'Mustermann',
+        privacyAccepted: true,
+      },
     })
 
     expect(parsed.trainedPersonConfirmed).toBe(true)

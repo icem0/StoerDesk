@@ -85,7 +85,7 @@ function CloseIcon() {
 }
 
 export function UpdatePanel({ onClose }: { onClose: () => void }) {
-  const { t, i18n } = useTranslation('settings')
+  const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
 
   const check = useQuery({
@@ -107,10 +107,10 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
   // The update may be started when an update is available and when the
   // comparison is unknown — only the proven up-to-date state blocks it.
   const startable = data !== undefined && (data.updateAvailable || data.commitsBehind === null)
-  const notComparable = data !== undefined && data.commitsBehind === null
+  const notComparable = data !== undefined && !data.updateAvailable && data.commitsBehind === null
 
   return (
-    <div className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+    <div className="absolute right-0 top-full z-40 mt-2 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold">{t('admin.update.title')}</p>
@@ -133,12 +133,10 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
             <dd className="font-mono">{appVersion}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-slate-400">{t('admin.update.installedCommit')}</dt>
-            <dd className="font-mono">{data?.current ?? t('admin.update.unknown')}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <dt className="text-slate-400">{t('admin.update.latestCommit')}</dt>
-            <dd className="font-mono">{data?.latest ?? t('admin.update.unknown')}</dd>
+            <dt className="text-slate-400">{t('admin.update.latestVersion')}</dt>
+            <dd className="font-mono">
+              {data?.latestVersion ?? data?.latest ?? t('admin.update.unknown')}
+            </dd>
           </div>
         </dl>
 
@@ -154,34 +152,16 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
 
         {data !== undefined ? (
           data.updateAvailable ? (
-            <p className="mt-3 text-emerald-300">
-              {t('admin.update.available', { count: data.commitsBehind ?? 0 })}
+            <p className="mt-3 text-base font-semibold text-amber-300">
+              {t('admin.update.available')}
             </p>
           ) : data.commitsBehind === 0 ? (
-            <p className="mt-3 text-emerald-300">{t('admin.update.upToDate')}</p>
+            <p className="mt-3 text-base font-semibold text-emerald-300">
+              {t('admin.update.upToDate')}
+            </p>
           ) : (
-            <p className="mt-3 text-amber-300">{t('admin.update.notComparable')}</p>
+            <p className="mt-3 text-slate-400">{t('admin.update.notComparable')}</p>
           )
-        ) : null}
-
-        {/* The versions cannot be compared: the state is unknown, not a proof
-            that nothing is newer — the operator may start the update anyway. */}
-        {data !== undefined && data.commitsBehind === null ? (
-          <p className="mt-1 text-xs text-slate-400">{t('admin.update.notComparableHint')}</p>
-        ) : null}
-
-        {data !== undefined && data.commits.length > 0 ? (
-          <ul className="mt-3 space-y-2">
-            {data.commits.map((commit) => (
-              <li className="rounded border border-slate-800 bg-slate-950/60 p-2" key={commit.sha}>
-                <p className="font-mono text-xs text-slate-400">{commit.sha.slice(0, 7)}</p>
-                <p className="text-xs text-slate-200">{commit.message}</p>
-                <p className="text-xs text-slate-500">
-                  {new Date(commit.date).toLocaleString(i18n.language)}
-                </p>
-              </li>
-            ))}
-          </ul>
         ) : null}
 
         {started ? <p className="mt-3 text-emerald-300">{t('admin.update.started')}</p> : null}

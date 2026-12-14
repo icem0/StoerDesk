@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { objectNoSchema, qrTokenSchema } from './object.js'
 import { escalationTargetSchema } from './target.js'
 import { textTemplateKeySchema } from './text-template.js'
+import { calendarDateSchema } from './stats.js'
 
 /**
  * Public report form API schemas (`specs/06-report-form.md` §7.3, WP-M2-04b).
@@ -74,6 +75,9 @@ export type AnswerAssignmentBody = z.infer<typeof answerAssignmentBodySchema>
 
 export const publicReportContactSchema = z.object({
   name: trimmedText(120),
+  /** First and last name in the shape of BMAcloud (ADR-0082 §3); `name` is then derived. */
+  givenName: trimmedText(80).optional(),
+  familyName: trimmedText(80).optional(),
   phone: trimmedText(60),
   email: trimmedText(320).pipe(z.email().optional()),
 })
@@ -154,6 +158,8 @@ export const publicReportRequestSchema = z.object({
       email: z.string().trim().toLowerCase().pipe(z.email()),
       givenName: trimmedText(80),
       familyName: trimmedText(80),
+      /** Art. 13 GDPR: the notice was shown and taken note of (WP-M56-04). */
+      privacyAccepted: z.literal(true),
     })
     .optional(),
   /**
@@ -590,6 +596,24 @@ export const ticketListQuerySchema = z.object({
     ])
     .optional(),
   objectId: z.uuid().optional(),
+  /**
+   * The drill-down of the statistics (ADR-0083): the same dimensions as the
+   * statistics filter, so the list shows exactly the tickets behind a bar.
+   * `from` and `to` are Berlin calendar days, inclusive, on the report time.
+   */
+  from: calendarDateSchema.optional(),
+  to: calendarDateSchema.optional(),
+  objectNo: objectNoSchema.optional(),
+  systemType: z.string().trim().min(1).max(200).optional(),
+  technician: z.uuid().optional(),
+  includeTest: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
+  includeSpam: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
   priority: z.enum(['low', 'normal', 'high', 'critical']).optional(),
   /** Open means: the status is neither CLOSED nor CANCELLED (`specs/06-report-form.md` §7.8). */
   open: z

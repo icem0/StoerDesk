@@ -115,7 +115,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('report throttle (integra
     expect(await recentReportCount(db, one, SUSPICION_WINDOW_MS + 120_000)).toBe(SUSPICION_MAX + 1)
   })
 
-  it('counts the account of a route of the customer portal (ADR-0081)', async () => {
+  it('counts the account of a route of the customer portal (ADR-0086)', async () => {
     // The hashed address of a customer attempt — the rows never hold an address.
     const account = 'e'.repeat(64)
 

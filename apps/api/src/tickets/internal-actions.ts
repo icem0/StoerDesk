@@ -8,6 +8,8 @@ import {
   type Ticket,
   type TicketEvent,
 } from '../db/schema'
+import { userDisplayName } from '../notifications/outbox'
+import { notifyMentions, resolveMentions } from './mentions'
 import { TicketTransitionError, transitionTicket } from './workflow'
 
 type Db = Database['database']
@@ -68,6 +70,8 @@ type ApplyInternalActionCtx = {
   action: 'acknowledge' | 'comment' | 'internal_comment' | 'decline'
   actorUserId: string
   payload?: Record<string, unknown>
+  /** The users a comment mentions with `@` (ADR-0085) — only for the two comment kinds. */
+  mentions?: readonly string[]
 }
 
 export type ApplyInternalActionResult = {
@@ -93,6 +97,7 @@ export async function applyInternalAction(
     action,
     actorUserId,
     payload = {},
+    mentions: wantedMentions = [],
   } = ctx
 
   return await database.transaction(async (tx) => {
@@ -145,6 +150,9 @@ export async function applyInternalAction(
     let event: TicketEvent
 
     if (action === 'comment' || action === 'internal_comment') {
+      // The mentions that count (ADR-0085): readers of tickets, never the
+      // author. The event keeps who was mentioned, so the history shows it.
+      const mentions = await resolveMentions(tx as unknown as Db, actorUserId, wantedMentions)
       const [inserted] = await tx
         .insert(ticketEvents)
         .values({
@@ -152,12 +160,23 @@ export async function applyInternalAction(
           type: COMMENT_EVENT[action],
           actorKind: 'user',
           actorUserId,
-          payload,
+          payload: mentions.length === 0 ? payload : { ...payload, mentions },
         })
         .returning()
 
       if (inserted === undefined) {
         throw new InternalActionError(500, 'comment_not_written', { ticketNo })
+      }
+
+      if (mentions.length > 0) {
+        await notifyMentions(tx as unknown as Db, {
+          ticketId: ticket.id,
+          authorUserId: actorUserId,
+          authorName: (await userDisplayName(tx as unknown as Db, actorUserId)) ?? '',
+          text: typeof payload.text === 'string' ? payload.text : '',
+          mentions,
+          internal: action === 'internal_comment',
+        })
       }
 
       event = inserted

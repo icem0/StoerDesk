@@ -5,6 +5,7 @@ import { qrTokenSchema } from '@stoerdesk/shared'
 import type { PublicOpenTickets, PublicQrObject, QrResolveResponse } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { LegalFooter } from '../legal/legal-footer'
 
 /**
  * The landing page of a QR code at `/m/:token` (`specs/06-report-form.md`
@@ -91,7 +92,7 @@ export function QrLandingPage() {
 
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
         {tokenUnavailable ? (
-          <section className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+          <section className="flex flex-col gap-2 panel p-4">
             <h1 className="text-xl font-semibold">{t('report.landing.invalidTitle')}</h1>
             <p className="text-sm text-slate-300">{t('report.landing.invalidText')}</p>
           </section>
@@ -104,7 +105,7 @@ export function QrLandingPage() {
         ) : null}
 
         {!tokenUnavailable && object ? (
-          <section className="flex flex-col gap-1 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
+          <section className="flex flex-col gap-1 panel p-4">
             <p className="text-xs uppercase tracking-wide text-slate-400">{object.objectNo}</p>
             <h1 className="text-xl font-semibold">{object.name}</h1>
             {addressLine(object) !== '' ? (
@@ -177,13 +178,13 @@ export function QrLandingPage() {
             <div className="flex gap-2">
               <Link
                 className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to="/portal/auth"
+                to={`/portal/auth?qr=${encodeURIComponent(token ?? '')}`}
               >
                 {t('report.landing.login')}
               </Link>
               <Link
                 className="min-h-11 flex-1 rounded border border-slate-600 px-3 py-2 text-center"
-                to="/portal/auth?tab=register"
+                to={`/portal/auth?tab=register&qr=${encodeURIComponent(token ?? '')}`}
               >
                 {t('report.landing.register')}
               </Link>
@@ -191,6 +192,7 @@ export function QrLandingPage() {
           </section>
         ) : null}
       </div>
+      <LegalFooter />
     </main>
   )
 }

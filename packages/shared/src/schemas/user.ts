@@ -23,6 +23,16 @@ const roleKeysSchema = z
   .transform((keys) => [...new Set(keys)])
   .pipe(z.array(roleKeySchema))
 
+/**
+ * Explicit rights of one user (`specs/01-rbac.md` §3.10): permission keys that
+ * are allowed on top of the roles, or denied whatever the roles grant. Keys are
+ * validated against the catalog on the server.
+ */
+const permissionOverrideKeysSchema = z
+  .array(z.string().trim().min(1).max(64))
+  .transform((keys) => [...new Set(keys)])
+  .pipe(z.array(z.string().trim().min(1).max(64)).max(200))
+
 export const userSummarySchema = z.object({
   id: z.uuid(),
   email: z.email(),
@@ -32,6 +42,10 @@ export const userSummarySchema = z.object({
   theme: userThemeSchema,
   active: z.boolean(),
   roleKeys: z.array(z.string()),
+  /** Explicit allows of the user (`specs/01-rbac.md` §3.10), catalog keys. */
+  permissionAllow: z.array(z.string()).default([]),
+  /** Explicit denials of the user; a denial wins over every role (§3.10). */
+  permissionDeny: z.array(z.string()).default([]),
   /**
    * The flag of an open password change (`specs/01-rbac.md` §3.9, ADR-0031):
    * `true` while the password of the account is a one-time password. The
@@ -62,6 +76,8 @@ export const updateUserRequestSchema = z.object({
   theme: userThemeSchema.optional(),
   active: z.boolean().optional(),
   roleKeys: roleKeysSchema.optional(),
+  permissionAllow: permissionOverrideKeysSchema.optional(),
+  permissionDeny: permissionOverrideKeysSchema.optional(),
   password: z.string().min(12).max(256).optional(),
 })
 

@@ -58,7 +58,7 @@ export function ReminderSection() {
   }
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900/60 p-3">
+    <section className="mt-6 panel p-3">
       <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
       <p className="mt-1 text-sm text-slate-400">{t('reminder.intro')}</p>
       <form

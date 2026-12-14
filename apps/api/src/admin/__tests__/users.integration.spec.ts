@@ -211,6 +211,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         theme: 'auto',
         active: true,
         roleKeys: ['office', 'oncall'],
+        permissionAllow: [],
+        permissionDeny: [],
         mustChangePassword: false,
       })
 
@@ -368,8 +370,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(withOld.statusCode).toBe(401)
       expect(withTemporary.statusCode).toBe(200)
       expect(
-        withTemporary.json<{ user?: { mustChangePassword?: boolean } }>().user
-          ?.mustChangePassword,
+        withTemporary.json<{ user?: { mustChangePassword?: boolean } }>().user?.mustChangePassword,
       ).toBe(true)
 
       expect(session.token).not.toBe(body.temporaryPassword)
@@ -393,6 +394,56 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(response.statusCode).toBe(403)
       expect(response.json<ErrorResponseBody>()).toEqual({ code: 'forbidden', params: {} })
+    })
+
+    it('stores the explicit allows and denials of a user and answers them in the list', async () => {
+      const response = await patchUser(cookies['admin'], createdId, {
+        permissionAllow: ['stats.read', 'ticket.read'],
+        permissionDeny: ['ticket.read'],
+      })
+
+      // A key that is allowed and denied at once is refused, nothing is written.
+      expect(response.statusCode).toBe(400)
+      expect(response.json<ErrorResponseBody>().code).toBe('invalid_request')
+
+      const saved = await patchUser(cookies['admin'], createdId, {
+        permissionAllow: ['stats.read'],
+        permissionDeny: ['object.delete'],
+      })
+
+      expect(saved.statusCode).toBe(200)
+      expect(saved.json<UserResponseBody>()).toMatchObject({
+        permissionAllow: ['stats.read'],
+        permissionDeny: ['object.delete'],
+      })
+
+      const listed = await getUsers(cookies['admin'])
+      const row = listed.json<UsersResponseBody>().users?.find((user) => user.id === createdId)
+
+      expect(row).toMatchObject({
+        permissionAllow: ['stats.read'],
+        permissionDeny: ['object.delete'],
+      })
+    })
+
+    it('refuses an unknown permission key in the explicit rights', async () => {
+      const response = await patchUser(cookies['admin'], createdId, {
+        permissionAllow: ['stats.peek'],
+      })
+
+      expect(response.statusCode).toBe(422)
+      expect(response.json<ErrorResponseBody>().code).toBe('unknown_permission_key')
+    })
+
+    it('keeps the explicit rights when only the names change', async () => {
+      const response = await patchUser(cookies['admin'], createdId, { givenName: 'Moritz' })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<UserResponseBody>()).toMatchObject({
+        givenName: 'Moritz',
+        permissionAllow: ['stats.read'],
+        permissionDeny: ['object.delete'],
+      })
     })
   },
 )

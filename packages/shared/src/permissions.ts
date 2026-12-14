@@ -180,6 +180,20 @@ export const SYSTEM_ROLE_KEYS = [
 
 export type SystemRoleKey = (typeof SYSTEM_ROLE_KEYS)[number]
 
+/**
+ * Bezeichnung der sechs Systemrollen in beiden Sprachen. Der Seed legt sie an,
+ * die Migration 0088 setzt sie für bestehende Installationen; danach pflegt die
+ * Administration sie über die Rollen-API.
+ */
+export const SYSTEM_ROLE_LABELS: Record<SystemRoleKey, { de: string; en: string }> = {
+  reporter_internal: { de: 'Meldender Mitarbeiter', en: 'Reporting staff member' },
+  office: { de: 'Büro', en: 'Office' },
+  oncall: { de: 'Bereitschaft', en: 'On-call' },
+  manager: { de: 'Leitung', en: 'Management' },
+  admin: { de: 'Administration', en: 'Administration' },
+  customer: { de: 'Kunde', en: 'Customer' },
+}
+
 /** Permission set of the five system roles, seeded into `role_permissions`. */
 export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
   reporter_internal: [

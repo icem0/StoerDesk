@@ -74,7 +74,7 @@ export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }
       <ul className="mt-2 flex flex-col gap-2">
         {shifts.map((shift) => (
           <li
-            className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-700 bg-slate-900/60 p-2 text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 panel p-2 text-sm"
             key={shift.id}
           >
             <span>

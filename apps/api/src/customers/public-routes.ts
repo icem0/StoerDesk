@@ -13,6 +13,8 @@ import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { readMailbox, sendPasswordResetMail, sendRegistrationMail } from './mail'
 import { readCustomerPortalSwitches } from '../settings/customers'
+import { readLegal } from '../settings/legal'
+import { legalCompleteness } from '@stoerdesk/shared'
 import {
   consumeAccountToken,
   createPasswordResetToken,
@@ -34,7 +36,7 @@ import { verifyAltchaPayload, type AltchaPayload } from '../tickets/altcha'
  * same way — a difference would tell a stranger which addresses exist in the
  * installation.
  *
- * ADR-0081: the two write routes share the brake of the report path. Every
+ * ADR-0086: the two write routes share the brake of the report path. Every
  * attempt is counted over `report_throttle`, an attempt for the portal carries
  * the **hashed** address next to the IP, a filled honeypot field is refused
  * silently and a suspicious request has to carry a solved Altcha challenge.
@@ -62,7 +64,7 @@ function accountKey(email: string): string {
 }
 
 /**
- * What the shared brake (ADR-0081) decided about one attempt of the portal:
+ * What the shared brake (ADR-0086) decided about one attempt of the portal:
  * `accepted` writes the request of the caller, `honeypot` is a bot that thinks
  * it succeeded, `captcha` asks for a solved challenge and `refused` is a
  * suspicious attempt an installation without a captcha cannot let through — a
@@ -123,11 +125,16 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
         readMailbox(database, env),
       ])
 
+      // ADR-0081 §5: an incomplete imprint or privacy notice locks the
+      // registration — a customer must not hand over data under a notice that
+      // names nobody. The fault report itself is never locked.
+      const legal = legalCompleteness((await readLegal(database)).data)
+
       // A cached availability answer would hide that the office switched the
       // portal off, so the answer is never stored by a shared cache.
       reply.header('cache-control', 'no-store')
 
-      return { available: switches.registrationEnabled && mailbox.ready }
+      return { available: switches.registrationEnabled && mailbox.ready && legal.complete }
     })
 
     app.post(
@@ -147,6 +154,12 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
 
         if (!switches.registrationEnabled || !mailbox.ready) {
           return reply.code(409).send({ code: 'registration_unavailable', params: {} })
+        }
+
+        const legal = await readLegal(database)
+
+        if (!legalCompleteness(legal.data).complete) {
+          return reply.code(409).send({ code: 'legal_incomplete', params: {} })
         }
 
         const locale = request.headers['accept-language']?.toLowerCase().startsWith('en')
@@ -191,6 +204,7 @@ export const customerPublicRoutes = fp<CustomerPublicRouteOptions>(
             givenName: parsed.data.givenName,
             familyName: parsed.data.familyName,
             createdVia: 'registration',
+            privacyVersion: legal.version,
           })
 
           const link = `${baseUrlOf(request, env)}/portal/activate/${customer.token}`

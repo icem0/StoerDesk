@@ -6,7 +6,7 @@ import { reportThrottle } from '../db/schema'
 /**
  * Report throttle of the public report endpoint (`specs/06-report-form.md` §7.6,
  * WP-M2-07) and of the public routes of the customer (`specs/19-customer-portal.md`
- * §19.12, ADR-0081). "Suspicious" is more than three attempts per ten minutes per
+ * §19.12, ADR-0086). "Suspicious" is more than three attempts per ten minutes per
  * IP **or** per shared dimension — the QR token of a report, the account of a
  * registration. The stack has no cache and no Redis (`PLAN.md` §4), so the window
  * is counted over the append-only `report_throttle` rows — the only store every
@@ -28,7 +28,7 @@ export const SUSPICION_WINDOW_MS = 10 * 60 * 1000
 /**
  * One attempt. `ip` is always there; a second dimension is there when the route
  * has one: the QR token a report arrived with or the hashed address a request
- * for the customer portal carries (ADR-0081 — the rows never hold an address).
+ * for the customer portal carries (ADR-0086 — the rows never hold an address).
  */
 export type ReportAttempt = { ip: string; qrToken?: string; account?: string }
 
@@ -53,7 +53,7 @@ async function countAttempts(database: Db, dimension: SQL, since: Date): Promise
 /**
  * The higher of the window counts: an attacker may rotate the second dimension
  * over one IP or spread one dimension over many IPs, and either one has to be
- * caught (§7.6, ADR-0081). A dimension the route does not have is not counted.
+ * caught (§7.6, ADR-0086). A dimension the route does not have is not counted.
  */
 export async function recentReportCount(
   database: Db,

@@ -80,6 +80,8 @@ export async function createPendingCustomer(
     givenName?: string
     familyName?: string
     createdVia: 'admin' | 'registration' | 'qr_registration'
+    /** The version of the privacy notice the customer acknowledged (ADR-0081 §4). */
+    privacyVersion?: number
   },
 ): Promise<{ userId: string; token: string }> {
   const existing = await database
@@ -103,6 +105,9 @@ export async function createPendingCustomer(
       passwordHash,
       active: false,
       createdVia: values.createdVia,
+      ...(values.privacyVersion === undefined
+        ? {}
+        : { privacyAcceptedVersion: values.privacyVersion, privacyAcceptedAt: new Date() }),
     })
     .returning({ id: users.id })
 

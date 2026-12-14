@@ -34,7 +34,9 @@ function KeyRow(props: {
           {props.entry.name}{' '}
           <span className="font-mono text-xs text-slate-400">{props.entry.prefix}…</span>
         </p>
-        <p className="text-xs text-slate-400">{props.entry.scopes.join(', ')}</p>
+        <p className="text-xs text-slate-400">
+          {props.entry.scopes.map((scope) => t(`apiKeys.scopeLabels.${scope}`)).join(', ')}
+        </p>
         <p className="text-xs text-slate-500">
           {props.entry.lastUsedAt === null
             ? t('apiKeys.neverUsed')
@@ -136,7 +138,7 @@ export function ApiKeysPage() {
               {t('apiKeys.readOnly')}
             </p>
           )}
-          <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+          <section className="panel p-4">
             <h2 className="text-lg font-semibold">{t('apiKeys.listTitle')}</h2>
             {query.isPending ? (
               <p className="mt-2 text-sm text-slate-400">{t('apiKeys.loading')}</p>

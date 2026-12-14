@@ -230,6 +230,8 @@ const emailChannel = async (
 
   try {
     const email = await readEmailChannelConfiguration(database, env)
+    const { readLegalMailFooter } = await import('../../settings/legal-footer.js')
+    const footer = await readLegalMailFooter(database)
 
     const to =
       options?.recipientTarget === undefined
@@ -240,6 +242,7 @@ const emailChannel = async (
       {
         to,
         transport: email.config.transport === 'm365' ? 'm365' : 'smtp',
+        footer,
         tenantId: email.config.tenantId ?? '',
         clientId: email.config.clientId ?? '',
         authMode: email.config.authMode === 'delegated' ? 'delegated' : 'app',

@@ -58,7 +58,7 @@ const GRADIENTS: BackgroundGradient[] = ['none', 'linear', 'radial']
 /** One section of the page: a heading over a group of fields (WP-M54-03). */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3 sm:p-4">
+    <fieldset className="flex flex-col gap-3 panel p-3 sm:p-4">
       <legend className="px-1 text-base font-semibold">{title}</legend>
       {children}
     </fieldset>
@@ -212,6 +212,7 @@ export function BrandingPage() {
   const [background, setBackground] = useState<string | null>(null)
   const [gradient, setGradient] = useState<BackgroundGradient | null>(null)
   const [gradientColor, setGradientColor] = useState<string | null>(null)
+  const [panel, setPanel] = useState<string | null>(null)
   const [colorErrors, setColorErrors] = useState<Record<string, string>>({})
   const [historySortDirection, setHistorySortDirection] = useState<HistorySortDirection | null>(null)
 
@@ -229,6 +230,7 @@ export function BrandingPage() {
   const currentBackground = background ?? data?.backgroundColor ?? ''
   const currentGradient = gradient ?? data?.backgroundGradient ?? 'none'
   const currentGradientColor = gradientColor ?? data?.gradientColor ?? ''
+  const currentPanel = panel ?? data?.panelColor ?? ''
   const currentHistorySortDirection =
     historySortDirection ?? data?.historySortDirection ?? DEFAULT_HISTORY_SORT_DIRECTION
   const shownLogo = logoDataUrl ?? currentLogo
@@ -253,6 +255,7 @@ export function BrandingPage() {
       setBackground(null)
       setGradient(null)
       setGradientColor(null)
+      setPanel(null)
       setColorErrors({})
       setHistorySortDirection(null)
     },
@@ -275,6 +278,9 @@ export function BrandingPage() {
     '--brand-accent': HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR,
     ...(HEX_COLOR.test(currentBackground) ? { '--brand-bg': currentBackground } : {}),
     ...(HEX_COLOR.test(currentGradientColor) ? { '--brand-gradient': currentGradientColor } : {}),
+    ...(HEX_COLOR.test(currentPanel)
+      ? { '--brand-panel': currentPanel, '--panel-tint': '14%', '--panel-border-tint': '55%' }
+      : {}),
   } as CSSProperties
 
   return (
@@ -317,6 +323,7 @@ export function BrandingPage() {
           if (!HEX_COLOR.test(currentAccent)) errors.accentColor = invalid
           if (currentBackground !== '' && !HEX_COLOR.test(currentBackground)) errors.backgroundColor = invalid
           if (currentGradientColor !== '' && !HEX_COLOR.test(currentGradientColor)) errors.gradientColor = invalid
+          if (currentPanel !== '' && !HEX_COLOR.test(currentPanel)) errors.panelColor = invalid
           setColorErrors(errors)
           if (Object.keys(errors).length > 0) {
             return
@@ -333,6 +340,7 @@ export function BrandingPage() {
             backgroundColor: currentBackground,
             backgroundGradient: currentGradient,
             gradientColor: currentGradientColor,
+            panelColor: currentPanel,
           })
         }}
       >
@@ -510,6 +518,19 @@ export function BrandingPage() {
               resetLabel={t('branding.reset')}
             />
           ) : null}
+          <ColorField
+            name="panelColor"
+            label={t('branding.field.panelColor')}
+            pickerLabel={t('branding.picker.panelColor')}
+            help={t('branding.hintPanelColor')}
+            value={currentPanel}
+            fallback="#334155"
+            disabled={!mayWrite}
+            error={colorErrors.panelColor ?? null}
+            onChange={setPanel}
+            onReset={() => setPanel('')}
+            resetLabel={t('branding.reset')}
+          />
 
           <p className="text-sm text-slate-300">{t('branding.preview')}</p>
           <div className="grid grid-cols-2 gap-2" data-testid="branding-preview">
@@ -523,6 +544,7 @@ export function BrandingPage() {
                 <span className="self-start rounded bg-accent-600/10 px-2 py-1 text-xs text-accent-300">
                   {t('app.nav.tickets')}
                 </span>
+                <span className="panel px-2 py-0.5 text-2xs">{t('branding.field.panelColor')}</span>
               </div>
             ))}
           </div>

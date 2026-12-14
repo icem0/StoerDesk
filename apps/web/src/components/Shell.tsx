@@ -6,6 +6,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 import { LoginForm } from '../auth/login-form'
 import { useMe } from '../auth/usePermission'
+import { LegalFooter } from '../features/legal/legal-footer'
 import { apiFetch } from '../lib/api'
 import { AlarmBanner } from './alarm-banner'
 import { SetupWarningBand } from './setup-warning-band'
@@ -157,6 +158,13 @@ export function Shell() {
   if (branding?.gradientColor) {
     look['--brand-gradient'] = branding.gradientColor
   }
+  // The colour of the frames (WP-M55-01): the tints stay 0 % without a pick, so
+  // the frame keeps its neutral slate.
+  if (branding?.panelColor) {
+    look['--brand-panel'] = branding.panelColor
+    look['--panel-tint'] = '14%'
+    look['--panel-border-tint'] = '55%'
+  }
   const gradient = branding?.backgroundGradient ?? 'none'
   const logo = branding?.logo ? branding.logo : '/logo.png'
   useAppIcon(branding?.icon ?? '')
@@ -166,7 +174,6 @@ export function Shell() {
       className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
       style={look as CSSProperties}
     >
-
       {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
           bar is translucent, so the header starts below the notch. */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
@@ -237,8 +244,15 @@ export function Shell() {
       <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
         {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
         {me.isError ? <LoginForm /> : null}
-        {me.data ? <Outlet /> : null}
+        {me.data ? (
+          <div className="page-panel" data-testid="page-panel">
+            <Outlet />
+          </div>
+        ) : null}
       </main>
+      <div className="mx-auto w-full max-w-5xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 print:hidden">
+        <LegalFooter />
+      </div>
     </div>
   )
 }

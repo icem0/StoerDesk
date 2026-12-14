@@ -129,21 +129,22 @@ describe('the statistics page', () => {
     renderStats()
 
     expect(await screen.findByText('Gesamt 3 · Ø je Bucket 3.0 · Maximum 3')).toBeTruthy()
-    expect(screen.getByText('Die Objekte mit den meisten Meldungen')).toBeTruthy()
 
-    const ranking = screen.getByRole('img', {
+    // The columns name the objects under their bars and are buttons.
+    const ranking = screen.getByRole('group', {
       name: 'Rangliste der Objekte mit den meisten Meldungen',
     })
     expect(ranking).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /: \d+$/ }).length).toBeGreaterThan(0)
   })
 
   it('names the two phases of the reaction times', async () => {
     renderStats()
 
     // The name of a phase stands in the card and in the legend of the diagram.
-    // The card, the legend and the column header of the values table.
-    expect(await screen.findAllByText('Beginn der Prüfung')).toHaveLength(3)
-    expect(screen.getAllByText('Bestätigung an den Melder')).toHaveLength(3)
+    // The card and the legend of the diagram.
+    expect(await screen.findAllByText('Beginn der Prüfung')).toHaveLength(2)
+    expect(screen.getAllByText('Bestätigung an den Melder')).toHaveLength(2)
     expect(screen.queryByText('Erste Rückmeldung')).toBeNull()
   })
 })

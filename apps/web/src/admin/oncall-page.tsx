@@ -177,7 +177,7 @@ function PoolSection({
   })
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.pools.title')}</h2>
         <HelpPopover
@@ -455,7 +455,7 @@ function SwapsSection({
   })
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.swaps.title')}</h2>
         <HelpPopover
@@ -534,7 +534,7 @@ function PoolScheduleSection({ pools, canAdmin }: { pools: PoolRow[]; canAdmin: 
   }
 
   return (
-    <section className="mt-6 rounded border border-slate-700 bg-slate-900 p-4">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.schedule.title')}</h2>
         <HelpPopover
@@ -800,7 +800,7 @@ function SettingsSection({
 
   return (
     <form
-      className="mt-6 flex flex-col gap-3 rounded border border-slate-700 bg-slate-900 p-4"
+      className="mt-6 flex flex-col gap-3 panel p-4"
       onSubmit={(event) => {
         event.preventDefault()
         setSaved(false)

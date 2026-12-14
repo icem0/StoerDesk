@@ -46,6 +46,8 @@ export const brandingResponseSchema = z.object({
   backgroundGradient: z.enum(['none', 'linear', 'radial']),
   /** The second colour of the gradient; `''` uses the accent colour. */
   gradientColor: z.string(),
+  /** The colour of the frames of the pages and sections (WP-M55-01); `''` keeps the neutral frame. */
+  panelColor: z.string(),
   /** The app icon (WP-M54-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
   icon: z.string(),
 })
@@ -106,6 +108,8 @@ export const updateBrandingRequestSchema = z.object({
   backgroundGradient: z.enum(['none', 'linear', 'radial']).optional(),
   /** The second colour of the gradient; `''` means the accent colour. */
   gradientColor: z.union([hexColorSchema, z.literal('')]).optional(),
+  /** The colour of the frames (WP-M55-01); `''` removes it, a body without it keeps it. */
+  panelColor: z.union([hexColorSchema, z.literal('')]).optional(),
   /** The app icon as a PNG data URL; `''` removes it, a body without it keeps it. */
   icon: z.string().optional(),
 })
