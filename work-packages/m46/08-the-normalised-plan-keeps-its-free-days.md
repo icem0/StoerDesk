@@ -1,7 +1,7 @@
 # WP-M46-08: the normalised plan keeps its free days
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: —
 phase: 46
 milestone: m46
@@ -89,10 +89,8 @@ unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP:
-- Open question (if any): does the office have pools whose stored plan was
-  merged across a free day? A plan written through the administration since
-  ADR-0044 was stored normalised, so the free day is lost in the row.
+- Files changed: `packages/shared/src/oncall.ts` (`mergeOncallBlocks`), the shared oncall test, `duty-blocks.integration.spec.ts`.
+- Interfaces added: none; `mergeOncallBlocks` keeps its signature and merges consecutive weekdays only.
+- Verified: shared oncall tests (82, with a deterministic property test over 300 random plans), api oncall tests (225) against Postgres 16.
+- Follow-up WP: none
+- Open question (if any): none

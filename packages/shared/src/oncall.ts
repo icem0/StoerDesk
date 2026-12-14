@@ -177,9 +177,9 @@ export function oncallBlockWeekdays(block: OncallBlock): number[] {
 /**
  * Normalises the duty blocks of a plan (`specs/04-oncall.md` §4a.3.4,
  * ADR-0044): blocks with the same daily window on consecutive weekdays of the
- * week of Monday to Sunday become one block. The weekdays between two blocks
- * must be covered by no other block; a block that is separated from its
- * neighbour by a covered weekday stays as it is.
+ * week of Monday to Sunday become one block — **consecutive weekdays only**
+ * (WP-M46-08): a block that is separated from its neighbour by any weekday, a
+ * free one or one of another window, stays as it is.
  *
  * The duty does not change: the covered weekdays and the daily window stay the
  * same, only the number of blocks changes. A plan that covers a weekday twice
@@ -241,20 +241,10 @@ export function mergeOncallBlocks(blocks: OncallBlock[]): OncallBlock[] {
     let to = ordered[0]!
 
     for (const weekday of ordered.slice(1)) {
-      // The days between two weekdays of the same window: a covered day
-      // belongs to another window and separates the two blocks.
-      let separated = false
-
-      for (
-        let order = oncallWeekdayOrder(to) + 1;
-        order < oncallWeekdayOrder(weekday);
-        order += 1
-      ) {
-        if (windowOf.has((order + 1) % 7)) {
-          separated = true
-          break
-        }
-      }
+      // Consecutive weekdays only (WP-M46-08): any day between two weekdays of
+      // the same window — a free day or a day of another window — separates
+      // the two blocks, so the covered weekdays never grow.
+      const separated = oncallWeekdayOrder(weekday) !== oncallWeekdayOrder(to) + 1
 
       if (separated) {
         merged.push({ fromWeekday: from, toWeekday: to, start, end })

@@ -7,6 +7,7 @@ import {
   generateOncallWindowSlots,
   isCoveredByPattern,
   mergeOncallBlocks,
+  oncallBlockWeekdays,
   parseOncallPatterns,
   ONCALL_SETTINGS_DEFAULTS,
   resolveOncallBlocks,
@@ -483,6 +484,51 @@ describe('mergeOncallBlocks', () => {
   it('returns an empty plan unchanged', () => {
     expect(mergeOncallBlocks([])).toEqual([])
   })
+
+  it('keeps a free weekday between two blocks of the same window (WP-M46-08)', () => {
+    const blocks = resolveOncallBlocks([
+      { weekday: 1, start: '08:00', end: '16:00' },
+      { weekday: 3, start: '08:00', end: '16:00' },
+    ])
+
+    expect(mergeOncallBlocks(blocks)).toEqual([
+      { fromWeekday: 1, toWeekday: 1, start: '08:00', end: '16:00' },
+      { fromWeekday: 3, toWeekday: 3, start: '08:00', end: '16:00' },
+    ])
+  })
+
+  it('never changes the covered weekdays or their window (WP-M46-08)', () => {
+    // A small deterministic generator: the same random plans on every run.
+    let seed = 46_08
+    const next = () => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+      return seed / 2_147_483_648
+    }
+    const windows = [
+      ['08:00', '16:00'],
+      ['07:00', '12:00'],
+    ] as const
+    const coverage = (plan: OncallBlock[]) =>
+      plan
+        .flatMap((block) =>
+          oncallBlockWeekdays(block).map((weekday) => `${weekday}|${block.start}|${block.end}`),
+        )
+        .sort()
+
+    for (let run = 0; run < 300; run += 1) {
+      const plan = [1, 2, 3, 4, 5, 6, 0].flatMap((weekday) => {
+        if (next() < 0.4) {
+          return []
+        }
+        const [start, end] = windows[next() < 0.5 ? 0 : 1]
+
+        return [{ weekday, start, end }]
+      })
+      const blocks = resolveOncallBlocks(plan)
+
+      expect(coverage(mergeOncallBlocks(blocks))).toEqual(coverage(blocks))
+    }
+  })
 })
 
 describe('generateOncallBlockSlots', () => {
@@ -720,14 +766,25 @@ describe('the pattern list of a shift (ADR-0080)', () => {
   })
 
   it('still reads a single pattern and an empty list as the whole span', () => {
-    expect(isCoveredByPattern({ ...shift, pattern: patterns[0] }, new Date('2026-11-06T09:00:00.000Z'))).toBe(false)
-    expect(isCoveredByPattern({ ...shift, pattern: [] }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
-    expect(isCoveredByPattern({ ...shift, pattern: null }, new Date('2026-11-04T20:00:00.000Z'))).toBe(true)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: patterns[0] }, new Date('2026-11-06T09:00:00.000Z')),
+    ).toBe(false)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: [] }, new Date('2026-11-04T20:00:00.000Z')),
+    ).toBe(true)
+    expect(
+      isCoveredByPattern({ ...shift, pattern: null }, new Date('2026-11-04T20:00:00.000Z')),
+    ).toBe(true)
   })
 
   it('reads the stored list before the single pattern and skips malformed entries', () => {
     expect(
-      parseOncallPatterns({ weekdays: '1', dailyStart: '08:00', dailyEnd: '09:00', patternBlocks: patterns }),
+      parseOncallPatterns({
+        weekdays: '1',
+        dailyStart: '08:00',
+        dailyEnd: '09:00',
+        patternBlocks: patterns,
+      }),
     ).toEqual(patterns)
     expect(
       parseOncallPatterns({
