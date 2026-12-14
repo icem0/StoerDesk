@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { fromZonedTime, toZonedTime } from 'date-fns-tz'
+import { fromZonedTime } from 'date-fns-tz'
 import type { TFunction } from 'i18next'
 import { ONCALL_TIMEZONE, type OnCallSettingsResponse, type OnCallShift } from '@stoerdesk/shared'
 
@@ -73,14 +73,21 @@ function formatInstant(value: string | Date, locale: string): string {
   }).format(new Date(value))
 }
 
+/**
+ * The Berlin calendar date of an instant as `YYYY-MM-DD` (WP-M46-11): read with
+ * `Intl` in the time zone of the readiness, so the browser's own zone never
+ * moves the first hours of a Monday into the week before.
+ */
 function localIsoDate(value: Date): string {
-  const zoned = toZonedTime(value, ONCALL_TIMEZONE)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: ONCALL_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(value)
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? ''
 
-  return [
-    zoned.getUTCFullYear().toString().padStart(4, '0'),
-    (zoned.getUTCMonth() + 1).toString().padStart(2, '0'),
-    zoned.getUTCDate().toString().padStart(2, '0'),
-  ].join('-')
+  return `${part('year')}-${part('month')}-${part('day')}`
 }
 
 function addDaysToIso(iso: string, days: number): string {
@@ -90,13 +97,43 @@ function addDaysToIso(iso: string, days: number): string {
   return next.toISOString().slice(0, 10)
 }
 
-function weekStartIso(weekStartWeekday: number): string {
-  const today = localIsoDate(new Date())
-  const [year, month, day] = today.split('-').map((part) => Number(part))
+/** The configured first day of the week that holds the date `iso` (WP-M46-11). */
+function snapToWeekStart(iso: string, weekStartWeekday: number): string {
+  const [year, month, day] = iso.split('-').map((part) => Number(part))
   const weekday = new Date(Date.UTC(year!, month! - 1, day!)).getUTCDay()
   const offset = (weekday - weekStartWeekday + 7) % 7
 
-  return addDaysToIso(today, -offset)
+  return addDaysToIso(iso, -offset)
+}
+
+function weekStartIso(weekStartWeekday: number, now: Date = new Date()): string {
+  return snapToWeekStart(localIsoDate(now), weekStartWeekday)
+}
+
+/** The ISO calendar week of a date `YYYY-MM-DD`. */
+function isoWeekNumber(iso: string): number {
+  const [year, month, day] = iso.split('-').map((part) => Number(part))
+  const date = new Date(Date.UTC(year!, month! - 1, day!))
+  // The Thursday of the same ISO week decides the year of the week.
+  date.setUTCDate(date.getUTCDate() + 3 - ((date.getUTCDay() + 6) % 7))
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4))
+
+  return (
+    1 +
+    Math.round(
+      ((date.getTime() - firstThursday.getTime()) / 86_400_000 -
+        3 +
+        ((firstThursday.getUTCDay() + 6) % 7)) /
+        7,
+    )
+  )
+}
+
+/** „KW 49 · 30.11.–06.12.“ for the week that starts on `iso`. */
+function weekLabel(iso: string): string {
+  const short = (value: string) => `${value.slice(8, 10)}.${value.slice(5, 7)}.`
+
+  return `${isoWeekNumber(iso)} · ${short(iso)}–${short(addDaysToIso(iso, 6))}`
 }
 
 function weekBounds(iso: string): { from: string; to: string } {
@@ -215,6 +252,7 @@ export function PlanningSection({
     }
   }, [settings.data])
 
+  const weekStartWeekday = settings.data?.weekStartWeekday ?? 1
   const poolId = chosenPoolId ?? defaultPoolId ?? settings.data?.defaultPoolId ?? pools[0]?.id ?? ''
   const shifts = useShifts(poolId, weekStart)
   const members = useMembers(poolId)
@@ -284,8 +322,31 @@ export function PlanningSection({
   })
   const showNames = usePermission('oncall.read_names')
   const [detailShift, setDetailShift] = useState<OnCallShift | null>(null)
+  /** The shift whose delete waits for the confirmation (WP-M46-11). */
+  const [pendingDelete, setPendingDelete] = useState<OnCallShift | null>(null)
+  const [bulkError, setBulkError] = useState<unknown>(null)
+  const [bulkPending, setBulkPending] = useState(false)
 
-  const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error
+  /**
+   * Every action starts from a clean slate (WP-M46-11): the message of an
+   * earlier action — a success text or an error — never stands beside the
+   * result of the current one.
+   */
+  const clearMessages = () => {
+    setFeedback(null)
+    setBulkError(null)
+    generate.reset()
+    update.reset()
+    remove.reset()
+    offer.reset()
+  }
+
+  const changeWeek = (iso: string) => {
+    clearMessages()
+    setWeekStart(snapToWeekStart(iso, weekStartWeekday))
+  }
+
+  const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error ?? bulkError
   // A fixed order (WP-M53-09): parallel shifts keep their row after every
   // write — start, pool name, id.
   const rows = [...(shifts.data?.shifts ?? [])].sort(
@@ -308,6 +369,32 @@ export function PlanningSection({
     !started(shift) ||
     (shift.state !== 'CONFIRMED' && shift.state !== 'SWAP_REQUESTED' && shift.state !== 'PLANNED')
   const candidates = members.data?.members ?? []
+  const drafts = rows.filter((shift) => shift.state === 'DRAFT')
+
+  /** Publishes the drafts of the shown week one after the other (WP-M46-11). */
+  async function publishAllDrafts() {
+    clearMessages()
+    setBulkPending(true)
+    let published = 0
+
+    try {
+      for (const draft of drafts) {
+        await apiFetch<OnCallShift>(`/v1/oncall/shifts/${draft.id}`, {
+          method: 'PATCH',
+          headers: jsonHeaders,
+          body: JSON.stringify({ publish: true }),
+        })
+        published += 1
+      }
+    } catch (error) {
+      setBulkError(error)
+    } finally {
+      setBulkPending(false)
+      setFeedback(t('admin.grid.publishedAll', { published, count: drafts.length }))
+      invalidate()
+    }
+  }
+
   const declined = rows.filter((shift) => shift.state === 'DECLINED').length
   const unfilled = rows.filter((shift) => shift.state === 'UNFILLED').length
 
@@ -332,7 +419,10 @@ export function PlanningSection({
           <select
             className="rounded bg-slate-950 p-2 text-slate-100"
             value={poolId}
-            onChange={(event) => setChosenPoolId(event.target.value)}
+            onChange={(event) => {
+              clearMessages()
+              setChosenPoolId(event.target.value)
+            }}
           >
             <option value="">{t('admin.grid.allPools')}</option>
             {pools.map((pool) => (
@@ -349,20 +439,27 @@ export function PlanningSection({
             className="rounded bg-slate-950 p-2 text-slate-100"
             type="date"
             value={weekStart}
-            onChange={(event) => setWeekStart(event.target.value)}
+            onChange={(event) => {
+              if (event.target.value !== '') {
+                changeWeek(event.target.value)
+              }
+            }}
           />
+          <span className="text-xs text-slate-400" data-testid="planning-week-label">
+            {t('admin.grid.weekLabel', { label: weekLabel(weekStart) })}
+          </span>
         </label>
         <button
           className="rounded border border-slate-600 px-3 py-2 text-slate-200"
           type="button"
-          onClick={() => setWeekStart(addDaysToIso(weekStart, -7))}
+          onClick={() => changeWeek(addDaysToIso(weekStart, -7))}
         >
           {t('admin.grid.previous')}
         </button>
         <button
           className="rounded border border-slate-600 px-3 py-2 text-slate-200"
           type="button"
-          onClick={() => setWeekStart(addDaysToIso(weekStart, 7))}
+          onClick={() => changeWeek(addDaysToIso(weekStart, 7))}
         >
           {t('admin.grid.next')}
         </button>
@@ -371,7 +468,7 @@ export function PlanningSection({
           type="button"
           disabled={!mayPlan || poolId === '' || generate.isPending}
           onClick={() => {
-            setFeedback(null)
+            clearMessages()
             generate.mutate()
           }}
         >
@@ -392,9 +489,21 @@ export function PlanningSection({
         <p className="mt-2 text-sm text-slate-400">{t('admin.grid.empty')}</p>
       ) : (
         <>
-          <p className="mt-3 text-sm text-slate-400">
-            {t('admin.grid.summary', { total: rows.length, declined, unfilled })}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-400">
+              {t('admin.grid.summary', { total: rows.length, declined, unfilled })}
+            </p>
+            {drafts.length > 0 ? (
+              <button
+                className="rounded bg-accent-600 px-3 py-1 text-sm text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+                type="button"
+                disabled={!mayAdmin || bulkPending || update.isPending}
+                onClick={() => void publishAllDrafts()}
+              >
+                {t('admin.grid.publishAll', { count: drafts.length })}
+              </button>
+            ) : null}
+          </div>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
@@ -438,7 +547,11 @@ export function PlanningSection({
                           aria-label={t('admin.grid.technician')}
                           className="rounded bg-slate-950 p-1 text-slate-100"
                           title={
-                            shift.state === 'DECLINED' ? t('admin.grid.reassignHint') : undefined
+                            poolId === ''
+                              ? t('admin.grid.choosePoolToAssign')
+                              : shift.state === 'DECLINED'
+                                ? t('admin.grid.reassignHint')
+                                : undefined
                           }
                           value={choiceOf(shift)}
                           onChange={(event) => {
@@ -469,16 +582,23 @@ export function PlanningSection({
                               id: shift.id,
                               body: {
                                 userId: value,
-                                // The handover of a confirmed or swapped shift
-                                // stays published (WP-M23-10); every other
-                                // assignment waits for the publication.
-                                ...(shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED'
+                                // A published shift stays published: the handover
+                                // of a confirmed or swapped shift (WP-M23-10) and a
+                                // new technician on a planned one (WP-M46-11). A
+                                // draft stays a draft.
+                                ...(shift.state === 'CONFIRMED' ||
+                                shift.state === 'SWAP_REQUESTED' ||
+                                shift.state === 'PLANNED'
                                   ? { publish: true }
                                   : {}),
                               },
                             })
                           }}
-                          disabled={!mayAdmin || update.isPending || offer.isPending}
+                          // „Alle Pools“ loads no members: the select would offer
+                          // „Nicht zugewiesen“ only (WP-M46-11).
+                          disabled={
+                            !mayAdmin || poolId === '' || update.isPending || offer.isPending
+                          }
                         >
                           <option value="">
                             {shift.state === 'CONFIRMED' || shift.state === 'SWAP_REQUESTED'
@@ -535,7 +655,10 @@ export function PlanningSection({
                             type="button"
                             title={deletable(shift) ? undefined : t('admin.grid.locked')}
                             disabled={!mayAdmin || remove.isPending || !deletable(shift)}
-                            onClick={() => remove.mutate(shift.id)}
+                            onClick={() => {
+                              clearMessages()
+                              setPendingDelete(shift)
+                            }}
                           >
                             {t('admin.grid.delete')}
                           </button>
@@ -549,6 +672,50 @@ export function PlanningSection({
           </div>
         </>
       )}
+      {pendingDelete !== null ? (
+        <div
+          aria-labelledby="planning-delete-title"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+        >
+          <div className="panel flex max-w-md flex-col gap-3 p-4">
+            <h3 className="text-base font-semibold" id="planning-delete-title">
+              {t('admin.grid.deleteTitle')}
+            </h3>
+            <p className="text-sm">
+              {t('admin.grid.deleteQuestion', {
+                from: formatInstant(pendingDelete.startsAt, i18n.language),
+                to: formatInstant(pendingDelete.endsAt, i18n.language),
+                technician: technicianName(pendingDelete),
+              })}
+            </p>
+            {pendingDelete.userId !== null && pendingDelete.state !== 'DECLINED' ? (
+              <p className="text-sm text-amber-300">{t('admin.grid.deleteNotifies')}</p>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <button
+                autoFocus
+                className="rounded border border-slate-600 px-3 py-1 text-slate-200"
+                type="button"
+                onClick={() => setPendingDelete(null)}
+              >
+                {t('admin.grid.deleteCancel')}
+              </button>
+              <button
+                className="rounded bg-rose-700 px-3 py-1 text-white"
+                type="button"
+                onClick={() => {
+                  remove.mutate(pendingDelete.id)
+                  setPendingDelete(null)
+                }}
+              >
+                {t('admin.grid.delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {detailShift !== null ? (
         <ShiftDetailDialog
           onChanged={invalidate}

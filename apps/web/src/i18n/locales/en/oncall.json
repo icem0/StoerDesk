@@ -98,7 +98,15 @@
       "offerToPool": "Offer to the pool “{{pool}}”",
       "offerToGroup": "Offer to the group “{{group}}”",
       "details": "Details & comments",
-      "releaseUnassigned": "Release (not assigned)"
+      "releaseUnassigned": "Release (not assigned)",
+      "weekLabel": "CW {{label}}",
+      "publishAll": "Publish all drafts ({{count}})",
+      "publishedAll": "{{published}} of {{count}} drafts published.",
+      "choosePoolToAssign": "Choose a pool to assign",
+      "deleteTitle": "Delete the shift?",
+      "deleteQuestion": "The shift from {{from}} to {{to}} ({{technician}}) is deleted.",
+      "deleteNotifies": "The technician is told that the duty is gone.",
+      "deleteCancel": "Cancel"
     },
     "warnings": {
       "title": "Warnings",

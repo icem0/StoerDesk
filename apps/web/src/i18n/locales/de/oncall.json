@@ -98,7 +98,15 @@
       "offerToPool": "Pool „{{pool}}“ anbieten",
       "offerToGroup": "Gruppe „{{group}}“ anbieten",
       "details": "Details & Kommentare",
-      "releaseUnassigned": "Freigeben (nicht zugewiesen)"
+      "releaseUnassigned": "Freigeben (nicht zugewiesen)",
+      "weekLabel": "KW {{label}}",
+      "publishAll": "Alle Entwürfe veröffentlichen ({{count}})",
+      "publishedAll": "{{published}} von {{count}} Entwürfen veröffentlicht.",
+      "choosePoolToAssign": "Pool wählen, um zuzuweisen",
+      "deleteTitle": "Schicht löschen?",
+      "deleteQuestion": "Die Schicht vom {{from}} bis {{to}} ({{technician}}) wird gelöscht.",
+      "deleteNotifies": "Der Techniker wird benachrichtigt, dass seine Bereitschaft entfällt.",
+      "deleteCancel": "Abbrechen"
     },
     "warnings": {
       "title": "Warnungen",
