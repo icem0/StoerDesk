@@ -727,6 +727,11 @@
         "ticket": "Tickets",
         "oncall": "Readiness",
         "system": "System"
+      },
+      "draft": {
+        "save": "Save",
+        "saving": "Saving …",
+        "saved": "Saved"
       }
     },
     "delivery": {
@@ -970,7 +975,9 @@
       "loginAs": "Signed in as {{account}}. Messages are sent from this mailbox.",
       "loginWaiting": "Open this page and enter the code:",
       "loginDone": "Signed in as {{account}}.",
-      "loginDetail": "(Microsoft says: {{detail}})"
+      "loginDetail": "(Microsoft says: {{detail}})",
+      "secure": "Encrypted connection (SSL/TLS)",
+      "secureHelp": "Port 465 encrypts the connection at once: tick the box. Port 587 opens the connection first and upgrades it on the way (STARTTLS): leave the box unticked."
     },
     "customers": {
       "title": "Customer portal",

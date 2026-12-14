@@ -492,3 +492,120 @@ describe('ChannelsPage', () => {
     expect(screen.queryByText(/^3 \w+/)).toBeNull()
   })
 })
+
+describe('the drafts of the policy and of the alarm (WP-M46-02)', () => {
+  function stubSettings() {
+    const puts: { url: string; body: Record<string, unknown> }[] = []
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+
+        if (url.includes('/v1/me')) {
+          return Response.json(meResponse(['settings.read', 'settings.write']))
+        }
+
+        if (url.includes('/v1/settings/notifications/alarm')) {
+          if (init?.method === 'PUT') {
+            const body = JSON.parse(String(init.body)) as Record<string, unknown>
+
+            puts.push({ url: 'alarm', body })
+
+            return Response.json(body)
+          }
+
+          return Response.json({ toneEnabled: true, repeatSeconds: 60 })
+        }
+
+        if (url.includes('/v1/settings/notifications/channel-policy')) {
+          if (init?.method === 'PUT') {
+            const body = JSON.parse(String(init.body)) as Record<string, unknown>
+
+            puts.push({ url: 'policy', body })
+
+            return Response.json(body)
+          }
+
+          return Response.json({ requiredChannels: [], minimumChannelCount: 0 })
+        }
+
+        if (url.includes('/v1/settings/notifications/colors')) {
+          return Response.json({ ticket: '#0ea5e9', oncall: '#f59e0b', system: '#64748b' })
+        }
+
+        return Response.json({ code: 'not_found', params: {} }, { status: 404 })
+      }),
+    )
+
+    return puts
+  }
+
+  it('sends nothing while 120 is typed key by key and saves it with one PUT', async () => {
+    const puts = stubSettings()
+
+    renderPage()
+
+    const field = (await screen.findByLabelText(
+      'Der Ton kommt wieder (Sekunden)',
+    )) as HTMLInputElement
+
+    for (const value of ['6', '', '1', '12', '120']) {
+      fireEvent.change(field, { target: { value } })
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(puts).toHaveLength(0)
+    expect(field.value).toBe('120')
+
+    fireEvent.click(screen.getByTestId('alarm-save'))
+
+    expect(await screen.findByText('Gespeichert')).toBeTruthy()
+    expect(puts).toEqual([{ url: 'alarm', body: { toneEnabled: true, repeatSeconds: 120 } }])
+  })
+
+  it('marks 5 seconds and sends nothing', async () => {
+    const puts = stubSettings()
+
+    renderPage()
+
+    const field = (await screen.findByLabelText(
+      'Der Ton kommt wieder (Sekunden)',
+    )) as HTMLInputElement
+
+    fireEvent.change(field, { target: { value: '5' } })
+
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect((screen.getByTestId('alarm-save') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByTestId('alarm-save'))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(puts).toHaveLength(0)
+  })
+
+  it('keeps the count of the policy as a draft and refuses a count above the channels', async () => {
+    const puts = stubSettings()
+
+    renderPage()
+
+    const field = (await screen.findByLabelText(
+      'Mindestanzahl eingerichteter Kanäle',
+    )) as HTMLInputElement
+
+    fireEvent.change(field, { target: { value: '' } })
+    fireEvent.change(field, { target: { value: '99' } })
+
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect((screen.getByTestId('policy-save') as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.change(field, { target: { value: '2' } })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(puts).toHaveLength(0)
+
+    fireEvent.click(screen.getByTestId('policy-save'))
+
+    expect(await screen.findByText('Gespeichert')).toBeTruthy()
+    expect(puts).toEqual([
+      { url: 'policy', body: { requiredChannels: [], minimumChannelCount: 2 } },
+    ])
+  })
+})

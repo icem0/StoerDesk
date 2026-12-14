@@ -727,6 +727,11 @@
         "ticket": "Tickets",
         "oncall": "Bereitschaft",
         "system": "System"
+      },
+      "draft": {
+        "save": "Speichern",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert"
       }
     },
     "delivery": {
@@ -970,7 +975,9 @@
       "loginAs": "Angemeldet als {{account}}. Die Nachrichten gehen von diesem Postfach aus.",
       "loginWaiting": "Öffne diese Seite und gib den Code ein:",
       "loginDone": "Angemeldet als {{account}}.",
-      "loginDetail": "(Meldung von Microsoft: {{detail}})"
+      "loginDetail": "(Meldung von Microsoft: {{detail}})",
+      "secure": "Verschlüsselte Verbindung (SSL/TLS)",
+      "secureHelp": "Port 465 verschlüsselt die Verbindung sofort: Haken setzen. Port 587 baut die Verbindung erst auf und verschlüsselt sie dann unterwegs (STARTTLS): Haken nicht setzen."
     },
     "customers": {
       "title": "Kundenportal",

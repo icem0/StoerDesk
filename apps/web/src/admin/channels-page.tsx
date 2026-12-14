@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -114,6 +115,16 @@ export function ChannelsPage() {
     enabled: mayRead,
     retry: false,
   })
+  const [policyDraft, setPolicyDraft] = useState<{
+    requiredChannels: string[]
+    minimumChannelCount: string
+  } | null>(null)
+  const [policySaved, setPolicySaved] = useState(false)
+  const [alarmDraft, setAlarmDraft] = useState<{
+    toneEnabled: boolean
+    repeatSeconds: string
+  } | null>(null)
+  const [alarmSaved, setAlarmSaved] = useState(false)
   const policyQuery = useQuery({
     queryKey: ['channelPolicy'],
     queryFn: () => apiFetch<ChannelPolicyResponse>('/v1/settings/notifications/channel-policy'),
@@ -147,7 +158,10 @@ export function ChannelsPage() {
         headers: jsonHeaders,
         body: JSON.stringify(body),
       }),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      queryClient.setQueryData(['channelPolicy'], data)
+      setPolicyDraft(null)
+      setPolicySaved(true)
       void queryClient.invalidateQueries({ queryKey: ['channelPolicy'] })
       void queryClient.invalidateQueries({ queryKey: ['notificationCompliance'] })
     },
@@ -159,7 +173,10 @@ export function ChannelsPage() {
         headers: jsonHeaders,
         body: JSON.stringify(body),
       }),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      queryClient.setQueryData(['alarmSettings'], data)
+      setAlarmDraft(null)
+      setAlarmSaved(true)
       void queryClient.invalidateQueries({ queryKey: ['alarmSettings'] })
     },
   })
@@ -167,8 +184,45 @@ export function ChannelsPage() {
   const serverChannels = new Map(
     (channelsQuery.data?.channels ?? []).map((channel) => [channel.kind as string, channel]),
   )
-  const required = policyQuery.data?.requiredChannels ?? []
-  const minimum = policyQuery.data?.minimumChannelCount ?? 0
+  // The drafts of the policy and of the alarm (WP-M46-02, `specs/13-ui.md`
+  // §14.14): a field changes the draft only, one „Speichern“ per section sends
+  // it. A number stays the typed text until it is saved, so no keystroke
+  // builds on a stale value and an empty field is never replaced by a default.
+  const savedRequired = policyQuery.data?.requiredChannels ?? []
+  const savedMinimum = policyQuery.data?.minimumChannelCount ?? 0
+  const required = policyDraft?.requiredChannels ?? savedRequired
+  const minimumText = policyDraft?.minimumChannelCount ?? String(savedMinimum)
+  const minimumValid = isIntegerIn(minimumText, 0, ADMIN_CHANNEL_ORDER.length)
+  const policyDirty =
+    policyDraft !== null &&
+    (minimumText !== String(savedMinimum) ||
+      [...required].sort().join(',') !== [...savedRequired].sort().join(','))
+
+  const savedTone = alarmQuery.data?.toneEnabled ?? true
+  const savedRepeat = alarmQuery.data?.repeatSeconds ?? 60
+  const toneEnabled = alarmDraft?.toneEnabled ?? savedTone
+  const repeatText = alarmDraft?.repeatSeconds ?? String(savedRepeat)
+  const repeatValid = isIntegerIn(repeatText, 15, 600)
+  const alarmDirty =
+    alarmDraft !== null && (toneEnabled !== savedTone || repeatText !== String(savedRepeat))
+
+  function editPolicy(next: { requiredChannels?: string[]; minimumChannelCount?: string }) {
+    setPolicyDraft({
+      requiredChannels: next.requiredChannels ?? required,
+      minimumChannelCount: next.minimumChannelCount ?? minimumText,
+    })
+    setPolicySaved(false)
+    savePolicy.reset()
+  }
+
+  function editAlarm(next: { toneEnabled?: boolean; repeatSeconds?: string }) {
+    setAlarmDraft({
+      toneEnabled: next.toneEnabled ?? toneEnabled,
+      repeatSeconds: next.repeatSeconds ?? repeatText,
+    })
+    setAlarmSaved(false)
+    saveAlarm.reset()
+  }
   const users = complianceQuery.data?.users ?? []
   const failing = failingChannelsOf(statusQuery.data)
 
@@ -385,19 +439,15 @@ export function ChannelsPage() {
               <label className="flex flex-col gap-1 text-sm sm:max-w-xs" htmlFor="policy-minimum">
                 {t('admin.channels.policy.countLabel')}
                 <input
-                  className="rounded bg-slate-950 p-2"
+                  aria-invalid={minimumValid ? undefined : true}
+                  className={`rounded border bg-slate-950 p-2 ${minimumValid ? 'border-transparent' : 'border-rose-500'}`}
                   disabled={!mayWriteSettings}
                   id="policy-minimum"
                   min={0}
                   max={ADMIN_CHANNEL_ORDER.length}
-                  onChange={(event) =>
-                    savePolicy.mutate({
-                      requiredChannels: required,
-                      minimumChannelCount: Number(event.target.value) || 0,
-                    })
-                  }
+                  onChange={(event) => editPolicy({ minimumChannelCount: event.target.value })}
                   type="number"
-                  value={minimum}
+                  value={minimumText}
                 />
               </label>
 
@@ -422,10 +472,7 @@ export function ChannelsPage() {
                             ? [...required, kind]
                             : required.filter((entry) => entry !== kind)
 
-                          savePolicy.mutate({
-                            requiredChannels: next,
-                            minimumChannelCount: minimum,
-                          })
+                          editPolicy({ requiredChannels: next })
                         }}
                         type="checkbox"
                       />
@@ -435,6 +482,24 @@ export function ChannelsPage() {
                   )
                 })}
               </fieldset>
+
+              {mayWriteSettings ? (
+                <SaveRow
+                  dirty={policyDirty}
+                  onSave={() => {
+                    if (minimumValid) {
+                      savePolicy.mutate({
+                        requiredChannels: required,
+                        minimumChannelCount: Number(minimumText),
+                      })
+                    }
+                  }}
+                  pending={savePolicy.isPending}
+                  saved={policySaved && !policyDirty}
+                  testId="policy-save"
+                  valid={minimumValid}
+                />
+              ) : null}
 
               {savePolicy.isError ? (
                 <p className="text-sm text-rose-400" role="alert">
@@ -461,14 +526,9 @@ export function ChannelsPage() {
             <div className="flex flex-col gap-3">
               <label className="flex items-center gap-2 text-sm">
                 <input
-                  checked={alarmQuery.data?.toneEnabled ?? true}
+                  checked={toneEnabled}
                   disabled={!mayWriteSettings}
-                  onChange={(event) =>
-                    saveAlarm.mutate({
-                      toneEnabled: event.target.checked,
-                      repeatSeconds: alarmQuery.data?.repeatSeconds ?? 60,
-                    })
-                  }
+                  onChange={(event) => editAlarm({ toneEnabled: event.target.checked })}
                   type="checkbox"
                 />
                 {t('admin.channels.alarm.tone')}
@@ -478,18 +538,14 @@ export function ChannelsPage() {
                 <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm sm:max-w-xs">
                   {t('admin.channels.alarm.repeat')}
                   <input
-                    className="rounded bg-slate-950 p-2"
+                    aria-invalid={repeatValid ? undefined : true}
+                    className={`rounded border bg-slate-950 p-2 ${repeatValid ? 'border-transparent' : 'border-rose-500'}`}
                     disabled={!mayWriteSettings}
                     min={15}
                     max={600}
-                    onChange={(event) =>
-                      saveAlarm.mutate({
-                        toneEnabled: alarmQuery.data?.toneEnabled ?? true,
-                        repeatSeconds: Number(event.target.value) || 60,
-                      })
-                    }
+                    onChange={(event) => editAlarm({ repeatSeconds: event.target.value })}
                     type="number"
-                    value={alarmQuery.data?.repeatSeconds ?? 60}
+                    value={repeatText}
                   />
                 </label>
                 <HelpPopover
@@ -498,6 +554,21 @@ export function ChannelsPage() {
                   text={t('admin.channels.alarm.repeatHint')}
                 />
               </div>
+
+              {mayWriteSettings ? (
+                <SaveRow
+                  dirty={alarmDirty}
+                  onSave={() => {
+                    if (repeatValid) {
+                      saveAlarm.mutate({ toneEnabled, repeatSeconds: Number(repeatText) })
+                    }
+                  }}
+                  pending={saveAlarm.isPending}
+                  saved={alarmSaved && !alarmDirty}
+                  testId="alarm-save"
+                  valid={repeatValid}
+                />
+              ) : null}
 
               {saveAlarm.isError ? (
                 <p className="text-sm text-rose-400" role="alert">
@@ -546,5 +617,52 @@ export function ChannelsPage() {
         </section>
       ) : null}
     </section>
+  )
+}
+
+/** A whole number from `min` to `max`, typed as text (WP-M46-02). */
+function isIntegerIn(text: string, min: number, max: number): boolean {
+  if (!/^\d+$/.test(text.trim())) {
+    return false
+  }
+
+  const value = Number(text)
+
+  return value >= min && value <= max
+}
+
+/** The save button of one section with its pending and saved state (WP-M46-02). */
+function SaveRow({
+  dirty,
+  valid,
+  pending,
+  saved,
+  testId,
+  onSave,
+}: {
+  dirty: boolean
+  valid: boolean
+  pending: boolean
+  saved: boolean
+  testId: string
+  onSave: () => void
+}) {
+  const { t } = useTranslation('settings')
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+        data-testid={testId}
+        disabled={!dirty || !valid || pending}
+        onClick={onSave}
+        type="button"
+      >
+        {t('admin.channels.draft.save')}
+      </button>
+      <span aria-live="polite" className="text-sm text-slate-300">
+        {pending ? t('admin.channels.draft.saving') : saved ? t('admin.channels.draft.saved') : ''}
+      </span>
+    </div>
   )
 }

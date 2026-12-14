@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -48,14 +48,22 @@ function standardText(
   })
 }
 
+const patches: Record<string, unknown>[] = []
+
 function stubRoutes(
   permissions: string[],
   testResult: { delivered: boolean; code?: string } = { delivered: true },
 ) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+
+      if (init?.method === 'PATCH') {
+        patches.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+
+        return Response.json({ kind: 'email' })
+      }
 
       if (url.includes('/v1/me')) {
         return Response.json({
@@ -194,5 +202,26 @@ describe('EmailPage', () => {
       ),
     ).toBeTruthy()
     expect(screen.queryByText(/send_failed/)).toBeNull()
+  })
+})
+
+describe('the encryption of the SMTP connection (WP-M46-02)', () => {
+  it('is a checkbox that saves the string true', async () => {
+    patches.length = 0
+    stubRoutes(['notification.read', 'notification.write'])
+    renderPage()
+
+    const secure = (await screen.findByLabelText(
+      'Verschlüsselte Verbindung (SSL/TLS)',
+    )) as HTMLInputElement
+
+    expect(secure.type).toBe('checkbox')
+    expect(secure.checked).toBe(false)
+
+    fireEvent.click(secure)
+    fireEvent.click(screen.getByRole('button', { name: 'Postfach speichern' }))
+
+    await waitFor(() => expect(patches).toHaveLength(1))
+    expect((patches[0]?.config as Record<string, unknown>).secure).toBe('true')
   })
 })
