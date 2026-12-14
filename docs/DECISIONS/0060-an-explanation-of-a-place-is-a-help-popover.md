@@ -16,6 +16,17 @@ bigger than the text of the rest of the interface.
 The two tiers stay the rule for the surfaces that **need** a visible line — a
 hint the user must know before he clicks a field. The menu needs none.
 
+## Amendment (2026-12-14)
+
+The office did not find the help: the page-level trigger was a bare ⓘ beside
+the version, and the inline ⓘ of a field was a small unmarked glyph. The
+trigger is a **visible circle** now (a border, the background of the surface,
+a 24 px symbol in a 44 px touch target), and the page-level help is a button
+with the visible label „Hilfe“ and a chevron whose panel carries a small
+heading above the text. The mechanism of decision 1, the two tiers of decision
+2 and the rule that a page explaining itself carries no trigger do not change
+(WP-M60-15).
+
 ## Context
 
 The interface explains itself in four unrelated ways: ~135 hint keys rendered
