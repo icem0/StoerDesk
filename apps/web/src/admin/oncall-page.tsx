@@ -262,7 +262,8 @@ function PoolRowForm({
   const [color, setColor] = useState(pool.color ?? '')
   const [editing, setEditing] = useState(false)
 
-  const dirty = name !== pool.name || groupId !== (pool.groupId ?? '') || color !== (pool.color ?? '')
+  const dirty =
+    name !== pool.name || groupId !== (pool.groupId ?? '') || color !== (pool.color ?? '')
 
   return (
     <tr className="border-b border-slate-800 align-top">
@@ -279,7 +280,11 @@ function PoolRowForm({
         ) : (
           <span className="inline-flex items-center gap-2">
             {pool.color ? (
-              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: pool.color }} />
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 rounded-full"
+                style={{ backgroundColor: pool.color }}
+              />
             ) : null}
             {pool.name}
           </span>
@@ -336,7 +341,11 @@ function PoolRowForm({
             type="button"
             disabled={!canAdmin || busy || !dirty || name.trim() === ''}
             onClick={() => {
-              onSave({ name, groupId: groupId === '' ? null : groupId, color: color === '' ? null : color })
+              onSave({
+                name,
+                groupId: groupId === '' ? null : groupId,
+                color: color === '' ? null : color,
+              })
               setEditing(false)
             }}
           >

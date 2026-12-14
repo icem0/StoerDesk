@@ -57,7 +57,11 @@ function renderPage(
 
     if (path.includes('/v1/escalation/config')) {
       if (init?.method === 'PUT') {
-        saved.push({ url: '/v1/escalation/config', body: JSON.parse(String(init.body)) })
+        const body = JSON.parse(String(init.body)) as { rules: unknown[] }
+
+        saved.push({ url: '/v1/escalation/config', body })
+
+        return Response.json({ ...CONFIG, rules: body.rules })
       }
 
       return Response.json(CONFIG)
@@ -99,6 +103,15 @@ function renderPage(
 
 function openStagesTab() {}
 
+/** Saves the draft of the page with its save bar (WP-M46-01), if it shows one. */
+function saveDraft() {
+  const button = screen.queryByRole('button', { name: 'Speichern' })
+
+  if (button !== null) {
+    fireEvent.click(button)
+  }
+}
+
 describe('the rule editor of the escalation page', () => {
   it('edits the minutes of the timer of a rule and saves with one request', async () => {
     const saved = renderPage(['settings.read', 'settings.write'], [], [TIMED_RULE])
@@ -109,6 +122,8 @@ describe('the rule editor of the escalation page', () => {
 
     const minutesInput = screen.getByLabelText('Niedrig (Min.)') as HTMLInputElement
     fireEvent.change(minutesInput, { target: { value: '20' } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const first = saved[0] ?? { url: '', body: {} as unknown }
@@ -156,6 +171,8 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bedingung hinzufügen' }))
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(1))
     const firstBody = (saved[0] ?? { body: {} as unknown }).body as Record<string, unknown>
     const condition = firstBody.rules as unknown[]
@@ -169,12 +186,16 @@ describe('the rule editor of the escalation page', () => {
     // The timer starts with the seeded clock; a delay of zero minutes is refused.
     fireEvent.change(screen.getByLabelText('Feld'), { target: { value: 'timer_expired' } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(2))
     expect((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
       all: [TIMER],
     })
 
     fireEvent.change(screen.getByLabelText('Niedrig (Min.)'), { target: { value: '0' } })
+
+    saveDraft()
 
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(saved).toHaveLength(2)
@@ -189,9 +210,13 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.change(screen.getByLabelText('Startwert'), { target: { value: 'deadline' } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(1))
 
     fireEvent.change(screen.getByLabelText('Prozent der Frist'), { target: { value: '80' } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(2))
     expect((saved[1]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
@@ -199,6 +224,8 @@ describe('the rule editor of the escalation page', () => {
     })
 
     fireEvent.change(screen.getByLabelText('Operator'), { target: { value: 'notExpired' } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(3))
     expect((saved[2]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
@@ -226,7 +253,9 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.change(value, { target: { value: pool.id } })
 
-    await waitFor(() => expect(saved.length).toBeGreaterThan(1))
+    saveDraft()
+
+    await waitFor(() => expect(saved).toHaveLength(1))
 
     const body = (saved.at(-1) ?? { body: {} as unknown }).body as Record<string, unknown>
     const rules = body.rules as unknown[]
@@ -281,22 +310,22 @@ describe('the rule editor of the escalation page', () => {
     expect(screen.getAllByLabelText('ID')).toHaveLength(1)
   })
 
-  it('shows the mode of the conditions below them and only with a condition', async () => {
+  it('shows the join of the conditions above them and only with a condition (WP-M46-01)', async () => {
     renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-condition-leaves')).toBeTruthy())
 
-    expect(screen.queryByLabelText('Bedingung')).toBeNull()
+    expect(screen.queryByLabelText('Verknüpfung')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Bedingung hinzufügen' }))
 
     const leaves = screen.getByTestId('escalation-condition-leaves')
-    const mode = screen.getByLabelText('Bedingung') as HTMLSelectElement
+    const mode = screen.getByLabelText('Verknüpfung') as HTMLSelectElement
 
     expect(mode).toBeTruthy()
-    expect(leaves.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(leaves.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
   it('deletes a chosen condition and keeps the other one', async () => {
@@ -315,7 +344,9 @@ describe('the rule editor of the escalation page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bedingung #1 entfernen' }))
 
-    await waitFor(() => expect(saved.length).toBeGreaterThan(2))
+    saveDraft()
+
+    await waitFor(() => expect(saved).toHaveLength(1))
     const body = ((saved.at(-1) ?? {}) as { body?: { rules?: { condition?: unknown }[] } }).body
 
     expect(body?.rules?.[0]?.condition).toEqual({

@@ -35,6 +35,8 @@ export function DeadlinesPage() {
     retry: false,
   })
   const [savedHours, setSavedHours] = useState<DeadlineHours | null>(null)
+  const [showInvalid, setShowInvalid] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
   const hours = savedHours ?? settingsQuery.data?.hours ?? DEADLINE_HOURS
 
   const saveHours = useMutation({
@@ -44,7 +46,10 @@ export function DeadlinesPage() {
         headers: jsonHeaders,
         body: JSON.stringify(body),
       }),
-    onSuccess: (saved) => setSavedHours(saved.hours as DeadlineHours),
+    onSuccess: (saved) => {
+      setSavedHours(saved.hours as DeadlineHours)
+      setJustSaved(true)
+    },
   })
 
   if (me.isPending) {
@@ -73,6 +78,20 @@ export function DeadlinesPage() {
       ? saveHours.error.code
       : 'unknown'
 
+  // An empty or zero field blocks the save and is marked (WP-M46-01).
+  const invalidHour = (value: number) => !Number.isInteger(value) || value < 1 || value > 8760
+  const anyInvalid = TICKET_PRIORITIES.some((priority) => invalidHour(hours[priority]))
+
+  function submit() {
+    if (anyInvalid) {
+      setShowInvalid(true)
+      return
+    }
+
+    setShowInvalid(false)
+    saveHours.mutate({ hours })
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
@@ -95,7 +114,12 @@ export function DeadlinesPage() {
           <label key={priority} className="text-xs text-slate-400">
             {t(`admin.escalation.hours.${priority}`)}
             <input
-              className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+              aria-invalid={showInvalid && invalidHour(hours[priority]) ? true : undefined}
+              className={`w-28 rounded border bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60 ${
+                showInvalid && invalidHour(hours[priority])
+                  ? 'border-rose-500'
+                  : 'border-transparent'
+              }`}
               disabled={!canWrite}
               max={8760}
               min={1}
@@ -103,9 +127,13 @@ export function DeadlinesPage() {
               step={1}
               type="number"
               value={hours[priority]}
-              onChange={(event) =>
-                setSavedHours({ ...hours, [priority]: Number(event.target.value) })
-              }
+              onChange={(event) => {
+                setJustSaved(false)
+                setSavedHours({
+                  ...hours,
+                  [priority]: event.target.value === '' ? 0 : Number(event.target.value),
+                })
+              }}
             />
           </label>
         ))}
@@ -114,13 +142,28 @@ export function DeadlinesPage() {
       {!canWrite ? (
         <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
       ) : (
-        <button
-          className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-          onClick={() => void saveHours.mutate({ hours })}
-          type="button"
-        >
-          {t('admin.escalation.save')}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+            disabled={saveHours.isPending}
+            onClick={submit}
+            type="button"
+          >
+            {t('admin.escalation.save')}
+          </button>
+          <span aria-live="polite" className="text-sm text-slate-300">
+            {saveHours.isPending
+              ? t('admin.escalation.draft.saving')
+              : justSaved
+                ? t('admin.escalation.draft.saved')
+                : ''}
+          </span>
+          {showInvalid && anyInvalid ? (
+            <p role="alert" className="text-sm text-rose-400">
+              {t('admin.deadlines.invalid')}
+            </p>
+          ) : null}
+        </div>
       )}
     </section>
   )

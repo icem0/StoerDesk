@@ -504,41 +504,43 @@ export function ChannelsPage() {
                   {t(`admin.channels.errors.${errorCode(saveAlarm.error)}`)}
                 </p>
               ) : null}
-        {/* The colours of the kinds of notification (WP-M54-06): the inbox marks
+              {/* The colours of the kinds of notification (WP-M54-06): the inbox marks
             each entry with the colour of its kind. */}
-        <section className={sectionClass}>
-          <div className="flex items-center gap-1">
-            <h2 className="text-lg font-semibold">{t('admin.channels.colors.title')}</h2>
-            <HelpPopover
-              className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.channels.colors.title') })}
-              text={t('admin.channels.colors.hint')}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['ticket', 'oncall', 'system'] as const).map((kind) => {
-              const current = colorsQuery.data ?? DEFAULT_NOTIFICATION_COLORS
-
-              return (
-                <label className="flex items-center gap-3 text-sm" key={kind}>
-                  <input
-                    type="color"
-                    className="h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-700 bg-transparent"
-                    disabled={!mayWriteSettings || colorsQuery.isLoading}
-                    value={current[kind]}
-                    onChange={(event) => saveColors.mutate({ ...current, [kind]: event.target.value })}
+              <section className={sectionClass}>
+                <div className="flex items-center gap-1">
+                  <h2 className="text-lg font-semibold">{t('admin.channels.colors.title')}</h2>
+                  <HelpPopover
+                    className={helpTriggerClass}
+                    label={t('help:triggerFor', { name: t('admin.channels.colors.title') })}
+                    text={t('admin.channels.colors.hint')}
                   />
-                  {t(`admin.channels.colors.${kind}`)}
-                </label>
-              )
-            })}
-          </div>
-          {saveColors.isError ? (
-            <p className="text-sm text-rose-400" role="alert">
-              {t(`admin.channels.errors.${errorCode(saveColors.error)}`)}
-            </p>
-          ) : null}
-        </section>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {(['ticket', 'oncall', 'system'] as const).map((kind) => {
+                    const current = colorsQuery.data ?? DEFAULT_NOTIFICATION_COLORS
+
+                    return (
+                      <label className="flex items-center gap-3 text-sm" key={kind}>
+                        <input
+                          type="color"
+                          className="h-11 w-11 shrink-0 cursor-pointer rounded border border-slate-700 bg-transparent"
+                          disabled={!mayWriteSettings || colorsQuery.isLoading}
+                          value={current[kind]}
+                          onChange={(event) =>
+                            saveColors.mutate({ ...current, [kind]: event.target.value })
+                          }
+                        />
+                        {t(`admin.channels.colors.${kind}`)}
+                      </label>
+                    )
+                  })}
+                </div>
+                {saveColors.isError ? (
+                  <p className="text-sm text-rose-400" role="alert">
+                    {t(`admin.channels.errors.${errorCode(saveColors.error)}`)}
+                  </p>
+                ) : null}
+              </section>
             </div>
           ) : null}
         </section>

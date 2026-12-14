@@ -63,13 +63,25 @@ function renderPage() {
 
     if (path.includes('/v1/escalation/stages')) {
       if (init?.method === 'PUT') {
-        writes.push({ url: '/v1/escalation/stages', body: JSON.parse(String(init.body)) })
+        const body = JSON.parse(String(init.body)) as { stages: unknown[] }
+
+        writes.push({ url: '/v1/escalation/stages', body })
+
+        return Response.json({ stages: body.stages, rules: [RULE] })
       }
 
       return Response.json({ stages: STAGES, rules: [RULE] })
     }
 
     if (path.includes('/v1/escalation/config')) {
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body)) as { rules: unknown[] }
+
+        writes.push({ url: '/v1/escalation/config', body })
+
+        return Response.json({ stages: STAGES, rules: body.rules })
+      }
+
       return Response.json({ stages: STAGES, rules: [RULE] })
     }
 
@@ -102,6 +114,15 @@ function renderPage() {
 async function openStagesTab() {
   await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
   await waitFor(() => expect(screen.getByTestId('escalation-stage-list')).toBeTruthy())
+}
+
+/** Saves the draft of the page with its save bar (WP-M46-01), if it shows one. */
+function saveDraft() {
+  const button = screen.queryByRole('button', { name: 'Speichern' })
+
+  if (button !== null) {
+    fireEvent.click(button)
+  }
 }
 
 describe('the stage tab of the escalation administration', () => {
@@ -168,6 +189,8 @@ describe('the stage tab of the escalation administration', () => {
     expect(screen.queryByRole('menuitem', { name: 'Nach oben verschieben' })).toBeNull()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Nach unten verschieben' }))
 
+    saveDraft()
+
     await waitFor(() => expect(writes).toHaveLength(1))
 
     const stages = (
@@ -201,6 +224,8 @@ describe('the stage tab of the escalation administration', () => {
       dataTransfer: { setData: () => undefined, effectAllowed: '' },
     })
     fireEvent.drop(items[1] as HTMLElement)
+
+    saveDraft()
 
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(
@@ -248,7 +273,8 @@ describe('the stage tab of the escalation administration', () => {
     expect(dialog.textContent).toContain(
       'Die Stufe wird aus der Kette entfernt; ihre Regeln werden mit entfernt.',
     )
-    expect(dialog.textContent).toContain('night_shift')
+    // The confirmation names the rule by the name of its stage (WP-M46-01).
+    expect(dialog.textContent).toContain('Nachtdienst')
   })
 
   it('names the stage texts in German and English', async () => {
@@ -267,5 +293,118 @@ describe('the stage tab of the escalation administration', () => {
     expect(i18n.getFixedT('en', 'settings')('admin.escalation.errors.stageChainInvalid')).toBe(
       'The stages are invalid: check the IDs.',
     )
+  })
+})
+
+describe('the draft of the workflow page (WP-M46-01)', () => {
+  function openEditor(index: number): HTMLElement {
+    const items = within(screen.getByTestId('escalation-stage-list')).getAllByRole('listitem')
+    const item = items[index] as HTMLElement
+
+    fireEvent.click(within(item).getByRole('button', { name: 'Aktionen' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
+
+    return item
+  }
+
+  it('sends no request while a stage name is typed', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+    const name = within(editor).getByLabelText('Name (Deutsch)')
+
+    for (const value of ['Nachtdiens', 'Nachtdien', 'Nachtdienst 2']) {
+      fireEvent.change(name, { target: { value } })
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(writes).toHaveLength(0)
+    expect(name).toHaveProperty('value', 'Nachtdienst 2')
+    expect(screen.getByTestId('escalation-save-bar')).toBeTruthy()
+  })
+
+  it('saves the stages first, then the rules, with one request each', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+
+    fireEvent.change(within(editor).getByLabelText('Name (Deutsch)'), {
+      target: { value: 'Nachtbereitschaft' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Bedingung hinzufügen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes.map((write) => write.url)).toEqual([
+      '/v1/escalation/stages',
+      '/v1/escalation/config',
+    ])
+    expect(
+      (writes[0]?.body as { stages: { key: string; names: { de: string } }[] }).stages.find(
+        (stage) => stage.key === 'night_shift',
+      )?.names.de,
+    ).toBe('Nachtbereitschaft')
+    expect((writes[1]?.body as { rules: { condition: unknown }[] }).rules[0]?.condition).toEqual({
+      all: [{ field: 'priority', operator: 'eq', value: 'normal' }],
+    })
+    await waitFor(() => expect(screen.getByText('Gespeichert')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull()
+  })
+
+  it('sends nothing for an invalid draft and marks the stage', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+
+    fireEvent.change(within(editor).getByLabelText('Name (Deutsch)'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(writes).toHaveLength(0)
+    expect(screen.getByText('Bitte die markierten Felder prüfen.')).toBeTruthy()
+    expect(
+      screen.getByTestId('escalation-stage-card-night_shift').getAttribute('aria-invalid'),
+    ).toBe('true')
+  })
+
+  it('restores the saved state with „Verwerfen“', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+    const name = within(editor).getByLabelText('Name (Deutsch)')
+
+    fireEvent.change(name, { target: { value: 'Etwas anderes' } })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Bedingung hinzufügen' }))
+    expect(within(editor).getAllByLabelText('Feld')).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }))
+
+    expect(within(editor).getByLabelText('Name (Deutsch)')).toHaveProperty('value', 'Nachtdienst')
+    expect(within(editor).queryAllByLabelText('Feld')).toHaveLength(0)
+    expect(screen.queryByTestId('escalation-save-bar')).toBeNull()
+    expect(writes).toHaveLength(0)
+  })
+
+  it('resets operator and value when the field of a condition changes', async () => {
+    void i18n.changeLanguage('de')
+    renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+
+    fireEvent.click(within(editor).getByRole('button', { name: 'Bedingung hinzufügen' }))
+    fireEvent.change(within(editor).getByLabelText('Operator'), { target: { value: 'in' } })
+    fireEvent.change(within(editor).getByLabelText('Feld'), { target: { value: 'assigned' } })
+
+    expect(within(editor).getByLabelText('Operator')).toHaveProperty('value', 'eq')
+    expect(within(editor).getByLabelText('Wert')).toHaveProperty('value', 'true')
   })
 })
