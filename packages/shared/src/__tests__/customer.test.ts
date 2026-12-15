@@ -48,11 +48,18 @@ describe('the contracts of the customer portal', () => {
 
   it('carries the honeypot and the proof of work of ADR-0086', () => {
     const verification = {
-      algorithm: 'SHA-256',
-      challenge: 'a-challenge',
-      salt: 'a-salt',
-      signature: 'a-signature',
-      number: 42,
+      challenge: {
+        parameters: {
+          algorithm: 'SHA-256',
+          nonce: 'a1b2',
+          salt: 'c3d4',
+          cost: 1000,
+          keyLength: 32,
+          keyPrefix: 'ab',
+        },
+        signature: 'a-signature',
+      },
+      solution: { counter: 42, derivedKey: 'ef', time: 12 },
     }
 
     const register = customerRegisterRequestSchema.parse({
