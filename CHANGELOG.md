@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - **All help in one place: the „Hilfe“ button of the header (WP-M60-17).** The forms carry no ⓘ beside their fields and sections any more; the panel of „Hilfe“ shows what the page is for and then every explanation of the fields and sections the page shows right now, in the order of the page. A name in the panel jumps to its field. A long panel opens downwards and scrolls on a phone.
+- **The escalation scan shares the pg-boss instance of the other jobs (WP-M60-16).** It no longer starts its own pg-boss and opens no pool of its own per minute.
+- **Dependency updates (WP-M60-18).** pdfkit 0.21, @fastify/rate-limit 11.3, @tanstack/react-query 5.108, @tailwindcss/vite 4.3.5, @playwright/test 1.66, eslint-config-prettier 10.2, typescript-eslint 8.76.
 - **The toolbar names its help and the settings symbol is a cog (WP-M60-15).** The page help is a visible button „Hilfe“ with a chevron whose dropdown carries the explanation of the active page under its own heading; the inline ⓘ is a 44 px circle instead of a bare glyph, the panel lines up with the edge of the screen the trigger stands on, and the settings access wears a six-tooth cog — the feather gear read as a sun at 20 px.
 - The captcha of the report form uses `altcha-lib` 2 and the `altcha` widget 3.9 with the v2 protocol (challenge `{ parameters, signature }`, payload `{ challenge, solution }`); `ALTCHA_SECRET` and `ALTCHA_MAX_NUMBER` keep their meaning (WP-M60-14).
 - The helpers and the presentational parts of the public report form live in modules of their own (`report-form-helpers.ts`, `report-form-parts.tsx`), no behaviour changes (WP-M60-13).
