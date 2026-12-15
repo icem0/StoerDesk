@@ -406,7 +406,7 @@ export function EscalationActionEditor({
                   (action.targetId ?? '') !== '' ? (
                     <HelpPopover
                       className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                      label={t('help:triggerFor', { name: t('admin.escalation.action.target') })}
+                      topic={t('admin.escalation.action.target')}
                       text={t('help:escalation.notifyMore')}
                     />
                   ) : (
@@ -480,9 +480,7 @@ export function EscalationActionEditor({
                 // says what the internal comment contains.
                 <HelpPopover
                   className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                  label={t('help:triggerFor', {
-                    name: t('admin.escalation.action.types.readiness_note'),
-                  })}
+                  topic={t('admin.escalation.action.types.readiness_note')}
                   text={t('help:escalation.readinessNoteMore')}
                 />
               ) : null}

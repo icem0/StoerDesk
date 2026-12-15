@@ -1636,7 +1636,7 @@ export function TicketDetailPage() {
                 </label>
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={t('help:triggerFor', { name: t('detail.comment.internalLabel') })}
+                  topic={t('detail.comment.internalLabel')}
                   text={t('detail.comment.internalHint')}
                 />
               </div>

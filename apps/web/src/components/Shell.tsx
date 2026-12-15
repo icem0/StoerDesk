@@ -13,6 +13,7 @@ import { SetupWarningBand } from './setup-warning-band'
 import { AppVersion } from './app-version'
 import { Icon, type IconName } from './icon'
 import { NotificationBell } from './notification-bell'
+import { HelpRegistryProvider } from './help-registry'
 import { PageHelp } from './page-help'
 
 import type { BrandingResponse } from '@stoerdesk/shared'
@@ -176,89 +177,92 @@ export function Shell() {
   useAppIcon(branding?.icon ?? '')
 
   return (
-    <div
-      className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
-      style={look as CSSProperties}
-    >
-      {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
+    // The help of the header gathers the explanations of the page (WP-M60-17).
+    <HelpRegistryProvider enabled={me.data !== undefined}>
+      <div
+        className={`theme-${effectiveTheme} shell-bg shell-gradient-${gradient} flex min-h-dvh flex-col text-slate-100 print:bg-white pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+        style={look as CSSProperties}
+      >
+        {/* The safe area on top (WP-M54-01): as an installed app on iOS the status
           bar is translucent, so the header starts below the notch. */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
-        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
-          {/* Left (desktop): logo sits at the very left edge when there is enough space. */}
-          <span className="order-1 flex min-w-0 items-center gap-2">
-            <img
-              alt={t('app.logoAlt')}
-              className="h-7 w-auto shrink-0 rounded-lg sm:h-9"
-              decoding="async"
-              height="120"
-              src={logo}
-              width="128"
-            />
-            <span className="hidden min-w-0 truncate font-semibold tracking-tight text-sm sm:block sm:text-base">
-              {title}
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
+            {/* Left (desktop): logo sits at the very left edge when there is enough space. */}
+            <span className="order-1 flex min-w-0 items-center gap-2">
+              <img
+                alt={t('app.logoAlt')}
+                className="h-7 w-auto shrink-0 rounded-lg sm:h-9"
+                decoding="async"
+                height="120"
+                src={logo}
+                width="128"
+              />
+              <span className="hidden min-w-0 truncate font-semibold tracking-tight text-sm sm:block sm:text-base">
+                {title}
+              </span>
             </span>
-          </span>
 
-          {/* Right: version, the explanation of the page and the settings. The
+            {/* Right: version, the explanation of the page and the settings. The
                bell is not here any more — since WP-M16-04 it is an entry of the
                menu below (specs/13-ui.md §14.5). */}
-          <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0 sm:gap-3">
-            <AppVersion className="whitespace-nowrap text-2xs text-slate-300 sm:text-xs" />
-            {me.data ? <PageHelp /> : null}
-            {me.data ? <SettingsLink /> : null}
+            <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0 sm:gap-3">
+              <AppVersion className="whitespace-nowrap text-2xs text-slate-300 sm:text-xs" />
+              {me.data ? <PageHelp /> : null}
+              {me.data ? <SettingsLink /> : null}
+            </div>
+
+            {/*
+             * Single navigation element for both layouts (one DOM node, so no
+             * duplicate links): on desktop it takes the middle of the header row
+             * and stays centred between logo and actions; on phones it wraps onto
+             * its own row and scrolls horizontally as a broad tab strip (44 px
+             * touch targets). Since WP-M16-04 the inbox is an entry of this menu
+             * right after the readiness, so the four surfaces the internal user
+             * opens every day live in one row (specs/13-ui.md §14.5).
+             */}
+            <nav
+              aria-label={t('app.navigation')}
+              className="shell-tab-strip order-3 -mx-4 flex w-full items-center gap-1 overscroll-y-none overflow-x-auto px-4 pb-1 sm:order-2 sm:-mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:px-3 sm:pb-0"
+            >
+              {headerLinks.map((link) => (
+                <NavLink
+                  className={({ isActive: routerActive }) => {
+                    const active = routerActive
+
+                    return `flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
+                      active
+                        ? 'bg-accent-600/10 text-accent-300'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100'
+                    }`
+                  }}
+                  key={link.key}
+                  to={link.path}
+                >
+                  <Icon name={navIcons[link.key]} className="h-5 w-5 shrink-0" />
+                  {t(`app.nav.${link.key}`)}
+                </NavLink>
+              ))}
+              {me.data ? <NotificationBell /> : null}
+            </nav>
           </div>
+        </header>
 
-          {/*
-           * Single navigation element for both layouts (one DOM node, so no
-           * duplicate links): on desktop it takes the middle of the header row
-           * and stays centred between logo and actions; on phones it wraps onto
-           * its own row and scrolls horizontally as a broad tab strip (44 px
-           * touch targets). Since WP-M16-04 the inbox is an entry of this menu
-           * right after the readiness, so the four surfaces the internal user
-           * opens every day live in one row (specs/13-ui.md §14.5).
-           */}
-          <nav
-            aria-label={t('app.navigation')}
-            className="shell-tab-strip order-3 -mx-4 flex w-full items-center gap-1 overscroll-y-none overflow-x-auto px-4 pb-1 sm:order-2 sm:-mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:px-3 sm:pb-0"
-          >
-            {headerLinks.map((link) => (
-              <NavLink
-                className={({ isActive: routerActive }) => {
-                  const active = routerActive
+        {me.data ? <SetupWarningBand /> : null}
+        {me.data ? <AlarmBanner /> : null}
 
-                  return `flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
-                    active
-                      ? 'bg-accent-600/10 text-accent-300'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100'
-                  }`
-                }}
-                key={link.key}
-                to={link.path}
-              >
-                <Icon name={navIcons[link.key]} className="h-5 w-5 shrink-0" />
-                {t(`app.nav.${link.key}`)}
-              </NavLink>
-            ))}
-            {me.data ? <NotificationBell /> : null}
-          </nav>
+        <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
+          {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
+          {me.isError ? <LoginForm /> : null}
+          {me.data ? (
+            <div className="page-panel" data-testid="page-panel">
+              <Outlet />
+            </div>
+          ) : null}
+        </main>
+        <div className="mx-auto w-full max-w-5xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 print:hidden">
+          <LegalFooter />
         </div>
-      </header>
-
-      {me.data ? <SetupWarningBand /> : null}
-      {me.data ? <AlarmBanner /> : null}
-
-      <main className="shell-main mx-auto w-full max-w-5xl flex-1 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:py-8 print:max-w-none print:p-0">
-        {me.isPending ? <p className="mt-4 text-slate-400">{t('auth.loading')}</p> : null}
-        {me.isError ? <LoginForm /> : null}
-        {me.data ? (
-          <div className="page-panel" data-testid="page-panel">
-            <Outlet />
-          </div>
-        ) : null}
-      </main>
-      <div className="mx-auto w-full max-w-5xl px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 print:hidden">
-        <LegalFooter />
       </div>
-    </div>
+    </HelpRegistryProvider>
   )
 }

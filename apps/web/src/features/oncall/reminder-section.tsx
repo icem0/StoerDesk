@@ -65,7 +65,7 @@ export function ReminderSection() {
         <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('reminder.title') })}
+          topic={t('reminder.title')}
           text={t('reminder.intro')}
         />
       </div>

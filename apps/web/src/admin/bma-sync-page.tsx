@@ -149,7 +149,7 @@ function CredentialsCard({
         <h2 className="text-lg font-semibold">{t('admin.bma.credentialsTitle')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.bma.credentialsTitle') })}
+          topic={t('admin.bma.credentialsTitle')}
           text={t('admin.bma.credentialsHint')}
         />
       </div>
@@ -256,7 +256,7 @@ function ScheduleForm({
         <h2 className="text-lg font-semibold">{t('admin.bma.scheduleTitle')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.bma.scheduleTitle') })}
+          topic={t('admin.bma.scheduleTitle')}
           text={t('admin.bma.scheduleHint')}
         />
       </div>

@@ -541,7 +541,7 @@ export function EscalationPage() {
       <div className="flex flex-wrap items-center gap-2" data-testid="escalation-tabs">
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
+          topic={t('admin.escalation.tabs.stages')}
           text={t('help:escalation.stagesMore')}
         />
         <button
@@ -931,7 +931,7 @@ export function EscalationPage() {
             </Link>
             <HelpPopover
               className={popoverClass}
-              label={t('help:triggerFor', { name: t('admin.escalation.stage.add') })}
+              topic={t('admin.escalation.stage.add')}
               text={t('help:escalation.chainMore')}
             />
           </div>
@@ -1152,7 +1152,7 @@ export function AddStageForm({
         </label>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.escalation.stage.key') })}
+          topic={t('admin.escalation.stage.key')}
           text={t('help:escalation.stageIdMore')}
         />
         <label className="flex min-h-11 items-center gap-2 text-xs text-slate-400">
@@ -1242,7 +1242,7 @@ function RuleForm({
             </h4>
             <HelpPopover
               className={`${popoverClass} -my-3`}
-              label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
+              topic={t('admin.escalation.rule.displayCondition')}
               text={t('help:escalation.displayConditionMore')}
             />
           </header>
@@ -1262,7 +1262,7 @@ function RuleForm({
             </h4>
             <HelpPopover
               className={`${popoverClass} -my-3`}
-              label={t('help:triggerFor', { name: t('admin.escalation.rule.actions') })}
+              topic={t('admin.escalation.rule.actions')}
               text={t('help:escalation.actionsMore')}
             />
           </header>

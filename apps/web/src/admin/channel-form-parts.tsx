@@ -334,7 +334,7 @@ export function ChannelCard(props: {
                 {channel.secretSet ? (
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={t('help:triggerFor', { name: t('admin.channels.curlCommand') })}
+                    topic={t('admin.channels.curlCommand')}
                     text={t('admin.channels.curlTokenHint')}
                   />
                 ) : null}
@@ -382,7 +382,7 @@ export function ChannelCard(props: {
             <h3 className="font-semibold">{t('admin.channels.verification.heading')}</h3>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.channels.verification.heading') })}
+              topic={t('admin.channels.verification.heading')}
               text={`${t('admin.channels.verification.hint')} ${t('admin.channels.verification.testUsesSaved')}`}
             />
           </div>

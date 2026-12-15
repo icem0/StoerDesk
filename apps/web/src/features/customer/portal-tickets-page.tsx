@@ -109,7 +109,7 @@ export function PortalTicketsPage() {
           <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('portal.title') })}
+            topic={t('portal.title')}
             text={[t('portal.hint'), t('portal.addressHint')].join('\n\n')}
           />
         </div>

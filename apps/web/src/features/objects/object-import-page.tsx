@@ -203,7 +203,7 @@ export function ObjectImportPage() {
           <h1 className="text-2xl font-semibold">{t('import.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('import.title') })}
+            topic={t('import.title')}
             text={t('import.hint')}
           />
         </div>
@@ -222,7 +222,7 @@ export function ObjectImportPage() {
           {t('import.fileLabel')}
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('import.fileLabel') })}
+            topic={t('import.fileLabel')}
             text={t('import.fileHint')}
           />
         </span>

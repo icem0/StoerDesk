@@ -206,7 +206,7 @@ export function WebhooksPage() {
           <h1 className="text-2xl font-semibold">{t('webhooks.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('webhooks.title') })}
+            topic={t('webhooks.title')}
             text={t('webhooks.hint')}
           />
         </div>

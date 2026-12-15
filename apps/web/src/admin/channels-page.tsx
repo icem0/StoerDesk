@@ -238,7 +238,7 @@ export function ChannelsPage() {
         <h1 className="text-2xl font-semibold">{t('admin.channels.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.channels.title') })}
+          topic={t('admin.channels.title')}
           text={t('admin.channels.pageHint')}
         />
       </div>
@@ -285,7 +285,7 @@ export function ChannelsPage() {
               <h2 className="text-lg font-semibold">{t('admin.channels.compliance.title')}</h2>
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('admin.channels.compliance.title') })}
+                topic={t('admin.channels.compliance.title')}
                 text={t('admin.channels.compliance.hint')}
               />
             </div>
@@ -382,7 +382,7 @@ export function ChannelsPage() {
               <h2 className="text-lg font-semibold">{t('admin.channels.server.title')}</h2>
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('admin.channels.server.title') })}
+                topic={t('admin.channels.server.title')}
                 text={t('admin.channels.server.hint')}
               />
             </div>
@@ -429,7 +429,7 @@ export function ChannelsPage() {
             <h2 className="text-lg font-semibold">{t('admin.channels.policy.title')}</h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.channels.policy.title') })}
+              topic={t('admin.channels.policy.title')}
               text={t('admin.channels.policy.hint')}
             />
           </div>
@@ -517,7 +517,7 @@ export function ChannelsPage() {
             <h2 className="text-lg font-semibold">{t('admin.channels.alarm.title')}</h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.channels.alarm.title') })}
+              topic={t('admin.channels.alarm.title')}
               text={t('admin.channels.alarm.hint')}
             />
           </div>
@@ -550,7 +550,7 @@ export function ChannelsPage() {
                 </label>
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={t('help:triggerFor', { name: t('admin.channels.alarm.repeat') })}
+                  topic={t('admin.channels.alarm.repeat')}
                   text={t('admin.channels.alarm.repeatHint')}
                 />
               </div>
@@ -582,7 +582,7 @@ export function ChannelsPage() {
                   <h2 className="text-lg font-semibold">{t('admin.channels.colors.title')}</h2>
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={t('help:triggerFor', { name: t('admin.channels.colors.title') })}
+                    topic={t('admin.channels.colors.title')}
                     text={t('admin.channels.colors.hint')}
                   />
                 </div>

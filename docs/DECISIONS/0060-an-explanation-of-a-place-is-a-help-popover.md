@@ -142,3 +142,18 @@ Three constraints make the literal request unsafe:
   outside the hover).
 - Blocking: the phases before 36 keep their open items first — WP-M34-02 is
   still `planned`, so phase 34 is not closed and phase 36 is only planned.
+
+## Amendment (WP-M60-17, 2026-12-15)
+
+The owner found the ⓘ beside every field and section badly placed: the
+symbols break the line of a form and stand wherever the markup put them. He
+asked to put the explanations „kontextabhängig oben in die Hilfe“. Since
+WP-M60-17 the ⓘ of a field, a section or a page exists only outside the
+shell (the public report form, the portal before the login): inside it
+`HelpPopover` hands its topic and text to a registry of the shell
+(`help-registry.tsx`) and renders no symbol. The „Hilfe“ button of the header
+lists the explanation of the page and then every explanation the page shows
+right now, under the name of its place and in the order of the page; a name
+jumps to its place. The rule of §14.13 that no description stands inline in a
+form is unchanged; only the place of the trigger moved.
+

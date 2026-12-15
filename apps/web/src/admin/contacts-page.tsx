@@ -239,7 +239,7 @@ export function ContactsPage() {
         <h1 className="text-xl font-semibold">{t('admin.contacts.title')}</h1>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.contacts.title') })}
+          topic={t('admin.contacts.title')}
           text={t('help:settingsMenu.contactsMore')}
         />
       </div>

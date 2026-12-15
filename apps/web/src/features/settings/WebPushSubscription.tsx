@@ -355,7 +355,7 @@ export function WebPushSubscription() {
         <p className="font-medium text-sky-300">{t('notifications.webpush.install.title')}</p>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('notifications.webpush.install.title') })}
+          topic={t('notifications.webpush.install.title')}
           text={[
             t('notifications.webpush.install.windows'),
             t('notifications.webpush.install.android'),
@@ -368,7 +368,7 @@ export function WebPushSubscription() {
         <p className="font-medium text-sky-300">{t('notifications.webpush.activate.title')}</p>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('notifications.webpush.activate.title') })}
+          topic={t('notifications.webpush.activate.title')}
           text={t('notifications.webpush.activate.hint')}
         />
       </div>

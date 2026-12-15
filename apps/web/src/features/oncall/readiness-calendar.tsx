@@ -313,7 +313,7 @@ export function ReadinessCalendar(props: {
           <h2 className="text-lg font-semibold">{t('readiness.title')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('readiness.title') })}
+            topic={t('readiness.title')}
             text={t('readiness.hint')}
           />
         </div>
@@ -370,7 +370,7 @@ export function ReadinessCalendar(props: {
             </h3>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('readiness.icalTitle') })}
+              topic={t('readiness.icalTitle')}
               text={t('readiness.icalHint')}
             />
           </div>

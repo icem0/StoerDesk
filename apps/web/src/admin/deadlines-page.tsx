@@ -98,7 +98,7 @@ export function DeadlinesPage() {
         <h1 className="text-xl font-semibold">{t('admin.deadlines.title')}</h1>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.deadlines.title') })}
+          topic={t('admin.deadlines.title')}
           text={t('help:escalation.deadlinesMore')}
         />
       </div>

@@ -176,7 +176,7 @@ export function LegalPage() {
         <h1 className="text-xl font-semibold">{t('admin.legal.title')}</h1>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.legal.title') })}
+          topic={t('admin.legal.title')}
           text={[t('admin.legal.intro'), t('help:settingsMenu.legalMore')].join('\n\n')}
         />
       </div>
@@ -305,7 +305,7 @@ export function LegalPage() {
           <legend className="mb-1 font-medium">{t(`admin.legal.texts.${page}`)}</legend>
           <HelpPopover
             className={popoverClass}
-            label={t('help:triggerFor', { name: t('admin.legal.texts.imprint') })}
+            topic={t('admin.legal.texts.imprint')}
             text={t('admin.legal.textsHint')}
           />
           {LEGAL_LANGUAGES.map((lang) => (
@@ -370,7 +370,7 @@ export function LegalPage() {
         </div>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.legal.preview') })}
+          topic={t('admin.legal.preview')}
           text={t('admin.legal.previewHint')}
         />
         {preview.data ? (

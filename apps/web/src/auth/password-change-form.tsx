@@ -93,7 +93,7 @@ export function PasswordChangeForm() {
           <h2 className="text-center text-lg font-semibold">{t('auth.passwordChange.title')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('auth.passwordChange.title') })}
+            topic={t('auth.passwordChange.title')}
             text={t('auth.passwordChange.hint')}
           />
         </div>

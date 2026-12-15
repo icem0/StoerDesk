@@ -305,7 +305,7 @@ export function EmailPage() {
               {isM365 ? (
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={st('admin.email.m365HelpLabel')}
+                  topic={st('admin.email.m365Connection')}
                   text={st('admin.email.m365Help')}
                 />
               ) : null}
@@ -316,7 +316,7 @@ export function EmailPage() {
                 {st('admin.email.transport')}
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={st('help:triggerFor', { name: st('admin.email.transport') })}
+                  topic={st('admin.email.transport')}
                   text={st('admin.email.transportHint')}
                 />
               </legend>
@@ -349,7 +349,7 @@ export function EmailPage() {
                     {st('admin.email.authMode')}
                     <HelpPopover
                       className={helpTriggerClass}
-                      label={st('help:triggerFor', { name: st('admin.email.authMode') })}
+                      topic={st('admin.email.authMode')}
                       text={st('admin.email.authModeHint')}
                     />
                   </legend>
@@ -391,7 +391,7 @@ export function EmailPage() {
                   </label>
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={st('help:triggerFor', { name: st('admin.email.tenantId') })}
+                    topic={st('admin.email.tenantId')}
                     text={st('admin.email.tenantIdHelp')}
                   />
                 </div>
@@ -412,7 +412,7 @@ export function EmailPage() {
                   </label>
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={st('help:triggerFor', { name: st('admin.email.clientId') })}
+                    topic={st('admin.email.clientId')}
                     text={st('admin.email.clientIdHelp')}
                   />
                 </div>
@@ -505,7 +505,7 @@ export function EmailPage() {
                     </label>
                     <HelpPopover
                       className={helpTriggerClass}
-                      label={st('help:triggerFor', { name: st('admin.email.clientSecret') })}
+                      topic={st('admin.email.clientSecret')}
                       text={st('admin.email.clientSecretHelp')}
                     />
                   </div>
@@ -556,7 +556,7 @@ export function EmailPage() {
                     </label>
                     <HelpPopover
                       className={helpTriggerClass}
-                      label={st('help:triggerFor', { name: st('admin.email.secure') })}
+                      topic={st('admin.email.secure')}
                       text={st('admin.email.secureHelp')}
                     />
                   </div>
@@ -610,7 +610,7 @@ export function EmailPage() {
               {isM365 ? (
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={st('help:triggerFor', { name: st('admin.email.senderMailbox') })}
+                  topic={st('admin.email.senderMailbox')}
                   text={st('admin.email.senderMailboxHelp')}
                 />
               ) : null}
@@ -632,7 +632,7 @@ export function EmailPage() {
               </label>
               <HelpPopover
                 className={helpTriggerClass}
-                label={st('help:triggerFor', { name: st('admin.email.displayName') })}
+                topic={st('admin.email.displayName')}
                 text={st('admin.email.displayNameHelp')}
               />
             </div>
@@ -643,7 +643,7 @@ export function EmailPage() {
               <h2 className="text-lg font-semibold">{st('admin.email.templates')}</h2>
               <HelpPopover
                 className={helpTriggerClass}
-                label={st('help:triggerFor', { name: st('admin.email.templates') })}
+                topic={st('admin.email.templates')}
                 text={st('admin.email.templatesHint')}
               />
             </div>
