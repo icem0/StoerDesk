@@ -114,17 +114,19 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M45-03 | the engine and the configuration service read the timer — `sinceEvent`, due-ness from the timers, zero delay without a timer, normalization of old rows, exit criterion green | done (before WP-M45-02) | yes |
 | WP-M45-04 | the administration puts the timer in the condition — rule form without the „Zeitliche Abfolge“ frame, condition builder offers the timer leaf, rewritten help texts with the effect after the expiry, de/en + tests | done | yes |
 | WP-M45-05 | the rule without a timer announces a state of the ticket — the reached gate of a stage belongs to the rule that waits for the milestone; a rule without a timer fires as soon as its condition holds, also after the milestone was reached (ADR-0075) | done | yes |
-| WP-M46-01 | the escalation administration saves a draft — draft + save bar, validation before the send, sequential stage/rule save, condition field change resets operator/value, unique action keys, advisory lock of the two writers, de/en + tests | planned | yes |
-| WP-M46-02 | the channel settings save what was typed — draft and one save per section for the alarm and the channel policy, the SMTP switch „Verschlüsselt“ is a checkbox, de/en + tests | planned | yes |
+| WP-M46-01 | the escalation administration saves a draft — draft + save bar, validation before the send, sequential stage/rule save, condition field change resets operator/value, unique action keys, advisory lock of the two writers, de/en + tests | done | yes |
+| WP-M46-02 | the channel settings save what was typed — draft and one save per section for the alarm and the channel policy, the SMTP switch „Verschlüsselt“ is a checkbox, de/en + tests | done | yes |
 | WP-M46-03 | an open ticket is a ticket without a final status — `openStatusCondition`/`readFinalStatusKeys` from `is_terminal`, list, QR landing, duplicate hint, report and portal + db tests | done | yes |
-| WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | planned | yes |
-| WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | planned | yes |
+| WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | done | yes |
+| WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | done | yes |
 | WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | done | yes |
+| WP-M46-07 | the escalation configuration exports and imports as JSON | done | yes |
 | WP-M46-08 | the normalised plan keeps its free days — `mergeOncallBlocks` merges consecutive weekdays only, a free weekday separates two blocks + property test | done | yes |
-| WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | planned | yes |
-| WP-M46-10 | a staffed shift always names its technician — publish needs a technician, unassign is `UNFILLED`, a declined shift is not republished to the decliner, the coupling ignores staffed shifts without technician, release only to a holder | planned | yes |
-| WP-M46-11 | the planning asks before it deletes and keeps what was published — delete dialog, reassignment stays published, publish all drafts, week snaps to its start, stale messages reset | planned | yes |
-| WP-M46-12 | the planning shows the pattern and the double booking — the shift list answers the pattern, overlap warning across pools, past-shift hint, German calendar hint | planned | yes |
+| WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | done | yes |
+| WP-M46-10 | a staffed shift always names its technician — publish needs a technician, unassign is `UNFILLED`, a declined shift is not republished to the decliner, the coupling ignores staffed shifts without technician, release only to a holder | done | yes |
+| WP-M46-11 | the planning asks before it deletes and keeps what was published — delete dialog, reassignment stays published, publish all drafts, week snaps to its start, stale messages reset | done | yes |
+| WP-M46-12 | the planning shows the pattern and the double booking — the shift list answers the pattern, overlap warning across pools, past-shift hint, German calendar hint | done | yes |
+| WP-M46-13 | the admin deletes the past of the readiness with a right of its own | done | yes |
 | WP-M60-01 | every notification channel ends a request that never answers — Telegram, Matrix, Signal, WhatsApp, Microsoft 365, SMTP, BMAcloud | done | yes |
 | WP-M60-02 | the real visitor address behind a reverse proxy — `WEB_TRUSTED_PROXIES`, `WEB_REAL_IP_HEADER` | done | yes |
 | WP-M60-03 | `env:create` generates the key of the captcha | done | yes |
@@ -142,6 +144,15 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-13 | the report form page loses its helpers — report-form-helpers.ts, report-form-parts.tsx | done | yes |
 | WP-M60-14 | the captcha speaks the protocol of `altcha-lib` 2 — v2 challenge and payload, widget 3.9 | done | yes |
 | WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
+| WP-M60-16 | the escalation scan uses the shared pg-boss instance | done | yes |
+| WP-M60-17 | the help of the header gathers every explanation of the page — no ⓘ beside a field any more, the „Hilfe“ panel lists the page and its fields in the order of the page | done | yes |
+| WP-M60-17b | the first office pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17c | the workflow and mail pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17d | the user pages and the portal name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17e | the objects, the readiness and the subscriptions name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17f | the tickets, the statistics and the settings pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17g | the settings menu names the place of its help and the old name goes — `topic` instead of the accessible name | done | yes |
+| WP-M60-18 | the Dependabot updates of 14 December land together — pdfkit 0.21, rate-limit, react-query, tailwind, playwright, lint | done | yes |
 | WP-M61-01 | the unauthenticated write paths of the API share one brake — the customer portal counts its attempts in the throttle of the report path, the honeypot stays invisible, the Altcha proof guards the account (ADR-0086) | done | yes |
 | WP-M62-01 | the ticket names the contact and the way to the object — the detail answer carries the object address, the view shows the reporter's phone (`tel:`) and e-mail (`mailto:`) and links the address into Apple Maps on iOS/macOS or Google Maps elsewhere | done | yes |
 | WP-M63-01 | the stage of the work order names the action — the default chain says „Auftrag anlegen“, migration `0097` renames an installed stage that still carries the former default | done | yes |

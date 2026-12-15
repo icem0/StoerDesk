@@ -135,9 +135,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     it('creates one shift of two equal blocks and nothing on a second run', async () => {
       // The plan of a pool is one shift per week (ADR-0080); equal blocks are one.
-      expect((await generate(parallelPoolId)).json()).toEqual({ created: 1, skipped: 0 })
-      expect((await generate(parallelPoolId)).json()).toEqual({ created: 0, skipped: 1 })
-      expect((await generate(otherPoolId)).json()).toEqual({ created: 1, skipped: 0 })
+      expect((await generate(parallelPoolId)).json()).toEqual({ created: 1, skipped: 0, overlapping: 0 })
+      expect((await generate(parallelPoolId)).json()).toEqual({ created: 0, skipped: 1, overlapping: 0 })
+      expect((await generate(otherPoolId)).json()).toEqual({ created: 1, skipped: 0, overlapping: 0 })
     })
 
     it('creates a single parallel shift beside an existing one', async () => {

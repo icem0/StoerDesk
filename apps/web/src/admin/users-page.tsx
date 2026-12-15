@@ -430,7 +430,7 @@ export function UsersPage() {
                           </span>
                           <HelpPopover
                             className={helpTriggerClass}
-                            label={t('help:triggerFor', { name: t('admin.users.table.channels') })}
+                            topic={t('admin.users.table.channels')}
                             text={
                               entry.compliant
                                 ? t('help:users.okMore', { count: entry.channelCount })

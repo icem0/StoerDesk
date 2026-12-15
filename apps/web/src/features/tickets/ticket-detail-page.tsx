@@ -1388,7 +1388,7 @@ export function TicketDetailPage() {
               {ticket.objectNo}
             </td>
           </tr>
-          {/* Anschrift des Objekts mit dem Weg in die Karten-App des Geräts (WP-M62-01). */}
+          {/* The address of the object and the way into the map app of the device (WP-M62-01). */}
           <tr>
             <th
               className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-t border-slate-700 bg-slate-800/50 font-medium"
@@ -1482,7 +1482,7 @@ export function TicketDetailPage() {
             <td className="text-left text-sm text-slate-200 px-3 py-2">
               <div className="flex flex-col gap-1">
                 <span>{ticket.reporterName ?? t('detail.field.unknown')}</span>
-                {/* Kontakt des Melders, damit die Rückmeldung vom Handy aus ein Tipp ist (WP-M62-01). */}
+                {/* The contact of the reporter, so a reply is one tap from a phone (WP-M62-01). */}
                 {ticket.reporterPhone ? (
                   <a
                     className="break-all text-accent-300 underline hover:text-accent-200"
@@ -1644,7 +1644,7 @@ export function TicketDetailPage() {
         </div>
 
         <div className="flex flex-col gap-3 border-b border-slate-700/70 px-4 py-3">
-          {status !== 'CLOSED' && status !== 'CANCELLED' && stageButtons.length > 0 && (
+          {!ticket.statusFinal && stageButtons.length > 0 && (
             <div>
               <p className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">
                 {t('detail.escalation.stageLabel')}
@@ -1685,7 +1685,7 @@ export function TicketDetailPage() {
           )}
         </div>
 
-        {status !== 'CLOSED' && status !== 'CANCELLED' && (
+        {!ticket.statusFinal && (
           <div className="p-4">
             {mayWriteInternal ? (
               <div className="flex items-center gap-1">
@@ -1701,7 +1701,7 @@ export function TicketDetailPage() {
                 </label>
                 <HelpPopover
                   className={helpTriggerClass}
-                  label={t('help:triggerFor', { name: t('detail.comment.internalLabel') })}
+                  topic={t('detail.comment.internalLabel')}
                   text={t('detail.comment.internalHint')}
                 />
               </div>

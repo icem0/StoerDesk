@@ -98,7 +98,7 @@ export function OpenShiftsSection(props: {
         <h2 className="text-lg font-semibold">{t('admin.openShifts.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.openShifts.title') })}
+          topic={t('admin.openShifts.title')}
           text={t('admin.openShifts.hint')}
         />
       </div>

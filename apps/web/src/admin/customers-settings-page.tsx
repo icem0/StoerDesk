@@ -83,7 +83,7 @@ export function CustomersSettingsPage() {
           <h1 className="text-xl font-semibold">{t('admin.customers.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('admin.customers.title') })}
+            topic={t('admin.customers.title')}
             text={t('admin.customers.hint')}
           />
         </div>
@@ -126,7 +126,7 @@ export function CustomersSettingsPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.customers.portalEnabled') })}
+              topic={t('admin.customers.portalEnabled')}
               text={t('admin.customers.portalEnabledHint')}
             />
           </div>
@@ -146,7 +146,7 @@ export function CustomersSettingsPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.customers.registrationEnabled') })}
+              topic={t('admin.customers.registrationEnabled')}
               text={t('admin.customers.registrationEnabledHint')}
             />
           </div>

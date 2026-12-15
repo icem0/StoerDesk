@@ -55,7 +55,7 @@ export function PortalActivatePage() {
         <h1 className="text-xl font-semibold">{t('auth.activate.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('auth.activate.title') })}
+          topic={t('auth.activate.title')}
           text={t('auth.activate.hint')}
         />
       </div>

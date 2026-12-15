@@ -160,7 +160,7 @@ export function ReportRegistration({
         <h2 className="font-semibold">{t('report.registration.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('report.registration.title') })}
+          topic={t('report.registration.title')}
           text={t('report.registration.intro')}
         />
       </div>

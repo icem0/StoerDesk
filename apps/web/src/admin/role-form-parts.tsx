@@ -62,7 +62,7 @@ export function PermissionCheckboxes({
         {t('admin.roles.fields.permissionsLabel')}
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.roles.fields.permissionsLabel') })}
+          topic={t('admin.roles.fields.permissionsLabel')}
           text={t('admin.roles.permissionsHint')}
         />
       </div>
@@ -111,7 +111,7 @@ export function RoleMemberCheckboxes({
         {t('admin.roles.members')}
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.roles.members') })}
+          topic={t('admin.roles.members')}
           text={t('admin.roles.membersHint')}
         />
       </legend>

@@ -188,7 +188,7 @@ export function DetectedErrorsPage() {
         <h1 className="text-2xl font-semibold">{t('detectedErrors.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('detectedErrors.title') })}
+          topic={t('detectedErrors.title')}
           text={t('detectedErrors.hint')}
         />
       </div>
@@ -243,7 +243,7 @@ export function DetectedErrorsPage() {
                     {name}
                     <HelpPopover
                       className={helpTriggerClass}
-                      label={t('help:triggerFor', { name })}
+                      topic={name}
                       text={t('help:detectedErrors.keyMore', { key: item.key })}
                     />
                   </td>

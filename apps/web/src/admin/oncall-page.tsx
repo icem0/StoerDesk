@@ -182,7 +182,7 @@ function PoolSection({
         <h2 className="text-lg font-semibold">{t('admin.pools.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.pools.title') })}
+          topic={t('admin.pools.title')}
           text={t('admin.pools.hint')}
         />
       </div>
@@ -262,7 +262,8 @@ function PoolRowForm({
   const [color, setColor] = useState(pool.color ?? '')
   const [editing, setEditing] = useState(false)
 
-  const dirty = name !== pool.name || groupId !== (pool.groupId ?? '') || color !== (pool.color ?? '')
+  const dirty =
+    name !== pool.name || groupId !== (pool.groupId ?? '') || color !== (pool.color ?? '')
 
   return (
     <tr className="border-b border-slate-800 align-top">
@@ -279,7 +280,11 @@ function PoolRowForm({
         ) : (
           <span className="inline-flex items-center gap-2">
             {pool.color ? (
-              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: pool.color }} />
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 rounded-full"
+                style={{ backgroundColor: pool.color }}
+              />
             ) : null}
             {pool.name}
           </span>
@@ -336,7 +341,11 @@ function PoolRowForm({
             type="button"
             disabled={!canAdmin || busy || !dirty || name.trim() === ''}
             onClick={() => {
-              onSave({ name, groupId: groupId === '' ? null : groupId, color: color === '' ? null : color })
+              onSave({
+                name,
+                groupId: groupId === '' ? null : groupId,
+                color: color === '' ? null : color,
+              })
               setEditing(false)
             }}
           >
@@ -404,7 +413,7 @@ function WarningsSection({
         <h2 className="text-lg font-semibold">{t('admin.warnings.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.warnings.title') })}
+          topic={t('admin.warnings.title')}
           text={t('admin.warnings.hint')}
         />
       </div>
@@ -460,7 +469,7 @@ function SwapsSection({
         <h2 className="text-lg font-semibold">{t('admin.swaps.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.swaps.title') })}
+          topic={t('admin.swaps.title')}
           text={t('admin.swaps.hint')}
         />
       </div>
@@ -539,7 +548,7 @@ function PoolScheduleSection({ pools, canAdmin }: { pools: PoolRow[]; canAdmin: 
         <h2 className="text-lg font-semibold">{t('admin.schedule.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.schedule.title') })}
+          topic={t('admin.schedule.title')}
           text={`${t('admin.schedule.hint')} ${t('admin.schedule.normalised')}`}
         />
       </div>
@@ -811,7 +820,7 @@ function SettingsSection({
         <h2 className="text-lg font-semibold">{t('admin.settings.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.settings.title') })}
+          topic={t('admin.settings.title')}
           text={t('admin.settings.hint')}
         />
       </div>
@@ -961,7 +970,7 @@ function SettingsSection({
           </label>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('admin.settings.defaultPool') })}
+            topic={t('admin.settings.defaultPool')}
             text={t('admin.settings.defaultPoolHint')}
           />
         </div>

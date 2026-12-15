@@ -78,12 +78,12 @@
       },
       "themeValues": {
         "auto": "Automatik (System)",
-        "light": "Light",
-        "dark": "Dark"
+        "light": "Hell",
+        "dark": "Dunkel"
       },
       "locales": {
         "de": "Deutsch",
-        "en": "English"
+        "en": "Englisch"
       },
       "errors": {
         "session_invalid": "Sitzung abgelaufen – bitte neu anmelden.",
@@ -309,7 +309,8 @@
     "deadlines": {
       "title": "Fristen",
       "sessionNotice": "Die Fristen benötigen eine gültige Anmeldung.",
-      "forbiddenNotice": "Keine Berechtigung für die Fristen."
+      "forbiddenNotice": "Keine Berechtigung für die Fristen.",
+      "invalid": "Jede Frist braucht 1 bis 8760 Stunden."
     },
     "escalation": {
       "title": "Workflow",
@@ -383,7 +384,7 @@
         "active": "Aktiv"
       },
       "condition": {
-        "modeLabel": "Bedingung",
+        "join": "Verknüpfung",
         "mode": {
           "all": "alle",
           "any": "eine von"
@@ -538,7 +539,18 @@
         "config_invalid": "Der Workflow ist ungültig: Stufen, Regeln oder Aktionen sind ungültig.",
         "load": "Der Workflow konnte nicht gelesen werden.",
         "stageChainInvalid": "Die Stufen sind ungültig: die IDs prüfen.",
-        "unknown": "Speichern fehlgeschlagen."
+        "unknown": "Speichern fehlgeschlagen.",
+        "invalidFields": "Mindestens ein Wert ist ungültig: {{fields}}",
+        "invalid_target": "Ein Ziel gibt es nicht mehr: {{fields}}",
+        "invalid_status_key": "Einen Status gibt es nicht mehr: {{fields}}"
+      },
+      "draft": {
+        "save": "Speichern",
+        "discard": "Verwerfen",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert",
+        "invalid": "Bitte die markierten Felder prüfen.",
+        "leaveConfirm": "Es gibt ungespeicherte Änderungen. Die Seite trotzdem verlassen?"
       }
     },
     "channels": {
@@ -594,14 +606,14 @@
       "testing": "Testnachricht wird gesendet …",
       "testDelivered": "Testnachricht gesendet.",
       "testFailed": "Testnachricht fehlgeschlagen: {{reason}}",
-      "testTitle": "StörDesk test",
-      "testBody": "This ist a test notification.",
+      "testTitle": "StörDesk-Test",
+      "testBody": "Dies ist eine Testbenachrichtigung.",
       "curlCommand": "cURL-Befehl (ins Terminal kopieren)",
-      "curlTokenHint": "The command carries $NTFY_TOKEN, the key is in the secret field and is never shown — set the variable of the same name in your shell first.",
+      "curlTokenHint": "Der Befehl enthält $NTFY_TOKEN: Der gespeicherte Schlüssel wird nie angezeigt — setzen Sie zuerst eine Variable dieses Namens in Ihrer Shell.",
       "copy": "Kopieren",
       "copyToClipboard": "In die Zwischenablage kopieren",
-      "ntfyTokenHint": "No key saved yet: a self-hosted ntfy server needs its access token in the secret field — without it every publication is refused.",
-      "webpushIncompleteTrio": "The row of this card is incomplete: Either the public key is saved without the private key (the Secret field) — the values of the .env still apply beside it and the push service rejects every send. Generate one key pair and save public key, private key and Subject together, or delete the row.",
+      "ntfyTokenHint": "Noch kein Schlüssel gespeichert: Ein selbst betriebener ntfy-Server braucht sein Zugriffstoken im Geheimfeld — ohne es wird jede Veröffentlichung abgelehnt.",
+      "webpushIncompleteTrio": "Die Zeile dieser Karte ist unvollständig: Ein Teil des VAPID-Trios ist ohne die anderen gespeichert — daneben gelten weiter die Werte der .env, und der Push-Dienst lehnt jeden Versand ab. Erzeugen Sie ein Schlüsselpaar und speichern Sie öffentlichen Schlüssel, privaten Schlüssel und Subject zusammen, oder löschen Sie die Zeile.",
       "webpushGuide": "Anleitung: Web Push (VAPID) einrichten",
       "readOnly": "Nur Lesen: Ihnen fehlt die Berechtigung „Eigene Benachrichtigungen ändern“.",
       "verification": {
@@ -664,7 +676,7 @@
       "failing": {
         "title": "Zustellung gestört",
         "failed": "{{count}} fehlgeschlagen",
-        "lastFailure": "at {{time}}"
+        "lastFailure": "letzter Fehler am {{time}}"
       },
       "policy": {
         "title": "Die Vorgabe der Administration",
@@ -696,7 +708,7 @@
         "repeatHint": "Der Takt gilt nur für den Ton. Die sichtbare Alarmmeldung bleibt stehen, bis die Meldungen gelesen sind."
       },
       "pageHint": "Hier siehst du, welcher Nutzer welchen Kanal eingerichtet hat, richtest die Kanäle des Servers ein und legst fest, wie viele und welche Kanäle jeder Nutzer braucht.",
-      "comingSoon": "coming soon",
+      "comingSoon": "folgt bald",
       "comingSoonPage": "{{name}} ist noch nicht fertig. Der Kanal kommt in einer späteren Version — bis dahin lässt er sich weder einrichten noch als Pflicht festlegen.",
       "backToOverview": "Zurück zur Kanalübersicht",
       "server": {
@@ -715,6 +727,11 @@
         "ticket": "Tickets",
         "oncall": "Bereitschaft",
         "system": "System"
+      },
+      "draft": {
+        "save": "Speichern",
+        "saving": "Wird gespeichert …",
+        "saved": "Gespeichert"
       }
     },
     "delivery": {
@@ -773,7 +790,7 @@
         "no_sender": "Dem Kanal fehlt eine Absenderadresse.",
         "no_recipients": "Für den Kanal ist kein Empfänger eingetragen.",
         "push_subscription_dead": "Alle angemeldeten Geräte sind abgelaufen (Push-Dienst meldet 404/410). Lösung: Nutzer melden sich unter Einstellungen → Benachrichtigungen erneut an.",
-        "push_no_subscription": "It was sent to no device: No browser of a user is subscribed to Web Push yet — first one device register itself under /settings/notifications.",
+        "push_no_subscription": "Noch kein Gerät angemeldet: Der Testversand hat niemanden erreicht — melden Sie zuerst ein Gerät unter /settings/notifications an.",
         "push_unauthorized": "Der Push-Dienst lehnt die Zustellung ab (401/403): der Server-Schlüssel passt nicht zu diesem Gerät. Lösung: Gerät unter Einstellungen → Benachrichtigungen abmelden und neu anmelden.",
         "push_rejected": "Der Push-Dienst hat die Zustellung mit einem HTTP-Fehler abgelehnt. Lösung: bei 4xx die Nachricht und den Statuscode im API-Log prüfen, bei 5xx später erneut versuchen.",
         "push_dns_failed": "Der API-Server kann den Host des Push-Dienstes nicht auflösen (DNS-Fehler). Lösung: die DNS-Einstellung des API-Containers prüfen (docker-compose.yml bzw. Docker-DNS).",
@@ -820,54 +837,54 @@
     },
     "status": {
       "title": "Statusverwaltung",
-      "hint": "The Ticket-Status are configuration: their names, their colour and position, their active switch and terminal flag. A ticket that still carries a status can never be deleted.",
+      "hint": "Die Ticketstatus sind Konfiguration: ihre Namen, ihre Farbe und Position, ihr Aktiv-Schalter und die Markierung „final“. Ein Status, den ein Ticket noch trägt, kann nie gelöscht werden.",
       "loading": "Lädt …",
-      "sessionNotice": "The Status administration requires a valid login.",
-      "forbiddenNotice": "No permission for the Status administration.",
-      "readOnly": "Only readable: To change is missing the permission „Settings write“.",
-      "deleted": "Status deleted.",
-      "on": "active",
-      "off": "inactive",
+      "sessionNotice": "Die Statusverwaltung erfordert eine gültige Anmeldung.",
+      "forbiddenNotice": "Keine Berechtigung für die Statusverwaltung.",
+      "readOnly": "Nur lesbar: Zum Ändern fehlt die Berechtigung „Einstellungen schreiben“.",
+      "deleted": "Status gelöscht.",
+      "on": "aktiv",
+      "off": "inaktiv",
       "terminalYes": "final",
-      "terminalNo": "not final",
+      "terminalNo": "nicht final",
       "edit": "Bearbeiten",
-      "delete": "Lösch",
-      "removeHint": "Remove the status {{key}} permanently?",
+      "delete": "Löschen",
+      "removeHint": "Den Status {{key}} endgültig entfernen?",
       "removeConfirm": "Entfernen",
       "removeCancel": "Abbrechen",
       "create": "Anlegen",
       "save": "Speichern",
       "createTitle": "Status anlegen",
-      "editTitle": "Status {{key}} edit",
+      "editTitle": "Status {{key}} bearbeiten",
       "table": {
         "name": "Name",
-        "color": "Color",
+        "color": "Farbe",
         "position": "Position",
         "active": "Aktiv",
         "terminal": "Final",
         "tickets": "Tickets",
-        "actions": "Actions"
+        "actions": "Aktionen"
       },
       "fields": {
-        "key": "Schl.",
+        "key": "Schlüssel",
         "nameDe": "Name (de)",
         "nameEn": "Name (en)",
-        "color": "Color",
+        "color": "Farbe",
         "position": "Position",
         "active": "Aktiv",
         "isTerminal": "Final"
       },
       "errors": {
-        "session_invalid": "Session expired – please log in again.",
-        "forbidden": "Access denied – missing permission.",
-        "invalid_request": "Input invalid – please check the fields.",
-        "status_not_found": "Status not found.",
-        "status_key_taken": "This status key is already taken.",
-        "status_in_use": "Tickets still use this status.",
-        "status_last_active": "The last active status can neither be switched off nor deleted.",
-        "unknown": "Saving failed."
+        "session_invalid": "Sitzung abgelaufen – bitte erneut anmelden.",
+        "forbidden": "Zugriff verweigert – Berechtigung fehlt.",
+        "invalid_request": "Eingabe ungültig – bitte die Felder prüfen.",
+        "status_not_found": "Status nicht gefunden.",
+        "status_key_taken": "Dieser Statusschlüssel ist bereits vergeben.",
+        "status_in_use": "Ein Ticket trägt diesen Status noch.",
+        "status_last_active": "Der letzte aktive Status kann weder ausgeschaltet noch gelöscht werden.",
+        "unknown": "Speichern fehlgeschlagen."
       },
-      "saved": "Saved."
+      "saved": "Gespeichert."
     },
     "defaults": {
       "title": "Standardwerte",
@@ -926,12 +943,12 @@
       "templatePasswordReset": "Neues Passwort",
       "templateCustomerTicket": "Meldung an den Melder",
       "standardReset": "Standard zurücksetzen",
-      "standardTicket": "Ticket {ticket_no}: {priority}\n\nObject: {object} ({location})\nSystem: {system_type}\nReport: {text}\nAA/SA: {aa_sa}",
+      "standardTicket": "Ticket {ticket_no}: {priority}\n\nObjekt: {object} ({location})\nSystem: {system_type}\nMeldung: {text}\nAA/SA: {aa_sa}",
       "standardReadiness": "Bereitschaft {pool}\n\n{starts_at} – {ends_at}\nStatus: {state}",
-      "standardTest": "StörDesk Test\n\nThis Mail tests the SMTP configuration of the Postfach. When it arrives here, the Channel is working.",
-      "standardRegistration": "Welcome to the customer portal of the Installation.\n\nYour account is created. Please set your password over this link:\n{link}\n\nThe link is valid for 24 hours.",
-      "standardPasswordReset": "A new password has been requested for your account.\n\nPlease set a new password over this link:\n{link}\n\nThe link is valid for 24 hours. If this was not you, you can ignore this Mail.",
-      "standardCustomerTicket": "Your report has been received.\n\nTicket {ticket_no}: {priority} — {object}\n\nYou can follow the progress in the customer portal.",
+      "standardTest": "StörDesk-Test\n\nDiese E-Mail testet die SMTP-Konfiguration des Postfachs. Kommt sie hier an, funktioniert der Kanal.",
+      "standardRegistration": "Willkommen im Kundenportal der Installation.\n\nIhr Konto ist angelegt. Bitte setzen Sie Ihr Passwort über diesen Link:\n{link}\n\nDer Link ist 24 Stunden gültig.",
+      "standardPasswordReset": "Für Ihr Konto wurde ein neues Passwort angefordert.\n\nBitte setzen Sie über diesen Link ein neues Passwort:\n{link}\n\nDer Link ist 24 Stunden gültig. Wenn Sie das nicht waren, können Sie diese E-Mail ignorieren.",
+      "standardCustomerTicket": "Ihre Meldung ist eingegangen.\n\nTicket {ticket_no}: {priority} — {object}\n\nDen Fortschritt können Sie im Kundenportal verfolgen.",
       "transport": "Versandart",
       "transportHint": "Standard-SMTP funktioniert mit jedem Mailserver. Microsoft 365 sendet über die Graph-Schnittstelle — Exchange Online beendet Ende Dezember 2026 die Anmeldung mit Passwort für SMTP.",
       "transportSmtp": "Standard-SMTP (Host, Benutzer, Passwort)",
@@ -958,7 +975,9 @@
       "loginAs": "Angemeldet als {{account}}. Die Nachrichten gehen von diesem Postfach aus.",
       "loginWaiting": "Öffne diese Seite und gib den Code ein:",
       "loginDone": "Angemeldet als {{account}}.",
-      "loginDetail": "(Meldung von Microsoft: {{detail}})"
+      "loginDetail": "(Meldung von Microsoft: {{detail}})",
+      "secure": "Verschlüsselte Verbindung (SSL/TLS)",
+      "secureHelp": "Port 465 verschlüsselt die Verbindung sofort: Haken setzen. Port 587 baut die Verbindung erst auf und verschlüsselt sie dann unterwegs (STARTTLS): Haken nicht setzen."
     },
     "customers": {
       "title": "Kundenportal",
@@ -1059,7 +1078,7 @@
         "notifications": "Benachrichtigungen",
         "tickets": "Tickets",
         "customer": "Kundenportal",
-        "email": "Mailbox"
+        "email": "Postfach"
       },
       "actions": {
         "login": "Anmeldung",

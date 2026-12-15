@@ -111,10 +111,7 @@ function Entry(props: { entry: LogEntry }) {
   const hasDetails = Object.keys(entry.details).length > 0
 
   return (
-    <li
-      className="relative flex flex-col gap-1 panel p-3 pr-24"
-      data-testid="log-entry"
-    >
+    <li className="relative flex flex-col gap-1 panel p-3 pr-24" data-testid="log-entry">
       <div className="absolute right-2 top-2">
         <CopyButton entry={entry} />
       </div>
@@ -190,7 +187,7 @@ function LevelPanel(props: { mayWrite: boolean }) {
       <div className="flex items-center gap-2">
         <h2 className="text-sm font-semibold">{t('logs.level.heading')}</h2>
         <HelpPopover
-          label={t('help:triggerFor', { name: t('logs.level.heading') })}
+          topic={t('logs.level.heading')}
           text={t('logs.level.hint')}
         />
       </div>

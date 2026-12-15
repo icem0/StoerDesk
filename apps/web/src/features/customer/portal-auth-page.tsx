@@ -306,7 +306,7 @@ export function PortalAuthPage() {
         <h1 className="text-xl font-semibold">{t('auth.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('auth.title') })}
+          topic={t('auth.title')}
           text={t('auth.hint')}
         />
       </div>
@@ -482,7 +482,7 @@ export function PortalAuthPage() {
             {tab === 'register' ? (
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('auth.register.submit') })}
+                topic={t('auth.register.submit')}
                 text={t('auth.register.hint')}
               />
             ) : null}

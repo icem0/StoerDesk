@@ -252,6 +252,10 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             updatedAt: oncallShifts.updatedAt,
             offeredAt: oncallShifts.offeredAt,
             offeredGroupId: oncallShifts.offeredGroupId,
+            weekdays: oncallShifts.weekdays,
+            dailyStart: oncallShifts.dailyStart,
+            dailyEnd: oncallShifts.dailyEnd,
+            patternBlocks: oncallShifts.patternBlocks,
           })
           .from(oncallShifts)
           .innerJoin(oncallPools, eq(oncallPools.id, oncallShifts.poolId))
@@ -318,6 +322,8 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             shifts: rows.map((row) => ({
               ...shiftRow(row),
               technician: row.userId === null ? null : (technicians.get(row.userId) ?? null),
+              // The planning shows what a block shift means (WP-M46-12).
+              patterns: parseOncallPatterns(row),
             })),
           }),
         )
@@ -490,11 +496,24 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         }
 
         const { poolId, from, to } = parsed.data
+        const fromDate = new Date(from)
+        const toDate = new Date(to)
+
+        // WP-M46-09: the generation has the bounds of the shift list.
+        if (
+          fromDate.getTime() >= toDate.getTime() ||
+          toDate.getTime() - fromDate.getTime() > MAX_RANGE_MS
+        ) {
+          return reply.code(422).send({
+            code: 'oncall_range_invalid',
+            params: { fields: ['from', 'to'], maxDays: MAX_RANGE_DAYS },
+          })
+        }
 
         const result = await generateShifts(database, {
           poolId,
-          from: new Date(from),
-          to: new Date(to),
+          from: fromDate,
+          to: toDate,
           createdByUserId: request.user?.id ?? null,
         })
 

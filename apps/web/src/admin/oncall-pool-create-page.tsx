@@ -38,7 +38,11 @@ export function OncallPoolCreatePage() {
       apiFetch<OnCallPool>('/v1/oncall/pools', {
         method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ name, groupId: groupId === '' ? null : groupId, color: color === '' ? null : color }),
+        body: JSON.stringify({
+          name,
+          groupId: groupId === '' ? null : groupId,
+          color: color === '' ? null : color,
+        }),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['oncall', 'pools'] })
@@ -120,7 +124,11 @@ export function OncallPoolCreatePage() {
             />
           </label>
           {color !== '' ? (
-            <button type="button" className="min-h-11 px-2 text-xs underline" onClick={() => setColor('')}>
+            <button
+              type="button"
+              className="min-h-11 px-2 text-xs underline"
+              onClick={() => setColor('')}
+            >
               {t('admin.pools.colorNone')}
             </button>
           ) : null}

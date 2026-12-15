@@ -14,6 +14,7 @@ import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
 import { visibleStageKeys } from '../escalation/stage-entry'
 import { readTitleEnabled } from '../settings/branding-state'
+import { readFinalStatusKeys } from './status-service'
 import {
   objects,
   ticketEvents,
@@ -189,7 +190,8 @@ export async function getTicketDetail(
     recordedBy = actorFullNames.get(createdEvent.actorUserId) ?? null
   }
 
-  const terminal = ticketRow.status === 'CLOSED' || ticketRow.status === 'CANCELLED'
+  // A ticket ends with a status marked final, not with a fixed list (WP-M46-04).
+  const terminal = (await readFinalStatusKeys(database)).has(ticketRow.status)
   const stoppedAt = ticketRow.acknowledgedAt ??
     (terminal ? (ticketRow.closedAt ?? ticketRow.updatedAt) : null)
   const openPause = pauses.find((pause) => pause.endedAt === null) ?? null
@@ -264,6 +266,7 @@ export async function getTicketDetail(
       workOrderText: ticketRow.workOrderText,
       assignee,
       assignmentStatus: (ticketRow.assignmentStatus as TicketAssignmentStatus | null) ?? null,
+      statusFinal: terminal,
     },
     events: events.map((e) => ({
       id: e.id,

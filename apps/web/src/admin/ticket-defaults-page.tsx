@@ -120,7 +120,7 @@ export function TicketDefaultsPage() {
           </label>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('admin.defaults.standard') })}
+            topic={t('admin.defaults.standard')}
             text={t('admin.defaults.standardHint')}
           />
         </div>
@@ -166,7 +166,7 @@ export function TicketDefaultsPage() {
           <h2 className="text-lg font-semibold">{t('admin.defaults.deviations')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('admin.defaults.deviations') })}
+            topic={t('admin.defaults.deviations')}
             text={t('admin.defaults.deviationsHint')}
           />
         </div>

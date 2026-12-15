@@ -79,7 +79,7 @@
       "next": "Next week",
       "generate": "Generate shifts",
       "generating": "Generating …",
-      "generated": "{{created}} shifts created, {{skipped}} already present.",
+      "generated": "{{created}} shifts created, {{skipped}} already present, {{overlapping}} overlap an existing shift.",
       "groupMembersHint": "This group's members are maintained in the group administration; all active users are offered here.",
       "empty": "No shifts in this week.",
       "startsAt": "Starts",
@@ -97,7 +97,19 @@
       "offerGroup": "Offer instead of assigning",
       "offerToPool": "Offer to the pool “{{pool}}”",
       "offerToGroup": "Offer to the group “{{group}}”",
-      "details": "Details & comments"
+      "details": "Details & comments",
+      "releaseUnassigned": "Release (not assigned)",
+      "weekLabel": "CW {{label}}",
+      "publishAll": "Publish all drafts ({{count}})",
+      "publishedAll": "{{published}} of {{count}} drafts published.",
+      "choosePoolToAssign": "Choose a pool to assign",
+      "deleteTitle": "Delete the shift?",
+      "deleteQuestion": "The shift from {{from}} to {{to}} ({{technician}}) is deleted.",
+      "deleteNotifies": "The technician is told that the duty is gone.",
+      "deleteCancel": "Cancel",
+      "pattern": "{{weekdays}}, daily {{start}}–{{end}}",
+      "bookedElsewhere": "Already on duty in {{pool}}",
+      "pastShift": "The shift lies in the past."
     },
     "warnings": {
       "title": "Warnings",
@@ -222,7 +234,11 @@
       "unknown": "The action failed. Please try again later.",
       "oncall_shift_already_taken": "Someone else has already taken the shift.",
       "oncall_shift_not_offered": "The shift is not offered (any more).",
-      "oncall_shift_invalid_transition": "The shift cannot be changed in this state."
+      "oncall_shift_invalid_transition": "This step is not possible for the shift — a declined shift needs a new technician.",
+      "oncall_range_invalid": "The range is invalid: the end must lie after the start, at most one year later.",
+      "oncall_pool_inactive": "The pool is inactive and creates no new shifts.",
+      "oncall_shift_unassigned": "A shift without a technician cannot be published.",
+      "oncall_shift_range_invalid": "The end of the shift must lie after its start."
     },
     "shiftDetail": {
       "title": "Shift details",

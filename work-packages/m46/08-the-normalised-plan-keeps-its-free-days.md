@@ -89,16 +89,8 @@ unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed: `packages/shared/src/oncall.ts`,
-  `packages/shared/src/__tests__/oncall.test.ts`,
-  `apps/api/src/oncall/__tests__/duty-blocks.integration.spec.ts`,
-  `CHANGELOG.md`, `docs/REPO-MAP.md`, `work-packages/README.md`
-- Interfaces added: none — `mergeOncallBlocks(blocks)` keeps its signature
-- Verified: `npm run check:static`; the targeted Vitest run of the shared unit
-  tests and the duty-block integration tests (83 shared tests, 3 integration
-  tests). The integration criterion follows ADR-0080, accepted after this WP:
-  one weekly shift carries Monday and Wednesday as two separate patterns.
+- Files changed: `packages/shared/src/oncall.ts` (`mergeOncallBlocks`), the shared oncall test, `duty-blocks.integration.spec.ts`.
+- Interfaces added: none; `mergeOncallBlocks` keeps its signature and merges consecutive weekdays only.
+- Verified: shared oncall tests (82, with a deterministic property test over 300 random plans), api oncall tests (225) against Postgres 16.
 - Follow-up WP: none
-- Open question (if any): does the office have pools whose stored plan was
-  merged across a free day? A plan written through the administration since
-  ADR-0044 was stored normalised, so the free day is lost in the row.
+- Open question (if any): none

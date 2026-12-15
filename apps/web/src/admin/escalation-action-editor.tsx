@@ -45,6 +45,21 @@ type ActionShape = {
   condition: unknown
 }
 
+/**
+ * The smallest free key `action_<n>` of a rule (WP-M46-01): a removed and
+ * re-added action never takes a key another action of the rule still carries.
+ */
+export function freeActionKey(actions: readonly { key: string }[]): string {
+  const taken = new Set(actions.map((action) => action.key))
+  let number = 1
+
+  while (taken.has(`action_${number}`)) {
+    number += 1
+  }
+
+  return `action_${number}`
+}
+
 /** The current selection of a multi-select, with the raw value as a fallback. */
 function selectionOf(event: { target: unknown }): string[] {
   const target = event.target as { selectedOptions?: Iterable<unknown>; value?: unknown }
@@ -272,7 +287,7 @@ export function EscalationActionEditor({
                                   type === 'history'
                                     ? ''
                                     : entry.key === ''
-                                      ? `action_${index + 1}`
+                                      ? freeActionKey(actions)
                                       : entry.key,
                                 targetKind: type === 'notify' ? 'user' : 'pool',
                                 targetId: '',
@@ -391,7 +406,7 @@ export function EscalationActionEditor({
                   (action.targetId ?? '') !== '' ? (
                     <HelpPopover
                       className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                      label={t('help:triggerFor', { name: t('admin.escalation.action.target') })}
+                      topic={t('admin.escalation.action.target')}
                       text={t('help:escalation.notifyMore')}
                     />
                   ) : (
@@ -465,9 +480,7 @@ export function EscalationActionEditor({
                 // says what the internal comment contains.
                 <HelpPopover
                   className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                  label={t('help:triggerFor', {
-                    name: t('admin.escalation.action.types.readiness_note'),
-                  })}
+                  topic={t('admin.escalation.action.types.readiness_note')}
                   text={t('help:escalation.readinessNoteMore')}
                 />
               ) : null}
@@ -654,7 +667,7 @@ export function EscalationActionEditor({
               publish([
                 ...actions,
                 {
-                  key: `action_${actions.length + 1}`,
+                  key: freeActionKey(actions),
                   type: 'notify',
                   channels: [],
                   targetKind: 'user',

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, max, sql } from 'drizzle-orm'
 
 import { loadEffectivePermissions } from '../auth/requirePermission'
 import { loadEnv } from '../config/env'
@@ -34,7 +34,14 @@ type GeneratedSlot = OncallSlot & { patterns?: OncallBlockPattern[] }
 
 const CREATABLE_STATES = new Set<OnCallShiftState>(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
 
-const UPDATABLE_TO = new Set<OnCallShiftState>(['DRAFT', 'PLANNED'])
+/** The states whose technician holds the shift and is told of its delete. */
+const RELEASE_STATES = new Set<OnCallShiftState>([
+  'DRAFT',
+  'PLANNED',
+  'CONFIRMED',
+  'SWAP_REQUESTED',
+])
+const UPDATABLE_TO = new Set<OnCallShiftState>(['UNFILLED', 'DRAFT', 'PLANNED'])
 
 export class OncallServiceError extends Error {
   readonly statusCode: number
@@ -93,7 +100,11 @@ function toShiftResult(row: {
 
 async function requirePool(database: Db, poolId: string) {
   const [pool] = await database
-    .select({ id: oncallPools.id, weeklyWindows: oncallPools.weeklyWindows })
+    .select({
+      id: oncallPools.id,
+      weeklyWindows: oncallPools.weeklyWindows,
+      active: oncallPools.active,
+    })
     .from(oncallPools)
     .where(eq(oncallPools.id, poolId))
     .limit(1)
@@ -178,6 +189,13 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
   const slotStart = startsAt ?? new Date(now.getTime() + 24 * 60 * 60 * 1000)
   const slotEnd = endsAt ?? new Date(slotStart.getTime() + 7 * 24 * 60 * 60 * 1000)
 
+  // A shift ends after it starts (WP-M46-10).
+  if (slotEnd.getTime() <= slotStart.getTime()) {
+    throw new OncallServiceError(422, 'oncall_shift_range_invalid', {
+      fields: ['startsAt', 'endsAt'],
+    })
+  }
+
   return await database.transaction(async (tx) => {
     // A parallel shift of the same pool takes the next free slot (WP-M53-09).
     const [taken] = await tx
@@ -252,15 +270,25 @@ export async function createShift(database: Db, input: CreateShiftInput): Promis
 /**
  * Generates slots for one pool over `[from, to)` using the resolved on-call
  * settings and inserts them idempotently (`ON CONFLICT (pool_id, starts_at,
- * ends_at, slot) DO NOTHING`, WP-M53-09). Returns `{ created, skipped }` and never moves an existing slot.
+ * ends_at, slot) DO NOTHING`, WP-M53-09). Returns `{ created, skipped,
+ * overlapping }` and never moves an existing slot.
+ *
+ * WP-M46-09: an inactive pool offers no new slots (§4a.2, `409
+ * oncall_pool_inactive`), and a slot of the continuous plan that overlaps an
+ * existing shift of the pool with other times is not inserted but counted in
+ * `overlapping`.
  */
 export async function generateShifts(
   database: Db,
   input: GenerateShiftsInput,
-): Promise<{ created: number; skipped: number }> {
+): Promise<{ created: number; skipped: number; overlapping: number }> {
   const { poolId, from, to, createdByUserId } = input
 
   const pool = await requirePool(database, poolId)
+
+  if (!pool.active) {
+    throw new OncallServiceError(409, 'oncall_pool_inactive', { fields: ['poolId'] })
+  }
 
   const settings = await readOncallSettings(database)
 
@@ -286,14 +314,53 @@ export async function generateShifts(
         })
 
   if (slots.length === 0) {
-    return { created: 0, skipped: 0 }
+    return { created: 0, skipped: 0, overlapping: 0 }
   }
 
   return await database.transaction(async (tx) => {
+    // The shifts of the pool that touch the span of the new slots. A slot with
+    // the same times is the idempotent repetition of an earlier run (skipped
+    // by the conflict target below); a slot that only overlaps one is skipped
+    // and counted.
+    const spanStart = new Date(Math.min(...slots.map((slot) => slot.startsAt.getTime())))
+    const spanEnd = new Date(Math.max(...slots.map((slot) => slot.endsAt.getTime())))
+    const existing = await tx
+      .select({ startsAt: oncallShifts.startsAt, endsAt: oncallShifts.endsAt })
+      .from(oncallShifts)
+      .where(
+        and(
+          eq(oncallShifts.poolId, poolId),
+          lt(oncallShifts.startsAt, spanEnd),
+          gt(oncallShifts.endsAt, spanStart),
+        ),
+      )
+
+    // The week plan keeps its own rule (ADR-0080, WP-M53-13, later than this
+    // package): its weekly shift is added next to a shift of the older plan.
+    // The check guards the continuous plan, whose cadence could overlap the
+    // shifts of an earlier setting.
+    const overlapsExisting = (slot: GeneratedSlot) =>
+      blocks.length === 0 &&
+      existing.some(
+        (shift) =>
+          shift.startsAt < slot.endsAt &&
+          shift.endsAt > slot.startsAt &&
+          !(
+            shift.startsAt.getTime() === slot.startsAt.getTime() &&
+            shift.endsAt.getTime() === slot.endsAt.getTime()
+          ),
+      )
+    const fresh = slots.filter((slot) => !overlapsExisting(slot))
+    const overlapping = slots.length - fresh.length
+
+    if (fresh.length === 0) {
+      return { created: 0, skipped: 0, overlapping }
+    }
+
     const inserted = await tx
       .insert(oncallShifts)
       .values(
-        slots.map((slot, index) => ({
+        fresh.map((slot, index) => ({
           poolId,
           startsAt: slot.startsAt,
           endsAt: slot.endsAt,
@@ -301,7 +368,7 @@ export async function generateShifts(
           // and a second run of the same range finds every slot and creates
           // nothing. Parallel shifts of the same hours are created by hand
           // (WP-M53-09).
-          slot: slots
+          slot: fresh
             .slice(0, index)
             .filter(
               (earlier) =>
@@ -336,7 +403,8 @@ export async function generateShifts(
 
     return {
       created: inserted.length,
-      skipped: slots.length - inserted.length,
+      skipped: fresh.length - inserted.length,
+      overlapping,
     }
   })
 }
@@ -377,7 +445,11 @@ export async function updateShift(
   const fromState = shift.state as OnCallShiftState
   let toState: OnCallShiftState | undefined
 
-  if (patch.userId !== undefined) {
+  // A staffed shift always names its technician (WP-M46-10): removing the
+  // technician makes the shift `UNFILLED` again, whatever it was.
+  if (patch.userId === null) {
+    toState = 'UNFILLED'
+  } else if (patch.userId !== undefined) {
     toState = patch.publish === true ? 'PLANNED' : 'DRAFT'
   } else if (patch.publish === true) {
     toState = 'PLANNED'
@@ -387,12 +459,37 @@ export async function updateShift(
     return toShiftResult(shift)
   }
 
+  const staffed = fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED'
+
+  // A handover to the technician who already holds the shift changes nothing.
+  if (staffed && patch.userId !== undefined && patch.userId === shift.userId) {
+    return toShiftResult(shift)
+  }
+
+  const nextUserId = patch.userId !== undefined ? patch.userId : shift.userId
+
+  if (toState === 'PLANNED' && nextUserId === null) {
+    throw new OncallServiceError(409, 'oncall_shift_unassigned', { shiftId })
+  }
+
+  // The technician who declined never gets the shift back silently: the
+  // publication of a declined shift needs a new technician.
+  if (
+    fromState === 'DECLINED' &&
+    toState === 'PLANNED' &&
+    (patch.userId === undefined || patch.userId === shift.userId)
+  ) {
+    throw new OncallServiceError(409, 'oncall_shift_invalid_transition', {
+      shiftId,
+      from: fromState,
+      to: toState,
+    })
+  }
+
   // The handover of the admin: a confirmed or swapped shift goes back to
   // `PLANNED` with the new technician (WP-M23-10) — it counts for the coupling
   // again and the new technician has to accept it.
-  const handover =
-    patch.userId !== undefined &&
-    (fromState === 'CONFIRMED' || fromState === 'SWAP_REQUESTED')
+  const handover = patch.userId !== undefined && staffed
 
   if (handover) {
     // The handover belongs to the admin alone (WP-M23-10): the route is
@@ -402,7 +499,9 @@ export async function updateShift(
       throw new OncallServiceError(403, 'forbidden', { fields: ['shiftId'] })
     }
 
-    toState = 'PLANNED'
+    // A release (no technician) is the release of ADR-0058: the shift is
+    // `UNFILLED` again and the technician learns that his duty is gone.
+    toState = patch.userId === null ? 'UNFILLED' : 'PLANNED'
   }
 
   if (!handover && (!CREATABLE_STATES.has(fromState) || !UPDATABLE_TO.has(toState))) {
@@ -636,7 +735,13 @@ export async function deleteShift(
     // shift, so it survives the delete of the shift. The technician of a
     // locked shift of the past is not told: the duty was held already
     // (ADR-0066).
-    if (lock === undefined && shift.userId !== null) {
+    // Only a technician who holds the shift loses a duty: the one who declined
+    // it gave it back himself (WP-M46-10).
+    if (
+      lock === undefined &&
+      shift.userId !== null &&
+      RELEASE_STATES.has(shift.state as OnCallShiftState)
+    ) {
       await enqueueOncallOutbox(
         tx,
         {

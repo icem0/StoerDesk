@@ -62,11 +62,8 @@ import {
 export function ReportFormPage() {
   const { t, i18n } = useTranslation('ticket')
   const { token: pathToken } = useParams<{ token: string }>()
-  const [searchParams] = useSearchParams()
   const pathTokenValue = pathToken ?? ''
   const tokenIsValid = qrTokenSchema.safeParse(pathTokenValue).success
-  /** The landing page already asked whether a new report should be created. */
-  const duplicateHintDismissed = searchParams.get('neu') === '1'
   const qr = usePublicQr(pathTokenValue)
   const locale = localeOf(i18n.language)
   const catalog = usePublicFaultCatalog(locale)
@@ -146,6 +143,13 @@ export function ReportFormPage() {
   const openTicketList = openTickets.data?.tickets ?? []
   /** The oldest open ticket carries the running fault, so it is the parent (§7.8.3). */
   const duplicateParentId = openTicketList[0]?.ticketId
+  /**
+   * The landing page already asked about the open ticket and the reporter
+   * chose a new report (`?neu=1`, WP-M46-06): the form does not ask again. A
+   * direct visit of `/m/:token/neu` still shows the duplicate hint once.
+   */
+  const [searchParams] = useSearchParams()
+  const duplicateDecided = searchParams.get('neu') === '1'
 
   function toggleFault(key: string) {
     setFaultKeys((current) =>
@@ -447,7 +451,7 @@ export function ReportFormPage() {
             <ObjectHeader object={object} />
 
             {/* §7.8: the duplicate hint — a notice with the two answers of the plan. */}
-            {openTicketList.length > 0 && !duplicateHintDismissed ? (
+            {openTicketList.length > 0 && !duplicateDecided ? (
               <DuplicateHint
                 locale={locale}
                 onAdd={(ticket) => void addToExisting(ticket)}

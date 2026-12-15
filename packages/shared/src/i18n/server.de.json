@@ -5,8 +5,8 @@
   },
   "notification": {
     "action_label": "Öffnen",
-    "test_title": "StörDesk test",
-    "test_body": "This ist a test notification.",
+    "test_title": "StörDesk-Test",
+    "test_body": "Dies ist eine Testbenachrichtigung.",
     "verification_code": "StörDesk-Einrichtungscode: {{code}}",
     "channel_health_warning": "Die Benachrichtigung über {{channel}} ist gestört (Fehlercode {{code}}).",
     "delivery_failure_title": "Zustellung fehlgeschlagen ({{channel}})",

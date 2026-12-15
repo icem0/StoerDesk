@@ -75,7 +75,7 @@ export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }
         <h2 className="text-lg font-semibold">{t('readiness.offers.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('readiness.offers.title') })}
+          topic={t('readiness.offers.title')}
           text={t('readiness.offers.hint')}
         />
       </div>
