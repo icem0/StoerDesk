@@ -44,6 +44,42 @@ export function formatEventDateTime(iso: string): string {
   )
 }
 
+/** The address parts of the object as the detail answer carries them (WP-M62-01). */
+export type ObjectAddress = {
+  street: string | null
+  houseNumber: string | null
+  postalCode: string | null
+  city: string | null
+}
+
+/** The address of the object as one line: „Straße Hausnr., PLZ Ort“ (WP-M62-01). */
+export function formatObjectAddress(address: ObjectAddress): string {
+  const street = [address.street ?? '', address.houseNumber ?? '']
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .join(' ')
+  const place = [address.postalCode ?? '', address.city ?? '']
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .join(' ')
+
+  return [street, place].filter((part) => part !== '').join(', ')
+}
+
+/**
+ * The way into the map app of the device (WP-M62-01): Apple Maps on an iPhone,
+ * an iPad or a Mac, Google Maps everywhere else. The ticket view calls this
+ * only when the address is not empty, and the target opens in a new tab — no
+ * map is embedded, so no request leaves the browser before the click.
+ */
+export function mapHref(address: string, userAgent: string = navigator.userAgent): string {
+  const query = encodeURIComponent(address)
+
+  return /iPhone|iPad|iPod|Macintosh/.test(userAgent)
+    ? `https://maps.apple.com/?q=${query}`
+    : `https://www.google.com/maps/search/?api=1&query=${query}`
+}
+
 /**
  * Workflow events are not URL segments (`WP-M2-19c`): the detail page maps each
  * event to the route path of `apps/api/src/tickets/workflow-routes.ts`.

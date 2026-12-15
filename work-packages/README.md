@@ -70,6 +70,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m59](m59/) | Phase 59: ticket comments mention colleagues with `@` — normal and internal, `ticket.mentioned` notice (ADR-0085) | 2 |
 | [m60](m60/) | Phase 60: hardening from the review of 2026-12-11 — channel deadlines, the real visitor address, the captcha key, the help behind the info icon, the outbox wake, shared jobs, buffered log and audit, slimmer docs (WP-M60-01 …) | 1 |
 | [m61](m61/) | Phase 61: the unauthenticated write paths of the API share one brake — the routes of the customer portal get the honeypot, the Altcha proof and the account dimension of the report path (WP-M61-01, ADR-0086) | 1 |
+| [m62](m62/) | Phase 62: the ticket view names the contact of the reporter and the address of the object — phone and e-mail as `tel:`/`mailto:` links, the address with „Karte öffnen“ (Apple Maps on iOS/macOS, Google Maps otherwise) (WP-M62-01) | 1 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -142,6 +143,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-14 | the captcha speaks the protocol of `altcha-lib` 2 — v2 challenge and payload, widget 3.9 | done | yes |
 | WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
 | WP-M61-01 | the unauthenticated write paths of the API share one brake — the customer portal counts its attempts in the throttle of the report path, the honeypot stays invisible, the Altcha proof guards the account (ADR-0086) | done | yes |
+| WP-M62-01 | the ticket names the contact and the way to the object — the detail answer carries the object address, the view shows the reporter's phone (`tel:`) and e-mail (`mailto:`) and links the address into Apple Maps on iOS/macOS or Google Maps elsewhere | done | yes |
 
 ## Validation
 

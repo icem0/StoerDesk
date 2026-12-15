@@ -423,6 +423,7 @@
   "detail": {
     "title": "Ticket {{ticketNo}}",
     "subtitle": "Object {{object}}",
+    "openMap": "Open map",
     "loading": "Loading ticket …",
     "actions": "Actions",
     "assignees": {
@@ -492,6 +493,7 @@
     "field": {
       "object": "Object",
       "objectNo": "Object no.",
+      "address": "Address",
       "objectInfo": "Information about the object",
       "status": "Status",
       "priority": "Priority",

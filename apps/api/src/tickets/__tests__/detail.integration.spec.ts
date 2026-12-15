@@ -29,7 +29,14 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket detail (integrati
 
     const [object] = await db
       .insert(objects)
-      .values({ objectNo: `DT-${randomUUID().slice(0, 6)}`, name: 'Detail probe' })
+      .values({
+        objectNo: `DT-${randomUUID().slice(0, 6)}`,
+        name: 'Detail probe',
+        street: 'Rathausplatz',
+        houseNumber: '1',
+        postalCode: '12345',
+        city: 'Musterstadt',
+      })
       .returning({ id: objects.id })
 
     objectId = object?.id ?? ''
@@ -95,6 +102,24 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket detail (integrati
     expect(result.timeline.pause).toBeNull()
     expect(result.pauses).toEqual([])
     expect(result.timeline.markers).toContainEqual({ type: 'created', at: reportedAt.toISOString() })
+  })
+
+  it('answers the address of the object for the way into the map', async () => {
+    const reportedAt = new Date(Date.now() - 60 * 60 * 1000)
+    const deadlineAt = new Date(reportedAt.getTime() + 72 * 60 * 60 * 1000)
+    const { ticketNo } = await insertTicket({
+      status: 'NEW',
+      priority: 'normal',
+      reportedAt,
+      deadlineAt,
+    })
+
+    const result = await getTicketDetail(db, ticketNo)
+
+    expect(result.ticket.objectStreet).toBe('Rathausplatz')
+    expect(result.ticket.objectHouseNumber).toBe('1')
+    expect(result.ticket.objectPostalCode).toBe('12345')
+    expect(result.ticket.objectCity).toBe('Musterstadt')
   })
 
   it('lists the open pause on the timeline and in pauses', async () => {
