@@ -158,6 +158,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M63-01 | the stage of the work order names the action — the default chain says „Auftrag anlegen“, migration `0097` renames an installed stage that still carries the former default | done | yes |
 | WP-M63-02 | the action „Text erfassen“ — the shared contract knows the type `capture_text` with the name of the field per language, the administration offers it in the rule of every stage | done | yes |
 | WP-M63-03 | the button of the stage asks the fields of its rule — the detail answer carries them, the press carries the values, the history writes „Auftragsnummer: 0815“; the hardcoded input of the work order is gone | done | yes |
+| WP-M63-04 | the release push publishes the tags of a merged branch — the script pushes the missing version tags first, the protected branch of the ruleset is reported instead of ending the run | planned | yes |
 
 ## Validation
 
