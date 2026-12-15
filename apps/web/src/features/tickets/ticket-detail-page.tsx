@@ -1650,7 +1650,10 @@ export function TicketDetailPage() {
               return (
                 <div
                   key={photo.id}
-                  className="rounded overflow-hidden border border-slate-700 bg-slate-800 aspect-[4/3] group cursor-pointer"
+                  // `relative` is the containing block of the size bar below: without
+                  // it the bar leaves the tile and lies over the whole page.
+                  className="relative rounded overflow-hidden border border-slate-700 bg-slate-800 aspect-[4/3] group cursor-pointer"
+                  data-testid="photo-tile"
                   onClick={() => setLightbox({ id: photo.id, url })}
                   role="button"
                   tabIndex={0}
@@ -1667,7 +1670,10 @@ export function TicketDetailPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     loading="lazy"
                   />
-                  <div className="absolute bottom-0 left-0 right-0 p-1 bg-black/60 text-[10px] text-slate-200 text-center">
+                  <div
+                    className="absolute bottom-0 left-0 right-0 p-1 bg-black/60 text-[10px] text-slate-200 text-center"
+                    data-testid="photo-size"
+                  >
                     {t('detail.photos.sizeKB', { size: (photo.sizeBytes / 1024).toFixed(1) })}
                   </div>
                 </div>

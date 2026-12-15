@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **One frame for every page, its colour under „Darstellung“ (WP-M55-01).** Every internal page sits in one frame; on a phone the frame runs edge to edge. The frames of the sections share one style (`panel`). The colour of the frames is set under „Darstellung“ (hex, picker, reset) and tints the frames in both themes.
 
 ### Fixed
+- **Die Größe des Fotos bleibt in seiner Kachel (WP-M64-01).** Die Ticketansicht zeigt die Fotos als Kacheln, und jede Kachel trägt die Größe des Fotos als Leiste über dem Bild („131.1 kB“). Die Leiste war mit `absolute` gesetzt, die Kachel aber nicht positioniert — sie verließ die Kachel und lag als schwarzer Balken über die ganze Seite unter dem Bild. Die Kachel ist jetzt positioniert: die Leiste liegt über dem Bild an dessen unterem Rand.
 - Die Kanaleinstellungen speichern, was getippt wurde: Mindestanzahl und Alarm-Wiederholung sind Entwürfe mit eigenem „Speichern“, ungültige Werte werden markiert statt ersetzt; „Verschlüsselt“ beim SMTP-Postfach ist eine Checkbox.
 - Die Workflow-Seite sendet nicht mehr bei jedem Tastendruck: Stufen und Regeln werden als Entwurf bearbeitet und mit „Speichern“ in einem Zug gesichert; gleichzeitige Schreibvorgänge erzeugen keinen 500 mehr.
 - Die Bereitschaftsplanung zeigt bei Blockschichten das Muster (Wochentage und tägliches Zeitfenster), warnt bei Doppelbelegung eines Technikers in anderen Pools und markiert vergangene Schichten.
