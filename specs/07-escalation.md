@@ -181,6 +181,7 @@ the night.
 | `history`       | `text` (optional, 1–500 characters), no key in the administration                                                                                                                                 | one normal `comment` event in the ticket history with `{ text }` and `actor_kind = 'system'`; the server assigns the action key                                                                                                                                                                                                                                                                                                                    |
 | `status_change` | `toStatus` (the key of a row of `ticket_statuses`)                                                                                                                                                | the dispatcher sets the ticket status to that target directly (§7.13, ADR-0041); one append-only `escalation_note` event records the change with `{ rule, stage, from, to }`                                                                                                                                                                                                                                                                       |
 | `assign`        | `target` (a readiness pool, a user group or one technician, §7.14)                                                                                                                                | the one distributing action (WP-M52-05): the dispatcher runs the `offered` step of `ticket_transitions`; a pool target names the on-call person of the pool in `offered_to_user_id` and sets the offer timeout, a group target asks every technician of the group, a user target names that technician; every technician asked is notified and the technician always has to accept — the first who accepts becomes the assigned technician (§7.14) |
+| `capture_text`  | `names` (the name of the field per language: `de`, `en`), `required` (boolean), `internal` (boolean)                                                                                               | the text of a stage (ADR-0087): the press of the button of the stage asks the fields of its rule and sends the values; the dispatcher writes one entry per field into the history — the name of the field, a colon and the value („Auftragsnummer: 0815“) — with the office member who pressed the button as the author; a field that is not required and stays empty writes nothing |
 
 A `notify` action with a `target` replaces the channel broadcast of the action:
 the selected user, every member of the selected readiness pool (ADR-0067), or
@@ -208,6 +209,17 @@ state and its technician — display name, mobile number and „erreichbar“ wh
 fulfils the channel rule with at least one confirmed channel — or „nicht
 besetzt“, „dem Pool angeboten“; a pool without such a shift reads „keine
 aktive Schicht“. The note names people and numbers, so it is always internal.
+
+**The text of a stage (ADR-0087, WP-M63-02).** The action `capture_text`
+(„Text erfassen“) is offered in the rule of **every** stage: it names the field
+per language (`de`/`en`), says whether the field is required and whether the
+entry stays internal. The press of the button of the stage asks the fields of
+its rule and sends the values; the dispatcher writes one entry per field into
+the history — the name of the field, a colon and the value („Auftragsnummer:
+0815“) — with the office member who pressed the button as the author. A rule
+that fires without a press (the minute scan) has no value and writes nothing.
+The name of the stage is the label of its button (§7.10) and says nothing about
+what the stage asks.
 
 **Note visibility and the stage target (WP-M52-02).** A `history` action carries
 `internal` (boolean, default `false`): `true` writes an `internal_comment` the

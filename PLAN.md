@@ -1048,10 +1048,11 @@ disappears.
 The action `capture_text` („Text erfassen“) is the piece: it names a field per
 language (`de`/`en`), says whether the field is required and whether the entry
 stays internal. The administration offers it in the rule of **every** stage
-(WP-M63-02) — the office adds it where it is needed and removes it where it is
-not. The runtime follows in WP-M63-03: the detail answer carries the fields of
-the reachable stages, the button asks them, the press carries the values, and
-the dispatcher writes them into the history as „Auftragsnummer: 0815“.
+(WP-M63-02, done) — the office adds it where it is needed and removes it where
+it is not. The runtime follows in WP-M63-03: the detail answer carries the
+fields of the reachable stages, the button asks them, the press carries the
+values, and the dispatcher writes them into the history as „Auftragsnummer:
+0815“.
 
 ## 17. Work package rules
 

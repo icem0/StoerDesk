@@ -687,6 +687,13 @@
       "when": 1797148800003,
       "tag": "0097_escalation_work_order_name",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797148800004,
+      "tag": "0098_escalation_action_capture_text",
+      "breakpoints": true
     }
   ]
 }

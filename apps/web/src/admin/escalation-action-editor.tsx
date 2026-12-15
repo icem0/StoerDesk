@@ -42,6 +42,10 @@ type ActionShape = {
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
   priority?: string
+  /** The name of the field per language (ADR-0087) — a `capture_text` action. */
+  names?: { de: string; en: string }
+  /** `true` — the office has to fill the field (ADR-0087). */
+  required?: boolean
   condition: unknown
 }
 
@@ -85,6 +89,11 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         ? action.target.id
         : '',
     priority: 'priority' in action ? action.priority : '',
+    names:
+      'names' in action && action.names !== undefined
+        ? { de: action.names.de, en: action.names.en }
+        : { de: '', en: '' },
+    required: 'required' in action ? action.required !== false : true,
     condition: action.condition,
   }
 }
@@ -106,6 +115,23 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
       ...(shape.key === '' ? {} : { key: shape.key }),
       type: 'history',
       text: shape.text ?? '',
+      ...(shape.internal === true ? { internal: true } : {}),
+      condition,
+    } as unknown as EscalationActionConfig
+  }
+
+  if (shape.type === 'capture_text') {
+    // „Text erfassen“ (ADR-0087): the action names the field per language and
+    // says whether the office has to fill it. The value never lives in the
+    // configuration — the office sends it with the press of the stage.
+    return {
+      key: shape.key,
+      type: 'capture_text',
+      names: {
+        de: (shape.names?.de ?? '').trim(),
+        en: (shape.names?.en ?? '').trim(),
+      },
+      required: shape.required !== false,
       ...(shape.internal === true ? { internal: true } : {}),
       condition,
     } as unknown as EscalationActionConfig
@@ -509,6 +535,97 @@ export function EscalationActionEditor({
                       <option value="normal">
                         {t('admin.escalation.action.visibilityNormal')}
                       </option>
+                      <option value="internal">
+                        {t('admin.escalation.action.visibilityInternal')}
+                      </option>
+                    </select>
+                  </label>
+                </>
+              ) : null}
+
+              {action.type === 'capture_text' ? (
+                <>
+                  {/* „Text erfassen“ (ADR-0087): the name of the field per
+                      language — the office sees it as the label of the input,
+                      the history carries it with the value. */}
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.fieldNameDe')}
+                    <input
+                      className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      required
+                      value={action.names?.de ?? ''}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? {
+                                  ...entry,
+                                  names: { de: event.target.value, en: entry.names?.en ?? '' },
+                                }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.fieldNameEn')}
+                    <input
+                      className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      required
+                      value={action.names?.en ?? ''}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? {
+                                  ...entry,
+                                  names: { de: entry.names?.de ?? '', en: event.target.value },
+                                }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-400 min-h-11">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4"
+                      disabled={!canWrite}
+                      checked={action.required !== false}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, required: event.target.checked }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                    {t('admin.escalation.action.fieldRequired')}
+                  </label>
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.visibility')}
+                    <select
+                      data-testid="escalation-action-field-visibility"
+                      className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      value={action.internal === true ? 'internal' : 'normal'}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, internal: event.target.value === 'internal' }
+                              : entry,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="normal">{t('admin.escalation.action.visibilityNormal')}</option>
                       <option value="internal">
                         {t('admin.escalation.action.visibilityInternal')}
                       </option>

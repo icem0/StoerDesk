@@ -98,6 +98,15 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         ...(action.toStatus === undefined ? {} : { toStatus: action.toStatus }),
         ...(action.toStage === undefined ? {} : { toStage: action.toStage }),
       }
+    case 'capture_text':
+      // „Text erfassen“ (ADR-0087): the action names the field per language
+      // and says whether the office has to fill it. The value itself never
+      // lives in the configuration — the office sends it with the press.
+      return {
+        names: { de: action.names.de, en: action.names.en },
+        required: action.required,
+        ...(action.internal === true ? { internal: true } : {}),
+      }
     case 'assign':
       return { target: { kind: action.target.kind, id: action.target.id } }
     default:
