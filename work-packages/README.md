@@ -140,6 +140,13 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-13 | the report form page loses its helpers — report-form-helpers.ts, report-form-parts.tsx | done | yes |
 | WP-M60-14 | the captcha speaks the protocol of `altcha-lib` 2 — v2 challenge and payload, widget 3.9 | done | yes |
 | WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
+| WP-M60-17 | the help of the header gathers every explanation of the page — no ⓘ beside a field any more, the „Hilfe“ panel lists the page and its fields in the order of the page | done | yes |
+| WP-M60-17b | the first office pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17c | the workflow and mail pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17d | the user pages and the portal name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17e | the objects, the readiness and the subscriptions name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17f | the tickets, the statistics and the settings pages name the place of their help — `topic` instead of the accessible name | done | yes |
+| WP-M60-17g | the settings menu names the place of its help and the old name goes — `topic` instead of the accessible name | done | yes |
 
 ## Validation
 

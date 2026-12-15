@@ -5,6 +5,7 @@
   "triggerFor": "Erklärung zu {{name}}",
   "button": "Hilfe",
   "pageHeading": "Hilfe zu dieser Seite",
+  "placesHeading": "Felder und Bereiche",
   "settingsMenu": {
     "mySettingsMore": "Dein eigener Name, die Sprache der Oberfläche, das Thema (hell, dunkel oder automatisch) und dein Passwort. Der Name steht an den Meldungen, die du bearbeitest.",
     "notificationsMore": "Hier stehen die Kanäle, über die das System dich erreicht: E-Mail, Matrix, ntfy, Telegram, Signal, WhatsApp und der Web-Push des Browsers. Ein Kanal wird erst wirksam, wenn du ihn mit einem Code bestätigt hast.",

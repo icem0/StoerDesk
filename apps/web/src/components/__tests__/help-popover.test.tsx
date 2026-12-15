@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
 
 import { i18n } from '../../i18n'
-import { HelpPopover } from '../help-popover'
+import { HelpDropdown, HelpPopover } from '../help-popover'
+import { HelpRegistryProvider } from '../help-registry'
 
 /**
  * The help popover (`specs/13-ui.md` §14.13, ADR-0060).
@@ -13,10 +14,7 @@ import { HelpPopover } from '../help-popover'
  * for a finger, for a keyboard or for a screen reader.
  */
 
-function renderPopover(
-  text = 'Die Erklärung der Stelle.',
-  options: { label?: string; buttonLabel?: string; heading?: string; showChevron?: boolean } = {},
-) {
+function renderPopover(text = 'Die Erklärung der Stelle.', options: { topic?: string } = {}) {
   return render(
     <I18nextProvider i18n={i18n}>
       <HelpPopover text={text} {...options} />
@@ -42,7 +40,9 @@ describe('HelpPopover', () => {
     const panel = screen.getByRole('note')
 
     expect(panel.textContent).toContain('Die Erklärung der Stelle.')
-    expect(screen.getByRole('button', { name: 'Erklärung schließen' }).getAttribute('aria-expanded')).toBe('true')
+    expect(
+      screen.getByRole('button', { name: 'Erklärung schließen' }).getAttribute('aria-expanded'),
+    ).toBe('true')
   })
 
   it('opens the panel with the keyboard and closes it on Escape', () => {
@@ -86,19 +86,37 @@ describe('HelpPopover', () => {
     expect(screen.getByRole('note').parentElement).toBe(document.body)
   })
 
-  it('takes the name of the caller', () => {
-    renderPopover('Die Erklärung.', { label: 'Was bedeutet das?' })
+  it('names the trigger after the topic of the place', () => {
+    renderPopover('Die Erklärung.', { topic: 'Port' })
 
-    expect(screen.getByRole('button', { name: 'Was bedeutet das?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Erklärung zu Port' })).toBeTruthy()
+  })
+
+  it('renders no symbol inside the shell, only an invisible anchor (WP-M60-17)', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <HelpRegistryProvider enabled>
+          <HelpPopover text="Die Erklärung." topic="Port" />
+        </HelpRegistryProvider>
+      </I18nextProvider>,
+    )
+
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('shows a visible label and a heading when the caller names the help', () => {
-    renderPopover('Die Erklärung der Seite.', {
-      buttonLabel: 'Hilfe',
-      heading: 'Hilfe zu dieser Seite',
-      label: 'Hilfe zu dieser Seite',
-      showChevron: true,
-    })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <HelpDropdown
+          buttonLabel="Hilfe"
+          heading="Hilfe zu dieser Seite"
+          label="Hilfe zu dieser Seite"
+          showChevron
+        >
+          {'Die Erklärung der Seite.'}
+        </HelpDropdown>
+      </I18nextProvider>,
+    )
 
     const trigger = screen.getByRole('button', { name: 'Hilfe zu dieser Seite' })
 
