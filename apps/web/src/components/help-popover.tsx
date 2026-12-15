@@ -50,11 +50,6 @@ export interface HelpPopoverProps {
   text: string
   /** The name of the field or section the explanation belongs to. */
   topic?: string
-  /**
-   * The accessible name of the inline trigger — the older call sites still
-   * hand it over until WP-M60-17g migrates them to `topic`.
-   */
-  label?: string
   /** The classes of the inline trigger, used only outside the shell. */
   className?: string
 }
@@ -68,7 +63,7 @@ export interface HelpPopoverProps {
  * Outside the shell (the public report form, the portal before the login, a
  * test) it shows its own ⓘ with the panel beside the place.
  */
-export function HelpPopover({ text, topic, label, className }: HelpPopoverProps) {
+export function HelpPopover({ text, topic, className }: HelpPopoverProps) {
   const registry = useHelpRegistry()
   const { t } = useTranslation('help')
   const id = useId()
@@ -91,7 +86,7 @@ export function HelpPopover({ text, topic, label, className }: HelpPopoverProps)
   return (
     <HelpDropdown
       className={className ?? helpTriggerClass}
-      label={label ?? (topic === undefined ? undefined : t('triggerFor', { name: topic }))}
+      label={topic === undefined ? undefined : t('triggerFor', { name: topic })}
     >
       <div className="whitespace-pre-line text-slate-200">{text}</div>
     </HelpDropdown>

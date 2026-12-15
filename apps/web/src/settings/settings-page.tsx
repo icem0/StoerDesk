@@ -156,7 +156,7 @@ export function SettingsPage() {
             <h2 className="text-sm font-semibold">{t('alarm.settings.heading')}</h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('alarm.settings.heading') })}
+              topic={t('alarm.settings.heading')}
               text={t('alarm.settings.hint')}
             />
           </div>
