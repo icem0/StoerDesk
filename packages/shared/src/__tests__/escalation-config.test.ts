@@ -84,6 +84,17 @@ describe('the escalation stages', () => {
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[2]?.predecessor).toBe('review')
     expect(DEFAULT_WORKFLOW_ESCALATION_STAGES[3]?.reachedBy).toEqual(['assigned'])
   })
+
+  it('name the stage of the work order as the action of its button', () => {
+    // The button of a stage in the ticket view carries the name of the stage
+    // (§7.10) — the name therefore reads as the action the office takes.
+    const workOrder = DEFAULT_WORKFLOW_ESCALATION_STAGES.find(
+      (stage) => stage.key === 'work_order',
+    )
+
+    expect(workOrder?.names.de).toBe('Auftrag anlegen')
+    expect(workOrder?.names.en).toBe('Create work order')
+  })
 })
 
 describe('the clock of a stage', () => {

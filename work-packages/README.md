@@ -144,6 +144,9 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
 | WP-M61-01 | the unauthenticated write paths of the API share one brake — the customer portal counts its attempts in the throttle of the report path, the honeypot stays invisible, the Altcha proof guards the account (ADR-0086) | done | yes |
 | WP-M62-01 | the ticket names the contact and the way to the object — the detail answer carries the object address, the view shows the reporter's phone (`tel:`) and e-mail (`mailto:`) and links the address into Apple Maps on iOS/macOS or Google Maps elsewhere | done | yes |
+| WP-M63-01 | the stage of the work order names the action — the default chain says „Auftrag anlegen“, migration `0097` renames an installed stage that still carries the former default | done | yes |
+| WP-M63-02 | the action „Text erfassen“ — the shared contract knows the type `capture_text` with the name of the field per language, the administration offers it in the rule of every stage | planned | yes |
+| WP-M63-03 | the button of the stage asks the fields of its rule — the detail answer carries them, the press carries the values, the history writes „Auftragsnummer: 0815“; the hardcoded input of the work order is gone | planned | yes |
 
 ## Validation
 
