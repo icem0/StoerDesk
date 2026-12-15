@@ -12,7 +12,7 @@ import {
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
-import { visibleStageKeys } from '../escalation/stage-entry'
+import { visibleStages } from '../escalation/stage-entry'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -222,10 +222,15 @@ export async function getTicketDetail(
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
     // A stage button stands only where the display condition of the stage
-    // holds (ADR-0073); the server re-checks the press.
+    // holds (ADR-0073); the server re-checks the press. The fields of the
+    // stage (ADR-0087) travel with it — the office fills them when it enters
+    // the stage.
     availableStages: await (async () => {
-      const visible = await visibleStageKeys(database, ticketRow.id)
-      return (await readReachableStages(database)).filter((stage) => visible.has(stage.key))
+      const visible = await visibleStages(database, ticketRow.id)
+
+      return (await readReachableStages(database))
+        .filter((stage) => visible.has(stage.key))
+        .map((stage) => ({ ...stage, fields: visible.get(stage.key) ?? [] }))
     })(),
     pauses: pauses.map((pause) => ({
       id: pause.id,

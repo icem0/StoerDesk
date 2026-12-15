@@ -128,9 +128,11 @@ async function transition(page: Page, ticketNo: string, segment: string): Promis
 }
 
 async function setWorkOrder(page: Page, ticketNo: string): Promise<void> {
+  // The stage of the work order asks what its rule defines (ADR-0087); the
+  // fresh installation has no field in the rule, so the press carries none.
   const response = await page.context().request.post(
     `/api/v1/tickets/${ticketNo}/work-order`,
-    { data: { text: 'AA 4711' } },
+    { data: {} },
   )
 
   expect(response.status()).toBe(200)

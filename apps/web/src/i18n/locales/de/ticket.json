@@ -462,6 +462,7 @@
       "dismiss": "Hinweis schließen",
       "deleteFailed": "Die Meldung konnte nicht gelöscht werden.",
       "fieldRequired": "Please enter the required fields first.",
+      "field_required": "Das Pflichtfeld der Stufe muss ausgefüllt werden.",
       "deleteConfirmMismatch": "Bitte die Vorgangsnummer zur Bestätigung erneut eingeben.",
       "ticket_not_cancelled": "Diese Meldung ist nicht storniert und kann nicht gelöscht werden. Bitte zuerst stornieren.",
       "ticket_delete_audit_trigger": "Die Datenbank blockiert das Löschen (Audit-Sperre). Bitte migrieren Sie die Datenbank (Migration 0017).",
@@ -619,7 +620,6 @@
       "spellcheck": "Die Rechtschreibprüfung des Browsers prüft dieses Feld."
     },
     "prompt": {
-      "workOrderText": "Arbeitsauftrag (freier Text, z. B. AA 4711):",
       "declineReason": "Ablehnungsgrund (mind. 5 Zeichen):",
       "reopenReason": "Wiedereröffnungsgrund (mind. 5 Zeichen):",
       "cancelReason": "Stornierungsgrund (mind. 5 Zeichen):",

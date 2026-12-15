@@ -8,8 +8,9 @@ import {
   assignBodySchema,
   closeRequestSchema,
   PERMISSIONS,
+  stageFieldsBodySchema,
   ticketNoSchema,
-  workOrderRequestSchema,
+  type StageFieldValue,
 } from '@stoerdesk/shared'
 
 import { requirePermission } from '../auth/requirePermission'
@@ -74,13 +75,16 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
       return reply.code(404).send({ code: 'ticket_not_found', params: { ticketNo } })
     }
 
-    const result = bodySchema?.safeParse(request.body)
+    const result = bodySchema?.safeParse(request.body ?? {})
     if (bodySchema !== undefined && (!result || !result.success)) {
       return reply.code(400).send({ code: 'invalid_request', params: {} })
     }
 
     const body = result?.data ?? {}
     const clientUuid = (body as { clientUuid?: string }).clientUuid
+    // The values of the fields of the stage (ADR-0087): the press of a stage
+    // carries them and the dispatcher writes them into the history.
+    const values = (body as { fields?: StageFieldValue[] }).fields ?? []
 
     // With a clientUuid the action is idempotent: replay short-circuits through
     // `applyInternalAction`, which shares the receipt with the client outbox.
@@ -88,15 +92,20 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
       try {
         // The press of a stage enters it (ADR-0073): the display condition is
         // checked before the write, the actions of the stage run after it.
-        const applied = await withStageEntry(database, row.id, [event], () =>
-          applyInternalAction({
-            database,
-            ticketNo,
-            clientUuid,
-            action,
-            actorUserId: actor.id,
-            payload: body as Record<string, unknown>,
-          }),
+        const applied = await withStageEntry(
+          database,
+          row.id,
+          [event],
+          () =>
+            applyInternalAction({
+              database,
+              ticketNo,
+              clientUuid,
+              action,
+              actorUserId: actor.id,
+              payload: body as Record<string, unknown>,
+            }),
+          values,
         )
 
         return reply.code(applied.replayed ? 200 : 200).send({ ...applied.ticket, replayed: applied.replayed })
@@ -112,14 +121,19 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     const payload: Record<string, unknown> = Object.assign({}, body) as Record<string, unknown>
 
     try {
-      const { ticket: updated } = await withStageEntry(database, row.id, [event], () =>
-        transitionTicket({
-          database,
-          ticketId: row.id,
-          event,
-          actorUserId: actor.id,
-          payload,
-        }),
+      const { ticket: updated } = await withStageEntry(
+        database,
+        row.id,
+        [event],
+        () =>
+          transitionTicket({
+            database,
+            ticketId: row.id,
+            event,
+            actorUserId: actor.id,
+            payload,
+          }),
+        values,
       )
 
       return reply.code(200).send(updated)
@@ -143,16 +157,23 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
   async (app, { database }) => {
     app.decorate('database', database)
 
+    /*
+     * Every press of a workflow event carries the values of the fields of the
+     * stage it enters (ADR-0087): the events that reach no stage carry none.
+     * The work order of the office has no free text any more — the stage asks
+     * what its rule defines; the free text of the external API stays where it
+     * is (`tickets/external.ts`).
+     */
     const routes: RouteDef[] = [
-      { path: '/api/v1/tickets/:ticketNo/review', event: 'review_started', permission: PERM(PERMISSIONS.ticket.review) },
-      { path: '/api/v1/tickets/:ticketNo/work-order', event: 'work_order_set', permission: PERM(PERMISSIONS.ticket.review), body: workOrderRequestSchema },
-      { path: '/api/v1/tickets/:ticketNo/claim', event: 'claimed', permission: PERM(PERMISSIONS.ticket.claim) },
-      { path: '/api/v1/tickets/:ticketNo/accept', event: 'accepted', permission: PERM(PERMISSIONS.ticket.accept) },
-      { path: '/api/v1/tickets/:ticketNo/decline', event: 'declined', permission: PERM(PERMISSIONS.ticket.decline), body: z.object({ reason: DECLINE_REASON, clientUuid: z.string().uuid().optional() }), action: 'decline' },
-      { path: '/api/v1/tickets/:ticketNo/acknowledge', event: 'acknowledged', permission: PERM(PERMISSIONS.ticket.acknowledge), body: z.object({ result: ACK_RESULT, note: z.string().trim().max(2000).optional(), clientUuid: z.string().uuid().optional() }), action: 'acknowledge' },
-      { path: '/api/v1/tickets/:ticketNo/reopen', event: 'reopened', permission: PERM(PERMISSIONS.ticket.reopen), body: z.object({ reason: DECLINE_REASON }) },
-      { path: '/api/v1/tickets/:ticketNo/cancel', event: 'cancelled', permission: PERM(PERMISSIONS.ticket.cancel), body: z.object({ reason: DECLINE_REASON }) },
-      { path: '/api/v1/tickets/:ticketNo/uncancel', event: 'uncancelled', permission: PERM(PERMISSIONS.ticket.cancel), body: z.object({ reason: DECLINE_REASON }) },
+      { path: '/api/v1/tickets/:ticketNo/review', event: 'review_started', permission: PERM(PERMISSIONS.ticket.review), body: stageFieldsBodySchema },
+      { path: '/api/v1/tickets/:ticketNo/work-order', event: 'work_order_set', permission: PERM(PERMISSIONS.ticket.review), body: stageFieldsBodySchema },
+      { path: '/api/v1/tickets/:ticketNo/claim', event: 'claimed', permission: PERM(PERMISSIONS.ticket.claim), body: stageFieldsBodySchema },
+      { path: '/api/v1/tickets/:ticketNo/accept', event: 'accepted', permission: PERM(PERMISSIONS.ticket.accept), body: stageFieldsBodySchema },
+      { path: '/api/v1/tickets/:ticketNo/decline', event: 'declined', permission: PERM(PERMISSIONS.ticket.decline), body: z.object({ reason: DECLINE_REASON, clientUuid: z.string().uuid().optional() }).extend(stageFieldsBodySchema.shape), action: 'decline' },
+      { path: '/api/v1/tickets/:ticketNo/acknowledge', event: 'acknowledged', permission: PERM(PERMISSIONS.ticket.acknowledge), body: z.object({ result: ACK_RESULT, note: z.string().trim().max(2000).optional(), clientUuid: z.string().uuid().optional() }).extend(stageFieldsBodySchema.shape), action: 'acknowledge' },
+      { path: '/api/v1/tickets/:ticketNo/reopen', event: 'reopened', permission: PERM(PERMISSIONS.ticket.reopen), body: z.object({ reason: DECLINE_REASON }).extend(stageFieldsBodySchema.shape) },
+      { path: '/api/v1/tickets/:ticketNo/cancel', event: 'cancelled', permission: PERM(PERMISSIONS.ticket.cancel), body: z.object({ reason: DECLINE_REASON }).extend(stageFieldsBodySchema.shape) },
+      { path: '/api/v1/tickets/:ticketNo/uncancel', event: 'uncancelled', permission: PERM(PERMISSIONS.ticket.cancel), body: z.object({ reason: DECLINE_REASON }).extend(stageFieldsBodySchema.shape) },
     ]
 
     for (const route of routes) {
@@ -182,7 +203,7 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
           return reply.code(400).send({ code: 'invalid_request', params: { fields: ['ticketNo'] } })
         }
 
-        const parsed = assignBodySchema.safeParse(request.body ?? {})
+        const parsed = assignBodySchema.extend(stageFieldsBodySchema.shape).safeParse(request.body ?? {})
         if (!parsed.success) {
           return reply.code(400).send({ code: 'invalid_request', params: { fields: fieldPaths(parsed.error) } })
         }
@@ -208,13 +229,18 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
         }
 
         try {
-          const result = await withStageEntry(database, row.id, ['assigned', 'offered'], () =>
-            assignTicket(database, {
-              ticketId: row.id,
-              target,
-              acceptance: parsed.data.acceptance,
-              assignedBy: actor.id,
-            }),
+          const result = await withStageEntry(
+            database,
+            row.id,
+            ['assigned', 'offered'],
+            () =>
+              assignTicket(database, {
+                ticketId: row.id,
+                target,
+                acceptance: parsed.data.acceptance,
+                assignedBy: actor.id,
+              }),
+            parsed.data.fields ?? [],
           )
 
           return reply.code(200).send(result.ticket)
@@ -384,7 +410,7 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
           return reply.code(400).send({ code: 'invalid_request', params: { fields: ['ticketNo'] } })
         }
 
-        const parsed = OFFER_BODY.safeParse(request.body ?? {})
+        const parsed = OFFER_BODY.extend(stageFieldsBodySchema.shape).safeParse(request.body ?? {})
 
         if (!parsed.success) {
           return reply.code(400).send({ code: 'invalid_request', params: {} })
@@ -404,7 +430,9 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
               poolId: parsed.data.poolId,
             })
           const { ticket, warning } =
-            row === undefined ? await offer() : await withStageEntry(database, row.id, ['offered'], offer)
+            row === undefined
+              ? await offer()
+              : await withStageEntry(database, row.id, ['offered'], offer, parsed.data.fields ?? [])
 
           return reply.code(200).send({
             ...ticket,

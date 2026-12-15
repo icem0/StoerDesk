@@ -556,6 +556,21 @@ export type StageFieldValue = z.infer<typeof stageFieldValueSchema>
 export const stageFieldValuesSchema = z.array(stageFieldValueSchema).max(10)
 
 /**
+ * The body of a press of a stage that asks fields (ADR-0087): the values of
+ * the fields of the rule of the stage. Every workflow route takes it — the
+ * events that reach no stage carry none.
+ *
+ * The body is strict: a press that carries something else is a mistake of the
+ * client and answers `400 invalid_request` instead of entering the stage with
+ * the values lost.
+ */
+export const stageFieldsBodySchema = z
+  .object({
+    fields: stageFieldValuesSchema.optional(),
+  })
+  .strict()
+
+/**
  * The value of the field with the key — `undefined` when the press carries
  * none or an empty text. An empty value is no value: a field that is not
  * required stays empty in the history.

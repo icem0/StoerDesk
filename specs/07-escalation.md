@@ -325,10 +325,15 @@ same rule keys (WP-M46-01).
 The ticket detail carries the stages the ticket can still reach as buttons next
 to each other: every reachable milestone stands there as a button, so the office
 reaches it without opening a selection. A click performs the workflow transition
-of that milestone (with its own form, e.g. the AA/SA number of the work order)
-and marks the stage as reached. The form of the milestone stands below the
-buttons, not above them. The actions that are no milestone (decline, claim,
-e-mail, cancel, delete) stay buttons.
+of that milestone and marks the stage as reached. The form of the milestone
+stands below the buttons, not above them. The actions that are no milestone
+(decline, claim, e-mail, cancel, delete) stay buttons.
+
+**The fields of the stage (ADR-0087).** The button of a stage asks the fields
+of the rule of the stage — the actions `capture_text` — above the fields of the
+workflow event. The press carries the values; a required field that is empty
+refuses the press (`400 field_required`). The hardcoded form of the work order
+is gone: what the office fills comes from the configuration of the stage.
 
 The server answers the reachable stages with the ticket (`availableStages`); the
 workflow events themselves are fixed in code (`§7.13`, ADR-0041).
