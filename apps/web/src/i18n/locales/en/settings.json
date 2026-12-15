@@ -489,7 +489,8 @@
           "status_change": "Status change",
           "assign": "Assign ticket",
           "notify_reporter": "Report to the reporter",
-          "readiness_note": "Note the readiness"
+          "readiness_note": "Note the readiness",
+          "capture_text": "Capture text"
         },
         "number": "Action #{{number}}",
         "channels": "Channels",
@@ -503,6 +504,9 @@
         },
         "endpoints": "Webhooks",
         "text": "Note",
+        "fieldNameDe": "Name of the field (German)",
+        "fieldNameEn": "Name of the field (English)",
+        "fieldRequired": "Required field",
         "statusTarget": "Target stage",
         "targetKind": "Target kind",
         "targetKinds": {

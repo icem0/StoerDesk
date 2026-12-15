@@ -267,12 +267,11 @@ for (const language of ['de', 'en'] as const) {
     await expect(history(page).getByText(texts.event.review_started)).toBeVisible()
 
     // 2. Work order: IN_REVIEW → WORK_ORDER_CREATED. The stage of the
-    // milestone carries its own form: the free text of the work order (the
-    // contract of WP-M14-42, WP-M14-76). The step runs through the UI, because
-    // the office enters the work order there — an API call would prove nothing
-    // about the path the office takes.
+    // milestone asks what its rule defines (ADR-0087): a fresh installation
+    // has no field in the rule, so the press only confirms the step. The step
+    // runs through the UI, because the office enters the work order there — an
+    // API call would prove nothing about the path the office takes.
     await page.getByTestId('ticket-stage-work_order_set').click()
-    await page.locator('input[name="workOrderText"]').fill('AA 4711')
     await page.getByRole('button', { name: texts.confirm }).click()
     await expect(statusBadge(page)).toHaveText(statusText(language, 'WORK_ORDER_CREATED'))
     await expect(history(page).getByText(texts.event.work_order_set)).toBeVisible()

@@ -327,6 +327,90 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
+  it('saves a text field with the name of the field per language (ADR-0087)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+
+    // The action is offered in the rule of every stage.
+    expect(Array.from(typeSelect.options).map((option) => option.textContent)).toContain(
+      'Text erfassen',
+    )
+
+    fireEvent.change(typeSelect, { target: { value: 'capture_text' } })
+
+    // Without a name the draft is invalid — the administration writes nothing.
+    saveDraft()
+    await waitFor(() => expect(saved).toHaveLength(0))
+
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Deutsch)'), {
+      target: { value: 'Auftragsnummer' },
+    })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Englisch)'), {
+      target: { value: 'Work order number' },
+    })
+
+    saveDraft()
+
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0))
+    const body = (saved.at(-1) ?? {}) as { rules?: unknown[] }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
+    expect(rule.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'capture_text',
+        names: { de: 'Auftragsnummer', en: 'Work order number' },
+        required: true,
+        condition: { all: [] },
+      },
+    ])
+  })
+
+  it('keeps the text of a field internal when the office chooses it (ADR-0087)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'capture_text' } })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Deutsch)'), {
+      target: { value: 'Auftragsnummer' },
+    })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Englisch)'), {
+      target: { value: 'Work order number' },
+    })
+
+    const visibility = screen.getByTestId(
+      'escalation-action-field-visibility',
+    ) as HTMLSelectElement
+
+    expect(visibility.value).toBe('normal')
+    fireEvent.change(visibility, { target: { value: 'internal' } })
+
+    saveDraft()
+
+    await waitFor(() =>
+      expect(saved.some((entry) => JSON.stringify(entry).includes('"internal":true'))).toBe(true),
+    )
+    const body = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
+    expect(body.rules?.[0]?.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'capture_text',
+        names: { de: 'Auftragsnummer', en: 'Work order number' },
+        required: true,
+        internal: true,
+        condition: { all: [] },
+      },
+    ])
+  })
+
   it('shows the number of an action at the left of its row', async () => {
     renderPage(['settings.read'])
 

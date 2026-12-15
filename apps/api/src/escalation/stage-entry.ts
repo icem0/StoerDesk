@@ -2,12 +2,15 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 
 import {
   evaluateEscalationCondition,
+  stageFieldValueOf,
   type EscalationCondition,
   type EscalationFacts,
+  type StageFieldValue,
 } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
 import {
+  escalationActions,
   escalationFirings,
   escalationRules,
   objects,
@@ -37,6 +40,19 @@ type Db = Database['database']
 type StageRule = { key: string; condition: EscalationCondition }
 
 export type StageEntry = { stageKey: string; rules: StageRule[] }
+
+/**
+ * A field of a stage (ADR-0087): the action `capture_text` („Text erfassen“)
+ * of the rule of the stage. The office fills the field when it enters the
+ * stage; the press carries the value.
+ */
+export type StageField = {
+  /** The key of the action that owns the field — the identity of the field. */
+  key: string
+  names: { de: string; en: string }
+  /** `true` — the office has to fill the field before the stage is entered. */
+  required: boolean
+}
 
 /**
  * A timer has no place in a display condition: an `expired` leaf counts as
@@ -84,6 +100,62 @@ async function readStageRules(database: Db, stageKeys: readonly string[]) {
   }))
 }
 
+/**
+ * The fields of the rules (ADR-0087): the actions `capture_text` of the rules
+ * — the name of the field per language and the flag _Pflichtfeld_. A rule
+ * without such an action asks nothing.
+ */
+async function readRuleFields(database: Db, ruleKeys: readonly string[]) {
+  if (ruleKeys.length === 0) {
+    return new Map<string, StageField[]>()
+  }
+
+  const rows = await database
+    .select({
+      key: escalationActions.key,
+      ruleKey: escalationActions.ruleKey,
+      config: escalationActions.config,
+    })
+    .from(escalationActions)
+    .where(
+      and(
+        eq(escalationActions.type, 'capture_text'),
+        eq(escalationActions.active, true),
+        inArray(escalationActions.ruleKey, [...ruleKeys]),
+      ),
+    )
+
+  const fields = new Map<string, StageField[]>()
+
+  for (const row of rows) {
+    const config =
+      typeof row.config === 'object' && row.config !== null
+        ? (row.config as Record<string, unknown>)
+        : {}
+    const names = (config.names ?? {}) as { de?: unknown; en?: unknown }
+    const de = typeof names.de === 'string' ? names.de.trim() : ''
+    const en = typeof names.en === 'string' ? names.en.trim() : ''
+
+    // A field without a name in a language is no field — the action was never
+    // completed by the office.
+    if (de === '' || en === '') {
+      continue
+    }
+
+    const field: StageField = {
+      key: row.key,
+      names: { de, en },
+      required: config.required !== false,
+    }
+    const list = fields.get(row.ruleKey) ?? []
+
+    list.push(field)
+    fields.set(row.ruleKey, list)
+  }
+
+  return fields
+}
+
 /** The facts of one ticket as it stands now — the facts of the escalation scan. */
 async function readFacts(
   database: Db,
@@ -124,14 +196,16 @@ function matching(rules: readonly StageRule[], facts: EscalationFacts): StageRul
 }
 
 /**
- * The keys of the stages whose button stands in the ticket view of a ticket:
- * a stage without a rule always, a stage with rules when one of them matches.
+ * The stages whose button stands in the ticket view of a ticket and the fields
+ * they ask (ADR-0087): a stage without a rule always, a stage with rules when
+ * one of them matches. The fields are the actions `capture_text` of the
+ * matching rules — the office fills them when it enters the stage.
  */
-export async function visibleStageKeys(
+export async function visibleStages(
   database: Db,
   ticketId: string,
   now: Date = new Date(),
-): Promise<Set<string>> {
+): Promise<Map<string, StageField[]>> {
   const stages = buttonStages(await readEscalationStageChain(database))
   const [rules, facts] = await Promise.all([
     readStageRules(
@@ -140,7 +214,11 @@ export async function visibleStageKeys(
     ),
     readFacts(database, ticketId, now),
   ])
-  const visible = new Set<string>()
+  const fields = await readRuleFields(
+    database,
+    rules.map((rule) => rule.key),
+  )
+  const visible = new Map<string, StageField[]>()
 
   if (facts === null) {
     return visible
@@ -148,9 +226,13 @@ export async function visibleStageKeys(
 
   for (const stage of stages) {
     const own = rules.filter((rule) => rule.stageKey === stage.key)
+    const matched = matching(own, facts)
 
-    if (own.length === 0 || matching(own, facts).length > 0) {
-      visible.add(stage.key)
+    if (own.length === 0 || matched.length > 0) {
+      visible.set(
+        stage.key,
+        matched.flatMap((rule) => fields.get(rule.key) ?? []),
+      )
     }
   }
 
@@ -158,16 +240,33 @@ export async function visibleStageKeys(
 }
 
 /**
+ * The keys of the stages whose button stands in the ticket view of a ticket:
+ * a stage without a rule always, a stage with rules when one of them matches.
+ */
+export async function visibleStageKeys(
+  database: Db,
+  ticketId: string,
+  now: Date = new Date(),
+): Promise<Set<string>> {
+  return new Set((await visibleStages(database, ticketId, now)).keys())
+}
+
+/**
  * Checks the press of a workflow event before it is written: the stages the
  * events enter, each with its matching rules — empty when the events enter no
  * stage. Throws `stage_not_available` (409) when every entered stage has rules
  * and none of them matches: no button of the press stands in the ticket view.
+ *
+ * A field of the stage that is required and empty refuses the press
+ * (`400 field_required`, ADR-0087): the office has to fill the field before the
+ * stage is entered.
  */
 export async function prepareStageEntry(
   database: Db,
   ticketId: string,
   events: readonly string[],
   now: Date = new Date(),
+  values: readonly StageFieldValue[] = [],
 ): Promise<StageEntry[]> {
   const stages = buttonStages(await readEscalationStageChain(database)).filter((stage) =>
     stage.reachedBy.some((type) => events.includes(type)),
@@ -198,6 +297,21 @@ export async function prepareStageEntry(
   if (entries.length === 0) {
     throw new TicketTransitionError(409, 'stage_not_available', {
       stages: stages.map((stage) => stage.key),
+    })
+  }
+
+  const asked = await readRuleFields(
+    database,
+    entries.flatMap((entry) => entry.rules.map((rule) => rule.key)),
+  )
+  const missing = entries
+    .flatMap((entry) => entry.rules)
+    .flatMap((rule) => asked.get(rule.key) ?? [])
+    .filter((field) => field.required && stageFieldValueOf(values, field.key) === undefined)
+
+  if (missing.length > 0) {
+    throw new TicketTransitionError(400, 'field_required', {
+      fields: missing.map((field) => field.key),
     })
   }
 
@@ -278,14 +392,19 @@ export async function fireStageEntry(
 /**
  * Wraps a workflow write: checks the display condition of the stage the
  * events enter, runs the write, then the actions of the stage.
+ *
+ * The values of the fields of the stage (ADR-0087) travel with the press: they
+ * are checked before the write and they reach the dispatcher in the payload of
+ * the workflow event.
  */
 export async function withStageEntry<T>(
   database: Db,
   ticketId: string,
   events: readonly string[],
   write: () => Promise<T>,
+  values: readonly StageFieldValue[] = [],
 ): Promise<T> {
-  const entries = await prepareStageEntry(database, ticketId, events)
+  const entries = await prepareStageEntry(database, ticketId, events, new Date(), values)
   const result = await write()
 
   for (const entry of entries) {

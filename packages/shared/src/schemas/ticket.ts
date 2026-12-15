@@ -787,6 +787,21 @@ export const ticketDetailResponseSchema = z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
       event: z.string(),
+      /**
+       * The fields the stage asks when it is entered (ADR-0087): the actions
+       * `capture_text` of the rule of the stage. The office fills them and the
+       * press carries the values.
+       */
+      fields: z.array(
+        z.object({
+          /** The key of the action that owns the field. */
+          key: z.string(),
+          /** The name of the field per language. */
+          names: z.object({ de: z.string(), en: z.string() }),
+          /** `true` — the office has to fill the field. */
+          required: z.boolean(),
+        }),
+      ),
     }),
   ),
 })

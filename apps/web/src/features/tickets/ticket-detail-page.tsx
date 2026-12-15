@@ -67,6 +67,13 @@ export function TicketDetailPage() {
   const [lastError, setLastError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [selectedAction, setSelectedAction] = useState<string | null>(null)
+  /**
+   * The stage the office enters (ADR-0087): the key of the stage and the
+   * values of its fields. The button of the stage asks the fields of the rule
+   * of the stage and the press carries the values.
+   */
+  const [selectedStageKey, setSelectedStageKey] = useState<string | null>(null)
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({})
   const [lightbox, setLightbox] = useState<{ id: string; url: string } | null>(null)
   const [stornoOpen, setStornoOpen] = useState(false)
   const [stornoReason, setStornoReason] = useState('')
@@ -203,12 +210,28 @@ export function TicketDetailPage() {
 
     if (segment === undefined) return false
 
+    // The fields of the stage (ADR-0087): the office fills them and the press
+    // carries the values. A required field that is empty refuses the press —
+    // the server checks it again.
+    if (missingField) {
+      setLastError(t('detail.errors.field_required'))
+      return false
+    }
+
+    const values = stageFields.map((field) => ({
+      key: field.key,
+      value: (fieldValues[field.key] ?? '').trim(),
+    }))
+
     // The comment route requires an idempotency key; the outbox replay sends the
     // same shape (`outbox.ts`), so both paths share one receipt per write.
-    const payload =
-      segment === 'comments' || segment === 'comments/internal'
-        ? { ...(body ?? {}), clientUuid: crypto.randomUUID() }
-        : body
+    const payload = {
+      ...(body ?? {}),
+      ...(values.length === 0 ? {} : { fields: values }),
+      ...(segment === 'comments' || segment === 'comments/internal'
+        ? { clientUuid: crypto.randomUUID() }
+        : {}),
+    }
 
     try {
       await apiFetch<never>(`/v1/tickets/${ticketNo}/${segment}`, {
@@ -223,6 +246,8 @@ export function TicketDetailPage() {
       void ticketQuery.refetch()
       setLastError(null)
       setFields({})
+      setFieldValues({})
+      setSelectedStageKey(null)
       setSelectedAction(null)
       return true
     } catch (error) {
@@ -241,7 +266,10 @@ export function TicketDetailPage() {
             ? 'internal_comment'
             : segment
       ) as 'acknowledge' | 'comment' | 'internal_comment' | 'decline'
-      await queueAction(actionKind, body ?? {})
+      await queueAction(actionKind, {
+        ...(body ?? {}),
+        ...(values.length === 0 ? {} : { fields: values }),
+      })
       return false
     }
   }
@@ -303,7 +331,12 @@ export function TicketDetailPage() {
     })
   }
 
-  async function handleOption(value: string) {
+  /**
+   * Opens the panel of an action. The press of a stage button names the stage
+   * (ADR-0087): the panel asks the fields of the rule of the stage above the
+   * fields of the workflow event.
+   */
+  async function handleOption(value: string, stageKey: string | null = null) {
     if (ticketNo === undefined) {
       return
     }
@@ -323,6 +356,8 @@ export function TicketDetailPage() {
 
     // Workflow actions render their inline confirmation panel below the buttons
     // (review, assign, accept, close …).
+    setSelectedStageKey(stageKey)
+    setFieldValues({})
     setSelectedAction(value === '' ? null : value)
   }
 
@@ -520,8 +555,36 @@ export function TicketDetailPage() {
     key: stage.key,
     event: stage.event,
     label: stageName(stage),
+    // The fields the stage asks when it is entered (ADR-0087): the actions
+    // `capture_text` of the rule of the stage.
+    fields: stage.fields ?? [],
   }))
+
+  /**
+   * The fields of the stage the office enters (ADR-0087) and the one that is
+   * still empty: a required field has to be filled before the stage is
+   * entered.
+   */
+  const stageFields =
+    stageButtons.find((button) => button.key === selectedStageKey)?.fields ?? []
+  const missingField = stageFields.some(
+    (field) => field.required && (fieldValues[field.key] ?? '').trim() === '',
+  )
   const req = (name: string) => (fields[name] ?? '').trim()
+
+  /**
+   * The press of a stage (ADR-0087): a required field of the stage that is
+   * empty refuses the press — the panel stays open and the office sees why.
+   */
+  function guardFields(): boolean {
+    if (!missingField) {
+      return true
+    }
+
+    setLastError(t('detail.errors.field_required'))
+
+    return false
+  }
 
   async function submitComment() {
     const text = req('commentText')
@@ -564,50 +627,64 @@ export function TicketDetailPage() {
     menuEntries.push({ value: 'delete', labelKey: 'detail.menu.delete' })
   }
 
-  function renderConfirmPanel(): ReactNode {
-    switch (selectedAction) {
-      case 'work_order_set': {
-        const text = req('workOrderText')
-        const missing = text === ''
-        return (
-          <div className="flex flex-wrap gap-2 items-end">
+  /**
+   * The fields of the stage the office enters (ADR-0087): the label of the
+   * field is the name the administration gave it, the input takes the value.
+   * A required field is marked with a star.
+   */
+  function renderStageFields(): ReactNode {
+    if (stageFields.length === 0) {
+      return null
+    }
+
+    return (
+      <div className="mb-3 flex flex-col gap-2">
+        {stageFields.map((field) => (
+          <label
+            key={field.key}
+            className="flex w-full flex-col gap-1 text-xs text-slate-400 sm:w-80"
+          >
+            <span>
+              {locale === 'en' ? field.names.en : field.names.de}
+              {field.required ? <span aria-hidden="true"> *</span> : null}
+            </span>
             <input
-              className="rounded border border-slate-600 bg-slate-800/90 px-2 py-1.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none min-h-11 w-full sm:w-80"
-              name="workOrderText"
-              placeholder={t('detail.prompt.workOrderText')}
-              value={fields.workOrderText ?? ''}
-              onChange={(event) => setFields({ ...fields, workOrderText: event.target.value })}
+              className="rounded border border-slate-600 bg-slate-800/90 px-2 py-1.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none min-h-11"
+              name={`stageField-${field.key}`}
+              value={fieldValues[field.key] ?? ''}
+              onChange={(event) =>
+                setFieldValues({ ...fieldValues, [field.key]: event.target.value })
+              }
             />
-            <button
-              className={`min-h-11 rounded px-4 py-2 text-sm font-medium text-slate-200 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 ${missing ? 'disabled' : ''}`}
-              type="button"
-              disabled={missing}
-              onClick={() => {
-                if (missing) {
-                  setLastError(t('detail.errors.fieldRequired'))
-                  return
-                }
-                void handleAction('work_order_set', {
-                  text: req('workOrderText'),
-                })
-              }}
-            >
-              {t('detail.action.confirm')}
-            </button>
-            <button
-              className="min-h-11 rounded px-4 py-2 text-sm font-medium text-slate-200 bg-slate-600 hover:bg-slate-500"
-              type="button"
-              onClick={() => {
-                setSelectedAction(null)
-                setFields({})
-                setLastError(null)
-              }}
-            >
-              {t('detail.action.abort')}
-            </button>
-          </div>
-        )
-      }
+          </label>
+        ))}
+      </div>
+    )
+  }
+
+  /**
+   * The panel of the press: the fields of the stage above the fields of the
+   * workflow event (ADR-0087). The hardcoded input of the work order is gone —
+   * the stage asks what its rule defines.
+   */
+  function renderConfirmPanel(): ReactNode {
+    const fields = renderStageFields()
+    const panel = renderEventPanel()
+
+    if (fields === null) {
+      return panel
+    }
+
+    return (
+      <div>
+        {fields}
+        {panel}
+      </div>
+    )
+  }
+
+  function renderEventPanel(): ReactNode {
+    switch (selectedAction) {
       case 'declined': {
         const reason = req('declineReason')
         const missing = reason === ''
@@ -684,6 +761,11 @@ export function TicketDetailPage() {
                   setLastError(t('detail.errors.fieldRequired'))
                   return
                 }
+
+                if (!guardFields()) {
+                  return
+                }
+
                 setSelectedAction(null)
                 void handleAction('acknowledged', {
                   result: req('acknowledgeResult'),
@@ -1000,6 +1082,11 @@ export function TicketDetailPage() {
                     setLastError(t('detail.errors.fieldRequired'))
                     return
                   }
+
+                  if (!guardFields()) {
+                    return
+                  }
+
                   void handleAction('assigned', {
                     target: target ?? { kind: 'user', id: value },
                     acceptance: assignAcceptance,
@@ -1040,6 +1127,11 @@ export function TicketDetailPage() {
               type="button"
               onClick={() => {
                 const action = selectedAction as string
+
+                if (!guardFields()) {
+                  return
+                }
+
                 setSelectedAction(null)
                 setFields({})
                 void handleAction(action)
@@ -1655,7 +1747,7 @@ export function TicketDetailPage() {
                     key={button.key}
                     data-testid={`ticket-stage-${button.event}`}
                     className="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                    onClick={() => void handleOption(button.event)}
+                    onClick={() => void handleOption(button.event, button.key)}
                     type="button"
                   >
                     {button.label}

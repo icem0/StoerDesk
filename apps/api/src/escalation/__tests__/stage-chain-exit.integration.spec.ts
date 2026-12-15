@@ -339,7 +339,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(byKey.get('night_review')?.event).toBe('work_order_set')
       expect(byKey.get('work_order')?.event).toBe('work_order_set')
 
-      const pressed = await pressStage('work-order', { text: 'Leuchte tauschen' })
+      // The press carries the values of the fields of the stage (ADR-0087); the
+      // rule of this stage asks none.
+      const pressed = await pressStage('work-order')
 
       expect(pressed.statusCode).toBe(200)
 

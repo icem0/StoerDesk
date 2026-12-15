@@ -54,6 +54,9 @@ type ConfigBody = {
       mode?: string
       user?: string
       acceptance?: boolean
+      names?: { de: string; en: string }
+      required?: boolean
+      internal?: boolean
     }[]
     active: boolean
   }[]
@@ -286,6 +289,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           },
         ],
       })
+
       const first = rulesBody(31)
       const second = rulesBody(32)
 
@@ -306,6 +310,68 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         review?.condition,
       )
       expect(stored.rules).toHaveLength(DEFAULT_WORKFLOW_ESCALATION_STAGES.length)
+    })
+
+    it('stores the text of a stage with the name of the field (ADR-0087)', async () => {
+      const response = await putConfig(cookies['admin'], {
+        rules: [
+          {
+            key: 'review',
+            stageKey: 'review',
+            reference: 'received_at',
+            minutes: { low: 20, normal: 20, high: 20, critical: 8 },
+            percent: null,
+            condition: { all: [] },
+            actions: [
+              {
+                key: 'order_number',
+                type: 'capture_text',
+                names: { de: 'Auftragsnummer', en: 'Work order number' },
+                required: true,
+                internal: true,
+                condition: { all: [] },
+              },
+            ],
+            active: true,
+          },
+        ],
+      })
+
+      expect(response.statusCode).toBe(200)
+
+      const body = response.json<ConfigBody>()
+      const action = body.rules[0]?.actions[0]
+
+      expect(action?.type).toBe('capture_text')
+      expect(action?.names).toEqual({ de: 'Auftragsnummer', en: 'Work order number' })
+      expect(action?.required).toBe(true)
+      expect(action?.internal).toBe(true)
+    })
+
+    it('refuses a text of a stage without a name in a language', async () => {
+      const response = await putConfig(cookies['admin'], {
+        rules: [
+          {
+            key: 'review',
+            stageKey: 'review',
+            reference: 'received_at',
+            minutes: { low: 20, normal: 20, high: 20, critical: 8 },
+            percent: null,
+            condition: { all: [] },
+            actions: [
+              {
+                key: 'order_number',
+                type: 'capture_text',
+                names: { de: 'Auftragsnummer' },
+                condition: { all: [] },
+              },
+            ],
+            active: true,
+          },
+        ],
+      })
+
+      expect(response.statusCode).toBe(400)
     })
 
     it('numbers the rule and its actions', async () => {

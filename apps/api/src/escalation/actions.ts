@@ -5,11 +5,16 @@ import {
   evaluateEscalationCondition,
   escalationNotifyTargetSchema,
   NTFY_PRIORITY_NUMBERS,
+  stageFieldName,
+  stageFieldNamesSchema,
+  stageFieldValueOf,
+  stageFieldValuesSchema,
   type EscalationCondition,
   type EscalationFacts,
   type EscalationNotifyPriority,
   type EscalationNotifyTarget,
   type EscalationTarget,
+  type StageFieldValue,
 } from '@stoerdesk/shared'
 
 import { loadEnv, type Env } from '../config/env'
@@ -224,6 +229,61 @@ function environmentOf(env: Env | undefined): Env | undefined {
 }
 
 /**
+ * The press of a stage (ADR-0087): the payload of the workflow event that
+ * entered the stage carries the values of the fields, and the event carries the
+ * office member who pressed the button — the author of the entry the values
+ * become.
+ *
+ * A firing without a press — the minute scan of the escalation — carries no
+ * values: the action writes nothing then.
+ */
+type Press = {
+  values: StageFieldValue[]
+  actorKind: 'user' | 'system'
+  actorUserId: string | null
+  locale: string
+}
+
+async function readPress(database: Db, eventId: string): Promise<Press> {
+  const [event] = await database
+    .select({
+      payload: ticketEvents.payload,
+      actorKind: ticketEvents.actorKind,
+      actorUserId: ticketEvents.actorUserId,
+    })
+    .from(ticketEvents)
+    .where(eq(ticketEvents.id, eventId))
+    .limit(1)
+
+  if (event === undefined) {
+    return { values: [], actorKind: 'system', actorUserId: null, locale: 'de' }
+  }
+
+  const payload = (event.payload ?? {}) as { fields?: unknown }
+  const values = stageFieldValuesSchema.safeParse(payload.fields)
+  const actorUserId = event.actorUserId
+  const locale = actorUserId === null ? 'de' : await localeOfUser(database, actorUserId)
+
+  return {
+    values: values.success ? values.data : [],
+    actorKind: event.actorKind === 'user' ? 'user' : 'system',
+    actorUserId,
+    locale,
+  }
+}
+
+/** The language of a user — the name of the field in the history follows it. */
+async function localeOfUser(database: Db, userId: string): Promise<string> {
+  const [user] = await database
+    .select({ locale: users.locale })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+
+  return user?.locale ?? 'de'
+}
+
+/**
  * Runs the actions of a fired rule. The actions are written in the same
  * transaction as the firing, so a rule either runs its actions or nothing.
  */
@@ -267,6 +327,9 @@ export async function dispatchEscalationActions(
     .limit(1)
 
   const ticket = ticketRows[0]
+
+  // The press of the stage (ADR-0087): read once, when an action needs it.
+  let press: Press | null = null
 
   // The channels of the installation as the drain sends over them (§11.7):
   // the ntfy and the web push of the administration count like the keys of
@@ -498,6 +561,42 @@ export async function dispatchEscalationActions(
         type: 'internal_comment',
         actorKind: 'system',
         payload: { text },
+      })
+
+      result.notes += 1
+      continue
+    }
+
+    if (row.type === 'capture_text') {
+      // „Text erfassen“ (ADR-0087): the action writes the value the office sent
+      // with the press of the stage into the history — the name of the field,
+      // a colon and the value („Auftragsnummer: 0815“). The entry belongs to
+      // the office member who pressed the button, not to the system.
+      press ??= await readPress(database, firing.eventId)
+      const value = stageFieldValueOf(press.values, row.key)
+
+      if (value === undefined) {
+        // A firing without a press — the minute scan — has no value.
+        continue
+      }
+      const names = stageFieldNamesSchema.safeParse(config.names)
+
+      if (!names.success) {
+        continue
+      }
+
+      const label = stageFieldName(names.data, press.locale)
+
+      if (label === '') {
+        continue
+      }
+
+      await database.insert(ticketEvents).values({
+        ticketId: firing.ticketId,
+        type: config.internal === true ? 'internal_comment' : 'comment',
+        actorKind: press.actorKind,
+        actorUserId: press.actorKind === 'user' ? press.actorUserId : null,
+        payload: { text: `${label}: ${value}` },
       })
 
       result.notes += 1

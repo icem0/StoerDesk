@@ -79,6 +79,13 @@ export const ESCALATION_ACTION_TYPES = [
    * they are reachable — as an internal comment into the ticket history.
    */
   'readiness_note',
+  /**
+   * The field of a stage (ADR-0087): the action asks the office for a text
+   * when the stage is entered and writes the value into the history. The
+   * administration offers it in the rule of **every** stage — the office adds
+   * it where it is needed and removes it where it is not.
+   */
+  'capture_text',
 ] as const
 
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
@@ -510,6 +517,73 @@ export function escalationConditionLeaves(
   return [condition]
 }
 
+/**
+ * The name of a field of a stage per language (ADR-0087): the action
+ * `capture_text` („Text erfassen“) names the field the office fills when the
+ * stage is entered. The office sees the name as the label of the input, the
+ * history carries it with the value („Auftragsnummer: 0815“).
+ *
+ * The installation speaks German and English, so the name is a pair — the same
+ * pair the names of a stage carry.
+ */
+export const stageFieldNamesSchema = z.object({
+  de: z.string().trim().min(1).max(80),
+  en: z.string().trim().min(1).max(80),
+})
+
+export type StageFieldNames = z.infer<typeof stageFieldNamesSchema>
+
+/**
+ * The name of the field in the language of the reader; `de` is the fallback —
+ * a name is never missing.
+ */
+export function stageFieldName(names: StageFieldNames, locale: string): string {
+  const name = locale.toLowerCase().startsWith('en') ? names.en : names.de
+
+  return name.trim()
+}
+
+/** The value the office sends with the press of a stage (ADR-0087). */
+export const stageFieldValueSchema = z.object({
+  /** The key of the action that owns the field — the identity of the field. */
+  key: z.string().min(1).max(60),
+  value: z.string().trim().max(500),
+})
+
+export type StageFieldValue = z.infer<typeof stageFieldValueSchema>
+
+/** The values of the press of a stage — at most ten fields. */
+export const stageFieldValuesSchema = z.array(stageFieldValueSchema).max(10)
+
+/**
+ * The body of a press of a stage that asks fields (ADR-0087): the values of
+ * the fields of the rule of the stage. Every workflow route takes it — the
+ * events that reach no stage carry none.
+ *
+ * The body is strict: a press that carries something else is a mistake of the
+ * client and answers `400 invalid_request` instead of entering the stage with
+ * the values lost.
+ */
+export const stageFieldsBodySchema = z
+  .object({
+    fields: stageFieldValuesSchema.optional(),
+  })
+  .strict()
+
+/**
+ * The value of the field with the key — `undefined` when the press carries
+ * none or an empty text. An empty value is no value: a field that is not
+ * required stays empty in the history.
+ */
+export function stageFieldValueOf(
+  values: readonly StageFieldValue[],
+  key: string,
+): string | undefined {
+  const value = values.find((entry) => entry.key === key)?.value?.trim()
+
+  return value === undefined || value === '' ? undefined : value
+}
+
 const escalationActionUnion = z.discriminatedUnion('type', [
   z.object({
     key: z.string().regex(escalationActionKeyPattern),
@@ -581,6 +655,27 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * configuration — the dispatcher writes the readiness of the moment as an
      * internal comment of the system.
      */
+    condition: escalationConditionSchema,
+  }),
+  z.object({
+    key: z.string().regex(escalationActionKeyPattern),
+    type: z.literal('capture_text'),
+    /**
+     * „Text erfassen“ (ADR-0087): the action names the field per language —
+     * the office sees the name as the label of the input, the history carries
+     * it with the value („Auftragsnummer: 0815“).
+     */
+    names: stageFieldNamesSchema,
+    /**
+     * `true` — the office has to fill the field before the stage is entered.
+     * The default is `true`: an action that captures a text wants a text.
+     */
+    required: z.boolean().default(true),
+    /**
+     * `true` — the entry is an internal note the customer never sees
+     * (`internal_comment`), like the note of a `history` action.
+     */
+    internal: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({

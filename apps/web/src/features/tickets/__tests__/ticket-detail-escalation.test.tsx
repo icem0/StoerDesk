@@ -14,9 +14,15 @@ const TICKET_NO = 'ST-2026-0001'
 /**
  * The reachable stages the server answers with the ticket (`WP-M13-08`): the
  * stage key, its localized names and the events that reach the milestone.
+ * The fields of the stage (ADR-0087) travel with it.
  */
-function stages(key: string, names: Record<string, string>, events: string[]) {
-  return [{ key, names, event: events[0] }]
+function stages(
+  key: string,
+  names: Record<string, string>,
+  events: string[],
+  fields: unknown[] = [],
+) {
+  return [{ key, names, event: events[0], fields }]
 }
 
 function fixture(status: string, reachable: unknown[], extraEvents: unknown[] = []) {
@@ -234,6 +240,40 @@ describe('TicketDetailPage stage buttons', () => {
     )
     expect(screen.getByRole('button', { name: 'Angenommen' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Annehmen' })).toBeNull()
+  })
+
+  it('asks the field of the stage and sends the value (ADR-0087)', async () => {
+    const { writes, bodies } = renderPage(
+      'IN_REVIEW',
+      stages(
+        'work_order',
+        { de: 'Auftrag anlegen', en: 'Create work order' },
+        ['work_order_set'],
+        [
+          {
+            key: 'work_order#1#1',
+            names: { de: 'Auftragsnummer', en: 'Work order number' },
+            required: true,
+          },
+        ],
+      ),
+    )
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('ticket-stage-work_order_set'))
+
+    await waitFor(() => expect(screen.getByLabelText(/Auftragsnummer/)).toBeTruthy())
+
+    // A required field: the press waits for the value.
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+    await waitFor(() => expect(writes).toHaveLength(0))
+
+    fireEvent.change(screen.getByLabelText(/Auftragsnummer/), { target: { value: '0815' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toBe('work-order')
+    expect(bodies[0]?.fields).toEqual([{ key: 'work_order#1#1', value: '0815' }])
   })
 
   it('the comment stays and goes to the comment route', async () => {

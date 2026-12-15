@@ -12,10 +12,11 @@ import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
 /**
- * The work order of the office (`specs/07-escalation.md` §7.10): the stage
- * selection sends the free text field of WP-M14-43, and the office route
- * validates it against the shared `workOrderRequestSchema` (WP-M14-76). The old
- * body `{ type, number }` answered `400 invalid_request` for every work order.
+ * The work order of the office (`specs/07-escalation.md` §7.10, ADR-0087):
+ * the stage of the work order asks what its rule defines — the action
+ * `capture_text` — and the press carries the values of the fields. The free
+ * text of the work order belongs to the external API
+ * (`tickets/external.ts`), the office route knows the fields only.
  */
 
 const testDatabase = await openTestDatabase()
@@ -128,19 +129,20 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       await db.delete(objects)
     })
 
-    it('takes the free text of the work order and writes the column', async () => {
-      const response = await setWorkOrder(officeCookie, { text: 'AA 4711' })
+    it('takes the fields of the stage and enters the stage', async () => {
+      const response = await setWorkOrder(officeCookie, {
+        fields: [{ key: 'work_order#1#1', value: '0815' }],
+      })
 
       expect(response.statusCode).toBe(200)
 
       const [stored] = await db
-        .select({ status: tickets.status, workOrderText: tickets.workOrderText })
+        .select({ status: tickets.status })
         .from(tickets)
         .where(eq(tickets.ticketNo, 'ST-2026-9901'))
         .limit(1)
 
       expect(stored?.status).toBe('WORK_ORDER_CREATED')
-      expect(stored?.workOrderText).toBe('AA 4711')
     })
 
     it('refuses the old body of the work order with 400', async () => {

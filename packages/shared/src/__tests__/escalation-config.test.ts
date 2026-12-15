@@ -19,6 +19,8 @@ import {
   escalationTimerLeaves,
   escalationTargetSchema,
   evaluateEscalationCondition,
+  stageFieldName,
+  stageFieldValueOf,
   validateEscalationStageChain,
   type EscalationCondition,
   type EscalationConditionLeaf,
@@ -455,6 +457,56 @@ describe('the action contract', () => {
     })
 
     expect(result.success).toBe(false)
+  })
+})
+
+describe('the text of a stage (ADR-0087)', () => {
+  const captureText = {
+    key: 'work_order#1#1',
+    type: 'capture_text',
+    names: { de: 'Auftragsnummer', en: 'Work order number' },
+    condition: { all: [] },
+  }
+
+  it('is an action of the catalogue', () => {
+    expect(ESCALATION_ACTION_TYPES).toContain('capture_text')
+  })
+
+  it('names the field per language and wants a text by default', () => {
+    const result = escalationActionConfigSchema.safeParse(captureText)
+
+    expect(result.success).toBe(true)
+    expect(result.success && result.data.type === 'capture_text' && result.data.required).toBe(
+      true,
+    )
+  })
+
+  it('refuses a field without a name in a language', () => {
+    const result = escalationActionConfigSchema.safeParse({
+      ...captureText,
+      names: { de: 'Auftragsnummer' },
+    })
+
+    expect(result.success).toBe(false)
+  })
+
+  it('names the field in the language of the reader', () => {
+    expect(stageFieldName(captureText.names, 'de')).toBe('Auftragsnummer')
+    expect(stageFieldName(captureText.names, 'en')).toBe('Work order number')
+    // An unknown language falls back to German — a name is never missing.
+    expect(stageFieldName(captureText.names, 'fr')).toBe('Auftragsnummer')
+  })
+
+  it('reads the value of the field out of the press of the stage', () => {
+    const values = [
+      { key: 'work_order#1#1', value: '0815' },
+      { key: 'work_order#1#2', value: '  ' },
+    ]
+
+    expect(stageFieldValueOf(values, 'work_order#1#1')).toBe('0815')
+    // An empty value is no value: the field stays empty in the history.
+    expect(stageFieldValueOf(values, 'work_order#1#2')).toBeUndefined()
+    expect(stageFieldValueOf(values, 'work_order#1#3')).toBeUndefined()
   })
 })
 

@@ -465,6 +465,7 @@
       "dismiss": "Dismiss notice",
       "deleteFailed": "The ticket could not be deleted.",
       "fieldRequired": "Please complete the required fields first.",
+      "field_required": "The required field of the stage must be filled in.",
       "deleteConfirmMismatch": "To confirm the deletion, type the ticket number again.",
       "ticket_not_cancelled": "This report is not cancelled and cannot be deleted. Cancel it first.",
       "ticket_delete_audit_trigger": "The database blocks deletion (audit trigger). Please migrate the database (migration 0017).",
@@ -622,7 +623,6 @@
       "spellcheck": "The browser spell check checks this field."
     },
     "prompt": {
-      "workOrderText": "Work order (free text, e. g. AA 4711):",
       "declineReason": "Decline reason (min. 5 chars):",
       "reopenReason": "Reopen reason (min. 5 chars):",
       "cancelReason": "Cancel reason (min. 5 chars):",
