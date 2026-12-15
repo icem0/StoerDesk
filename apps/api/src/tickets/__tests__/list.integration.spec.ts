@@ -89,6 +89,17 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     return ticket
   }
 
+  /** A status of the office: `DONE` is final, `ON_HOLD` is not (WP-M46-03). */
+  async function ensureCustomStatuses() {
+    await db
+      .insert(schema.ticketStatuses)
+      .values([
+        { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
+        { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+      ])
+      .onConflictDoNothing()
+  }
+
   it('adds timelineState, percent and remainingMs to every list item', async () => {
     const reportedAt = new Date('2026-11-05T08:00:00.000Z')
 
@@ -366,5 +377,39 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
       includeTest: true,
     })
     expect(wholeMonth.tickets.map((item) => item.ticketNo)).toContain(otherDay[0]?.ticketNo)
+  })
+  it('treats a status marked final as closed and every other status as open (WP-M46-03)', async () => {
+    await ensureCustomStatuses()
+
+    const reportedAt = new Date('2026-11-01T08:00:00.000Z')
+    const deadlineAt = new Date('2026-11-02T08:00:00.000Z')
+    const done = await insertTicket({ status: 'DONE', priority: 'normal', reportedAt, deadlineAt })
+    const onHold = await insertTicket({ status: 'ON_HOLD', priority: 'normal', reportedAt, deadlineAt })
+    const closed = await insertTicket({ status: 'CLOSED', priority: 'normal', reportedAt, deadlineAt })
+    const cancelled = await insertTicket({ status: 'CANCELLED', priority: 'normal', reportedAt, deadlineAt })
+    const fresh = await insertTicket({ status: 'NEW', priority: 'normal', reportedAt, deadlineAt })
+
+    const page = { order: 'deadlineAt', direction: 'asc', limit: 200, offset: 0 } as const
+    const numbers = async (filter: { open?: boolean; overdue?: boolean }) =>
+      (await listTickets(db, { open: undefined, overdue: undefined, ...page, ...filter })).tickets.map(
+        (item) => item.ticketNo,
+      )
+
+    const open = await numbers({ open: true })
+    expect(open).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo]))
+    expect(open).not.toContain(done.ticketNo)
+    expect(open).not.toContain(closed.ticketNo)
+    expect(open).not.toContain(cancelled.ticketNo)
+
+    const finished = await numbers({ open: false })
+    expect(finished).toEqual(expect.arrayContaining([done.ticketNo, closed.ticketNo, cancelled.ticketNo]))
+    expect(finished).not.toContain(onHold.ticketNo)
+
+    const overdue = await numbers({ overdue: true })
+    expect(overdue).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo]))
+    expect(overdue).not.toContain(done.ticketNo)
+
+    const all = await listTickets(db, { open: undefined, overdue: undefined, ...page })
+    expect(all.tickets.find((item) => item.ticketNo === done.ticketNo)?.timelineState).toBe('stopped')
   })
 })

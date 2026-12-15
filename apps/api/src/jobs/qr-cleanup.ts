@@ -1,8 +1,9 @@
 import { lte } from 'drizzle-orm'
-import { PgBoss } from 'pg-boss'
+import type { PgBoss } from 'pg-boss'
 
-import { createDatabase, type Database } from '../db/client'
+import type { Database } from '../db/client'
 import { oldQrTokens } from '../db/schema'
+import { jobRuntime } from '../jobs/boss'
 
 /**
  * Daily cleanup of retired QR tokens
@@ -42,33 +43,27 @@ export async function deleteExpiredQrTokens(database: Db, now: Date = new Date()
 
 /**
  * Starts pg-boss, creates the cleanup queue, registers the worker and the daily
- * schedule, and returns the instance so the caller can `stop()` it. Each job
- * opens its own short-lived pool, so the worker never shares the request pool.
+ * schedule, and returns the instance so the caller can `stop()` it. The jobs
+ * share one instance and one small pool (`jobs/boss.ts`, WP-M60-07), never the
+ * request pool.
  */
 export async function startQrTokenCleanup(
   connectionString: string,
   log?: QrCleanupLogger,
 ): Promise<PgBoss> {
-  const boss = new PgBoss({ connectionString })
+  const { boss, database } = await jobRuntime(connectionString)
 
   boss.on('error', (error: Error) => {
     // Message and stack only: pg-boss errors never carry credentials.
     log?.error({ err: error, queue: QR_TOKEN_CLEANUP_QUEUE }, 'qr cleanup job failed')
   })
 
-  await boss.start()
   await boss.createQueue(QR_TOKEN_CLEANUP_QUEUE)
 
   await boss.work(QR_TOKEN_CLEANUP_QUEUE, async () => {
-    const { client, database } = createDatabase(connectionString)
+    const deleted = await deleteExpiredQrTokens(database)
 
-    try {
-      const deleted = await deleteExpiredQrTokens(database)
-
-      log?.info({ queue: QR_TOKEN_CLEANUP_QUEUE, deleted }, 'qr token cleanup finished')
-    } finally {
-      await client.end({ timeout: 5 })
-    }
+    log?.info({ queue: QR_TOKEN_CLEANUP_QUEUE, deleted }, 'qr token cleanup finished')
   })
 
   await boss.schedule(QR_TOKEN_CLEANUP_QUEUE, QR_TOKEN_CLEANUP_CRON)

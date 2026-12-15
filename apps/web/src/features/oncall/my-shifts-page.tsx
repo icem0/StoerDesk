@@ -18,6 +18,8 @@ import { ReminderSection } from './reminder-section'
 import { YearReportButton } from './year-report-button'
 import { ShiftDetailDialog } from './shift-detail-dialog'
 import { AdminLayout } from '../../components/admin-layout'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * My on-call shifts (`specs/04-oncall.md` §4a.4, §4a.5, §4a.7; WP-M8-14).
@@ -214,8 +216,14 @@ function MyShiftsPageContent({
       {/* What waits for the own answer comes first (WP-M53-15). */}
       {awaiting.length > 0 ? (
         <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
-          <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
-          <p className="mt-1 text-sm text-slate-400">{t('readiness.answer.hint')}</p>
+          <div className="flex items-center gap-1">
+            <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
+            <HelpPopover
+              className={helpTriggerClass}
+              label={t('help:triggerFor', { name: t('readiness.answer.title') })}
+              text={t('readiness.answer.hint')}
+            />
+          </div>
           <div className="mt-2 flex flex-col gap-2">
             {awaiting.map((shift) => (
               <ShiftCard
@@ -265,8 +273,14 @@ function MyShiftsPageContent({
         />
       ) : null}
 
-      <h2 className="mt-8 text-xl font-semibold">{t('admin.myShifts.title')}</h2>
-      <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.hint')}</p>
+      <div className="mt-8 flex items-center gap-1">
+        <h2 className="text-xl font-semibold">{t('admin.myShifts.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('admin.myShifts.title') })}
+          text={t('admin.myShifts.hint')}
+        />
+      </div>
 
       <ReminderSection />
 

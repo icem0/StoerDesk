@@ -17,8 +17,8 @@ import {
 
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
-import { openStatusCondition, readFinalStatusKeys } from './status-service'
 import { isReportSuspicious, recordReportAttempt } from './spam'
+import { openStatusCondition, readFinalStatusKeys } from './status-service'
 
 /**
  * Duplicate hint of the public report path (`specs/06-report-form.md` §7.8,
@@ -209,9 +209,9 @@ export async function addPublicComment(
     throw new DuplicateRouteError(422, 'ticket_object_mismatch', { fields: ['ticketNo'] })
   }
 
-  const finalStatusKeys = await readFinalStatusKeys(database)
+  const finalKeys = await readFinalStatusKeys(database)
 
-  if (finalStatusKeys.has(ticket.status)) {
+  if (finalKeys.has(ticket.status)) {
     throw new DuplicateRouteError(422, 'ticket_closed', { fields: ['ticketNo'] })
   }
 

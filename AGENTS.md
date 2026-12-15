@@ -26,7 +26,9 @@ in bulk.
 ## Before you start a work package
 
 1. Read `PLAN.md`, `specs/README.md` plus the spec section the WP names, the WP file
-   itself, `docs/REPO-MAP.md` and `docs/DECISIONS.md`.
+   itself, `docs/REPO-MAP.md` plus the `docs/repo-map/` file of the area the WP
+   touches, and `docs/DECISIONS.md`. The prose of finished phases is history in
+   `docs/history/`; read it only when a WP names it.
 2. Collect the announced follow-ups of the running phase with
    `git grep -n "Follow-up WP:\|Open question:" -- work-packages/<phase>/` and
    report them, so nothing announced stays unnoticed.
@@ -48,7 +50,7 @@ in bulk.
   feature that does not fit into ten source files or 800 changed lines — and a
   feature that does not fit is split, not shrunk to a layer.
 - Stay inside the WP's `files-write`. Repository bookkeeping outside it
-  (`CHANGELOG.md`, `docs/REPO-MAP.md`, `PLAN.md` §16, `work-packages/README.md`) is
+  (`CHANGELOG.md`, `docs/REPO-MAP.md` and `docs/repo-map/`, `PLAN.md` §16, `work-packages/README.md`) is
   part of the same commit; it is never a reason to widen a WP.
 - Layer order and the layer rule: `PLAN.md` §17. A `ctx-256k` WP may hold the
   layers of one feature (database, service, route, UI) in one commit; a
@@ -184,9 +186,12 @@ From three sub-steps onwards keep a todo list via `todowrite`:
 
 ## Structure discipline
 
-- Directory structure, module overview and conventions live in `docs/REPO-MAP.md`
-  (max. 200 lines) and are updated **after every work package**.
-- New modules are added to the module table with purpose and public API.
+- Directory structure, the index of the module tables and conventions live in
+  `docs/REPO-MAP.md` (max. 200 lines) and are updated **after every work package**.
+- New modules get one row with purpose and public API in the module table of their
+  area, `docs/repo-map/<area>.md` (the index in `docs/REPO-MAP.md` names the areas).
+- `PLAN.md` §16 keeps the phase table and the record of the running phase only; the
+  record of a finished phase moves to `docs/history/plan-phase-history.md`.
 - Do not create files outside the designated areas; `docs/material/` holds the
   supplied originals, `specs/` holds the expanded slices (mirrored from the
   supplied original or from `PLAN.md` when the original is missing).

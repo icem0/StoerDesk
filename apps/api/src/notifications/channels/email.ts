@@ -80,6 +80,9 @@ export interface NotificationMessage {
   params?: Record<string, unknown>
 }
 
+/** The deadline of each phase of an SMTP delivery (WP-M60-01). */
+export const SMTP_TIMEOUT_MS = 20_000
+
 export class EmailError extends Error {
   readonly code: string
 
@@ -264,6 +267,11 @@ export async function sendEmailNotification(
     host: config.host,
     port: config.port,
     secure: config.secure,
+    // nodemailer waits two minutes for a connection and ten for an idle socket;
+    // a mail server that never answers would hold the outbox that long (WP-M60-01).
+    connectionTimeout: SMTP_TIMEOUT_MS,
+    greetingTimeout: SMTP_TIMEOUT_MS,
+    socketTimeout: SMTP_TIMEOUT_MS,
     ...(config.user === '' ? {} : { auth: { user: config.user, pass: config.password } }),
   })
 

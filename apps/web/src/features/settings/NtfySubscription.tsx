@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * ntfy subscription card (WP-M7-03, extended by WP-M14-13).
@@ -73,7 +75,14 @@ export function NtfySubscription(options: NtfySubscriptionOptions = {}) {
 
   return (
     <section className="inline-block flex flex-col gap-2 panel p-4">
-      <h2 className="mt-2 text-lg font-semibold">{t('ntfy.subscribe')}</h2>
+      <div className="mt-2 flex items-center gap-1">
+        <h2 className="text-lg font-semibold">{t('ntfy.subscribe')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          label={t('help:triggerFor', { name: t('ntfy.subscribe') })}
+          text={t('ntfy.selectionHint')}
+        />
+      </div>
         <QRCodeSVG
           aria-label={t('ntfy.qrLabel')}
           className="self-center block rounded bg-white p-2"
@@ -93,7 +102,6 @@ export function NtfySubscription(options: NtfySubscriptionOptions = {}) {
       >
         {subscriptionValue(publicUrl, topic, deepLink)}
       </a>
-      <p className="text-xs text-slate-400">{t('ntfy.selectionHint')}</p>
     </section>
   )
 }

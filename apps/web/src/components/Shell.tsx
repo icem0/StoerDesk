@@ -96,9 +96,12 @@ const navIcons: Record<(typeof headerLinks)[number]['key'], IconName> = {
 } as const
 
 /**
- * Settings access of the shell (WP-M1-17, WP-M12-08): the gear sits next to the
- * version and opens the settings overview page directly. There is no dropdown:
- * every destination lives on the settings page, grouped by topic.
+ * Settings access of the shell (WP-M1-17, WP-M12-08, WP-M60-15): the cog sits
+ * next to the version and opens the settings overview page directly. There is no
+ * dropdown: every destination lives on the settings page, grouped by topic. The
+ * visible name stands on a desktop; on a phone the 44 px cog carries the
+ * accessible name alone. Since WP-M60-15 the symbol is a six-tooth cog instead
+ * of the feather gear, which read as a sun at 20 px.
  */
 function SettingsLink() {
   const { t } = useTranslation('common')
@@ -107,7 +110,7 @@ function SettingsLink() {
     <NavLink
       aria-label={t('app.settings.title')}
       className={({ isActive }) =>
-        `flex h-11 w-11 items-center justify-center rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
+        `flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 sm:px-3 ${
           isActive
             ? 'border-accent-500/40 bg-accent-600/10 text-accent-300'
             : 'border-slate-700/80 text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100'
@@ -115,7 +118,10 @@ function SettingsLink() {
       }
       to="/settings"
     >
-      <Icon name="settings" className="h-5 w-5" />
+      <Icon name="settings" className="h-5 w-5 shrink-0" />
+      <span className="hidden whitespace-nowrap text-sm font-medium sm:inline">
+        {t('app.settings.title')}
+      </span>
     </NavLink>
   )
 }

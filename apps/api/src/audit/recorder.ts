@@ -307,7 +307,30 @@ async function snapshot(app: FastifyInstance, request: FastifyRequest): Promise<
 
   const list = await app.inject({ method: 'GET', url: parent, headers })
 
-  return list.statusCode === 200 ? findItem(parseJson(list.body), value) : undefined
+  // A list past the payload limit is not searched (WP-M60-09): the entry then
+  // carries the body of the request, as a `POST` does.
+  if (list.statusCode !== 200 || list.body.length > MAX_PAYLOAD_LENGTH) {
+    return undefined
+  }
+
+  return findItem(parseJson(list.body), value)
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Whether the answer of a write is the target itself, in the shape its read had
+ * before (WP-M60-09): an object with exactly the keys of the snapshot. Then the
+ * answer is the state after the write and no second read is needed.
+ */
+export function answerIsTheTarget(before: unknown, answered: unknown): boolean {
+  if (!isPlainObject(before) || !isPlainObject(answered)) return false
+
+  const keys = Object.keys(before)
+
+  return keys.length > 0 && keys.length === Object.keys(answered).length && keys.every((key) => key in answered)
 }
 
 function actorOf(request: FastifyRequest, payload: unknown) {
@@ -391,7 +414,7 @@ export const auditPlugin = fp<{ database: Db }>(
         let after: unknown
 
         if (statusCode < 400 && request.method !== 'DELETE' && state.before !== undefined) {
-          after = await snapshot(app, request)
+          after = answerIsTheTarget(state.before, answered) ? answered : await snapshot(app, request)
         }
 
         let changes: AuditChange[] = []

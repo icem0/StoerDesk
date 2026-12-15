@@ -7,6 +7,8 @@ import { isInternalTicketEvent, type StandardTextLocale } from '@stoerdesk/share
 import { apiBaseUrl, apiFetch } from '../../lib/api'
 import { i18n } from '../../i18n'
 import { useFaultCatalog } from './use-fault-catalog'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Prepared send view for a ticket (WP-M14-22, WP-M14-23) — it replaces the former E-Mail
@@ -210,8 +212,14 @@ export function TicketSendPage() {
           </svg>
           {t('pdf.copy')}
         </button>
+        <span className="print:hidden">
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('pdf.copy') })}
+            text={t('pdf.copyHint')}
+          />
+        </span>
       </div>
-      <p className="text-xs text-slate-500 print:hidden">{t('pdf.copyHint')}</p>
 
       {/* Everything the copy button selects: fields, photos and history. */}
       <div data-testid="ticket-send-content" className="flex flex-col gap-4">

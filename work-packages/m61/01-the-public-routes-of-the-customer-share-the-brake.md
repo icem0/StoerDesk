@@ -1,10 +1,10 @@
-# WP-M60-01: the public routes of the customer share the brake of the report path
+# WP-M61-01: the public routes of the customer share the brake of the report path
 
 format: ctx-256k
 status: done
 depends-on: WP-M2-07c
-phase: 60
-milestone: m60
+phase: 61
+milestone: m61
 context-budget: 70k tokens
 spec: specs/19-customer-portal.md §19.3, §19.4, §19.12; PLAN.md §10
 spec-lines: 60

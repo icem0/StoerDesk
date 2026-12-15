@@ -106,6 +106,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** The deadline of one BMAcloud request (WP-M60-01). */
+export const BMA_TIMEOUT_MS = 30_000
+
 export function createBmaCloudClient(
   config: BmaCloudConfig,
   fetchImpl: typeof fetch = fetch,
@@ -125,6 +128,9 @@ export function createBmaCloudClient(
     try {
       return await fetchImpl(`${baseUrl}${path}`, {
         method,
+        // The sync lists every system of the tenant, so it gets more time than
+        // a notification; a server that never answers still ends (WP-M60-01).
+        signal: AbortSignal.timeout(BMA_TIMEOUT_MS),
         headers: {
           accept: 'application/json',
           authorization: `Bearer ${apiKey}`,

@@ -8,6 +8,8 @@ import {
   type CompressedPhoto,
   type CompressOptions,
 } from './image-compress'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Photo uploader of the public report form (`specs/06-report-form.md` §7.2/§7.4,
@@ -80,8 +82,16 @@ export function PhotoUpload({ photos, onAdd, onRemove, compress = compressImage 
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">{t('report.photos.label')}</legend>
-      <p className="text-sm text-slate-400">{t('report.photos.hint', { max: MAX_REPORT_PHOTOS })}</p>
+      <legend className="text-sm font-medium">
+        <span className="inline-flex items-center gap-1">
+          {t('report.photos.label')}
+          <HelpPopover
+            className={helpTriggerClass}
+            label={t('help:triggerFor', { name: t('report.photos.label') })}
+            text={t('report.photos.hint', { max: MAX_REPORT_PHOTOS })}
+          />
+        </span>
+      </legend>
       <label className="min-h-11 inline-flex cursor-pointer items-center justify-center panel px-4 text-sm text-slate-200">
         {t('report.photos.add')}
         <input

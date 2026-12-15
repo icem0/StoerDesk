@@ -1,21 +1,27 @@
-import { createChallenge, verifySolution } from 'altcha-lib'
+import { createHmac } from 'node:crypto'
+
+import { createChallenge, randomInt, verifySolution } from 'altcha-lib'
+import { deriveKey } from 'altcha-lib/algorithms/sha'
 import type { Challenge, Payload } from 'altcha-lib/types'
 import fp from 'fastify-plugin'
 
 /**
  * Altcha proof-of-work primitives of the public report path
- * (`specs/06-report-form.md` §7.6, WP-M2-07b).
+ * (`specs/06-report-form.md` §7.6, WP-M2-07b, WP-M60-14).
  *
  * A captcha is only ever asked for a **suspicious** report — WP-M2-07 counts the
  * reports per IP and per QR token, WP-M2-07c decides — so this module only issues a
  * SHA-256 proof of work and verifies the solved payload: no API key, no third-party
- * reputation check, no invisible mode. `altcha-lib` is held on its **v1 challenge
- * format** (`{ algorithm, challenge, salt, signature, maxnumber }`): that is the
- * format the `altcha` web component of the form answers with and the one the
- * `tickets.suspected_spam` decision of WP-M2-07c validates.
+ * reputation check, no invisible mode. `altcha-lib` 2 speaks the **v2 protocol**: the
+ * challenge is `{ parameters, signature }` and the `altcha` web component of the form
+ * answers with `{ challenge, solution }`, the shape `altchaVerificationSchema` of the
+ * shared package validates.
  *
- * Challenges carry an expiry inside their `salt`: without it a single solved payload
- * could be replayed for every later report of that IP or token.
+ * The challenge runs in deterministic mode: the server picks a secret counter between
+ * 1 and `ALTCHA_MAX_NUMBER` and only the key derived from it opens the challenge, so
+ * `ALTCHA_MAX_NUMBER` stays the difficulty it was in v1. The expiry is part of the
+ * signed parameters: without it a single solved payload could be replayed for every
+ * later report of that IP or token.
  */
 
 /** Same envelope as the report route (`PLAN.md` §3): code plus params, never text. */
@@ -33,14 +39,26 @@ class AltchaRouteError extends Error {
   }
 }
 
-/** The challenge the client receives — the object `altcha-lib` v1 creates. */
+/** The challenge the client receives — the v2 object `altcha-lib` creates. */
 export type AltchaChallenge = Challenge
 
-/** The solved payload: the challenge fields plus the counter the client found. */
-export type AltchaPayload = Payload & { maxnumber?: number; took?: number }
+/** The solved payload: the challenge without a code challenge plus the found solution. */
+export type AltchaPayload = Payload
 
 /** A solved payload stays usable for this long — as long as the suspicion window. */
 export const ALTCHA_CHALLENGE_TTL_MS = 10 * 60 * 1000
+
+/** One SHA-256 round per attempt: the counter alone sets the work, like in v1. */
+const ALTCHA_ALGORITHM = 'SHA-256'
+const ALTCHA_COST = 1
+
+/**
+ * The second key of deterministic mode signs the expected derived key. It is derived
+ * from `ALTCHA_SECRET`, so an installation keeps a single captcha setting.
+ */
+function keySignatureSecretOf(secret: string): string {
+  return createHmac('sha256', secret).update('altcha-key-signature').digest('hex')
+}
 
 /** Issues one SHA-256 proof of work signed with `secret`; `maxNumber` is its difficulty. */
 export async function createAltchaChallenge(
@@ -49,21 +67,39 @@ export async function createAltchaChallenge(
   ttlMs = ALTCHA_CHALLENGE_TTL_MS,
 ): Promise<AltchaChallenge> {
   return createChallenge({
-    algorithm: 'SHA-256',
-    hmacKey: secret,
-    maxnumber: maxNumber,
-    expires: new Date(Date.now() + ttlMs),
+    algorithm: ALTCHA_ALGORITHM,
+    cost: ALTCHA_COST,
+    counter: randomInt(maxNumber),
+    deriveKey,
+    expiresAt: new Date(Date.now() + ttlMs),
+    hmacSignatureSecret: secret,
+    hmacKeySignatureSecret: keySignatureSecretOf(secret),
   })
 }
 
 /**
- * Recomputes the challenge hash from `salt + number` and the HMAC signature of that
- * hash with `secret`, and rejects an expired challenge (`specs/06-report-form.md`
- * §7.6). Never throws for a malformed payload — the caller only sees `true`/`false`.
+ * Checks the HMAC signature of the challenge parameters, the expiry and the derived
+ * key of the solution (`specs/06-report-form.md` §7.6). Never throws for a malformed
+ * payload — the caller only sees `true`/`false`.
  */
-export async function verifyAltchaPayload(payload: AltchaPayload, secret: string): Promise<boolean> {
+export async function verifyAltchaPayload(
+  payload: AltchaPayload,
+  secret: string,
+): Promise<boolean> {
+  if (secret === '') {
+    return false
+  }
+
   try {
-    return await verifySolution({ ...payload }, secret)
+    const result = await verifySolution({
+      challenge: payload.challenge,
+      solution: payload.solution,
+      deriveKey,
+      hmacSignatureSecret: secret,
+      hmacKeySignatureSecret: keySignatureSecretOf(secret),
+    })
+
+    return result.verified
   } catch {
     return false
   }

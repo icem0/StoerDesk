@@ -2,6 +2,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { solveChallenge } from 'altcha-lib'
+import { deriveKey } from 'altcha-lib/algorithms/sha'
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -46,27 +47,13 @@ const dataUrl = (mime: string, bytes: Buffer) => `data:${mime};base64,${bytes.to
 
 async function solveAltcha(body: unknown): Promise<Record<string, unknown>> {
   const challenge = body as AltchaChallenge
-  const { promise } = solveChallenge(
-    challenge.challenge,
-    challenge.salt,
-    challenge.algorithm,
-    challenge.maxnumber,
-  )
-  const solution = await promise
+  const solution = await solveChallenge({ challenge, deriveKey })
 
   if (solution === null) {
     throw new Error('the integration proof of work was not solved')
   }
 
-  return {
-    algorithm: challenge.algorithm,
-    challenge: challenge.challenge,
-    salt: challenge.salt,
-    signature: challenge.signature,
-    maxnumber: challenge.maxnumber,
-    number: solution.number,
-    took: solution.took,
-  }
+  return { challenge, solution }
 }
 
 /**

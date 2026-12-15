@@ -100,6 +100,7 @@
       "size": "{{bytes}} Bytes"
     },
     "contact": {
+      "title": "Kontakt",
       "hint": "Telefon oder E-Mail ist erforderlich — ohne Kontakt kann die Störung nicht zurückgemeldet werden.",
       "givenName": "Vorname",
       "familyName": "Nachname",

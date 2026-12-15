@@ -11,8 +11,8 @@ import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
-import { readFinalStatusKeys } from './status-service'
 import { isReportSuspicious, recordReportAttempt } from './spam'
+import { readFinalStatusKeys } from './status-service'
 
 /**
  * The public view of an open ticket of an object and the comment of the object
@@ -77,9 +77,9 @@ async function resolveOpenTicket(database: Db, qrToken: string, ticketNo: string
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 
-  const finalStatusKeys = await readFinalStatusKeys(database)
+  const finalKeys = await readFinalStatusKeys(database)
 
-  if (finalStatusKeys.has(ticket.status)) {
+  if (finalKeys.has(ticket.status)) {
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 
@@ -254,9 +254,7 @@ export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
           ticketNo: ticketNo.data,
         })
 
-        // The answer is addressed by a capability token, so a shared cache (the
-        // CDN in front of the stack) must never store a copy of it.
-        return reply.code(200).header('cache-control', 'no-store').send(ticket)
+        return reply.code(200).send(ticket)
       },
     )
 

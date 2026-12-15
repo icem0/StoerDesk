@@ -15,10 +15,16 @@ import { Icon } from './icon'
  * PWA (§14.2). The panel therefore lives in the DOM and opens with a tap, with
  * a mouse and with the keyboard.
  *
+ * The trigger wears a visible circle (`helpTriggerClass`) so it is found
+ * without hunting for a bare glyph. The page-level help of the shell goes one
+ * step further: it names itself with a visible label and a chevron, and its
+ * panel carries a small heading above the text (WP-M60-15).
+ *
  * The panel hangs in the body of the document (`position: fixed`, the pattern of
  * `row-menu.tsx`), so neither a sticky header nor a scroll container clips it;
- * it opens upwards when there is no room below the trigger and follows the
- * trigger while the page scrolls. It closes on a second click, on a click
+ * it opens upwards when there is no room below the trigger, follows the trigger
+ * while the page scrolls and lines its edge up with the edge of the trigger on
+ * the side of the screen it stands. It closes on a second click, on a click
  * beside it and on `Escape` — **never on a timer**.
  *
  * The trigger is at least 44 px high and paints the accent focus ring; the
@@ -31,17 +37,30 @@ export interface HelpPopoverProps {
   text: string
   /** The accessible name of the trigger; the default names the symbol. */
   label?: string
+  /** Visible text beside the symbol — the page help of the shell names itself. */
+  buttonLabel?: string
+  /** A small heading above the text, so the panel names its subject. */
+  heading?: string
+  /** Paint the chevron that marks the trigger as a dropdown. */
+  showChevron?: boolean
   /** The classes of the trigger, so the row that carries it keeps its look. */
   className?: string
 }
 
-const panelWidth = 320
+const panelWidth = 360
 const gap = 8
 const margin = 8
 
 type PanelPosition = { left: number; top: number } | { left: number; bottom: number }
 
-export function HelpPopover({ text, label, className }: HelpPopoverProps) {
+export function HelpPopover({
+  text,
+  label,
+  buttonLabel,
+  heading,
+  showChevron = false,
+  className,
+}: HelpPopoverProps) {
   const { t } = useTranslation('help')
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<PanelPosition | null>(null)
@@ -61,7 +80,13 @@ export function HelpPopover({ text, label, className }: HelpPopoverProps) {
     }
 
     const width = Math.min(panelWidth, window.innerWidth - margin * 2)
-    const left = Math.max(margin, Math.min(box.left, window.innerWidth - width - margin))
+    // The panel grows away from the edge of the screen the trigger stands at:
+    // a trigger on the right half lines its right edge up with the trigger, a
+    // trigger on the left half its left edge. The clamp keeps both inside the
+    // viewport on a phone.
+    const preferredLeft =
+      box.left + box.width / 2 > window.innerWidth / 2 ? box.right - width : box.left
+    const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - width - margin))
     const height = panel.current?.offsetHeight ?? 160
     const room = window.innerHeight - box.bottom
     const next: PanelPosition =
@@ -139,20 +164,35 @@ export function HelpPopover({ text, label, className }: HelpPopoverProps) {
       <button
         aria-controls={panelId}
         aria-expanded={open}
-        aria-label={open ? t('triggerOpen') : (label ?? t('trigger'))}
+        aria-label={
+          open
+            ? label === undefined
+              ? t('triggerOpen')
+              : t('triggerCloseFor', { name: label })
+            : (label ?? t('trigger'))
+        }
         className={className ?? helpTriggerClass}
         id={triggerId}
         onClick={toggle}
         ref={trigger}
         type="button"
       >
-        <Icon name="info" className="h-5 w-5" />
+        <Icon name="info" className="h-6 w-6 shrink-0" />
+        {buttonLabel === undefined ? null : (
+          <span className="whitespace-nowrap">{buttonLabel}</span>
+        )}
+        {showChevron ? (
+          <Icon
+            name="chevron-down"
+            className={`h-4 w-4 shrink-0 text-slate-300 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        ) : null}
       </button>
       {open && position !== null
         ? createPortal(
             <div
               aria-labelledby={triggerId}
-              className="fixed z-50 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm leading-relaxed whitespace-pre-line text-slate-200 shadow-xl"
+              className="fixed z-50 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-sm leading-relaxed shadow-2xl"
               id={panelId}
               ref={panel}
               role="note"
@@ -162,7 +202,12 @@ export function HelpPopover({ text, label, className }: HelpPopoverProps) {
                   : { bottom: position.bottom, left: position.left, width: Math.min(panelWidth, window.innerWidth - margin * 2) }
               }
             >
-              {text}
+              {heading === undefined ? null : (
+                <p className="mb-1 text-xs font-semibold tracking-wide text-slate-300 uppercase">
+                  {heading}
+                </p>
+              )}
+              <div className="whitespace-pre-line text-slate-200">{text}</div>
             </div>,
             document.body,
           )

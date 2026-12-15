@@ -68,6 +68,9 @@ export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
       capture.setLevel(stored)
     }
 
+    // The logger builds only the lines the console or the table reads (WP-M60-08).
+    app.log.level = capture.pinoLevel()
+
     const write = async (entry: AuditEntry) => {
       if (!isRecorded(entry.level, level)) return
 
@@ -83,6 +86,7 @@ export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
       setLevel: (next: LogLevel) => {
         level = next
         capture.setLevel(next)
+        app.log.level = capture.pinoLevel()
       },
       event: write,
     } satisfies AuditLogger)
@@ -155,7 +159,7 @@ export const auditLogPlugin = fp<{ database: Db; capture: LogCapture }>(
     timer.unref()
     app.addHook('onClose', async () => {
       clearInterval(timer)
-      capture.close()
+      await capture.close()
     })
   },
   { name: 'stoerdesk-audit-log' },

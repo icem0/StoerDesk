@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 import { Icon, type IconName } from '../components/icon'
 
 export interface SettingsMenuItem {
@@ -170,7 +171,7 @@ function SettingsMenuEntry({ item, itemClass }: SettingsMenuEntryProps): ReactEl
       )}
       {item.helpText ? (
         <HelpPopover
-          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+          className={helpTriggerClass}
           label={t('help:triggerFor', { name: item.label })}
           text={item.helpText}
         />

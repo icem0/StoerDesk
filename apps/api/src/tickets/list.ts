@@ -28,8 +28,8 @@ import {
 import { requireScopeOrPermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { objects, tickets, users } from '../db/schema'
-import { openStatusCondition, readFinalStatusKeys } from './status-service'
 import { resolveStatsRange } from '../stats/filters'
+import { finalStatusCondition, openStatusCondition } from './status-service'
 
 /**
  * Ticket list (`PLAN.md` §6, WP-M2-17).
@@ -52,10 +52,11 @@ type Db = Database['database']
 
 /**
  * The deadline order puts the open tickets before the finished ones (WP-M9-20):
- * the nearest deadline is on top and the final tickets keep the last places,
- * so the list does not start with the oldest closed ticket.
+ * the nearest deadline is on top and the closed and cancelled tickets keep the
+ * last places, so the list does not start with the oldest closed ticket. A
+ * ticket is finished when its status is marked final (WP-M46-03).
  */
-const OPEN_FIRST = sql`CASE WHEN ${openStatusCondition(tickets.status)} THEN 0 ELSE 1 END`
+const OPEN_FIRST = sql`CASE WHEN ${finalStatusCondition(tickets.status)} THEN 1 ELSE 0 END`
 
 /**
  * The urgency of the order of the office (WP-M16-24a): the highest urgency
@@ -84,8 +85,6 @@ export async function listTickets(
   query: TicketListFilter,
 ): Promise<TicketListResponse> {
   const conditions = []
-  const openCondition = openStatusCondition(tickets.status)
-  const closedCondition = sql`NOT ${openCondition}`
 
   if (query.search) {
     const pattern = `%${escapeLikePattern(query.search)}%`
@@ -102,7 +101,9 @@ export async function listTickets(
   }
 
   if (query.open !== undefined) {
-    conditions.push(query.open ? openCondition : closedCondition)
+    conditions.push(
+      query.open ? openStatusCondition(tickets.status) : finalStatusCondition(tickets.status),
+    )
   }
 
   if (query.overdue !== undefined) {
@@ -110,8 +111,8 @@ export async function listTickets(
 
     conditions.push(
       query.overdue
-        ? and(pastDeadline, openCondition)
-        : or(gte(tickets.deadlineAt, new Date()), closedCondition),
+        ? and(pastDeadline, openStatusCondition(tickets.status))
+        : or(gte(tickets.deadlineAt, new Date()), finalStatusCondition(tickets.status)),
     )
   }
 
@@ -195,6 +196,7 @@ export async function listTickets(
       closedAt: tickets.closedAt,
       updatedAt: tickets.updatedAt,
       workOrderText: tickets.workOrderText,
+      statusFinal: sql<boolean>`${finalStatusCondition(tickets.status)}`,
       assignedUserName: sql`trim(${users.givenName} || ' ' || ${users.familyName})`.as('assigned_user_name'),
     })
     .from(tickets)
@@ -205,11 +207,9 @@ export async function listTickets(
     .limit(query.limit)
     .offset(query.offset)
 
-  const finalStatusKeys = await readFinalStatusKeys(database)
-
   return {
     tickets: rows.map((row) => {
-      const terminal = finalStatusKeys.has(row.status)
+      const terminal = row.statusFinal === true
       const stoppedAt = row.acknowledgedAt ??
         (terminal ? (row.closedAt ?? row.updatedAt) : null)
       const timeline = computeTicketTimeline({
