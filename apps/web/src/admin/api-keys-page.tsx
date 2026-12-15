@@ -114,7 +114,7 @@ export function ApiKeysPage() {
           <h1 className="text-2xl font-semibold">{t('apiKeys.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('apiKeys.title') })}
+            topic={t('apiKeys.title')}
             text={t('apiKeys.hint')}
           />
         </div>

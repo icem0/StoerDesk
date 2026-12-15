@@ -405,7 +405,7 @@ export function DeliveryPage() {
             <h2 className="text-lg font-semibold">{t('admin.delivery.protocol.title')}</h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('admin.delivery.protocol.title') })}
+              topic={t('admin.delivery.protocol.title')}
               text={t('admin.delivery.protocol.hint')}
             />
           </div>

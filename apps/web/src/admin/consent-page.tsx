@@ -136,7 +136,7 @@ export function ConsentPage() {
         <h1 className="text-xl font-semibold">{t('admin.consent.title')}</h1>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.consent.title') })}
+          topic={t('admin.consent.title')}
           text={[t('admin.consent.intro'), t('help:settingsMenu.consentMore')].join('\n\n')}
         />
       </div>
@@ -210,7 +210,7 @@ export function ConsentPage() {
             {text(index, 'scriptUrl')}
             <HelpPopover
               className={popoverClass}
-              label={t('help:triggerFor', { name: t('admin.consent.fields.scriptUrl') })}
+              topic={t('admin.consent.fields.scriptUrl')}
               text={t('admin.consent.scriptHint')}
             />
             {(['de', 'en'] as const).map((lang) => (

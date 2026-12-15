@@ -118,7 +118,7 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
           <h2 className="text-lg font-semibold">{t('dashboardSettings.tvToken')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('dashboardSettings.tvToken') })}
+            topic={t('dashboardSettings.tvToken')}
             text={t('dashboardSettings.tvTokenHint')}
           />
         </div>
@@ -211,7 +211,7 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
           </label>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('dashboardSettings.anonymize') })}
+            topic={t('dashboardSettings.anonymize')}
             text={t('dashboardSettings.anonymizeHint')}
           />
         </div>
@@ -231,7 +231,7 @@ function SettingsForm(props: { initial: DashboardSettings; mayWrite: boolean }) 
           </label>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('dashboardSettings.threshold') })}
+            topic={t('dashboardSettings.threshold')}
             text={t('dashboardSettings.thresholdHint')}
           />
         </div>
