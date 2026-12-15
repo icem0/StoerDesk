@@ -1,7 +1,7 @@
 # WP-M46-02: the channel settings save what was typed
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-01
 phase: 46
 milestone: m46
@@ -90,8 +90,9 @@ change.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: apps/web/src/admin/channels-page.tsx (policy and alarm drafts, `SaveRow`, `isIntegerIn`), apps/web/src/admin/email-page.tsx (checkbox „Verschlüsselte Verbindung (SSL/TLS)“ with the port hint behind ⓘ), de/en settings.json, channels-page.test.tsx, channels-overview.test.tsx, email-page.test.tsx.
+- Interfaces added: i18n `admin.channels.draft.save|saving|saved`, `admin.email.secure`, `admin.email.secureHelp`. The stored value of `secure` stays the string 'true'/'false'.
+- Deviations: the port hint sits behind the ⓘ (project rule: no inline help texts). The save button is disabled while the draft equals the saved state or a number is invalid. The policy test lives in channels-overview.test.tsx (the existing test of the section) plus new tests in channels-page.test.tsx.
+- Verified: typing 120 key by key sends nothing and shows 120; Speichern sends one PUT with repeatSeconds 120; 5 is marked and not sent; a count above the channels is marked; the email checkbox saves 'true'. All admin web tests green.
 - Follow-up WP: none
-- Open question (if any):
+- Open question (if any): none

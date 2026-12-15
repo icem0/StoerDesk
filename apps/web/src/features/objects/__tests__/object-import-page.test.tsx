@@ -125,7 +125,7 @@ describe('ObjectImportPage', () => {
     const selects = screen.getAllByTestId('csv-map')
     fireEvent.change(selects[3]!, { target: { value: 'street' } })
 
-    fireEvent.click(screen.getByRole('button', { name: /Preview|Preview/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Vorschau|Preview/i }))
 
     await waitFor(() => expect(posts).toHaveLength(1))
     expect(posts[0]?.url).toContain('/v1/objects/import/preview')
@@ -137,10 +137,10 @@ describe('ObjectImportPage', () => {
     renderPage()
     await selectFile()
 
-    fireEvent.click(screen.getByRole('button', { name: /Preview|Preview/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Vorschau|Preview/i }))
 
     await waitFor(() => expect(screen.getAllByText('12345_01')).toHaveLength(1))
-    expect(await screen.findByText(/invalid or missing/i)).toBeTruthy()
+    expect(await screen.findByText(/ungültig oder fehlend/i)).toBeTruthy()
   })
 
   it('commits the preview and shows the applied counters', async () => {
@@ -148,7 +148,7 @@ describe('ObjectImportPage', () => {
     renderPage()
     await selectFile()
 
-    fireEvent.click(screen.getByRole('button', { name: /Preview|Preview/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Vorschau|Preview/i }))
     await waitFor(() => expect(posts).toHaveLength(1))
 
     fireEvent.click(screen.getByRole('button', { name: /^Import/i }))
@@ -156,7 +156,7 @@ describe('ObjectImportPage', () => {
     await waitFor(() => expect(posts).toHaveLength(2))
     expect(posts[1]?.url).toContain('/v1/objects/import')
     expect(
-      await screen.findByText(/written to the database|written to the database/i),
+      await screen.findByText(/in die Datenbank geschrieben|written to the database/i),
     ).toBeTruthy()
   })
 

@@ -2,6 +2,7 @@ import { sql, type SQL } from 'drizzle-orm'
 
 import type { Database } from '../db/client'
 import type { StatsFilter } from '@stoerdesk/shared'
+import { openStatusCondition } from '../tickets/status-service'
 import { buildStatsFilter } from './filters'
 
 type Db = Database['database']
@@ -58,7 +59,7 @@ export async function queryCompliance(
       )::int AS on_time,
       COUNT(*) FILTER (
         WHERE "acknowledged_at" IS NULL
-          AND "status" NOT IN ('CLOSED', 'CANCELLED')
+          AND ${openStatusCondition(sql.raw('"status"'))}
           AND "deadline_at" < ${timestampParam(now)}
       )::int AS open_overdue
     FROM "stats_tickets"

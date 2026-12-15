@@ -144,7 +144,6 @@ interface SettingsMenuEntryProps {
  */
 function SettingsMenuEntry({ item, itemClass }: SettingsMenuEntryProps): ReactElement {
   const location = useLocation()
-  const { t } = useTranslation('common')
   const active = item.path !== undefined && location.pathname.startsWith(item.path)
 
   const linkClass = `flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
@@ -172,7 +171,7 @@ function SettingsMenuEntry({ item, itemClass }: SettingsMenuEntryProps): ReactEl
       {item.helpText ? (
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: item.label })}
+          topic={item.label}
           text={item.helpText}
         />
       ) : null}

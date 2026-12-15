@@ -215,7 +215,7 @@ export function TicketSendPage() {
         <span className="print:hidden">
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('pdf.copy') })}
+            topic={t('pdf.copy')}
             text={t('pdf.copyHint')}
           />
         </span>

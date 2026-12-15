@@ -551,7 +551,7 @@ export function StatsPage() {
           <h2 className="text-lg font-semibold">{t('reaction.title')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('reaction.title') })}
+            topic={t('reaction.title')}
             text={t('reaction.hint')}
           />
         </div>
@@ -569,7 +569,7 @@ export function StatsPage() {
                     {t('reaction.median')}
                     <HelpPopover
                       className={inlineHelpClass}
-                      label={t('help:triggerFor', { name: t('reaction.median') })}
+                      topic={t('reaction.median')}
                       text={t('help:stats.medianMore')}
                     />
                   </dt>
@@ -580,7 +580,7 @@ export function StatsPage() {
                     {t('reaction.average')}
                     <HelpPopover
                       className={inlineHelpClass}
-                      label={t('help:triggerFor', { name: t('reaction.average') })}
+                      topic={t('reaction.average')}
                       text={t('help:stats.averageMore')}
                     />
                   </dt>
@@ -591,7 +591,7 @@ export function StatsPage() {
                     {t('reaction.p90')}
                     <HelpPopover
                       className={inlineHelpClass}
-                      label={t('help:triggerFor', { name: t('reaction.p90') })}
+                      topic={t('reaction.p90')}
                       text={t('help:stats.p90More')}
                     />
                   </dt>
@@ -618,7 +618,7 @@ export function StatsPage() {
           <h3 className="text-sm font-medium text-slate-300">{t('trend.reactionTitle')}</h3>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('trend.reactionTitle') })}
+            topic={t('trend.reactionTitle')}
             text={t('trend.hint', { bucket: t(`bucket.${bucket}`) })}
           />
         </div>
@@ -692,7 +692,7 @@ export function StatsPage() {
           <h2 className="text-lg font-semibold">{t('trend.processingTitle')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('trend.processingTitle') })}
+            topic={t('trend.processingTitle')}
             text={t('trend.hint', { bucket: t(`bucket.${bucket}`) })}
           />
         </div>
@@ -719,7 +719,7 @@ export function StatsPage() {
           <h2 className="text-lg font-semibold">{t('objects.title')}</h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('objects.title') })}
+            topic={t('objects.title')}
             text={t('objects.hint')}
           />
         </div>

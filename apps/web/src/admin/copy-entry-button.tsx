@@ -26,7 +26,11 @@ export function CopyEntryButton(props: { entry: unknown }) {
       onClick={() => void copy()}
       type="button"
     >
-      {state === 'copied' ? t('logs.copied') : state === 'failed' ? t('logs.copyFailed') : t('logs.copy')}
+      {state === 'copied'
+        ? t('logs.copied')
+        : state === 'failed'
+          ? t('logs.copyFailed')
+          : t('logs.copy')}
     </button>
   )
 }

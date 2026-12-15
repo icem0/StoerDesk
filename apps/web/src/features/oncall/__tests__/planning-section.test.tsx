@@ -37,7 +37,11 @@ function stub(calls: { method: string; url: string; body: unknown }[]) {
       const url = String(input)
       const method = init?.method ?? 'GET'
 
-      calls.push({ method, url, body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) })
+      calls.push({
+        method,
+        url,
+        body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+      })
 
       if (url.includes('/v1/me')) {
         return Response.json({
@@ -141,5 +145,382 @@ describe('PlanningSection — the offer (WP-M53-08)', () => {
 
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.getByText('Kommentare')).toBeDefined()
+  })
+})
+
+describe('PlanningSection — the handling of the planning (WP-M46-11)', () => {
+  const technicianId = '44444444-4444-4444-8444-444444444444'
+  const otherId = '55555555-5555-4555-8555-555555555555'
+
+  type Call = { method: string; url: string; body: unknown }
+
+  function shiftOf(id: string, state: string, userId: string | null) {
+    return {
+      ...weekShift(),
+      id,
+      state,
+      userId,
+      technician:
+        userId === null
+          ? null
+          : { id: userId, givenName: 'Tina', familyName: 'Technik', email: 'tina@example.org' },
+    }
+  }
+
+  function stubPlan(calls: Call[], shifts: ReturnType<typeof shiftOf>[]) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+
+        calls.push({
+          method,
+          url,
+          body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+        })
+
+        if (url.includes('/v1/me')) {
+          return Response.json({
+            user: {
+              id: '11111111-1111-4111-8111-111111111111',
+              email: 'admin@example.org',
+              locale: 'de',
+              roles: ['admin'],
+              permissions: ['oncall.read', 'oncall.admin', 'oncall.plan', 'oncall.read_names'],
+            },
+          })
+        }
+
+        if (url.includes('/offer-groups')) {
+          return Response.json({ groups: [] })
+        }
+
+        if (url.includes('/members')) {
+          return Response.json({
+            members: [
+              {
+                id: technicianId,
+                givenName: 'Tina',
+                familyName: 'Technik',
+                email: 'tina@example.org',
+              },
+              { id: otherId, givenName: 'Otto', familyName: 'Ohm', email: 'otto@example.org' },
+            ],
+          })
+        }
+
+        if (url.includes('/settings/oncall')) {
+          return Response.json({
+            weekStartWeekday: 1,
+            startTime: '07:00',
+            durationDays: 7,
+            swapRequiresAdminApproval: true,
+            escalateToGroupAfterMin: 10,
+            reminderUnconfirmedH: 24,
+            reminderRepeatH: 24,
+            unfilledWarningDays: 14,
+            defaultPoolId: poolId,
+          })
+        }
+
+        if (url.includes('/shifts/generate')) {
+          return Response.json({ created: 1, skipped: 0, overlapping: 0 })
+        }
+
+        if (url.includes('/v1/oncall/shifts?')) {
+          return Response.json({ shifts })
+        }
+
+        if (method === 'DELETE') {
+          return new Response(null, { status: 204 })
+        }
+
+        if (method === 'PATCH') {
+          return Response.json(shifts[0])
+        }
+
+        return Response.json({ events: [], comments: [], technician: null, overlapping: [] })
+      }),
+    )
+  }
+
+  it('asks before it deletes and names the technician who is told', async () => {
+    const calls: Call[] = []
+
+    stubPlan(calls, [shiftOf(shiftId, 'CONFIRMED', technicianId)])
+    renderPlan()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Löschen' }))
+
+    const dialog = await screen.findByRole('dialog')
+
+    expect(dialog.textContent).toContain('Tina Technik')
+    expect(dialog.textContent).toContain('benachrichtigt')
+    expect(document.activeElement?.textContent).toBe('Abbrechen')
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    const confirm = (await screen.findByRole('dialog')).querySelectorAll('button')[1]!
+    fireEvent.click(confirm)
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true))
+  })
+
+  it('keeps a planned shift published when its technician changes, a draft stays a draft', async () => {
+    const calls: Call[] = []
+    const draftId = '66666666-6666-4666-8666-666666666666'
+
+    stubPlan(calls, [
+      shiftOf(shiftId, 'PLANNED', technicianId),
+      shiftOf(draftId, 'DRAFT', technicianId),
+    ])
+    renderPlan()
+
+    await screen.findAllByRole('option', { name: 'Otto Ohm' })
+    const selects = screen.getAllByRole('combobox', { name: 'Zugewiesen an' })
+
+    for (const select of selects) {
+      fireEvent.change(select, { target: { value: otherId } })
+    }
+
+    await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(2))
+    const bodies = calls.filter((call) => call.method === 'PATCH')
+
+    expect(bodies.find((call) => call.url.endsWith(shiftId))?.body).toEqual({
+      userId: otherId,
+      publish: true,
+    })
+    expect(bodies.find((call) => call.url.endsWith(draftId))?.body).toEqual({ userId: otherId })
+  })
+
+  it('publishes every draft of the week with one button', async () => {
+    const calls: Call[] = []
+    const secondId = '66666666-6666-4666-8666-666666666666'
+
+    stubPlan(calls, [shiftOf(shiftId, 'DRAFT', technicianId), shiftOf(secondId, 'DRAFT', otherId)])
+    renderPlan()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Alle Entwürfe veröffentlichen (2)' }),
+    )
+
+    expect(await screen.findByText('2 von 2 Entwürfen veröffentlicht.')).toBeTruthy()
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+      { publish: true },
+      { publish: true },
+    ])
+  })
+
+  it('offers no technician choice for all pools', async () => {
+    stubPlan([], [shiftOf(shiftId, 'PLANNED', technicianId)])
+    renderPlan()
+
+    await screen.findByRole('combobox', { name: 'Zugewiesen an' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Pool' }), { target: { value: '' } })
+
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('combobox', { name: 'Zugewiesen an' }) as HTMLSelectElement).disabled,
+      ).toBe(true),
+    )
+    expect(screen.getByRole('combobox', { name: 'Zugewiesen an' }).getAttribute('title')).toBe(
+      'Pool wählen, um zuzuweisen',
+    )
+  })
+
+  it('snaps a chosen day to the start of its week and names the calendar week', async () => {
+    stubPlan([], [])
+    const { container } = renderPlan()
+
+    // The settings are read: the week of today is set, then the user chooses.
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.some((call) => String(call[0]).includes('/settings/oncall')),
+      ).toBe(true),
+    )
+    await screen.findByText('Keine Schichten in dieser Woche.')
+    const input = container.querySelector('input[type="date"]') as HTMLInputElement
+
+    // Thursday 03.12.2026 belongs to the week of Monday 30.11.
+    fireEvent.change(input, { target: { value: '2026-12-03' } })
+
+    expect(input.value).toBe('2026-11-30')
+    expect(screen.getByTestId('planning-week-label').textContent).toBe('KW 49 · 30.11.–06.12.')
+  })
+
+  it('starts the week on the Berlin Monday also in the first hour after midnight', async () => {
+    // Monday 07.12.2026, 00:30 in Berlin is Sunday 23:30 UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-06T23:30:00.000Z'))
+
+    try {
+      stubPlan([], [])
+      const { container } = renderPlan()
+
+      await waitFor(() =>
+        expect((container.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
+          '2026-12-07',
+        ),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('clears the message of the last action when the week changes', async () => {
+    stubPlan([], [])
+    renderPlan()
+
+    const generate = await screen.findByRole('button', { name: 'Schichten erzeugen' })
+    await waitFor(() => expect((generate as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(generate)
+
+    expect(await screen.findByText(/1 Schichten erzeugt/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nächste Woche' }))
+
+    expect(screen.queryByText(/1 Schichten erzeugt/)).toBeNull()
+  })
+})
+
+describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
+  const technicianId = '44444444-4444-4444-8444-444444444444'
+  const otherPoolId = '88888888-8888-4888-8888-888888888888'
+
+  // Monday 07.12.2026 07:00 to Thursday 10.12.2026 17:00 in Berlin.
+  const block = {
+    ...weekShift(),
+    state: 'PLANNED',
+    userId: technicianId,
+    technician: {
+      id: technicianId,
+      givenName: 'Tina',
+      familyName: 'Technik',
+      email: 'tina@example.org',
+    },
+    startsAt: '2026-12-07T06:00:00.000Z',
+    endsAt: '2026-12-10T16:00:00.000Z',
+    patterns: [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+  }
+
+  function stubWith(otherShift: Record<string, unknown>) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-06T12:00:00.000Z'))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+
+        if (url.includes('/v1/me')) {
+          return Response.json({
+            user: {
+              id: '11111111-1111-4111-8111-111111111111',
+              email: 'admin@example.org',
+              locale: 'de',
+              roles: ['admin'],
+              permissions: ['oncall.read', 'oncall.admin', 'oncall.plan', 'oncall.read_names'],
+            },
+          })
+        }
+
+        if (url.includes('/members')) {
+          return Response.json({
+            members: [
+              {
+                id: technicianId,
+                givenName: 'Tina',
+                familyName: 'Technik',
+                email: 'tina@example.org',
+              },
+            ],
+          })
+        }
+
+        if (url.includes('/settings/oncall')) {
+          return Response.json({ weekStartWeekday: 1, defaultPoolId: poolId })
+        }
+
+        if (url.includes('/v1/oncall/shifts?')) {
+          return Response.json({
+            shifts: url.includes('poolId=')
+              ? [block]
+              : [block, { ...otherShift, poolId: otherPoolId }],
+          })
+        }
+
+        return Response.json({ groups: [] })
+      }),
+    )
+  }
+
+  function renderBoth() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    return render(
+      <QueryClientProvider client={client}>
+        <I18nextProvider i18n={i18n}>
+          <PlanningSection
+            defaultPoolId={poolId}
+            mayAdmin
+            mayPlan
+            pools={[
+              { id: poolId, name: 'Verwaltung' },
+              { id: otherPoolId, name: 'Elektro' },
+            ]}
+          />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    )
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the pattern of a block shift and warns about an overlapping duty elsewhere', async () => {
+    stubWith({
+      ...block,
+      id: '99999999-9999-4999-8999-999999999999',
+      startsAt: '2026-12-08T11:00:00.000Z',
+      endsAt: '2026-12-08T13:00:00.000Z',
+      patterns: [],
+    })
+    renderBoth()
+
+    expect((await screen.findByTestId('planning-pattern')).textContent).toBe(
+      'Mo–Do, täglich 07:00–17:00',
+    )
+    expect((await screen.findByTestId('planning-double-booking')).textContent).toBe(
+      'Bereits eingeteilt in Elektro',
+    )
+  })
+
+  it('does not warn when the daily windows of the two shifts never meet', async () => {
+    stubWith({
+      ...block,
+      id: '99999999-9999-4999-8999-999999999999',
+      // The night duty of the other pool: 18:00 to 06:00 every day.
+      startsAt: '2026-12-07T17:00:00.000Z',
+      endsAt: '2026-12-11T05:00:00.000Z',
+      patterns: [{ weekdays: [1, 2, 3, 4], dailyStart: '18:00', dailyEnd: '06:00' }],
+    })
+    renderBoth()
+
+    await screen.findByTestId('planning-pattern')
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.filter((call) => String(call[0]).includes('/v1/oncall/shifts?')),
+      ).toHaveLength(2),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('planning-double-booking')).toBeNull()
   })
 })

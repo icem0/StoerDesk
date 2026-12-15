@@ -1,7 +1,7 @@
 # WP-M46-05: the German interface speaks German
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: —
 phase: 46
 milestone: m46
@@ -89,8 +89,9 @@ passes after it.
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
+- Files changed: de `settings.json`, `common.json`, `object.json`, `ticket.json`, `help.json`, `packages/shared/src/i18n/server.de.json`, `scripts/i18n-check.ts`, `scripts/i18n-language-allowlist.json`, and the tests that asserted the English texts.
+- Interfaces added: the language check of `i18n:check` (identical value or at least as many English as German function words) and its allowlist.
+- Verified: `i18n:check` green; web admin/objects/settings tests, shared tests.
+- Beyond the list: `help.users.missingMore`, `ticket.internal.create.errors.reportTimeFuture`, the test notification body (web and server) and `admin.email.standardTest`/`standardTicket` were half English too.
 - Follow-up WP: none
-- Open question (if any):
+- Open question (if any): none

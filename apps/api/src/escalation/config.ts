@@ -1,4 +1,4 @@
-import { asc, notInArray } from 'drizzle-orm'
+import { asc, notInArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   ESCALATION_DEADLINE_ROOT,
@@ -498,6 +498,29 @@ export async function writeEscalationConfig(
   database: Db,
   body: unknown,
 ): Promise<EscalationConfig> {
+  return withEscalationConfigLock(database, (tx) => writeEscalationConfigLocked(tx, body))
+}
+
+/**
+ * Runs one write of the escalation configuration under the shared
+ * transaction-scoped advisory lock (WP-M46-01, §7.9). The stage write cascades
+ * into the rules, so both writers take the **same** key: two writes run one
+ * after the other, each reads what it validates inside its transaction, and
+ * the last one wins as a whole — no `duplicate key` from two transactions that
+ * delete and reinsert the same rule keys at once.
+ */
+async function withEscalationConfigLock<T>(
+  database: Db,
+  write: (tx: Db) => Promise<T>,
+): Promise<T> {
+  return database.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('stoerdesk.escalation_config'))`)
+
+    return write(tx as unknown as Db)
+  })
+}
+
+async function writeEscalationConfigLocked(database: Db, body: unknown): Promise<EscalationConfig> {
   const stageRows = await database
     .select({
       key: escalationStages.key,
@@ -743,6 +766,10 @@ export async function writeEscalationStages(
   database: Db,
   body: unknown,
 ): Promise<EscalationConfig> {
+  return withEscalationConfigLock(database, (tx) => writeEscalationStagesLocked(tx, body))
+}
+
+async function writeEscalationStagesLocked(database: Db, body: unknown): Promise<EscalationConfig> {
   const parsed = escalationStagesBodySchema.safeParse(body)
 
   if (!parsed.success) {

@@ -402,7 +402,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const picker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
+      /Farbwähler \(Oberfläche\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     expect(picker.value).toBe('#1d4ed8')
 
@@ -442,7 +442,7 @@ describe('BrandingPage', () => {
     renderPage()
 
     const picker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
+      /Farbwähler \(interner Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     expect(picker.value).toBe('#7f1d1d')
 
@@ -482,10 +482,10 @@ describe('BrandingPage', () => {
     renderPage()
 
     const commentPicker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
+      /Farbwähler \(interner Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     const accentPicker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
+      /Farbwähler \(Oberfläche\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
 
     fireEvent.change(commentPicker, { target: { value: '#450a0a' } })
@@ -526,10 +526,10 @@ describe('BrandingPage', () => {
     renderPage()
 
     const commentPicker = (await screen.findByLabelText(
-      /Picker \(internen Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
+      /Farbwähler \(interner Kommentar\)|Picker \(internal comment\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
     const accentPicker = (await screen.findByLabelText(
-      /Picker \(Interface\)|Picker \(interface\)/i, { selector: 'input, select' }
+      /Farbwähler \(Oberfläche\)|Picker \(interface\)/i, { selector: 'input, select' }
     )) as HTMLInputElement
 
     expect(commentPicker.disabled).toBe(true)

@@ -212,6 +212,27 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
+    it('keeps a free Tuesday between Monday and Wednesday free (WP-M46-08)', async () => {
+      const poolId = await poolWithPlan('Montag und Mittwoch', [
+        { weekday: 1, start: '08:00', end: '16:00' },
+        { weekday: 3, start: '08:00', end: '16:00' },
+      ])
+
+      const generated = await postGenerate({ poolId, from: WEEK_FROM, to: WEEK_TO })
+      expect(generated.statusCode).toBe(200)
+
+      const shifts = await db
+        .select({ patternBlocks: oncallShifts.patternBlocks })
+        .from(oncallShifts)
+        .where(eq(oncallShifts.poolId, poolId))
+
+      const weekdays = shifts.flatMap((shift) =>
+        (shift.patternBlocks ?? []).map((block) => block.weekdays),
+      )
+
+      expect(weekdays).toEqual([[1], [3]])
+    })
+
     it('names the technician only inside the pattern of the block', async () => {
       const monday = await db
         .select({ id: oncallShifts.id })

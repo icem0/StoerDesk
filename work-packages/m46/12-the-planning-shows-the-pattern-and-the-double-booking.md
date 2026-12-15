@@ -1,7 +1,7 @@
 # WP-M46-12: the planning shows the pattern and the double booking
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M46-11
 phase: 46
 milestone: m46
@@ -86,8 +86,4 @@ the gate is reported as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP:
-- Open question (if any):
+Done. Shift list (GET /oncall/shifts) now returns `patterns` (array of {weekdays, dailyStart, dailyEnd}); continuous shifts return []. Deviation from the spec: an array instead of a single `pattern | null`, because ADR-0080 weekly shifts can have several blocks. Planning grid shows the pattern line (`planning-pattern`), a double-booking warning per row (`planning-double-booking`, pattern aware, compares against shifts of all pools in DRAFT/PLANNED/CONFIRMED/SWAP_REQUESTED), marks select options of technicians already booked elsewhere, and shows a hint for shifts in the past (`planning-past`). Tests: routes.integration.spec (patterns), planning-section.test.tsx (pattern line, overlap warning, no warning for night windows).

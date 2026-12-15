@@ -1,11 +1,12 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, UNSAFE_DataRouterContext, useBlocker } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
   escalationFirstStageKey,
   escalationRuleConfigSchema,
+  escalationStagesBodySchema,
   type EscalationConfig,
   type EscalationRuleConfig,
   type EscalationStageConfig,
@@ -77,6 +78,92 @@ function errorMessage(t: TFunction<'settings'>, error: unknown): string {
       : 'unknown'
 
   return t(`admin.escalation.errors.${code}`)
+}
+
+/**
+ * The message of a failed save of the draft (WP-M46-01): the code of the
+ * answer names it — the field paths of `invalid_request`, an unknown target,
+ * an expired session, a missing permission. „Stufen ungültig“ is only the
+ * chain issue of the stage write.
+ */
+function draftErrorMessage(
+  t: TFunction<'settings'>,
+  error: unknown,
+  step: 'stages' | 'rules',
+): string {
+  if (!(error instanceof ApiError)) {
+    return t('admin.escalation.errors.unknown')
+  }
+
+  if (error.code === 'session_invalid' || error.code === 'forbidden') {
+    return t(`admin.escalation.errors.${error.code}`)
+  }
+
+  const raw = (error.params as Record<string, unknown> | undefined)?.fields
+  const fields = Array.isArray(raw)
+    ? raw.map(String).join(', ')
+    : typeof raw === 'string'
+      ? raw
+      : ''
+
+  if (error.code === 'invalid_request') {
+    return step === 'stages'
+      ? t('admin.escalation.errors.stageChainInvalid')
+      : t('admin.escalation.errors.invalidFields', { fields })
+  }
+
+  if (error.code === 'invalid_target' || error.code === 'invalid_status_key') {
+    return t(`admin.escalation.errors.${error.code}`, { fields })
+  }
+
+  return t('admin.escalation.errors.unknown')
+}
+
+/** The same JSON — the draft equals the saved state (WP-M46-01). */
+function sameConfig(left: EscalationConfig, right: EscalationConfig): boolean {
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
+/**
+ * Asks before the page is left with an unsaved draft (WP-M46-01): the router
+ * blocker for a navigation inside the app — only inside a data router — and
+ * `beforeunload` for a reload or a closed tab.
+ */
+function LeaveGuard({ when, message }: { when: boolean; message: string }) {
+  const dataRouter = useContext(UNSAFE_DataRouterContext)
+
+  useEffect(() => {
+    if (!when) {
+      return undefined
+    }
+
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', warn)
+
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [when])
+
+  return dataRouter === null ? null : <RouterLeaveGuard message={message} when={when} />
+}
+
+function RouterLeaveGuard({ when, message }: { when: boolean; message: string }) {
+  const blocker = useBlocker(when)
+
+  useEffect(() => {
+    if (blocker.state === 'blocked') {
+      if (window.confirm(message)) {
+        blocker.proceed()
+      } else {
+        blocker.reset()
+      }
+    }
+  }, [blocker, message])
+
+  return null
 }
 
 /** The message of a configuration that could not be read — never the text of a failed save. */
@@ -170,26 +257,73 @@ export function EscalationPage() {
   const [editingStageKey, setEditingStageKey] = useState<string | null>(null)
   const [dragStageKey, setDragStageKey] = useState<string | null>(null)
   const [savedConfig, setSavedConfig] = useState<EscalationConfig | null>(null)
-  const config = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
+  const saved = savedConfig ?? configQuery.data ?? { stages: [], rules: [] }
+  // The draft of the stages and their rules (WP-M46-01, `specs/13-ui.md`
+  // §14.14): no field sends a request; the save bar sends the draft.
+  const [draft, setDraft] = useState<EscalationConfig | null>(null)
+  const config = draft ?? saved
+  const dirty = draft !== null && !sameConfig(draft, saved)
+  // Remounts the rule editors after „Verwerfen“ and after a save, so they read
+  // the restored or the saved rule again.
+  const [formVersion, setFormVersion] = useState(0)
+  const [invalidStageKey, setInvalidStageKey] = useState<string | null>(null)
+  const [draftInvalid, setDraftInvalid] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
 
-  const saveRules = useMutation({
-    mutationFn: (body: { rules: EscalationRuleConfig[] }) =>
-      apiFetch<unknown>('/v1/escalation/config', {
-        method: 'PUT',
-        headers: jsonHeaders,
-        body: JSON.stringify(body),
-      }),
-    onSuccess: (saved) => setSavedConfig({ ...config, rules: (saved as EscalationConfig).rules }),
-  })
+  function changeDraft(next: EscalationConfig) {
+    setDraft(next)
+    setDraftInvalid(false)
+    setInvalidStageKey(null)
+    setJustSaved(false)
+    saveDraft.reset()
+  }
 
-  const saveStages = useMutation({
-    mutationFn: (body: { stages: EscalationStageConfig[] }) =>
-      apiFetch<unknown>('/v1/escalation/stages', {
-        method: 'PUT',
-        headers: jsonHeaders,
-        body: JSON.stringify(body),
-      }),
-    onSuccess: (saved) => setSavedConfig({ ...config, stages: (saved as EscalationConfig).stages }),
+  const saveDraft = useMutation({
+    // Stages first, then rules — one after the other, never in parallel: the
+    // rules may name a new stage, a removed stage takes its rules along.
+    mutationFn: async (next: EscalationConfig): Promise<EscalationConfig> => {
+      let result: EscalationConfig = saved
+      const stagesChanged = JSON.stringify(next.stages) !== JSON.stringify(saved.stages)
+      const rulesChanged = JSON.stringify(next.rules) !== JSON.stringify(saved.rules)
+
+      if (stagesChanged) {
+        try {
+          result = await apiFetch<EscalationConfig>('/v1/escalation/stages', {
+            method: 'PUT',
+            headers: jsonHeaders,
+            body: JSON.stringify({ stages: next.stages }),
+          })
+        } catch (error) {
+          throw { step: 'stages' as const, error }
+        }
+      }
+
+      if (rulesChanged) {
+        const stageKeys = new Set(next.stages.map((stage) => stage.key))
+
+        try {
+          result = await apiFetch<EscalationConfig>('/v1/escalation/config', {
+            method: 'PUT',
+            headers: jsonHeaders,
+            body: JSON.stringify({
+              rules: next.rules.filter(
+                (rule) => rule.stageKey === null || stageKeys.has(rule.stageKey),
+              ),
+            }),
+          })
+        } catch (error) {
+          throw { step: 'rules' as const, error }
+        }
+      }
+
+      return result
+    },
+    onSuccess: (answer) => {
+      setSavedConfig(answer)
+      setDraft(null)
+      setFormVersion((version) => version + 1)
+      setJustSaved(true)
+    },
   })
 
   const importConfig = useMutation({
@@ -207,8 +341,10 @@ export function EscalationPage() {
         body: JSON.stringify({ rules: merged.rules }),
       })
     },
-    onSuccess: (saved, merged) => {
-      setSavedConfig({ stages: merged.stages, rules: saved.rules })
+    onSuccess: (answer, merged) => {
+      setSavedConfig({ stages: merged.stages, rules: answer.rules })
+      setDraft(null)
+      setFormVersion((version) => version + 1)
       setPlan(null)
     },
   })
@@ -335,21 +471,66 @@ export function EscalationPage() {
 
   const rulesOfStage = (key: string) => config.rules.filter((rule) => rule.stageKey === key)
 
-  /** Saves a new arrangement of the stages (WP-M52-03): the order is only the view. */
+  /** Puts a new arrangement of the stages into the draft (WP-M52-03): the order is only the view. */
   function moveStage(fromKey: string, toKey: string) {
     if (firstStageKey === null || fromKey === toKey) {
       return
     }
 
-    saveStages.mutate({ stages: arrangeStages(config.stages, firstStageKey, fromKey, toKey) })
+    changeDraft({ ...config, stages: arrangeStages(config.stages, firstStageKey, fromKey, toKey) })
   }
 
-  /** Saves one changed stage: the server keeps the chain as a whole. */
+  /** Puts one changed stage into the draft: the server keeps the chain as a whole. */
   function saveStage(key: string, change: Partial<EscalationStageConfig>) {
-    saveStages.mutate({
+    changeDraft({
+      ...config,
       stages: config.stages.map((entry) => (entry.key === key ? { ...entry, ...change } : entry)),
     })
   }
+
+  /**
+   * Validates the draft with the shared schemas and saves it (WP-M46-01). An
+   * invalid draft marks the stage of the first failing path and sends nothing.
+   */
+  function submitDraft() {
+    if (draft === null) {
+      return
+    }
+
+    const stagesResult = escalationStagesBodySchema.safeParse({ stages: draft.stages })
+
+    if (!stagesResult.success) {
+      const index = stagesResult.error.issues[0]?.path[1]
+
+      setDraftInvalid(true)
+      setInvalidStageKey(typeof index === 'number' ? (draft.stages[index]?.key ?? null) : null)
+      return
+    }
+
+    const invalidRule = draft.rules.find(
+      (rule) => !escalationRuleConfigSchema.safeParse(rule).success,
+    )
+
+    if (invalidRule !== undefined) {
+      setDraftInvalid(true)
+      setInvalidStageKey(invalidRule.stageKey)
+      return
+    }
+
+    setDraftInvalid(false)
+    setInvalidStageKey(null)
+    saveDraft.mutate(draft)
+  }
+
+  function discardDraft() {
+    setDraft(null)
+    setDraftInvalid(false)
+    setInvalidStageKey(null)
+    saveDraft.reset()
+    setFormVersion((version) => version + 1)
+  }
+
+  const saveFailure = saveDraft.error as { step?: 'stages' | 'rules'; error?: unknown } | null
 
   return (
     <section className="flex flex-col gap-4">
@@ -360,7 +541,7 @@ export function EscalationPage() {
       <div className="flex flex-wrap items-center gap-2" data-testid="escalation-tabs">
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.escalation.tabs.stages') })}
+          topic={t('admin.escalation.tabs.stages')}
           text={t('help:escalation.stagesMore')}
         />
         <button
@@ -399,10 +580,7 @@ export function EscalationPage() {
       ) : null}
 
       {plan !== null ? (
-        <div
-          className="flex flex-col gap-2 panel p-3"
-          data-testid="escalation-import-preview"
-        >
+        <div className="flex flex-col gap-2 panel p-3" data-testid="escalation-import-preview">
           <p className="text-sm text-slate-200">
             {t('admin.escalation.transfer.summary', {
               stagesAdded: plan.stagesAdded.length,
@@ -454,12 +632,6 @@ export function EscalationPage() {
         </div>
       ) : null}
 
-      {saveRules.isError ? (
-        <p role="alert" className="text-sm text-rose-400">
-          {errorMessage(t, saveRules.error)}
-        </p>
-      ) : null}
-
       <div className="flex flex-col gap-4">
         <ol className="flex flex-col" data-testid="escalation-stage-list">
           {config.stages.map((stage, stageIndex) => {
@@ -494,9 +666,15 @@ export function EscalationPage() {
                 }}
               >
                 <div
+                  aria-invalid={invalidStageKey === key ? true : undefined}
                   className={`min-w-0 rounded-lg border bg-slate-900 ${
-                    stage.active ? 'border-slate-700' : 'border-dashed border-slate-700 opacity-80'
+                    invalidStageKey === key
+                      ? 'border-rose-500'
+                      : stage.active
+                        ? 'border-slate-700'
+                        : 'border-dashed border-slate-700 opacity-80'
                   }`}
+                  data-testid={`escalation-stage-card-${key}`}
                 >
                   <header className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -682,14 +860,16 @@ export function EscalationPage() {
                         <p className="mt-1 text-xs text-rose-300">
                           {t('admin.escalation.stage.removeRules')}
                           {': '}
-                          {stageRules.map((rule) => rule.key).join(', ') || '—'}
+                          {stageRules.length > 0 ? stageName(key) : '—'}
                         </p>
                         <div className="mt-2 flex gap-2">
                           <button
                             className="min-h-11 rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
                             onClick={() => {
-                              void saveStages.mutate({
+                              // The rules of the stage leave the draft with it.
+                              changeDraft({
                                 stages: withoutStage(config.stages, key, firstStageKey),
+                                rules: config.rules.filter((rule) => rule.stageKey !== key),
                               })
                               setRemoveCandidate(null)
                             }}
@@ -711,6 +891,7 @@ export function EscalationPage() {
                     {stageRule === undefined ? null : (
                       <div data-testid={`escalation-rules-${key}`}>
                         <RuleForm
+                          key={`${stageRule.key}:${formVersion}`}
                           rule={stageRule}
                           canWrite={canWrite}
                           channels={channelsQuery.data?.channels ?? []}
@@ -723,7 +904,8 @@ export function EscalationPage() {
                           users={userTargets}
                           stageNames={stageLabels}
                           onSave={(next) =>
-                            void saveRules.mutate({
+                            changeDraft({
+                              ...config,
                               rules: config.rules.map((entry) =>
                                 entry.key === stageRule.key ? next : entry,
                               ),
@@ -749,17 +931,58 @@ export function EscalationPage() {
             </Link>
             <HelpPopover
               className={popoverClass}
-              label={t('help:triggerFor', { name: t('admin.escalation.stage.add') })}
+              topic={t('admin.escalation.stage.add')}
               text={t('help:escalation.chainMore')}
             />
           </div>
         ) : null}
 
-        {saveStages.isError ? (
-          <p role="alert" className="text-sm text-rose-400">
-            {t('admin.escalation.errors.stageChainInvalid')}
-          </p>
+        {canWrite && (dirty || saveDraft.isPending || justSaved || saveDraft.isError) ? (
+          <div
+            className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/95 p-3 shadow-lg"
+            data-testid="escalation-save-bar"
+          >
+            {dirty || saveDraft.isPending ? (
+              <>
+                <button
+                  className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+                  disabled={saveDraft.isPending}
+                  onClick={submitDraft}
+                  type="button"
+                >
+                  {t('admin.escalation.draft.save')}
+                </button>
+                <button
+                  className="min-h-11 rounded bg-slate-700 px-4 py-2 text-sm text-slate-100 hover:bg-slate-600 disabled:opacity-50"
+                  disabled={saveDraft.isPending}
+                  onClick={discardDraft}
+                  type="button"
+                >
+                  {t('admin.escalation.draft.discard')}
+                </button>
+              </>
+            ) : null}
+            <span aria-live="polite" className="text-sm text-slate-300">
+              {saveDraft.isPending
+                ? t('admin.escalation.draft.saving')
+                : justSaved && !dirty
+                  ? t('admin.escalation.draft.saved')
+                  : ''}
+            </span>
+            {draftInvalid ? (
+              <p role="alert" className="text-sm text-rose-400">
+                {t('admin.escalation.draft.invalid')}
+              </p>
+            ) : null}
+            {saveDraft.isError ? (
+              <p role="alert" className="text-sm text-rose-400">
+                {draftErrorMessage(t, saveFailure?.error, saveFailure?.step ?? 'rules')}
+              </p>
+            ) : null}
+          </div>
         ) : null}
+
+        <LeaveGuard message={t('admin.escalation.draft.leaveConfirm')} when={dirty} />
 
         {!canWrite ? (
           <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
@@ -929,7 +1152,7 @@ export function AddStageForm({
         </label>
         <HelpPopover
           className={popoverClass}
-          label={t('help:triggerFor', { name: t('admin.escalation.stage.key') })}
+          topic={t('admin.escalation.stage.key')}
           text={t('help:escalation.stageIdMore')}
         />
         <label className="flex min-h-11 items-center gap-2 text-xs text-slate-400">
@@ -987,10 +1210,10 @@ function RuleForm({
   onSave: (next: EscalationRuleConfig) => void
 }) {
   const { t } = useTranslation('settings')
+  // Every change goes into the draft, valid or not (WP-M46-01): „Speichern“
+  // validates the draft and names the place of the error.
   function apply(next: EscalationRuleConfig) {
-    if (escalationRuleConfigSchema.safeParse(next).success) {
-      onSave(next)
-    }
+    onSave(next)
   }
 
   return (
@@ -1019,7 +1242,7 @@ function RuleForm({
             </h4>
             <HelpPopover
               className={`${popoverClass} -my-3`}
-              label={t('help:triggerFor', { name: t('admin.escalation.rule.displayCondition') })}
+              topic={t('admin.escalation.rule.displayCondition')}
               text={t('help:escalation.displayConditionMore')}
             />
           </header>
@@ -1039,7 +1262,7 @@ function RuleForm({
             </h4>
             <HelpPopover
               className={`${popoverClass} -my-3`}
-              label={t('help:triggerFor', { name: t('admin.escalation.rule.actions') })}
+              topic={t('admin.escalation.rule.actions')}
               text={t('help:escalation.actionsMore')}
             />
           </header>

@@ -14,8 +14,8 @@ describe('server t()', () => {
   })
 
   it('names the test notification in both locales', () => {
-    expect(t('de', 'notification.test_title')).toBe('StörDesk test')
-    expect(t('de', 'notification.test_body')).toBe('This ist a test notification.')
+    expect(t('de', 'notification.test_title')).toBe('StörDesk-Test')
+    expect(t('de', 'notification.test_body')).toBe('Dies ist eine Testbenachrichtigung.')
     expect(t('en', 'notification.test_title')).toBe('StörDesk test')
     expect(t('en', 'notification.test_body')).toBe('This is a test notification.')
   })

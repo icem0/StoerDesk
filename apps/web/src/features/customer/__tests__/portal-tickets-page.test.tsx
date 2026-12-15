@@ -112,26 +112,6 @@ describe('PortalTicketsPage', () => {
     expect(screen.queryByTestId('ticket-detail')).toBeNull()
   })
 
-  it('shows only the information notice when the customer portal is switched off', async () => {
-    stubFetch((url) =>
-      url.includes('/v1/me')
-        ? Response.json({})
-        : Response.json({ code: 'customer_portal_disabled', params: {} }, { status: 403 }),
-    )
-    renderPage()
-
-    const notice = await screen.findByText(
-      'Das Kundenportal ist in dieser Installation abgeschaltet.',
-    )
-
-    expect(notice.getAttribute('role')).toBe('status')
-    expect(notice.getAttribute('class')).toContain('text-slate-700')
-    expect(notice.getAttribute('class')).not.toContain('text-red-700')
-    expect(screen.queryByRole('heading', { name: 'Meine Meldungen' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Meine Anlagen' })).toBeNull()
-    expect(screen.queryByText('Sie haben zurzeit keine offene Meldung.')).toBeNull()
-  })
-
   it('names an empty portal', async () => {
     stubFetch((url) =>
       url.includes('/v1/customer/tickets')
@@ -141,5 +121,19 @@ describe('PortalTicketsPage', () => {
     renderPage()
 
     expect(await screen.findByText('Sie haben zurzeit keine offene Meldung.')).toBeTruthy()
+  })
+
+  it('shows the notice of a switched-off portal alone (WP-M46-06)', async () => {
+    stubFetch((url) =>
+      url.includes('/v1/customer/tickets')
+        ? Response.json({ code: 'customer_portal_disabled', params: {} }, { status: 403 })
+        : Response.json({ objects: [] }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('portal-disabled')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText('Sie haben zurzeit keine offene Meldung.')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
 })

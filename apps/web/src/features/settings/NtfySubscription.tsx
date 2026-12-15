@@ -79,7 +79,7 @@ export function NtfySubscription(options: NtfySubscriptionOptions = {}) {
         <h2 className="text-lg font-semibold">{t('ntfy.subscribe')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('ntfy.subscribe') })}
+          topic={t('ntfy.subscribe')}
           text={t('ntfy.selectionHint')}
         />
       </div>

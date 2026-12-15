@@ -76,7 +76,7 @@ export function RoleCheckboxes({
         {t('admin.users.fields.rolesLabel')}
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.users.fields.rolesLabel') })}
+          topic={t('admin.users.fields.rolesLabel')}
           text={t('admin.users.fields.customerHint')}
         />
       </legend>
@@ -124,7 +124,7 @@ export function PermissionOverrideGroups({
         {t('admin.users.fields.permissionsLabel')}
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.users.fields.permissionsLabel') })}
+          topic={t('admin.users.fields.permissionsLabel')}
           text={t('admin.users.fields.overridesHint')}
         />
       </legend>

@@ -32,17 +32,15 @@ function formatDate(value: string, locale: string): string {
   return new Date(value).toLocaleString(locale)
 }
 
-/** Whether the server says that the customer portal of the instance is off. */
-function isPortalDisabled(error: unknown): boolean {
-  return error instanceof ApiError && error.code === 'customer_portal_disabled'
-}
-
 /**
  * The portal of a switched-off installation (§19.13, ADR-0062): the customer
  * sees a clear notice instead of an empty list.
  */
 function portalNotice(t: TFunction<'customer'>, error: unknown): string {
-  const code = isPortalDisabled(error) ? 'customer_portal_disabled' : 'internal_error'
+  const code =
+    error instanceof ApiError && error.code === 'customer_portal_disabled'
+      ? 'customer_portal_disabled'
+      : 'internal_error'
 
   return t(`auth.errors.${code}`)
 }
@@ -88,13 +86,16 @@ export function PortalTicketsPage() {
     }
   }, [singleOpen, navigate])
 
-  const portalDisabled =
-    isPortalDisabled(ticketsQuery.error) || isPortalDisabled(objectsQuery.error)
+  // A switched-off portal is a state of the installation, not an error: the
+  // page shows the notice alone, without list headings (WP-M46-06).
+  const portalOff =
+    ticketsQuery.error instanceof ApiError && ticketsQuery.error.code === 'customer_portal_disabled'
 
-  if (portalDisabled) {
+  if (portalOff) {
     return (
       <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-        <p className="text-sm text-slate-700" role="status">
+        <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
+        <p className="text-sm text-slate-600" data-testid="portal-disabled" role="status">
           {t('portal.disabled')}
         </p>
       </main>
@@ -108,7 +109,7 @@ export function PortalTicketsPage() {
           <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('portal.title') })}
+            topic={t('portal.title')}
             text={[t('portal.hint'), t('portal.addressHint')].join('\n\n')}
           />
         </div>

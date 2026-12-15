@@ -91,16 +91,8 @@ box“ fails before the change.
 
 ## Handoff
 
-- Files changed: the public QR landing page, the public report form and the
-  customer portal page; the German and English `ticket` and `customer`
-  locales; the three matching web test files; this WP, the backlog, the
-  changelog and the repository map
-- Interfaces added: the landing link to a new report carries `?neu=1` and
-  the form omits the duplicate box for that visit; an unknown or inactive QR
-  token has the state „QR-Code ungültig“ without a dead-end action; a
-  switched-off customer portal shows only its neutral notice
-- Verified: `npm run check:static` (typecheck, lint, i18n and work-package
-  checks) and the complete `npx vitest run` suite
+- Files changed: `qr-landing-page.tsx`, `report-form-page.tsx`, `portal-tickets-page.tsx`, de/en `ticket.json` and `customer.json` + the three tests.
+- Interfaces added: `/m/:token/neu?neu=1`; i18n `report.landing.invalidTitle`, `report.landing.invalidText`, `portal.disabled`.
+- Verified: web tests of tickets and customer (123), the `neu=1` test fails without the change.
 - Follow-up WP: none
-- Open question (if any): should the landing page `/m/:token` carry the 112
-  notice as well (`PLAN.md` §2 names the form and the sticker only)?
+- Open question (if any): none

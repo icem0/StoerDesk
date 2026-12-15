@@ -7,6 +7,7 @@ import { PERMISSIONS } from '@stoerdesk/shared'
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { ticketEvents, ticketPauses, tickets } from '../db/schema'
+import { readFinalStatusKeys } from './status-service'
 
 /**
  * Wait reasons of the timeline (`specs/05-timeline.md` §5.2, WP-M6-05).
@@ -20,7 +21,17 @@ import { ticketEvents, ticketPauses, tickets } from '../db/schema'
 type Db = Database['database']
 type DbLike = Pick<Db, 'select' | 'update'>
 
-const NON_PAUSABLE = new Set(['ACKNOWLEDGED', 'CLOSED', 'CANCELLED'])
+/**
+ * An acknowledged ticket met its deadline (§7.2) and a ticket in a status marked
+ * final left the workflow (WP-M46-04): neither is paused.
+ */
+async function isPausable(database: Db, status: string): Promise<boolean> {
+  if (status === 'ACKNOWLEDGED') {
+    return false
+  }
+
+  return !(await readFinalStatusKeys(database)).has(status)
+}
 
 export class PauseError extends Error {
   readonly statusCode: number
@@ -82,7 +93,7 @@ export async function startTicketPause(
       throw new PauseError(404, 'ticket_not_found', { ticketNo: input.ticketNo })
     }
 
-    if (NON_PAUSABLE.has(ticket.status)) {
+    if (!(await isPausable(tx as unknown as Db, ticket.status))) {
       throw new PauseError(409, 'ticket_not_pausable', { status: ticket.status })
     }
 

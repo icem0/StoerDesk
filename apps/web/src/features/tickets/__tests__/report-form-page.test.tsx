@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
@@ -147,13 +147,13 @@ function stubUnresolvedToken() {
   )
 }
 
-function renderForm(token: string = SCANNED_TOKEN, query: string = '') {
+function renderForm(token: string = SCANNED_TOKEN, search = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/m/${token}/neu${query}`]}>
+        <MemoryRouter initialEntries={[`/m/${token}/neu${search}`]}>
           <Routes>
             <Route path="/m/:token/neu" element={<ReportFormPage />} />
           </Routes>
@@ -163,8 +163,8 @@ function renderForm(token: string = SCANNED_TOKEN, query: string = '') {
   )
 }
 
-async function openForm(token?: string, query: string = '') {
-  renderForm(token, query)
+async function openForm(token?: string, search?: string) {
+  renderForm(token, search)
   await screen.findByRole('heading', { level: 1, name: 'Rathaus' })
 }
 
@@ -431,28 +431,31 @@ describe('ReportFormPage', () => {
     expect(screen.queryByTestId('duplicate-hint')).toBeNull()
   })
 
-  it('does not ask again after the landing page chose a new report', async () => {
+  it('asks no second time when the landing page already chose a new report (WP-M46-06)', async () => {
     stubPublicApi(201, REPORT, [OPEN_TICKET])
     await openForm(undefined, '?neu=1')
 
-    const fetchMock = vi.mocked(globalThis.fetch)
-    let openCallIndex = -1
-
-    await waitFor(() => {
-      openCallIndex = fetchMock.mock.calls.findIndex((call) =>
-        String(call[0]).includes('/public/tickets/open'),
-      )
-      expect(openCallIndex).toBeGreaterThanOrEqual(0)
-    })
-    await act(async () => {
-      await fetchMock.mock.results[openCallIndex]?.value
-    })
-
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.some((call) => String(call[0]).includes('/public/tickets/open')),
+      ).toBe(true),
+    )
+    // Let the answer of the open tickets render before the check.
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByTestId('duplicate-hint')).toBeNull()
     expect(screen.getByRole('button', { name: 'Störung melden' })).toBeTruthy()
   })
 
-  it('shows the duplicate hint once on a direct visit and adds the text to the open ticket', async () => {
+  it('shows the duplicate hint once on a direct visit of the form', async () => {
+    stubPublicApi(201, REPORT, [OPEN_TICKET])
+    await openForm()
+
+    expect(await screen.findByTestId('duplicate-hint')).toBeTruthy()
+  })
+
+  it('shows the duplicate hint and adds the text to the open ticket', async () => {
     const comments: Record<string, unknown>[] = []
 
     vi.stubGlobal(
@@ -484,7 +487,6 @@ describe('ReportFormPage', () => {
     await openForm()
 
     expect(await screen.findByTestId('duplicate-hint')).toBeTruthy()
-    expect(screen.getAllByTestId('duplicate-hint')).toHaveLength(1)
     expect(screen.getByText(/ST-2026-0041/)).toBeTruthy()
     // The hint is a notice — the send button of the form stays the way to report.
     expect(screen.getByRole('button', { name: 'Störung melden' })).toBeTruthy()

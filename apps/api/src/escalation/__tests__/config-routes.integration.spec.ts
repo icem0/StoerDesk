@@ -266,6 +266,52 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
+    it('serializes concurrent writes of the configuration (WP-M46-01)', async () => {
+      const rulesBody = (minutes: number) => ({
+        rules: [
+          {
+            key: 'review',
+            stageKey: 'review',
+            condition: {
+              all: [
+                {
+                  field: 'timer_expired',
+                  operator: 'expired',
+                  value: {
+                    reference: 'received_at',
+                    minutes: { low: minutes, normal: minutes, high: minutes, critical: minutes },
+                  },
+                },
+              ],
+            },
+            actions: [],
+            active: true,
+          },
+        ],
+      })
+
+      const first = rulesBody(31)
+      const second = rulesBody(32)
+
+      const responses = await Promise.all([
+        putConfig(cookies['admin'], first),
+        putConfig(cookies['admin'], second),
+        putStages(cookies['admin'], { stages: DEFAULT_CHAIN }),
+        putConfig(cookies['admin'], first),
+        putConfig(cookies['admin'], second),
+      ])
+
+      expect(responses.map((response) => response.statusCode)).toEqual([200, 200, 200, 200, 200])
+
+      const stored = (await getConfig(cookies['admin'])).json<ConfigBody>()
+      const review = stored.rules.find((rule) => rule.stageKey === 'review')
+
+      expect([first.rules[0]?.condition, second.rules[0]?.condition]).toContainEqual(
+        review?.condition,
+      )
+      expect(stored.rules).toHaveLength(DEFAULT_WORKFLOW_ESCALATION_STAGES.length)
+    })
+
     it('stores the text of a stage with the name of the field (ADR-0087)', async () => {
       const response = await putConfig(cookies['admin'], {
         rules: [
@@ -810,8 +856,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.params?.fields).toEqual(['stages.0.predecessor'])
     })
     it('stores the colour of a stage and keeps it in the chain (WP-M54-05)', async () => {
-      const config = (await getConfig(cookies['admin'])).json<{ stages: Record<string, unknown>[] }>()
-      const stages = config.stages.map((stage, index) => (index === 0 ? { ...stage, color: '#ff8800' } : stage))
+      const config = (await getConfig(cookies['admin'])).json<{
+        stages: Record<string, unknown>[]
+      }>()
+      const stages = config.stages.map((stage, index) =>
+        index === 0 ? { ...stage, color: '#ff8800' } : stage,
+      )
 
       const put = await putStages(cookies['admin'], { stages })
       expect(put.statusCode).toBe(200)
@@ -823,7 +873,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
       expect(chain.json<{ stages: { color?: string }[] }>().stages[0]?.color).toBe('#ff8800')
 
-      const reset = config.stages.map((stage, index) => (index === 0 ? { ...stage, color: null } : stage))
+      const reset = config.stages.map((stage, index) =>
+        index === 0 ? { ...stage, color: null } : stage,
+      )
       await putStages(cookies['admin'], { stages: reset })
     })
   },

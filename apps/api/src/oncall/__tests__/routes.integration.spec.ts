@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -9,6 +11,7 @@ import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { oncallPools, oncallShifts } from '../../db/schema'
+import { resolveOnCallPerson } from '../coupling'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -532,14 +535,145 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     })
 
     it('publishes a DRAFT shift via PATCH', async () => {
-      const draft = await postShift(cookies['admin'], { poolId })
+      const draft = await postShift(cookies['admin'], {
+        poolId,
+        userId: oncallId,
+        startsAt: '2031-01-06T06:00:00.000Z',
+        endsAt: '2031-01-13T06:00:00.000Z',
+      })
       const draftId = draft.json<ShiftRow>().id
+
+      expect(draft.json<ShiftRow>().state).toBe('DRAFT')
 
       const response = await patchShift(cookies['admin'], draftId, { publish: true })
       const body = response.json<ShiftRow>()
 
       expect(response.statusCode).toBe(200)
       expect(body.state).toBe('PLANNED')
+    })
+
+    it('never publishes a shift without a technician (WP-M46-10)', async () => {
+      const unfilled = await postShift(cookies['admin'], {
+        poolId,
+        startsAt: '2031-01-13T06:00:00.000Z',
+        endsAt: '2031-01-20T06:00:00.000Z',
+      })
+
+      const response = await patchShift(cookies['admin'], unfilled.json<ShiftRow>().id, {
+        publish: true,
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json<ErrorResponseBody>().code).toBe('oncall_shift_unassigned')
+    })
+
+    it('makes a shift unfilled when its technician is removed (WP-M46-10)', async () => {
+      const planned = await postShift(cookies['admin'], {
+        poolId,
+        userId: oncallId,
+        publish: true,
+        startsAt: '2031-01-20T06:00:00.000Z',
+        endsAt: '2031-01-27T06:00:00.000Z',
+      })
+
+      const response = await patchShift(cookies['admin'], planned.json<ShiftRow>().id, {
+        userId: null,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<ShiftRow>()).toMatchObject({ state: 'UNFILLED', userId: null })
+    })
+
+    it('gives a declined shift back only to a new technician (WP-M46-10)', async () => {
+      const [declined] = await db
+        .insert(oncallShifts)
+        .values({
+          poolId,
+          userId: oncallId,
+          state: 'DECLINED',
+          startsAt: new Date('2031-02-10T06:00:00.000Z'),
+          endsAt: new Date('2031-02-17T06:00:00.000Z'),
+          declinedAt: new Date(),
+        })
+        .returning({ id: oncallShifts.id })
+
+      const republished = await patchShift(cookies['admin'], declined!.id, { publish: true })
+
+      expect(republished.statusCode).toBe(409)
+      expect(republished.json<ErrorResponseBody>().code).toBe('oncall_shift_invalid_transition')
+    })
+
+    it('counts a staffed shift without a technician as unstaffed (WP-M46-10)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Ohne Techniker ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      // The technician was deleted: `ON DELETE SET NULL` left the shift.
+      await db.insert(oncallShifts).values({
+        poolId: pool!.id,
+        userId: null,
+        state: 'CONFIRMED',
+        startsAt: new Date('2031-03-03T06:00:00.000Z'),
+        endsAt: new Date('2031-03-10T06:00:00.000Z'),
+      })
+
+      const resolution = await resolveOnCallPerson(db, {
+        at: new Date('2031-03-04T10:00:00.000Z'),
+        poolId: pool!.id,
+      })
+
+      expect(resolution.kind).toBe('unstaffed')
+    })
+
+    it('answers the pattern of a block shift and none for a continuous one (WP-M46-12)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Muster ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      await db.insert(oncallShifts).values([
+        {
+          poolId: pool!.id,
+          state: 'UNFILLED',
+          startsAt: new Date('2031-04-07T05:00:00.000Z'),
+          endsAt: new Date('2031-04-10T15:00:00.000Z'),
+          patternBlocks: [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+        },
+        {
+          poolId: pool!.id,
+          state: 'UNFILLED',
+          startsAt: new Date('2031-04-11T05:00:00.000Z'),
+          endsAt: new Date('2031-04-12T05:00:00.000Z'),
+        },
+      ])
+
+      const response = await getShifts(
+        {
+          poolId: pool!.id,
+          from: '2031-04-06T00:00:00.000Z',
+          to: '2031-04-13T00:00:00.000Z',
+        },
+        cookies['oncall'],
+      )
+      const body = response.json<{ shifts: { patterns?: unknown[] }[] }>()
+
+      expect(response.statusCode).toBe(200)
+      expect(body.shifts.map((shift) => shift.patterns)).toEqual([
+        [{ weekdays: [1, 2, 3, 4], dailyStart: '07:00', dailyEnd: '17:00' }],
+        [],
+      ])
+    })
+
+    it('refuses a shift that ends before it starts (WP-M46-10)', async () => {
+      const response = await postShift(cookies['admin'], {
+        poolId,
+        startsAt: '2031-02-03T06:00:00.000Z',
+        endsAt: '2031-02-03T06:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(422)
+      expect(response.json<ErrorResponseBody>().code).toBe('oncall_shift_range_invalid')
     })
 
     it('rejects PATCH and DELETE on an unknown shift with 404', async () => {
@@ -607,6 +741,62 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(second.statusCode).toBe(200)
       expect(secondBody.created).toBe(0)
       expect(secondBody.skipped).toBe(firstBody.created)
+    })
+
+    it('refuses an empty, reversed or too long range of the generation (WP-M46-09)', async () => {
+      for (const range of [
+        { from: '2026-11-09T00:00:00.000Z', to: '2026-11-09T00:00:00.000Z' },
+        { from: '2026-11-09T00:00:00.000Z', to: '2026-11-02T00:00:00.000Z' },
+        { from: '2026-01-01T00:00:00.000Z', to: '2027-06-01T00:00:00.000Z' },
+      ]) {
+        const response = await postGenerate(cookies['admin'], { poolId, ...range })
+
+        expect(response.statusCode).toBe(422)
+        expect(response.json<{ code: string }>().code).toBe('oncall_range_invalid')
+      }
+    })
+
+    it('generates nothing for an inactive pool (WP-M46-09)', async () => {
+      const [inactive] = await db
+        .insert(oncallPools)
+        .values({ name: `Ruhend ${randomUUID().slice(0, 6)}`, active: false })
+        .returning({ id: oncallPools.id })
+
+      const response = await postGenerate(cookies['admin'], {
+        poolId: inactive!.id,
+        from: '2026-11-02T00:00:00.000Z',
+        to: '2026-11-09T00:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json<{ code: string }>().code).toBe('oncall_pool_inactive')
+    })
+
+    it('counts a slot that overlaps an existing shift and does not insert it (WP-M46-09)', async () => {
+      const [pool] = await db
+        .insert(oncallPools)
+        .values({ name: `Überlappung ${randomUUID().slice(0, 6)}` })
+        .returning({ id: oncallPools.id })
+
+      // A shift of an earlier setting that runs into the next slot of the cadence.
+      await db.insert(oncallShifts).values({
+        poolId: pool!.id,
+        state: 'UNFILLED',
+        startsAt: new Date('2026-11-12T06:00:00.000Z'),
+        endsAt: new Date('2026-11-17T06:00:00.000Z'),
+      })
+
+      const response = await postGenerate(cookies['admin'], {
+        poolId: pool!.id,
+        from: '2026-11-15T00:00:00.000Z',
+        to: '2026-11-30T00:00:00.000Z',
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<{ created: number; overlapping: number }>()).toMatchObject({
+        created: 1,
+        overlapping: 1,
+      })
     })
 
     it('reads on-call settings with defaults', async () => {

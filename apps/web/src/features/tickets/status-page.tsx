@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { qrTokenSchema, type PublicTicketStatus } from '@stoerdesk/shared'
+import { publicAcknowledgedAt, qrTokenSchema, type PublicTicketStatus } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
 
@@ -29,6 +29,7 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
       new Date(value),
     )
+  const feedbackAt = publicAcknowledgedAt(status.events)
 
   return (
     <section className="flex flex-col gap-4 panel p-4">
@@ -49,10 +50,18 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
           <dt className="inline text-slate-400">{t('status.reportedAtLabel')} </dt>
           <dd className="inline">{format(status.reportedAt)}</dd>
         </div>
-        <div>
-          <dt className="inline text-slate-400">{t('status.deadlineLabel')} </dt>
-          <dd className="inline">{format(status.deadlineAt)}</dd>
-        </div>
+        {/* An acknowledged ticket names the time of the feedback, not the deadline (WP-M46-04). */}
+        {feedbackAt === null ? (
+          <div>
+            <dt className="inline text-slate-400">{t('status.deadlineLabel')} </dt>
+            <dd className="inline">{format(status.deadlineAt)}</dd>
+          </div>
+        ) : (
+          <div>
+            <dt className="inline text-slate-400">{t('status.acknowledgedAtLabel')} </dt>
+            <dd className="inline">{format(feedbackAt)}</dd>
+          </div>
+        )}
       </dl>
 
       <div className="flex flex-col gap-2">

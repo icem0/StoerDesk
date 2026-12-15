@@ -169,7 +169,7 @@ export function MySettingsPage() {
             {t('my.fields.mobilePhone')}
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('my.fields.mobilePhone') })}
+              topic={t('my.fields.mobilePhone')}
               text={t('my.mobilePhoneHelp')}
             />
           </span>

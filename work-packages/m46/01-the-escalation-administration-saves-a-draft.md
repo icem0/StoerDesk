@@ -1,7 +1,7 @@
 # WP-M46-01: the escalation administration saves a draft
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M45-04
 phase: 46
 milestone: m46
@@ -136,10 +136,9 @@ as unverified (`PLAN.md` §18).
 
 ## Handoff
 
-- Files changed:
-- Interfaces added:
-- Verified:
-- Follow-up WP: none — the visual points of the review (input contrast,
-  units, the tab roles, the names of the row menus, the webhook ids) stay a
-  remark here until the office asks for them
-- Open question (if any):
+- Files changed: apps/api/src/escalation/config.ts (both writers run under one `pg_advisory_xact_lock(hashtext('stoerdesk.escalation_config'))` and read what they validate inside that transaction), apps/web/src/admin/escalation-page.tsx (draft, save bar, LeaveGuard), escalation-condition-builder.tsx, escalation-action-editor.tsx, deadlines-page.tsx, de/en settings.json, tests.
+- Interfaces added: `freeActionKey` (escalation-action-editor); i18n `admin.escalation.draft.*`, `admin.escalation.condition.join` (replaces `modeLabel`), `admin.escalation.errors.invalidFields|invalid_target|invalid_status_key`, `admin.deadlines.invalid`.
+- Deviations: the save sends only the part that changed (PUT /stages if the stages changed, then PUT /config if the rules changed; both in that order when both changed). The condition builder and the action editor stay seeded once, but the page remounts them (key with a form version) after „Verwerfen“ and after a save, so they always show the draft; leaf rows have stable ids. The deadlines live on their own page /admin/deadlines since WP-M52; step 6 was applied there (saving/saved states, 0 or empty blocks the save). The removal confirmation names the stage (a stage has exactly one rule since WP-M52-04). Leaving the page asks via `useBlocker` (data router only) and `beforeunload`.
+- Verified: config-routes.integration.spec (concurrent PUTs, fails with a 500 before the lock), escalation-stage-tab.test.tsx (typing sends nothing, stages then config, invalid draft marked, Verwerfen, field change resets operator and value), escalation-actions-editor.test.tsx (free key), all escalation web tests adapted to the save bar.
+- Follow-up WP: none
+- Open question (if any): none

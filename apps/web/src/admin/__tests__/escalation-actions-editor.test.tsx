@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { escalationActionConfigSchema } from '@stoerdesk/shared'
 import { i18n } from '../../i18n'
+import { freeActionKey } from '../escalation-action-editor'
 import { EscalationPage } from '../escalation-page'
 
 const ENDPOINT_ID = '6f1d2c3b-4444-4a44-9444-444444444444'
@@ -79,7 +80,11 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
 
     if (path.includes('/v1/escalation/config')) {
       if (init?.method === 'PUT') {
-        saved.push(JSON.parse(String(init.body)))
+        const body = JSON.parse(String(init.body)) as { rules: unknown[] }
+
+        saved.push(body)
+
+        return Response.json({ ...(config as object), rules: body.rules })
       }
 
       return Response.json(config)
@@ -211,6 +216,15 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
 
 function openStagesTab() {}
 
+/** Saves the draft of the page with its save bar (WP-M46-01), if it shows one. */
+function saveDraft() {
+  const button = screen.queryByRole('button', { name: 'Speichern' })
+
+  if (button !== null) {
+    fireEvent.click(button)
+  }
+}
+
 describe('the action editor of the escalation page', () => {
   it('changes an action to a webhook action and saves it', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
@@ -228,6 +242,8 @@ describe('the action editor of the escalation page', () => {
       .getByTestId('escalation-action-list')
       .querySelector('select[multiple]') as HTMLSelectElement
     fireEvent.change(endpoints, { target: { value: [ENDPOINT_ID] } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const firstBody = (saved[0] ?? {}) as { rules?: unknown[] }
@@ -268,6 +284,8 @@ describe('the action editor of the escalation page', () => {
     ])
     fireEvent.change(targetSelect, { target: { value: 'review' } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
     const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
@@ -297,6 +315,8 @@ describe('the action editor of the escalation page', () => {
     expect(visibility.value).toBe('normal')
     fireEvent.change(visibility, { target: { value: 'internal' } })
 
+    saveDraft()
+
     await waitFor(() =>
       expect(saved.some((body) => JSON.stringify(body).includes('"internal":true'))).toBe(true),
     )
@@ -323,7 +343,8 @@ describe('the action editor of the escalation page', () => {
 
     fireEvent.change(typeSelect, { target: { value: 'capture_text' } })
 
-    // Without a name the action is invalid — the administration writes nothing.
+    // Without a name the draft is invalid — the administration writes nothing.
+    saveDraft()
     await waitFor(() => expect(saved).toHaveLength(0))
 
     fireEvent.change(screen.getByLabelText('Name des Feldes (Deutsch)'), {
@@ -332,6 +353,8 @@ describe('the action editor of the escalation page', () => {
     fireEvent.change(screen.getByLabelText('Name des Feldes (Englisch)'), {
       target: { value: 'Work order number' },
     })
+
+    saveDraft()
 
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved.at(-1) ?? {}) as { rules?: unknown[] }
@@ -369,6 +392,8 @@ describe('the action editor of the escalation page', () => {
 
     expect(visibility.value).toBe('normal')
     fireEvent.change(visibility, { target: { value: 'internal' } })
+
+    saveDraft()
 
     await waitFor(() =>
       expect(saved.some((entry) => JSON.stringify(entry).includes('"internal":true'))).toBe(true),
@@ -442,6 +467,8 @@ describe('the action editor of the escalation page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Aktion #1 entfernen' }))
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: { actions?: unknown[] }[] }
 
@@ -471,6 +498,8 @@ describe('the action editor of the escalation page', () => {
     fireEvent.change(within(list).getByLabelText('Text'), {
       target: { value: 'Das Büro wurde informiert.' },
     })
+
+    saveDraft()
 
     await waitFor(() => {
       const latest = (saved.at(-1) ?? {}) as {
@@ -502,6 +531,8 @@ describe('the action editor of the escalation page', () => {
       .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'status_change' } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
       escalationActionConfigSchema.safeParse({
@@ -520,7 +551,9 @@ describe('the action editor of the escalation page', () => {
     openStagesTab()
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
-    const typeSelect = screen.getByTestId('escalation-action-list').querySelector('select') as HTMLSelectElement
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
 
     expect(Array.from(typeSelect.options).map((option) => option.textContent)).toContain(
       'Bereitschaftslage notieren',
@@ -528,13 +561,13 @@ describe('the action editor of the escalation page', () => {
 
     fireEvent.change(typeSelect, { target: { value: 'readiness_note' } })
 
-    expect(
-      screen.getByRole('button', { name: /Bereitschaftslage notieren/ }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Bereitschaftslage notieren/ })).toBeTruthy()
+
+    saveDraft()
 
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
-    const rule = { ...((body.rules ?? [])[0] ?? {}) as Record<string, unknown> }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
     expect(rule.actions).toEqual([
       { key: NOTIFY_ACTION.key, type: 'readiness_note', condition: { all: [] } },
     ])
@@ -568,6 +601,8 @@ describe('the action editor of the escalation page', () => {
     )
     expect(offered).toEqual(['', POOL_ID])
     fireEvent.change(targetSelect, { target: { value: POOL_ID } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
@@ -608,6 +643,8 @@ describe('the action editor of the escalation page', () => {
     expect(offered).toEqual(['', USER_ID])
     fireEvent.change(userSelect, { target: { value: USER_ID } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved.length).toBeGreaterThan(0))
     const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
     const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
@@ -636,6 +673,8 @@ describe('the action editor of the escalation page', () => {
     )
     expect(kinds).toEqual(['user', 'pool', 'assigned', 'assigner'])
     fireEvent.change(kindSelect, { target: { value: 'assigned' } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
@@ -676,6 +715,8 @@ describe('the action editor of the escalation page', () => {
       'die Kanäle, die es selbst ausgewählt hat',
     )
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(1))
     const body = (saved[0] ?? {}) as { rules?: unknown[] }
     const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
@@ -701,6 +742,8 @@ describe('the action editor of the escalation page', () => {
       .querySelector('select') as HTMLSelectElement
     fireEvent.change(typeSelect, { target: { value: 'assign' } })
 
+    saveDraft()
+
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(
       escalationActionConfigSchema.safeParse({
@@ -723,6 +766,8 @@ describe('the action editor of the escalation page', () => {
       .getByTestId('escalation-action-list')
       .querySelector('select[multiple]') as HTMLSelectElement
     fireEvent.change(channelsSelect, { target: { value: [] } })
+
+    saveDraft()
 
     await waitFor(() => expect(saved).toHaveLength(0))
     expect(escalationActionConfigSchema.safeParse({ ...NOTIFY_ACTION, channels: [] }).success).toBe(
@@ -748,6 +793,8 @@ describe('the action editor of the escalation page', () => {
     const levels = Array.from(priority.options).map((option) => (option as { value: string }).value)
     expect(levels).toEqual(['', 'min', 'low', 'default', 'high', 'urgent'])
     fireEvent.change(priority, { target: { value: 'urgent' } })
+
+    saveDraft()
 
     await waitFor(() => {
       const latest = (saved.at(-1) ?? {}) as { rules?: { actions?: { priority?: string }[] }[] }
@@ -775,5 +822,13 @@ describe('the action editor of the escalation page', () => {
 
     expect(screen.queryByRole('button', { name: 'Action add' })).toBeNull()
     expect(saved).toHaveLength(0)
+  })
+})
+
+describe('the keys of new actions (WP-M46-01)', () => {
+  it('gives the smallest free key and never a duplicate', () => {
+    expect(freeActionKey([])).toBe('action_1')
+    expect(freeActionKey([{ key: 'action_1' }, { key: 'action_3' }])).toBe('action_2')
+    expect(freeActionKey([{ key: 'action_2' }, { key: 'action_1' }])).toBe('action_3')
   })
 })

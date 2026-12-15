@@ -212,7 +212,7 @@ export function RolesPage() {
         <h1 className="text-2xl font-semibold">{t('admin.roles.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.roles.title') })}
+          topic={t('admin.roles.title')}
           text={t('admin.roles.systemHint')}
         />
       </div>

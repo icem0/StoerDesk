@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 
 import {
   ESCALATION_REFERENCE_EVENTS,
@@ -24,6 +24,7 @@ import {
   ticketPauses,
   tickets,
 } from '../db/schema'
+import { openStatusCondition } from './status-service'
 
 /**
  * Escalation scan (`specs/07-escalation.md` §7.2, §7.3, §7.7, ADR-0017,
@@ -446,7 +447,10 @@ export async function evaluateEscalations(
     .from(tickets)
     .where(
       and(
-        notInArray(tickets.status, ['ACKNOWLEDGED', 'CLOSED', 'CANCELLED']),
+        // The response deadline is met at the acknowledgement (§7.2); a status
+        // marked final ends the workflow (WP-M46-04).
+        ne(tickets.status, 'ACKNOWLEDGED'),
+        openStatusCondition(tickets.status),
         eq(tickets.suspectedSpam, false),
       ),
     )

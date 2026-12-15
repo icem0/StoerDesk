@@ -122,7 +122,7 @@ function ColorField(props: {
         />
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: props.pickerLabel })}
+          topic={props.pickerLabel}
           text={`${props.help} ${t('branding.hintPicker')}`}
         />
       </div>
@@ -296,7 +296,7 @@ export function BrandingPage() {
         <h1 className="text-2xl font-semibold">{t('branding.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('branding.title') })}
+          topic={t('branding.title')}
           text={t('branding.hint')}
         />
       </div>
@@ -378,7 +378,7 @@ export function BrandingPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('branding.field.logo') })}
+              topic={t('branding.field.logo')}
               text={t('branding.hintLogo')}
             />
           </div>
@@ -426,7 +426,7 @@ export function BrandingPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('branding.field.icon') })}
+              topic={t('branding.field.icon')}
               text={t('branding.hintIcon')}
             />
           </div>
@@ -499,7 +499,7 @@ export function BrandingPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('branding.field.backgroundGradient') })}
+              topic={t('branding.field.backgroundGradient')}
               text={t('branding.hintBackgroundGradient')}
             />
           </div>
@@ -566,7 +566,7 @@ export function BrandingPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('branding.field.titleEnabled') })}
+              topic={t('branding.field.titleEnabled')}
               text={t('branding.hintTitleEnabled')}
             />
           </div>
@@ -598,7 +598,7 @@ export function BrandingPage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('branding.field.historySortDirection') })}
+              topic={t('branding.field.historySortDirection')}
               text={t('branding.hintHistorySortDirection')}
             />
           </div>

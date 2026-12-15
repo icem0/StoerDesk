@@ -220,7 +220,7 @@ function MyShiftsPageContent({
             <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('readiness.answer.title') })}
+              topic={t('readiness.answer.title')}
               text={t('readiness.answer.hint')}
             />
           </div>
@@ -277,7 +277,7 @@ function MyShiftsPageContent({
         <h2 className="text-xl font-semibold">{t('admin.myShifts.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.myShifts.title') })}
+          topic={t('admin.myShifts.title')}
           text={t('admin.myShifts.hint')}
         />
       </div>

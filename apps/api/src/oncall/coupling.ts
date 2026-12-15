@@ -2,13 +2,7 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, lte, sql } from 'drizzle-or
 
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import {
-  oncallPools,
-  oncallShifts,
-  outbox,
-  ticketEvents,
-  tickets,
-} from '../db/schema'
+import { oncallPools, oncallShifts, outbox, ticketEvents, tickets } from '../db/schema'
 import { TicketTransitionError } from '../tickets/workflow'
 import { enqueueOncallOutbox } from '../notifications/outbox'
 import { readCompliance } from '../notifications/compliance'
@@ -103,6 +97,9 @@ export async function resolveOnCallPerson(
       and(
         eq(oncallShifts.poolId, poolId),
         inArray(oncallShifts.state, ONCALL_STAFFED_STATES),
+        // A staffed state counts only with its technician (WP-M46-10): a shift
+        // that lost its user (`ON DELETE SET NULL`) is unstaffed.
+        isNotNull(oncallShifts.userId),
         lte(oncallShifts.startsAt, at),
         gt(oncallShifts.endsAt, at),
       ),
@@ -581,12 +578,7 @@ export async function enqueueOncallReminders(
     const announced = await database
       .select({ state: outbox.state, createdAt: outbox.createdAt })
       .from(outbox)
-      .where(
-        and(
-          eq(outbox.shiftId, candidate.id),
-          eq(outbox.eventType, REMINDER_EVENT_TYPE),
-        ),
-      )
+      .where(and(eq(outbox.shiftId, candidate.id), eq(outbox.eventType, REMINDER_EVENT_TYPE)))
       .orderBy(desc(outbox.createdAt))
 
     // A row that is still on its way holds the next reminder back: one at a

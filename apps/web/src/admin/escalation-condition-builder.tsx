@@ -67,6 +67,15 @@ export function timerConditionValue(
   return { reference, minutes }
 }
 
+/** The ids of the condition rows: unique on the page, never reused. */
+let leafIdCounter = 0
+
+function newId(): number {
+  leafIdCounter += 1
+
+  return leafIdCounter
+}
+
 /** The closed field list of §7.4 with the operators of each field. */
 export function conditionFields(): { field: string; operators: string[] }[] {
   const alternatives = (escalationConditionLeafSchema as unknown as { options: unknown[] }).options
@@ -156,6 +165,9 @@ export function EscalationConditionBuilder({
   const [leaves, setLeaves] = useState<{ field: string; operator: string; value: unknown }[]>(
     leavesOf(initial),
   )
+  // A stable id per row (WP-M46-01): the focus of a select survives a change
+  // of its field, which an index key would remount.
+  const [ids, setIds] = useState<number[]>(() => leavesOf(initial).map(() => newId()))
 
   function publish(next: EscalationCondition) {
     onCondition(next)
@@ -165,6 +177,7 @@ export function EscalationConditionBuilder({
   function removeLeaf(position: number) {
     const removed = leaves.filter((_, index) => index !== position)
 
+    setIds(ids.filter((_, index) => index !== position))
     setLeaves(removed)
     publish(buildCondition(mode, removed))
   }
@@ -216,6 +229,48 @@ export function EscalationConditionBuilder({
     }
   }
 
+  /**
+   * The value a leaf starts with after a change of its field (WP-M46-01): the
+   * seeded clock of a timer, the first option of a closed field or an empty
+   * value — never the value of the former field.
+   */
+  function initialValue(field: string, operator: string): unknown {
+    if (field === 'timer_expired') {
+      return defaultTimerValue()
+    }
+
+    if (operator === 'in' || operator === 'notIn') {
+      return []
+    }
+
+    const first = valueOptions(field)?.[0]
+
+    return first === undefined ? '' : conditionValue(field, operator, first.key)
+  }
+
+  /** The value of a leaf converted between a single value and a list (WP-M46-01). */
+  function convertedValue(field: string, operator: string, value: unknown): unknown {
+    const multi = operator === 'in' || operator === 'notIn'
+
+    if (multi) {
+      if (Array.isArray(value)) {
+        return value
+      }
+
+      return value === '' || value === null || value === undefined ? [] : [String(value)]
+    }
+
+    if (Array.isArray(value)) {
+      const first = value[0]
+
+      return first === undefined
+        ? initialValue(field, operator)
+        : conditionValue(field, operator, String(first))
+    }
+
+    return value
+  }
+
   /** The editor of a timer: the start value and the minutes per priority or the percentage. */
   function renderTimer(leaf: { field: string; operator: string; value: unknown }, index: number) {
     const value = (leaf.value ?? {}) as Partial<{
@@ -252,7 +307,7 @@ export function EscalationConditionBuilder({
             {t('admin.escalation.condition.timer.legend')}
             <HelpPopover
               className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 -my-3"
-              label={t('help:triggerFor', { name: t('admin.escalation.condition.timer.legend') })}
+              topic={t('admin.escalation.condition.timer.legend')}
               text={t('help:escalation.timerMore')}
             />
           </span>
@@ -384,9 +439,28 @@ export function EscalationConditionBuilder({
 
   return (
     <div className="flex flex-col gap-2">
+      {leaves.length > 0 ? (
+        <label className="text-xs text-slate-400">
+          {t('admin.escalation.condition.join')}
+          <select
+            className="w-32 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+            disabled={!canWrite}
+            value={mode}
+            onChange={(event) => {
+              const next = event.target.value === 'any' ? 'any' : 'all'
+
+              setMode(next)
+              publish(buildCondition(next, leaves))
+            }}
+          >
+            <option value="all">{t('admin.escalation.condition.mode.all')}</option>
+            <option value="any">{t('admin.escalation.condition.mode.any')}</option>
+          </select>
+        </label>
+      ) : null}
       <ul className="flex flex-col gap-2" data-testid="escalation-condition-leaves">
         {leaves.map((leaf, index) => (
-          <li key={`${leaf.field}-${index}`} className="flex flex-wrap items-end gap-2">
+          <li key={ids[index] ?? `extra-${index}`} className="flex flex-wrap items-end gap-2">
             <span
               className="min-h-11 self-end whitespace-nowrap py-2 text-sm font-medium text-slate-300"
               data-testid="escalation-condition-number"
@@ -405,25 +479,17 @@ export function EscalationConditionBuilder({
                   const target = fields.find((entry) => entry.field === next)
 
                   if (target !== undefined) {
-                    // A field keeps the operator it allows; the timer starts
-                    // with the seeded clock and a field that leaves the timer
-                    // starts with an empty value.
+                    // A new field starts with its first operator and its first
+                    // value (WP-M46-01): the value of the former field never
+                    // stays behind a label it does not belong to.
                     const updated = leaves.map((entry, position) => {
                       if (position !== index) {
                         return entry
                       }
 
-                      const operator = target.operators.includes(entry.operator)
-                        ? entry.operator
-                        : (target.operators[0] ?? entry.operator)
-                      const value =
-                        next === 'timer_expired'
-                          ? defaultTimerValue()
-                          : entry.field === 'timer_expired'
-                            ? ''
-                            : entry.value
+                      const operator = target.operators[0] ?? entry.operator
 
-                      return { field: next, operator, value }
+                      return { field: next, operator, value: initialValue(next, operator) }
                     })
 
                     setLeaves(updated)
@@ -453,7 +519,13 @@ export function EscalationConditionBuilder({
                     )
                   ) {
                     const updated = leaves.map((entry, position) =>
-                      position === index ? { ...entry, operator } : entry,
+                      position === index
+                        ? {
+                            ...entry,
+                            operator,
+                            value: convertedValue(entry.field, operator, entry.value),
+                          }
+                        : entry,
                     )
 
                     setLeaves(updated)
@@ -498,6 +570,7 @@ export function EscalationConditionBuilder({
             onClick={() => {
               const added = [...leaves, { field: 'priority', operator: 'eq', value: 'normal' }]
 
+              setIds([...ids, newId()])
               setLeaves(added)
               publish(buildCondition(mode, added))
             }}
@@ -506,26 +579,6 @@ export function EscalationConditionBuilder({
             {t('admin.escalation.condition.add')}
           </button>
         </div>
-      ) : null}
-
-      {leaves.length > 0 ? (
-        <label className="text-xs text-slate-400">
-          {t('admin.escalation.condition.modeLabel')}
-          <select
-            className="w-32 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-            disabled={!canWrite}
-            value={mode}
-            onChange={(event) => {
-              const next = event.target.value === 'any' ? 'any' : 'all'
-
-              setMode(next)
-              publish(buildCondition(next, leaves))
-            }}
-          >
-            <option value="all">{t('admin.escalation.condition.mode.all')}</option>
-            <option value="any">{t('admin.escalation.condition.mode.any')}</option>
-          </select>
-        </label>
       ) : null}
     </div>
   )

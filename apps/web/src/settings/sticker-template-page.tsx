@@ -202,7 +202,7 @@ export function StickerTemplatePage() {
         <h1 className="text-2xl font-semibold">{t('stickerTemplate.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('stickerTemplate.title') })}
+          topic={t('stickerTemplate.title')}
           text={t('stickerTemplate.hint')}
         />
       </div>
@@ -255,7 +255,7 @@ export function StickerTemplatePage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('stickerTemplate.field.preset') })}
+              topic={t('stickerTemplate.field.preset')}
               text={t('stickerTemplate.hintPreset')}
             />
           </div>
@@ -330,7 +330,7 @@ export function StickerTemplatePage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('stickerTemplate.field.qrLevel') })}
+              topic={t('stickerTemplate.field.qrLevel')}
               text={t('stickerTemplate.hintQrLevel')}
             />
           </div>
@@ -364,7 +364,7 @@ export function StickerTemplatePage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('stickerTemplate.field.qrSizeMm') })}
+              topic={t('stickerTemplate.field.qrSizeMm')}
               text={t('stickerTemplate.hintQrSize')}
             />
           </div>
@@ -399,7 +399,7 @@ export function StickerTemplatePage() {
             </label>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('stickerTemplate.field.showCallText') })}
+              topic={t('stickerTemplate.field.showCallText')}
               text={t('stickerTemplate.hintEmergencyNotice')}
             />
           </div>

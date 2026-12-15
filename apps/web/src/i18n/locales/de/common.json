@@ -100,8 +100,8 @@
     "hintAccentColor": "Die Akzentfarbe der Oberfläche: aktiver Menüeintrag, Links, Fokusrahmen, Zähler ungelesener Nachrichten und Speichern-Knöpfe. Standard: #0ea5e9.",
     "hintHistorySortDirection": "Der Schalter gilt für die Ereignisse im Verlauf der Ticketansicht. Eingeschaltet steht das neueste Ereignis oben, ausgeschaltet das älteste.",
     "picker": {
-      "internalCommentColor": "Picker (internen Kommentar)",
-      "accentColor": "Picker (Interface)",
+      "internalCommentColor": "Farbwähler (interner Kommentar)",
+      "accentColor": "Farbwähler (Oberfläche)",
       "backgroundColor": "Farbwähler (Hintergrund)",
       "gradientColor": "Farbwähler (Verlauf)",
       "panelColor": "Rahmenfarbe wählen"
@@ -382,12 +382,12 @@
     },
     "locales": {
       "de": "Deutsch",
-      "en": "English"
+      "en": "Englisch"
     },
     "themeValues": {
       "auto": "Automatik (System)",
-      "light": "Light",
-      "dark": "Dark"
+      "light": "Hell",
+      "dark": "Dunkel"
     },
     "save": "Speichern",
     "saved": "Gespeichert.",
