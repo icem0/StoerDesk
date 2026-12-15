@@ -179,7 +179,7 @@ export function TextTemplatesPage() {
         <h1 className="text-2xl font-semibold">{t('admin.textTemplates.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.textTemplates.title') })}
+          topic={t('admin.textTemplates.title')}
           text={t('admin.textTemplates.hint')}
         />
       </div>
@@ -230,7 +230,7 @@ export function TextTemplatesPage() {
                     {name}
                     <HelpPopover
                       className={helpTriggerClass}
-                      label={t('help:triggerFor', { name })}
+                      topic={name}
                       text={t('help:textTemplates.keyMore', { key: template.key })}
                     />
                   </td>

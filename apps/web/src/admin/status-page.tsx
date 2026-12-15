@@ -141,7 +141,7 @@ export function StatusPage() {
         <h1 className="text-2xl font-semibold">{t('admin.status.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('admin.status.title') })}
+          topic={t('admin.status.title')}
           text={t('admin.status.hint')}
         />
       </div>
@@ -190,7 +190,7 @@ export function StatusPage() {
                   {name}
                   <HelpPopover
                     className={helpTriggerClass}
-                    label={t('help:triggerFor', { name })}
+                    topic={name}
                     text={t('help:statuses.keyMore', { key: row.key })}
                   />
                 </td>
