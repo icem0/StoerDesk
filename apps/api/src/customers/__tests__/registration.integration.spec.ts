@@ -297,7 +297,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           'content-type': 'application/json',
           'x-forwarded-for': '203.0.113.41',
         },
-        payload: { email, website: 'https://bot.example.org' },
+        payload: { email, website: 'https://bot.example.org', privacyAccepted: true },
       })
 
       // The bot cannot tell that it was caught (§19.3: the answer is the same).
