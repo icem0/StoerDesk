@@ -61,7 +61,7 @@ export function FaultChips({
           {t('report.faults.label')}
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('report.faults.label') })}
+            topic={t('report.faults.label')}
             text={t('report.faults.hint')}
           />
         </span>
@@ -159,7 +159,7 @@ export function ContactFields({
         <span className="text-sm font-medium">{t('report.contact.title')}</span>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('report.contact.title') })}
+          topic={t('report.contact.title')}
           text={t('report.contact.hint')}
         />
       </div>

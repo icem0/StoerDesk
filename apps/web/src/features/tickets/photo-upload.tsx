@@ -87,7 +87,7 @@ export function PhotoUpload({ photos, onAdd, onRemove, compress = compressImage 
           {t('report.photos.label')}
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('report.photos.label') })}
+            topic={t('report.photos.label')}
             text={t('report.photos.hint', { max: MAX_REPORT_PHOTOS })}
           />
         </span>

@@ -555,7 +555,7 @@ export function InternalCreatePage() {
               </label>
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('internal.create.fields.objectInfo') })}
+                topic={t('internal.create.fields.objectInfo')}
                 text={t('internal.create.fields.objectInfoHint')}
               />
             </div>
@@ -654,7 +654,7 @@ export function InternalCreatePage() {
               {t('internal.create.fields.reporter')}
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('internal.create.fields.reporter') })}
+                topic={t('internal.create.fields.reporter')}
                 text={t('internal.create.fields.contactHint')}
               />
             </span>
@@ -817,7 +817,7 @@ export function InternalCreatePage() {
               </label>
               <HelpPopover
                 className={helpTriggerClass}
-                label={t('help:triggerFor', { name: t('internal.create.fields.reportedAtLabel') })}
+                topic={t('internal.create.fields.reportedAtLabel')}
                 text={t('internal.create.fields.reportedAtHint')}
               />
             </div>

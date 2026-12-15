@@ -438,7 +438,7 @@ const testReason = (code: string): string => {
         <h1 className="text-2xl font-semibold">{t('notifications.title')}</h1>
         <HelpPopover
           className="shrink-0 self-center"
-          label={t('help:triggerFor', { name: t('notifications.title') })}
+          topic={t('notifications.title')}
           text={t('help:notifications.pageHint')}
         />
         <Link
@@ -476,7 +476,7 @@ const testReason = (code: string): string => {
           </h2>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('notifications.overview.heading') })}
+            topic={t('notifications.overview.heading')}
             text={t('notifications.overview.hint')}
           />
         </div>
@@ -516,7 +516,7 @@ const testReason = (code: string): string => {
           </Link>
           <HelpPopover
             className={helpTriggerClass}
-            label={t('help:triggerFor', { name: t('notifications.administration.link') })}
+            topic={t('notifications.administration.link')}
             text={t('notifications.administration.hint')}
           />
         </p>
@@ -658,7 +658,7 @@ const testReason = (code: string): string => {
             </h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('notifications.kinds.telegram') })}
+              topic={t('notifications.kinds.telegram')}
               text={t('notifications.telegram.removeHint')}
             />
           </div>
@@ -977,7 +977,7 @@ const testReason = (code: string): string => {
             </h2>
             <HelpPopover
               className={helpTriggerClass}
-              label={t('help:triggerFor', { name: t('notifications.verification.heading') })}
+              topic={t('notifications.verification.heading')}
               text={t('notifications.verification.hint')}
             />
           </div>
