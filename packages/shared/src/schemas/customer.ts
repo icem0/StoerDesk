@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { altchaVerificationSchema } from './ticket.js'
+
 /**
  * Contracts of the customer portal (`specs/19-customer-portal.md` §19.3, §19.5,
  * §19.6, ADR-0053, ADR-0054).
@@ -54,6 +56,10 @@ export const customerRegisterRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   givenName: trimmedText(80),
   familyName: trimmedText(80),
+  /** Hidden honeypot field (ADR-0086): absent or empty is human, filled is spam. */
+  website: z.string().optional(),
+  /** Proof of work, only asked for a suspicious attempt (ADR-0086). */
+  verification: altchaVerificationSchema.optional(),
   /**
    * The customer acknowledged the privacy notice (ADR-0081 §4, WP-M56-04): the
    * registration is refused without it, the server stores the version it showed.
@@ -83,6 +89,10 @@ export type QrRegisterRequest = z.infer<typeof qrRegisterRequestSchema>
  */
 export const customerPasswordResetRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
+  /** Hidden honeypot field (ADR-0086): absent or empty is human, filled is spam. */
+  website: z.string().optional(),
+  /** Proof of work, only asked for a suspicious attempt (ADR-0086). */
+  verification: altchaVerificationSchema.optional(),
 })
 
 export type CustomerPasswordResetRequest = z.infer<typeof customerPasswordResetRequestSchema>

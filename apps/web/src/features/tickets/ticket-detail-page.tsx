@@ -24,6 +24,8 @@ import {
   ACTION_SEGMENTS,
   ACKNOWLEDGE_RESULTS,
   parseAssignTarget,
+  formatObjectAddress,
+  mapHref,
   DEFAULT_INTERNAL_COMMENT_COLOR,
   textOnColor,
   type AssignTargetsResponse,
@@ -364,6 +366,18 @@ export function TicketDetailPage() {
   const timelineMarkers = backdatedReport
     ? [{ type: 'reported', at: ticket.reportedAt }, ...timelineData.markers]
     : timelineData.markers
+
+  /**
+   * The address of the object as one line and the way into the map app of the
+   * device (WP-M62-01). An empty address gets no link — a map of nothing helps
+   * nobody.
+   */
+  const objectAddress = formatObjectAddress({
+    street: ticket.objectStreet,
+    houseNumber: ticket.objectHouseNumber,
+    postalCode: ticket.objectPostalCode,
+    city: ticket.objectCity,
+  })
 
   const payloadString = (key: string) => {
     const value = createdEvent?.payload[key]
@@ -1374,6 +1388,36 @@ export function TicketDetailPage() {
               {ticket.objectNo}
             </td>
           </tr>
+          {/* The address of the object and the way into the map app of the device (WP-M62-01). */}
+          <tr>
+            <th
+              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-t border-slate-700 bg-slate-800/50 font-medium"
+              colSpan={2}
+              scope="col"
+            >
+              {t('detail.field.address')}
+            </th>
+          </tr>
+          <tr>
+            <td className="text-left text-sm text-slate-200 px-3 py-2" colSpan={2}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="break-words">
+                  {objectAddress === '' ? t('detail.field.unknown') : objectAddress}
+                </span>
+                {objectAddress === '' ? null : (
+                  <a
+                    className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm text-accent-300 underline hover:text-accent-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    href={mapHref(objectAddress)}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {t('detail.openMap')}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </td>
+          </tr>
         </tbody>
       </table>
 
@@ -1436,7 +1480,28 @@ export function TicketDetailPage() {
           <tr>
             <td className="text-left text-sm text-slate-200 px-3 py-2">{erfasser}</td>
             <td className="text-left text-sm text-slate-200 px-3 py-2">
-              {ticket.reporterName ?? t('detail.field.unknown')}
+              <div className="flex flex-col gap-1">
+                <span>{ticket.reporterName ?? t('detail.field.unknown')}</span>
+                {/* The contact of the reporter, so a reply is one tap from a phone (WP-M62-01). */}
+                {ticket.reporterPhone ? (
+                  <a
+                    className="break-all text-accent-300 underline hover:text-accent-200"
+                    href={`tel:${ticket.reporterPhone.replace(/[^0-9+]/g, '')}`}
+                  >
+                    <span className="text-slate-400">{t('detail.field.reporterPhone')}: </span>
+                    {ticket.reporterPhone}
+                  </a>
+                ) : null}
+                {ticket.reporterEmail ? (
+                  <a
+                    className="break-all text-accent-300 underline hover:text-accent-200"
+                    href={`mailto:${ticket.reporterEmail}`}
+                  >
+                    <span className="text-slate-400">{t('detail.field.reporterEmail')}: </span>
+                    {ticket.reporterEmail}
+                  </a>
+                ) : null}
+              </div>
             </td>
             <td className="text-left text-sm text-slate-200 px-3 py-2">{quelle}</td>
             <td className="text-left text-sm text-slate-200 px-3 py-2">{channelLabel}</td>

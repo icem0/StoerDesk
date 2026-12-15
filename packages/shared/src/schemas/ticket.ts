@@ -711,6 +711,14 @@ export const ticketDetailResponseSchema = z.object({
     ticketNo: z.string(),
     objectNo: z.string(),
     objectName: z.string(),
+    /**
+     * The address of the object (WP-M62-01): the ticket view shows it on a phone
+     * and offers the way into the map app of the device.
+     */
+    objectStreet: z.string().nullable(),
+    objectHouseNumber: z.string().nullable(),
+    objectPostalCode: z.string().nullable(),
+    objectCity: z.string().nullable(),
     status: z.string(),
     priority: z.string(),
     title: z.string().nullable(),

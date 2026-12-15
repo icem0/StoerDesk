@@ -45,15 +45,22 @@
       "rate_limited": "Zu viele Versuche. Bitte warten Sie eine Minute.",
       "invalid_request": "Die Eingaben sind unvollständig.",
       "registration_unavailable": "Die Registrierung ist in dieser Installation nicht möglich.",
+      "captcha_required": "Spam-Schutz: Bitte bestätigen, dass Sie kein Roboter sind.",
+      "registration_suspicious": "Zu viele Versuche. Bitte warten Sie eine Minute.",
+      "password_reset_suspicious": "Zu viele Versuche. Bitte warten Sie eine Minute.",
       "token_unknown": "Dieser Link ist nicht mehr gültig.",
       "token_expired": "Dieser Link ist abgelaufen. Bitte fordern Sie einen neuen an.",
       "internal_error": "Die Anfrage ist fehlgeschlagen.",
       "customer_portal_disabled": "Das Kundenportal ist in dieser Installation abgeschaltet.",
       "legal_incomplete": "Die Registrierung ist gerade nicht möglich, weil die Rechtstexte der Installation unvollständig sind."
+    },
+    "captcha": {
+      "hint": "Spam-Schutz: Bitte bestätigen, dass Sie kein Roboter sind."
     }
   },
   "portal": {
     "title": "Meine Meldungen",
+    "disabled": "Das Kundenportal ist in dieser Installation abgeschaltet.",
     "hint": "Ihre offenen Meldungen zuerst, darunter die abgeschlossenen.",
     "empty": "Sie haben zurzeit keine offene Meldung.",
     "loading": "Ihre Meldungen werden geladen …",

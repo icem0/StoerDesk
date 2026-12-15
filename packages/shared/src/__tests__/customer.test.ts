@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CUSTOMER_TOKEN_PURPOSES,
   customerObjectSchema,
+  customerPasswordResetRequestSchema,
   customerRegisterRequestSchema,
   customerSetPasswordRequestSchema,
   customerTicketDetailSchema,
@@ -43,6 +44,47 @@ describe('the contracts of the customer portal', () => {
     expect(
       customerRegisterRequestSchema.safeParse({ email: 'a@b.org', givenName: 'A', familyName: 'B' }).success,
     ).toBe(false)
+  })
+
+  it('carries the honeypot and the proof of work of ADR-0086', () => {
+    const verification = {
+      challenge: {
+        parameters: {
+          algorithm: 'SHA-256',
+          nonce: 'a1b2',
+          salt: 'c3d4',
+          cost: 1000,
+          keyLength: 32,
+          keyPrefix: 'ab',
+        },
+        signature: 'a-signature',
+      },
+      solution: { counter: 42, derivedKey: 'ef', time: 12 },
+    }
+
+    const register = customerRegisterRequestSchema.parse({
+      email: ' Kunde@Beispiel.ORG ',
+      givenName: 'Erika',
+      familyName: 'Mustermann',
+      privacyAccepted: true,
+      website: 'https://bot.example.org',
+      verification,
+    })
+
+    expect(register.email).toBe('kunde@beispiel.org')
+    expect(register.website).toBe('https://bot.example.org')
+    expect(register.verification).toEqual(verification)
+
+    const reset = customerPasswordResetRequestSchema.parse({
+      email: 'kunde@example.org',
+      verification,
+    })
+
+    expect(reset.website).toBeUndefined()
+    expect(reset.verification).toEqual(verification)
+
+    // A malformed proof never passes the schema.
+    expect(customerRegisterRequestSchema.safeParse({ email: 'a@a.de', verification: { number: 1 } }).success).toBe(false)
   })
 
   it('asks for a password of at least twelve characters', () => {

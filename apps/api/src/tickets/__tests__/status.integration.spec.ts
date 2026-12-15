@@ -136,6 +136,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const body = response.json<StatusBody>()
 
       expect(response.statusCode).toBe(200)
+      // The answer is addressed by a capability token, so no shared cache may
+      // store a copy of it.
+      expect(response.headers['cache-control']).toBe('no-store')
       expect(body.ticketNo).toBe(ticket.ticketNo)
       expect(body.status).toBe('ACCEPTED')
       expect(body.reportedAt).toBe('2026-10-31T09:00:00.000Z')

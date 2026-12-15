@@ -1001,7 +1001,11 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
   },
   {
     key: 'work_order',
-    names: { de: 'Auftrag angelegt', en: 'Work order created' },
+    // The name of a stage is the name of its button in the ticket view
+    // (§7.10): the button names the action the office takes, so the stage of
+    // the work order reads „Auftrag anlegen“ and not „Auftrag angelegt“
+    // (WP-M63-01).
+    names: { de: 'Auftrag anlegen', en: 'Create work order' },
     position: 3,
     active: true,
     predecessor: 'review',

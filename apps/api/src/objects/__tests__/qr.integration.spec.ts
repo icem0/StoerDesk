@@ -232,6 +232,9 @@ describe.skipIf(testDatabase.status === 'unavailable')('objects QR API (integrat
     const currentBody = current.json<ResolveBody>()
 
     expect(current.statusCode).toBe(200)
+    // The object behind a QR token is addressed by that token, so no shared cache
+    // may store the answer.
+    expect(current.headers['cache-control']).toBe('no-store')
     expect(currentBody.redirected).toBe(false)
     expect(currentBody.token).toBe(token)
     expect(currentBody.object?.objectNo).toBe('9104_01')

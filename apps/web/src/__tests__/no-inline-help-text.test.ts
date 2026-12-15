@@ -52,6 +52,8 @@ const allowed: ReadonlyArray<string> = [
   'report.duplicate.hint',
   'report.trainedPerson.emailNotificationsHint',
   'report.landing.openHint',
+  // the captcha of the customer portal names the step before its widget (WP-M61-01)
+  'auth.captcha.hint',
   // field labels whose key names the field „Beschreibung“, not a description
   'internal.create.fields.description',
   'detail.field.description',

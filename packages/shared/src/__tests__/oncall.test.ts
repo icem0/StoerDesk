@@ -452,6 +452,18 @@ describe('resolveOncallBlocks', () => {
 })
 
 describe('mergeOncallBlocks', () => {
+  function coverageOf(blocks: OncallBlock[]): Map<number, string> {
+    const coverage = new Map<number, string>()
+
+    for (const block of blocks) {
+      for (const weekday of oncallBlockWeekdays(block)) {
+        coverage.set(weekday, `${block.start}|${block.end}`)
+      }
+    }
+
+    return coverage
+  }
+
   it('merges the day windows of Monday to Thursday into one block', () => {
     const blocks = resolveOncallBlocks([
       { weekday: 1, start: '07:30', end: '17:00' },
@@ -464,6 +476,30 @@ describe('mergeOncallBlocks', () => {
     expect(mergeOncallBlocks(blocks)).toEqual([
       { fromWeekday: 1, toWeekday: 4, start: '07:30', end: '17:00' },
       { fromWeekday: 5, toWeekday: 5, start: '07:00', end: '12:00' },
+    ])
+  })
+
+  it('keeps Monday and Wednesday apart when Tuesday is free', () => {
+    const blocks = resolveOncallBlocks([
+      { weekday: 1, start: '08:00', end: '16:00' },
+      { weekday: 3, start: '08:00', end: '16:00' },
+    ])
+
+    expect(mergeOncallBlocks(blocks)).toEqual([
+      { fromWeekday: 1, toWeekday: 1, start: '08:00', end: '16:00' },
+      { fromWeekday: 3, toWeekday: 3, start: '08:00', end: '16:00' },
+    ])
+  })
+
+  it('merges the day windows of Monday to Wednesday into one block', () => {
+    const blocks = resolveOncallBlocks([
+      { weekday: 1, start: '08:00', end: '16:00' },
+      { weekday: 2, start: '08:00', end: '16:00' },
+      { weekday: 3, start: '08:00', end: '16:00' },
+    ])
+
+    expect(mergeOncallBlocks(blocks)).toEqual([
+      { fromWeekday: 1, toWeekday: 3, start: '08:00', end: '16:00' },
     ])
   })
 
@@ -509,6 +545,71 @@ describe('mergeOncallBlocks', () => {
     ])
 
     expect(mergeOncallBlocks(blocks)).toEqual(blocks)
+  })
+
+  it('keeps the covered weekdays and their window for random plans', () => {
+    let seed = 0x4d46_0808
+
+    const random = () => {
+      seed = (seed * 1_664_525 + 1_013_904_223) >>> 0
+      return seed / 0x1_0000_0000
+    }
+
+    const windows = [
+      { start: '08:00', end: '16:00' },
+      { start: '09:00', end: '17:00' },
+      { start: '10:00', end: '18:00' },
+    ]
+
+    for (let run = 0; run < 500; run += 1) {
+      const blocks: OncallBlock[] = []
+      let block: OncallBlock | undefined
+
+      // The weekdays run from Monday to Sunday. Equal windows on consecutive
+      // weekdays form one input block; a free weekday or another window ends it.
+      for (let order = 0; order < 7; order += 1) {
+        const weekday = (order + 1) % 7
+
+        if (random() < 0.3) {
+          if (block !== undefined) {
+            blocks.push(block)
+            block = undefined
+          }
+
+          continue
+        }
+
+        const dutyWindow = windows[Math.floor(random() * windows.length)]!
+
+        if (
+          block !== undefined &&
+          block.start === dutyWindow.start &&
+          block.end === dutyWindow.end
+        ) {
+          block.toWeekday = weekday
+          continue
+        }
+
+        if (block !== undefined) {
+          blocks.push(block)
+        }
+
+        block = {
+          fromWeekday: weekday,
+          toWeekday: weekday,
+          ...dutyWindow,
+        }
+      }
+
+      if (block !== undefined) {
+        blocks.push(block)
+      }
+
+      const before = coverageOf(blocks)
+      const after = coverageOf(mergeOncallBlocks(blocks))
+
+      expect(after).toEqual(before)
+    }
   })
 
   it('returns an empty plan unchanged', () => {

@@ -49,11 +49,18 @@
       "token_expired": "This link has expired. Please request a new one.",
       "internal_error": "The request failed.",
       "customer_portal_disabled": "The customer portal is switched off in this installation.",
+      "captcha_required": "Spam protection: please confirm that you are not a robot.",
+      "registration_suspicious": "Too many attempts. Please wait a minute.",
+      "password_reset_suspicious": "Too many attempts. Please wait a minute.",
       "legal_incomplete": "Registration is not possible right now because the legal notices of this installation are incomplete."
+    },
+    "captcha": {
+      "hint": "Spam protection: please confirm that you are not a robot."
     }
   },
   "portal": {
     "title": "My reports",
+    "disabled": "The customer portal is switched off in this installation.",
     "hint": "Your open tickets first, the closed ones below them.",
     "empty": "You have no open report at the moment.",
     "loading": "Your reports are loading …",

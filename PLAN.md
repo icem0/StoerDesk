@@ -930,6 +930,8 @@ explanation. Offline is a core feature and appears early.
 | **44** | The explanations of the escalation administration stand behind the ⓘ of their place: the always-visible paragraphs of `/admin/escalation` move into the panels of the mechanism of ADR-0060, the intro into the panel of the page-level ⓘ (WP-M44-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | no explanation paragraph of the escalation page is always visible; every one opens with a tap, a mouse and a keyboard beside the thing it explains, in a text one step bigger than the meta text of the page                                                                                                                                                                                     |
 | **45** | The waiting clock of an escalation rule is a condition (ADR-0064): the leaf `timer_expired` names a start value and a delay per priority (or a percent of the timeline); the rule fields `reference`/`minutes`/`percent` and the frame „Zeitliche Abfolge“ are gone, installed rules are migrated with `0069` and the administration offers the timer in the condition builder (WP-M45-00 … WP-M45-04)                                                                                                                                                                                                                                                                                                                   | a stage rule shows its condition and its actions only — the timer, when the rule has one, sits in the condition with its start value and its delay per priority; once the timer expired the rule fires exactly once and the actions run; a rule without a timer waits with zero delay from its predecessor                                                                                       |
 | **46** | The escalation administration saves a draft (specs/13-ui.md §14.14): no field of the stage tab sends a request on its own, „Speichern“ validates the draft and saves stages and rules one after the other, and the two writers of the configuration serialize on one advisory lock (WP-M46-01); the channel settings save what was typed (WP-M46-02), „open“ follows the final flag of the status (WP-M46-03, WP-M46-04), the German locale is German (WP-M46-05) and the public entry asks once (WP-M46-06); the readiness planning keeps its free days, its range and its technician (WP-M46-08 … WP-M46-12)                                                                                                                                                                                                             | typing in the stage tab sends no request, an invalid draft sends nothing and marks its field, and concurrent writes of the configuration answer `200` only                                                                                                                                                                                                                                       |
+| **62** | The ticket view names the contact and the way to the object: the detail answer carries the address of the object, the view shows the phone (`tel:`) and the e-mail (`mailto:`) of the reporter as one tap and links the address into the map app of the device — Apple Maps on iOS/macOS, Google Maps otherwise (WP-M62-01)                                                                                                                                                                                                                                                                                                                             | the contact of the reporter is a working `tel:` and `mailto:` link, the address opens the map app of the device in a new tab, and an object without an address shows no dead link                                                                                                                                                                                                                |
+| **63** | The workflow stage asks what the administration configured: the action „Text erfassen“ names a field per language, the button of the stage asks it and the history carries the value; the hardcoded input of the work order is gone and the stage of the work order names the action (WP-M63-01 … WP-M63-03)                                                                                                                                                                                                                            | the office fills the fields of the stage it enters and the value stands in the history as „Auftragsnummer: 0815“; no input of the ticket view is hardcoded any more and every stage asks what its rule defines                                                                                                                                                                                                                                   |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1000,6 +1002,56 @@ texts) stays open.
 
 
 **Older phases (44 and before, 46 and later):** their record moved verbatim to [`docs/history/plan-phase-history.md`](docs/history/plan-phase-history.md) (WP-M60-10). A new phase adds its row to the table above and, when it needs prose, a short paragraph here; the backlog of record stays the `Open follow-ups` table of `work-packages/README.md`.
+
+**The public write paths share one brake (WP-M61-01, ADR-0086, done).**
+`POST /api/v1/public/auth/register` and `POST /api/v1/public/auth/password-reset`
+were the second group of unauthenticated write paths of the API and their only
+brake was five requests per minute and IP — each accepted request writes an
+account and starts a mail. ADR-0086 puts them on the machinery of the report
+path: one append-only throttle table counts the attempts over one window per IP
+**and** per shared dimension, and the table gains the `account` column of
+migration `0094`, which holds the SHA-256 hex of the normalised address — never
+an address. A filled honeypot field is refused silently and writes nothing, a
+suspicious attempt has to carry a solved Altcha challenge, and without a
+configured captcha a suspicious attempt is refused with `409 registration_suspicious`
+/ `409 password_reset_suspicious`, because an account has no place that marks it
+as suspected spam for the office. The portal of the web app answers `400
+captcha_required` with the widget of the report form, so the second captcha
+system and the new route never exist.
+
+**The ticket view names the contact and the way to the object (WP-M62-01, done).**
+The report already stored the phone and the e-mail of the contact (WP-M51-03) and
+the object carried its address, but the detail page showed the name of the
+reporter only and no address at all — on a phone the ticket was a dead end. The
+detail answer now carries `objectStreet`, `objectHouseNumber`,
+`objectPostalCode` and `objectCity`; the object table gets the row „Anschrift“
+with the link „Karte öffnen“ (Apple Maps on an iPhone, an iPad and a Mac, Google
+Maps otherwise, in a new tab, no embedded map) and the cell of the reporter
+carries the phone as a `tel:` link and the e-mail as a `mailto:` link under the
+name. An object without an address shows „–“ and no link.
+
+**Phase 63 is running (WP-M63-01 … WP-M63-03).** The ticket view shows one
+button per reachable workflow stage and the button carries the name of its stage
+(§7.10) — the office reads the buttons as the actions of the workflow. The stage
+of the work order said „Auftrag angelegt“ (a state) and is named „Auftrag
+anlegen“ (the action) from now on; migration `0097` renames an installed stage
+that still carries the former default, a stage the office renamed keeps its name
+(WP-M63-01).
+
+What the office has to fill when it enters a stage was hardcoded: the press of
+the stage „Auftrag anlegen“ opened a fixed input field for the text of the work
+order, and the other stages asked what their workflow event means. The owner
+asked for the opposite — **every** stage asks what its own rule defines, the
+name of the stage is only the label of the button, and the hardcoded input
+disappears.
+
+The action `capture_text` („Text erfassen“) is the piece: it names a field per
+language (`de`/`en`), says whether the field is required and whether the entry
+stays internal. The administration offers it in the rule of **every** stage
+(WP-M63-02) — the office adds it where it is needed and removes it where it is
+not. The runtime follows in WP-M63-03: the detail answer carries the fields of
+the reachable stages, the button asks them, the press carries the values, and
+the dispatcher writes them into the history as „Auftragsnummer: 0815“.
 
 ## 17. Work package rules
 
