@@ -95,7 +95,7 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
         <h2 className="text-base font-semibold">{t('assignments.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
-          label={t('help:triggerFor', { name: t('assignments.title') })}
+          topic={t('assignments.title')}
           text={t('assignments.hint')}
         />
       </div>
