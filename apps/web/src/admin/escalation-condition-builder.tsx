@@ -307,7 +307,7 @@ export function EscalationConditionBuilder({
             {t('admin.escalation.condition.timer.legend')}
             <HelpPopover
               className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 -my-3"
-              label={t('help:triggerFor', { name: t('admin.escalation.condition.timer.legend') })}
+              topic={t('admin.escalation.condition.timer.legend')}
               text={t('help:escalation.timerMore')}
             />
           </span>
