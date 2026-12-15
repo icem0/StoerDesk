@@ -118,11 +118,13 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M46-04 | every reader of „open“ follows the final flag — dashboard, statistics, escalation job, pauses, detail `statusFinal`, „Rückmeldung erfolgt am“ on the public views, the shared hard-coded list leaves | done | yes |
 | WP-M46-05 | the German interface speaks German — about 40 English values of the `de` locale translated, `i18n:check` flags English or identical `de` values with an allowlist | done | yes |
 | WP-M46-06 | the public entry asks once and never ends blind — one duplicate decision after the QR scan, an invalid token without a dead-end button, the switched-off portal shows its notice alone | done | yes |
+| WP-M46-07 | the escalation configuration exports and imports as JSON | done | yes |
 | WP-M46-08 | the normalised plan keeps its free days — `mergeOncallBlocks` merges consecutive weekdays only, a free weekday separates two blocks + property test | done | yes |
 | WP-M46-09 | the generation creates the slots of its range only — fixed cadence of the continuous plan, block slots by their start, overlap skip, range check, inactive pool refused | done | yes |
 | WP-M46-10 | a staffed shift always names its technician — publish needs a technician, unassign is `UNFILLED`, a declined shift is not republished to the decliner, the coupling ignores staffed shifts without technician, release only to a holder | done | yes |
 | WP-M46-11 | the planning asks before it deletes and keeps what was published — delete dialog, reassignment stays published, publish all drafts, week snaps to its start, stale messages reset | done | yes |
 | WP-M46-12 | the planning shows the pattern and the double booking — the shift list answers the pattern, overlap warning across pools, past-shift hint, German calendar hint | done | yes |
+| WP-M46-13 | the admin deletes the past of the readiness with a right of its own | done | yes |
 | WP-M60-01 | every notification channel ends a request that never answers — Telegram, Matrix, Signal, WhatsApp, Microsoft 365, SMTP, BMAcloud | done | yes |
 | WP-M60-02 | the real visitor address behind a reverse proxy — `WEB_TRUSTED_PROXIES`, `WEB_REAL_IP_HEADER` | done | yes |
 | WP-M60-03 | `env:create` generates the key of the captcha | done | yes |
@@ -140,6 +142,8 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-13 | the report form page loses its helpers — report-form-helpers.ts, report-form-parts.tsx | done | yes |
 | WP-M60-14 | the captcha speaks the protocol of `altcha-lib` 2 — v2 challenge and payload, widget 3.9 | done | yes |
 | WP-M60-15 | the toolbar names its help and the settings symbol is a cog — a visible „Hilfe“ button with a dropdown and a heading, a 44 px circle for the inline ⓘ and a six-tooth cog for the settings | done | yes |
+| WP-M60-16 | the escalation scan uses the shared pg-boss instance | done | yes |
+| WP-M60-18 | the Dependabot updates of 14 December land together — pdfkit 0.21, rate-limit, react-query, tailwind, playwright, lint | done | yes |
 
 ## Validation
 

@@ -1,7 +1,7 @@
 # WP-M36-06: the readiness and the tickets name their marks in a panel
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M36-02
 phase: 36
 milestone: m36
