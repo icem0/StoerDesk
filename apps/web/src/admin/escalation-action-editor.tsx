@@ -191,7 +191,14 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     } as unknown as EscalationActionConfig
   }
 
-  const targeted = shape.targetKind === 'assigned' || (shape.targetId ?? '') !== ''
+  // A `notify` action with a target carries no channels (ADR-0037): the way of
+  // the message belongs to the recipient. The targets `assigned` and `assigner`
+  // name the ticket and carry no id (`specs/07-escalation.md` §7.14, ADR-0033,
+  // ADR-0039) — they are targets like every other one.
+  const targeted =
+    shape.targetKind === 'assigned' ||
+    shape.targetKind === 'assigner' ||
+    (shape.targetId ?? '') !== ''
 
   return {
     key: shape.key,

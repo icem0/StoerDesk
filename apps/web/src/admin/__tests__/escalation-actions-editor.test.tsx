@@ -66,6 +66,27 @@ const TWO_ACTIONS_CONFIG = {
   rules: [{ ...RULE, actions: [NOTIFY_ACTION, SECOND_ACTION] }],
 }
 
+/**
+ * A rule with a notification to the assigner (WP-M19-07): the target replaces
+ * the broadcast, so the action carries no channel.
+ */
+const ASSIGNER_CONFIG = {
+  stages: CONFIG.stages,
+  rules: [
+    {
+      ...RULE,
+      actions: [
+        {
+          key: 'notify_assigner',
+          type: 'notify',
+          target: { kind: 'assigner' },
+          condition: { all: [] },
+        },
+      ],
+    },
+  ],
+}
+
 function renderPage(permissions: string[], config: unknown = CONFIG) {
   const saved: unknown[] = []
 
@@ -684,6 +705,70 @@ describe('the action editor of the escalation page', () => {
         key: NOTIFY_ACTION.key,
         type: 'notify',
         target: { kind: 'assigned' },
+        condition: { all: [] },
+      },
+    ])
+  })
+
+  it('notifies the assigner with the target assigner (WP-M19-07)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    // A new action carries no channel — the target replaces the broadcast
+    // (ADR-0037), so the action must not name a channel of the installation.
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion hinzufügen' }))
+
+    const kindSelects = screen.getAllByTestId('escalation-notify-target-kind')
+    fireEvent.change(kindSelects[1] as HTMLSelectElement, { target: { value: 'assigner' } })
+
+    saveDraft()
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const body = (saved[0] ?? {}) as { rules?: unknown[] }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
+    expect(rule.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'notify',
+        channels: ['ntfy'],
+        condition: { all: [] },
+      },
+      {
+        key: 'action_1',
+        type: 'notify',
+        target: { kind: 'assigner' },
+        condition: { all: [] },
+      },
+    ])
+  })
+
+  it('saves a rule again that carries a notification to the assigner (WP-M19-07)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'], ASSIGNER_CONFIG)
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    // The change of the action — the editor writes the action again.
+    const priority = screen.getByTestId(
+      'escalation-notify-priority',
+    ) as unknown as HTMLSelectElement
+    fireEvent.change(priority, { target: { value: 'high' } })
+
+    saveDraft()
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const body = (saved[0] ?? {}) as { rules?: unknown[] }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
+    expect(rule.actions).toEqual([
+      {
+        key: 'notify_assigner',
+        type: 'notify',
+        target: { kind: 'assigner' },
+        priority: 'high',
         condition: { all: [] },
       },
     ])
