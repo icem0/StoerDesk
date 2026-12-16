@@ -170,7 +170,7 @@ export function TextTemplatesPage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/settings"
       >
         {t('admin.back')}

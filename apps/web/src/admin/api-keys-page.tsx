@@ -104,7 +104,7 @@ export function ApiKeysPage() {
   return (
     <section className="flex flex-col gap-4">
       <Link
-        className="inline-flex min-h-11 items-center self-start rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
+        className="back-link"
         to="/settings"
       >
         {t('admin.back')}
