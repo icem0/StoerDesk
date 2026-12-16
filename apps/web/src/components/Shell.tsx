@@ -218,7 +218,7 @@ export function Shell() {
         <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden">
           <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
             {/* Left (desktop): logo sits at the very left edge when there is enough space. */}
-            <span className="order-1 flex min-w-0 items-center gap-2">
+            <span className="order-1 flex min-w-0 flex-1 basis-0 items-center gap-2 sm:flex-none sm:basis-auto">
               <img
                 alt={t('app.logoAlt')}
                 className="h-7 w-auto shrink-0 rounded-lg sm:h-9"
@@ -227,7 +227,7 @@ export function Shell() {
                 src={logo}
                 width="128"
               />
-              <span className="hidden min-w-0 truncate font-semibold tracking-tight text-sm sm:block sm:text-base">
+              <span className="block min-w-0 truncate font-semibold tracking-tight text-sm sm:max-w-none sm:text-base">
                 {title}
               </span>
             </span>
@@ -236,7 +236,7 @@ export function Shell() {
                bell is not here any more — since WP-M16-04 it is an entry of the
                menu below (specs/13-ui.md §14.5). */}
             <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0 sm:gap-3">
-              <AppVersion className="whitespace-nowrap text-2xs text-slate-300 sm:text-xs" />
+              <AppVersion className="hidden whitespace-nowrap text-xs text-slate-300 md:inline" />
               {me.data ? <PageHelp /> : null}
               {me.data ? <SettingsLink /> : null}
             </div>
@@ -252,14 +252,14 @@ export function Shell() {
              */}
             <nav
               aria-label={t('app.navigation')}
-              className="shell-tab-strip order-3 -mx-4 flex w-full items-center gap-1 overscroll-y-none overflow-x-auto px-4 pb-1 sm:order-2 sm:-mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:px-3 sm:pb-0"
+              className="shell-tab-strip order-3 grid w-full overscroll-y-none auto-cols-fr grid-flow-col items-stretch gap-1 pb-1 sm:order-2 sm:flex sm:w-auto sm:flex-1 sm:items-center sm:justify-center sm:overflow-x-auto sm:px-3 sm:pb-0"
             >
               {headerLinks.map((link) => (
                 <NavLink
                   className={({ isActive: routerActive }) => {
                     const active = routerActive
 
-                    return `flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
+                    return `flex min-h-11 min-w-0 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-xs transition-colors sm:flex-row sm:gap-2 sm:px-3 sm:py-0 sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${
                       active
                         ? 'bg-accent-600/10 text-accent-300'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100'
@@ -269,7 +269,7 @@ export function Shell() {
                   to={link.path}
                 >
                   <Icon name={navIcons[link.key]} className="h-5 w-5 shrink-0" />
-                  {t(`app.nav.${link.key}`)}
+                  <span className="max-w-full truncate">{t(`app.nav.${link.key}`)}</span>
                   {link.key === 'oncall' && me.data ? <OncallTodoBadge /> : null}
                 </NavLink>
               ))}
