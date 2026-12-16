@@ -368,6 +368,38 @@ export const oncallSwapListResponseSchema = z.object({
   ),
 })
 
+/**
+ * The personal inbox of the readiness (WP-M69-01): everything that waits for
+ * the answer of the caller — the own shifts to confirm, the offers of the pool
+ * or group to claim, the swaps colleagues offered to the caller — and the
+ * caller's own open swap requests.
+ */
+const swapListItemSchema = oncallSwapSchema.extend({
+  shift: z.object({
+    id: z.uuid(),
+    poolId: z.uuid(),
+    poolName: z.string(),
+    startsAt: z.date(),
+    endsAt: z.date(),
+  }),
+})
+
+export const oncallInboxResponseSchema = z.object({
+  awaiting: z.array(oncallShiftSchema),
+  offers: z.array(oncallShiftSchema),
+  swapOffers: z.array(
+    swapListItemSchema.extend({
+      /** The requester by name; `null` without `oncall.read_names`. */
+      requestedBy: z
+        .object({ givenName: z.string(), familyName: z.string(), email: z.string() })
+        .nullable(),
+    }),
+  ),
+  mySwaps: z.array(swapListItemSchema),
+})
+
+export type OnCallInboxResponse = z.infer<typeof oncallInboxResponseSchema>
+
 export const oncallSettingsResponseSchema = z.object({
   weekStartWeekday: z.number().int().min(0).max(6),
   startTime: z.string(),

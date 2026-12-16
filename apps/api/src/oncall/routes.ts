@@ -17,6 +17,7 @@ import {
   oncallMemberListResponseSchema,
   oncallShiftHistoryResponseSchema,
   oncallOfferListResponseSchema,
+  oncallInboxResponseSchema,
   offerShiftRequestSchema,
   oncallOfferGroupListResponseSchema,
   oncallShiftContactsResponseSchema,
@@ -49,6 +50,7 @@ import { resolvePoolMemberIds } from './members'
 import { serializeIcal, verifyIcalToken, icalTokenFor } from './ical'
 import { readOncallSettings, writeOncallSettings } from './settings'
 import { swapRoutes } from './swap-routes'
+import { listSwapInbox } from './swaps'
 import { personalReminderRoutes } from './personal-reminder'
 import { renderYearReport, toolVersion } from './year-report'
 
@@ -900,6 +902,42 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
         const shifts = await Promise.all(offers.map((offer) => requireShift(database, offer.id)))
 
         return reply.send(oncallOfferListResponseSchema.parse({ shifts }))
+      },
+    )
+
+    // The personal inbox of the readiness (WP-M69-01, §4a.5.1): what waits for
+    // the answer of the caller, in one request — the page puts it on top and
+    // the header counts it.
+    app.get(
+      '/api/v1/oncall/inbox',
+      { preHandler: requirePermission(database, PERMISSIONS.oncall.read) },
+      async (request, reply) => {
+        const userId = request.user?.id ?? ''
+        const permissions = await loadEffectivePermissions(database, userId)
+        const now = new Date()
+        const own = await database
+          .select({ id: oncallShifts.id })
+          .from(oncallShifts)
+          .where(
+            and(
+              eq(oncallShifts.userId, userId),
+              inArray(oncallShifts.state, ['DRAFT', 'PLANNED']),
+              gt(oncallShifts.startsAt, now),
+            ),
+          )
+          .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.id))
+        const offers = await listOffers(database, userId)
+        const swaps = await listSwapInbox(database, userId, {
+          withNames: permissions.includes(PERMISSIONS.oncall.readNames),
+        })
+
+        return reply.send(
+          oncallInboxResponseSchema.parse({
+            awaiting: await Promise.all(own.map((row) => requireShift(database, row.id))),
+            offers: await Promise.all(offers.map((offer) => requireShift(database, offer.id))),
+            ...swaps,
+          }),
+        )
       },
     )
 

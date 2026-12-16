@@ -393,6 +393,32 @@ original technician remains responsible until the swap is approved.
 Every step writes one `oncall_events` row: `swap_requested`, `swap_accepted`,
 `swap_approved`, `swap_rejected`, `swap_cancelled`.
 
+The acceptance of a request with `target_user_id` is that colleague's alone: any
+other member answers `403 forbidden` (WP-M69-01).
+
+### 4a.5.1 The personal inbox (WP-M69-01 … WP-M69-04)
+
+- `GET /api/v1/oncall/inbox` (`oncall.read`) answers in one request what waits
+  for the answer of the caller, every list only with shifts that have not
+  started: `awaiting` (the own `DRAFT` and `PLANNED` shifts), `offers` (the
+  offers of §4a.11.1 the caller may claim), `swapOffers` (the `PENDING` swap
+  requests of colleagues asked of the caller by name or of a pool the caller is
+  a member of, with `requestedBy` by name only with `oncall.read_names`) and
+  `mySwaps` (the open requests the caller sent or accepted, `PENDING` or
+  `ACCEPTED`).
+- The page `/oncall` opens with „Meine Schichten“: first „Zu erledigen“ with
+  the number of open entries — every entry one row with its button
+  („Bestätigen“/„Ablehnen“, „Übernehmen“ for an offer and for a swap) — then
+  the next five upcoming shifts (the rest behind „Alle N anzeigen“), the past
+  shifts and the personal reminder folded away. The calendar, the open shifts
+  (eight rows, the rest behind „Alle anzeigen“) and the weekly plan follow.
+- The header entry „Bereitschaft“ carries the number of open entries.
+- An own shift shows its open swap from `mySwaps`; „Zurückziehen“ cancels it.
+- The weekly plan offers „Schicht hinzufügen“ (`oncall.plan`): pool, start, end
+  in Europe/Berlin, optionally a technician and „Gleich veröffentlichen“
+  (`POST /api/v1/oncall/shifts`). Shifts may overlap (§4a.11.6), also with the
+  same technician; the plan names the overlap as a note, never as a refusal.
+
 ## 4a.6 Ticket coupling
 
 `resolveOnCallPerson(database, { at, poolId? })` resolves the default pool

@@ -938,6 +938,7 @@ explanation. Offline is a core feature and appears early.
 | **66** | The status text and colour everywhere: every status has a fixed keyword, a name per language and a colour in the administration, every page draws the status as one badge from it, the colour of a workflow stage is gone (WP-M66-01 … WP-M66-05) | the list, the ticket view, the wall display and the public pages show a status in the name and colour of `/admin/statuses`; a change there shows on every page; the workflow administration offers no stage colour |
 | **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02) | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere |
 | **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open |
+| **69** | The readiness answers on top: the personal inbox lists own shifts to confirm, offers and swaps of colleagues with „Übernehmen“, „Meine Schichten“ comes first with short lists, the header counts the open entries, the weekly plan adds a single shift that may overlap (WP-M69-01 … WP-M69-04) | a swap asked of a technician is taken with one button at the top of `/oncall`; a technician can hold two overlapping shifts; no list of the page grows beyond its first rows without „Alle anzeigen“ |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1094,6 +1095,10 @@ a status of the status administration instead of a workflow stage (migration
 `0102` converts stored actions), and a status no longer carries the flag
 „final“ (migration `0103`): the API treats `CLOSED` and `CANCELLED` as finished
 and every other status as open.
+**The readiness answers on top (WP-M69-01 … WP-M69-04, done).** `GET /api/v1/oncall/inbox`
+answers what waits for the user; a swap asked of a colleague had no button before.
+`/oncall` opens with „Meine Schichten“ and „Zu erledigen“, keeps its lists short
+and the weekly plan adds a single shift that may overlap another one.
 
 ## 17. Work package rules
 
