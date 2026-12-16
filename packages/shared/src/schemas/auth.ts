@@ -38,6 +38,8 @@ export const meResponseSchema = z.object({
     mustChangePassword: z.boolean().default(false),
     /** The own mobile number (`specs/04-oncall.md` §4a.11.2, ADR-0078). */
     mobilePhone: z.string().nullable().default(null),
+    /** The switch „Intern“ of the ticket history (WP-M64-01). */
+    historyShowInternal: z.boolean().default(true),
   }),
 })
 

@@ -694,6 +694,13 @@
       "when": 1797148800004,
       "tag": "0098_escalation_action_capture_text",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797148800005,
+      "tag": "0099_user_history_show_internal",
+      "breakpoints": true
     }
   ]
 }

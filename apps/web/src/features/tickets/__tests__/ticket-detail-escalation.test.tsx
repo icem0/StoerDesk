@@ -110,6 +110,14 @@ function renderPage(
       })
     }
 
+    // The switch „Intern“ of the history writes into the own profile (WP-M64-01).
+    if (path.includes('/v1/users/me')) {
+      writes.push('users/me')
+      bodies.push(init?.body === undefined ? {} : JSON.parse(String(init.body)))
+
+      return Response.json({ ok: true })
+    }
+
     if (path.includes('/v1/text-templates')) {
       return Response.json({ templates: [] })
     }
@@ -460,6 +468,50 @@ describe('TicketDetailPage stage buttons', () => {
     expect(String(historicStageRow?.getAttribute('style') ?? '')).toContain(
       'rgb(69, 10, 10)',
     )
+  })
+})
+
+describe('TicketDetailPage switch „Intern“ of the history', () => {
+  it('hides the internal entries and stores the choice in the own profile', async () => {
+    const { writes, bodies } = renderPage(
+      'IN_REVIEW',
+      stages('review', { de: 'Prüfung', en: 'Review' }, ['review_started']),
+      undefined,
+      [
+        {
+          id: '77777777-7777-4777-8777-777777777781',
+          type: 'internal_comment',
+          actorKind: 'user',
+          actorName: 'Max Muster',
+          payload: { text: 'Nur für die Kollegen' },
+          createdAt: '2026-11-10T09:02:00.000Z',
+        },
+        {
+          id: '77777777-7777-4777-8777-777777777782',
+          type: 'commented',
+          actorKind: 'user',
+          actorName: 'Max Muster',
+          payload: { text: 'Für alle sichtbar' },
+          createdAt: '2026-11-10T09:03:00.000Z',
+        },
+      ],
+    )
+
+    const toggle = await screen.findByTestId('history-internal-toggle')
+    const history = screen.getByTestId('ticket-history')
+
+    expect((toggle as HTMLInputElement).checked).toBe(true)
+    expect(history.textContent ?? '').toContain('Nur für die Kollegen')
+
+    fireEvent.click(toggle)
+
+    await waitFor(() =>
+      expect(history.querySelectorAll('[data-testid="history-internal"]')).toHaveLength(0),
+    )
+    expect(history.textContent ?? '').not.toContain('Nur für die Kollegen')
+    expect(history.textContent ?? '').toContain('Für alle sichtbar')
+    await waitFor(() => expect(writes).toContain('users/me'))
+    expect(bodies[writes.indexOf('users/me')]).toEqual({ historyShowInternal: false })
   })
 })
 

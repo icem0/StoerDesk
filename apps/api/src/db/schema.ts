@@ -51,6 +51,11 @@ export const users = pgTable(
      */
     mobilePhone: text('mobile_phone'),
     /**
+     * Whether the history of the ticket view shows the internal entries
+     * (WP-M64-01): the switch „Intern“ above the history, remembered per user.
+     */
+    historyShowInternal: boolean('history_show_internal').notNull().default(true),
+    /**
      * The version of the privacy notice the customer acknowledged at the
      * registration and when (ADR-0081 §4, WP-M56-04); `NULL` for accounts of the
      * administration and for registrations before the notice existed.
