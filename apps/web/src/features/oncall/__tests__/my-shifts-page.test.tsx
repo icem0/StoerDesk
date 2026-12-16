@@ -44,9 +44,6 @@ const calendarIso = currentWeekIso()
 
 /** Shifts a single test adds to the stubbed plan (WP-M53-15). */
 let extraShifts: Record<string, unknown>[] = []
-/** The inbox a single test answers (WP-M69-02); `null` answers 404. */
-let inboxBody: Record<string, unknown> | null = null
-const accepted: string[] = []
 
 function stubRoutes(permissions: string[]) {
   vi.stubGlobal(
@@ -64,17 +61,6 @@ function stubRoutes(permissions: string[]) {
             permissions,
           },
         })
-      }
-
-      if (url.includes('/v1/oncall/inbox')) {
-        return inboxBody === null
-          ? Response.json({ code: 'not_found', params: {} }, { status: 404 })
-          : Response.json(inboxBody)
-      }
-
-      if (url.includes('/v1/oncall/swaps/') && url.endsWith('/accept')) {
-        accepted.push(url)
-        return Response.json({ swap: {}, shiftChanged: true })
       }
 
       if (url.includes('/history')) {
@@ -159,7 +145,12 @@ function stubRoutes(permissions: string[]) {
         if (url.includes('/members')) {
           return Response.json({
             members: [
-              { id: memberId, givenName: 'Max', familyName: 'Mustermann', email: 'max@example.com' },
+              {
+                id: memberId,
+                givenName: 'Max',
+                familyName: 'Mustermann',
+                email: 'max@example.com',
+              },
               { id: techId, givenName: 'Erika', familyName: 'Example', email: 'erika@example.com' },
             ],
           })
@@ -184,7 +175,12 @@ function stubRoutes(permissions: string[]) {
         })
       }
 
-      if (url.includes('/confirm') || url.includes('/decline') || url.includes('/swap') || url.includes('/cancel')) {
+      if (
+        url.includes('/confirm') ||
+        url.includes('/decline') ||
+        url.includes('/swap') ||
+        url.includes('/cancel')
+      ) {
         if (url.includes('/decline')) {
           const body = await (input as Request).clone().text()
           const parsed = JSON.parse(body || '{}')
@@ -254,14 +250,12 @@ async function waitForCount(text: string, count: number, timeout = 10000): Promi
 afterEach(() => {
   vi.unstubAllGlobals()
   extraShifts = []
-  inboxBody = null
-  accepted.length = 0
 })
 
 describe('MyShiftsPage', () => {
   it('shows upcoming and past shifts with local times and state labels', async () => {
     renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
-    await waitForText('Meine Schichten')
+    await waitForText('Meine Bereitschaftsschichten')
     await waitForText('Kommende Schichten')
     await waitForText('Bisherige Schichten')
     await waitForCount('Bereitschaft, Nord', 3)
@@ -277,7 +271,7 @@ describe('MyShiftsPage', () => {
   it('opens the details of an own shift with its history (WP-M14-154b)', async () => {
     renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap', 'oncall.read_names'])
 
-    await waitForText('Meine Schichten')
+    await waitForText('Meine Bereitschaftsschichten')
     fireEvent.click(screen.getAllByText('Details / Verlauf')[0]!)
 
     await waitForText('Schichtdetails')
@@ -391,9 +385,7 @@ describe('MyShiftsPage', () => {
     await waitForText('Kalender-URL kopiert')
 
     // the complete address, not the path of the API (WP-M23-04)
-    expect(writeText).toHaveBeenCalledWith(
-      'http://localhost:3000/api/v1/oncall/ical/token.ics',
-    )
+    expect(writeText).toHaveBeenCalledWith('http://localhost:3000/api/v1/oncall/ical/token.ics')
 
     // the panel names the address, so the link can be read and copied by hand
     // the explanation of the address sits behind the info symbol of its heading
@@ -431,8 +423,8 @@ describe('MyShiftsPage', () => {
     ]
     renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
 
-    await waitForText('Zu erledigen')
-    const top = screen.getByTestId('my-shifts-todo')
+    await waitForText('Warten auf deine Antwort')
+    const top = screen.getByText('Warten auf deine Antwort').closest('section')!
 
     expect(top.textContent).toContain('Bestätigen')
 
@@ -445,99 +437,23 @@ describe('MyShiftsPage', () => {
     await waitForText('Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.')
   })
 
-  it('shows no answer block without a shift that waits (WP-M53-15)', async () => {
+  it('keeps the answer block with an empty list so the place is known (WP-M69-01)', async () => {
     renderPage(['oncall.read', 'oncall.confirm'])
 
     await waitForText('Kommende Schichten')
-    expect(screen.queryByText('Zu erledigen')).toBeNull()
+    await waitForText('Warten auf deine Antwort')
+    await waitForText('Zurzeit wartet keine Schicht auf deine Antwort.')
+    expect(screen.queryByText('Bestätigen')).toBeNull()
   })
-  it('puts „Meine Schichten“ before the readiness calendar (WP-M69-02)', async () => {
-    renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
 
-    await waitForText('Bereitschaftskalender')
-    const mine = screen.getByTestId('my-shifts')
+  it('shows the own shifts above the readiness calendar (WP-M69-01)', async () => {
+    renderPage(['oncall.read', 'oncall.confirm'])
+
+    await waitForText('Meine Bereitschaftsschichten')
+
+    const own = screen.getByText('Meine Bereitschaftsschichten')
     const calendar = screen.getByText('Bereitschaftskalender')
 
-    expect(mine.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByTestId('my-shifts-nothing-todo')).toBeTruthy()
-  })
-
-  it('offers the swap of a colleague with „Übernehmen“ on top (WP-M69-02)', async () => {
-    const swapId = '99999999-9999-4999-8999-999999999999'
-    inboxBody = {
-      awaiting: [],
-      offers: [],
-      swapOffers: [
-        {
-          id: swapId,
-          shiftId: '66666666-6666-4666-8666-666666666666',
-          status: 'PENDING',
-          requestedByUserId: memberId,
-          targetUserId: techId,
-          acceptedByUserId: null,
-          acceptedAt: null,
-          approvedByUserId: null,
-          approvedAt: null,
-          createdAt: plannedIso,
-          updatedAt: plannedIso,
-          shift: {
-            id: '66666666-6666-4666-8666-666666666666',
-            poolId,
-            poolName: 'Bereitschaft, Nord',
-            startsAt: plannedIso,
-            endsAt: plannedIso,
-          },
-          requestedBy: { givenName: 'Max', familyName: 'Mustermann', email: 'max@example.com' },
-        },
-      ],
-      mySwaps: [],
-    }
-    renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
-
-    await waitForText('Tauschanfrage von Max Mustermann an dich')
-    const top = screen.getByTestId('my-shifts-todo')
-    expect(top.textContent).toContain('1')
-
-    const take = Array.from(top.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Übernehmen',
-    )!
-    fireEvent.click(take)
-
-    await waitForText('Schicht übernommen.')
-    expect(accepted).toEqual([expect.stringContaining(`/v1/oncall/swaps/${swapId}/accept`)])
-  })
-
-  it('shows five upcoming shifts and the rest behind „Alle anzeigen“ (WP-M69-02)', async () => {
-    extraShifts = Array.from({ length: 6 }, (_, index) => {
-      const startsAt = new Date(now.getTime() + (10 + index) * 24 * 60 * 60 * 1000).toISOString()
-
-      return {
-        id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa${(10 + index).toString()}`,
-        poolId,
-        userId: techId,
-        state: 'CONFIRMED',
-        startsAt,
-        endsAt: new Date(new Date(startsAt).getTime() + 8 * 60 * 60 * 1000).toISOString(),
-        createdAt: startsAt,
-        updatedAt: startsAt,
-        technician: null,
-      }
-    })
-    renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
-
-    await waitForText('Alle 7 anzeigen')
-    const mine = screen.getByTestId('my-shifts')
-    const swapsBefore = Array.from(mine.querySelectorAll('button')).filter(
-      (button) => button.textContent === 'Tausch anfragen',
-    ).length
-    expect(swapsBefore).toBe(5)
-
-    fireEvent.click(screen.getByText('Alle 7 anzeigen'))
-    await waitForText('Weniger anzeigen')
-    expect(
-      Array.from(mine.querySelectorAll('button')).filter(
-        (button) => button.textContent === 'Tausch anfragen',
-      ).length,
-    ).toBe(7)
+    expect(own.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

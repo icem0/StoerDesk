@@ -30,7 +30,10 @@ function weekShift() {
   }
 }
 
-function stub(calls: { method: string; url: string; body: unknown }[]) {
+function stub(
+  calls: { method: string; url: string; body: unknown }[],
+  shift: ReturnType<typeof weekShift> = weekShift(),
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -78,11 +81,11 @@ function stub(calls: { method: string; url: string; body: unknown }[]) {
       }
 
       if (url.endsWith('/offer')) {
-        return Response.json({ ...weekShift(), offeredAt: new Date().toISOString() })
+        return Response.json({ ...shift, offeredAt: new Date().toISOString() })
       }
 
       if (url.includes('/v1/oncall/shifts?')) {
-        return Response.json({ shifts: [weekShift()] })
+        return Response.json({ shifts: [shift] })
       }
 
       return Response.json({ events: [], comments: [], technician: null, overlapping: [] })
@@ -137,6 +140,37 @@ describe('PlanningSection — the offer (WP-M53-08)', () => {
     )
   })
 
+  it('offers a shift whose duty has begun to a user group (ADR-0088)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+    // The plan of a pool is one shift per week (ADR-0080): the shift started
+    // yesterday and its duty lasts until tomorrow — the week may still be
+    // offered to the pool or to a group.
+    const running = {
+      ...weekShift(),
+      startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    }
+
+    stub(calls, running)
+    renderPlan()
+
+    const groupOption = await screen.findByRole('option', {
+      name: 'Gruppe „Elektro-Notdienst“ anbieten',
+    })
+
+    fireEvent.change(groupOption.closest('select')!, {
+      target: { value: `offer:group:${groupId}` },
+    })
+
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'POST',
+        url: `/api/v1/oncall/shifts/${shiftId}/offer`,
+        body: { groupId },
+      }),
+    )
+  })
+
   it('opens the dialog of the shift with its comments', async () => {
     stub([])
     renderPlan()
@@ -145,6 +179,28 @@ describe('PlanningSection — the offer (WP-M53-08)', () => {
 
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.getByText('Kommentare')).toBeDefined()
+  })
+
+  it('adds a parallel shift by hand so overlapping duties are possible (WP-M69-01)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+
+    stub(calls)
+    renderPlan()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Schicht hinzufügen' }))
+    await screen.findByLabelText('Beginn')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }))
+
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          method: 'POST',
+          url: '/api/v1/oncall/shifts',
+          body: expect.objectContaining({ poolId }),
+        }),
+      ),
+    )
   })
 })
 
@@ -497,7 +553,7 @@ describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
       'Mo–Do, täglich 07:00–17:00',
     )
     expect((await screen.findByTestId('planning-double-booking')).textContent).toBe(
-      'Überschneidet sich mit einer Schicht in Elektro',
+      'Bereits eingeteilt in Elektro',
     )
   })
 

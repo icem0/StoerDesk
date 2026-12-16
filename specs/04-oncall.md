@@ -396,7 +396,7 @@ Every step writes one `oncall_events` row: `swap_requested`, `swap_accepted`,
 The acceptance of a request with `target_user_id` is that colleague's alone: any
 other member answers `403 forbidden` (WP-M69-01).
 
-### 4a.5.1 The personal inbox (WP-M69-01 … WP-M69-04)
+### 4a.5.1 The personal inbox (WP-M69-02)
 
 - `GET /api/v1/oncall/inbox` (`oncall.read`) answers in one request what waits
   for the answer of the caller, every list only with shifts that have not
@@ -406,18 +406,13 @@ other member answers `403 forbidden` (WP-M69-01).
   a member of, with `requestedBy` by name only with `oncall.read_names`) and
   `mySwaps` (the open requests the caller sent or accepted, `PENDING` or
   `ACCEPTED`).
-- The page `/oncall` opens with „Meine Schichten“: first „Zu erledigen“ with
-  the number of open entries — every entry one row with its button
-  („Bestätigen“/„Ablehnen“, „Übernehmen“ for an offer and for a swap) — then
-  the next five upcoming shifts (the rest behind „Alle N anzeigen“), the past
-  shifts and the personal reminder folded away. The calendar, the open shifts
-  (eight rows, the rest behind „Alle anzeigen“) and the weekly plan follow.
-- The header entry „Bereitschaft“ carries the number of open entries.
-- An own shift shows its open swap from `mySwaps`; „Zurückziehen“ cancels it.
-- The weekly plan offers „Schicht hinzufügen“ (`oncall.plan`): pool, start, end
-  in Europe/Berlin, optionally a technician and „Gleich veröffentlichen“
-  (`POST /api/v1/oncall/shifts`). Shifts may overlap (§4a.11.6), also with the
-  same technician; the plan names the overlap as a note, never as a refusal.
+- „Zu erledigen“ on `/oncall` lists the swap offers with „Übernehmen“, which
+  calls `POST /api/v1/oncall/swaps/:id/accept`. The server refuses a request
+  asked of somebody else with `403`.
+- An own shift shows its open swap from `mySwaps` after a reload; „Zurückziehen“
+  cancels it.
+- The header entry „Bereitschaft“ carries the number of open entries (`awaiting`,
+  `offers` and `swapOffers`).
 
 ## 4a.6 Ticket coupling
 
@@ -549,17 +544,27 @@ of cooperation (phase 53).
 ### 4a.11.1 Offer to the pool
 
 - `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`): a shift that holds
-  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and has not started is
-  offered to its pool. The shift becomes `UNFILLED` without a technician,
+  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and **whose duty still
+  lies ahead** (`ends_at > now`) is offered to its pool. The shift becomes
+  `UNFILLED` without a technician,
   stores `offered_at` and `offered_by_user_id` and writes `shift_offered`; every
   member of the pool (§4a.2) receives `oncall.offered`. The technician of a
   drafted or published shift receives `oncall.released` („wieder für den Pool
   freigegeben“). A second offer of an
   offered shift answers the shift unchanged. Any other state answers
-  `409 oncall_shift_invalid_transition`, a started shift `409 oncall_shift_started`.
+  `409 oncall_shift_invalid_transition`, a shift whose duty is over
+  `409 oncall_shift_ended`.
+- **The duty, not the start (ADR-0088, WP-M70-01).** The plan of a pool is one
+  shift per week (§4a.3.3, ADR-0080), so the shift starts on Monday and runs to
+  Friday. The offer therefore follows the **end** of the shift and not its
+  start: an unstaffed week may be offered to the pool or to a user group on
+  every day of the week, and a member takes the rest of it. A shift whose duty
+  is over is closed (`409 oncall_shift_ended`); the rules that keep the history
+  — the delete of a shift that started (§4a.3) — stay as they are.
 - `POST /api/v1/oncall/shifts/:id/claim` (`oncall.confirm`): a member of the
   pool takes the offer. One conditional update (`offered_at IS NOT NULL`,
-  `user_id IS NULL`, not started) — the first claim wins, a later one answers
+  `user_id IS NULL`, the duty still lies ahead) — the first claim wins, a later
+  one answers
   `409 oncall_shift_already_taken`, a non-member `403 forbidden`. The shift is
   `CONFIRMED` with the claimer and `confirmed_at`, `offered_at` is cleared and
   `shift_claimed` is written.
@@ -573,8 +578,8 @@ of cooperation (phase 53).
   dialog of a shift with its comments („Details & Kommentare“).
 - An assignment (`PATCH`) clears `offered_at` and `offered_group_id`; the
   delete ends the offer with the shift.
-- `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts that have not
-  started in the pools the caller is a member of.
+- `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts whose duty
+  still lies ahead in the pools the caller is a member of.
 - The shift row answers `offeredAt` (nullable).
 
 ### 4a.11.2 Mobile number and contacts
@@ -645,3 +650,9 @@ of cooperation (phase 53).
 - The shift list answers in a fixed order — start, pool name, slot, id — and
   the calendar and the weekly plan sort the same way, so a parallel shift keeps
   its place after every write.
+- The weekly plan creates the parallel shift by hand (WP-M69-01): „Schicht
+  hinzufügen“ takes start and end in `Europe/Berlin`, `POST
+  /api/v1/oncall/shifts` numbers the next free slot, and the assignment follows
+  from the technician choice of the row. The double-booking hint of the plan
+  names an overlap of the same technician across pools, but it never blocks the
+  save — overlapping duties are allowed.

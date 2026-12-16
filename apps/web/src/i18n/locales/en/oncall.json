@@ -9,8 +9,8 @@
     "unassigned": "not staffed",
     "assigned": "staffed",
     "pageTitle": "Readiness",
-    "pageHint": "At the top your own shifts and what waits for your answer, below the calendar of who is on call.",
-    "pageHintWithoutNames": "At the top your own shifts and what waits for your answer, below the on-call calendar.",
+    "pageHint": "The calendar shows who has the readiness. Below it you find your own shifts.",
+    "pageHintWithoutNames": "The calendar shows the readiness shifts. Below it you find your own shifts.",
     "adminSettings": "Readiness settings",
     "share": "Share calendar URL",
     "copied": "Calendar URL copied",
@@ -19,21 +19,28 @@
     "icalHint": "The address of your personal calendar feed.",
     "icalSubscribe": "Enter the address in your calendar app to subscribe to the shifts.",
     "offers": {
+      "title": "Offered shifts",
+      "hint": "These shifts were offered to your pool. Whoever takes a shift first holds it — it counts as confirmed.",
       "claim": "Take over",
-      "taken": "Someone else has already taken the shift."
+      "taken": "Someone else has already taken the shift.",
+      "none": "No shift is offered to you at the moment."
     },
     "answer": {
-      "title": "To do",
-      "hint": "Everything that waits for your answer: shifts assigned to you to confirm or decline, shifts offered to your pool or group, and swap requests from colleagues. \"Take over\" accepts an offer or a swap; whoever takes it first gets the shift. A swap takes effect once the on-call lead approves it, if the settings require that.",
+      "title": "Waiting for your answer",
+      "hint": "Offered and assigned shifts that still need an answer — they stand at the very top so you never have to search for them.",
+      "assignedTitle": "Shifts assigned to you",
+      "empty": "No shift is waiting for your answer at the moment.",
       "ownHint": "This shift is assigned to you and waits for your confirmation.",
       "offerHint": "This shift is offered and not staffed yet. Whoever claims it first takes it.",
       "confirmed": "Shift confirmed.",
       "claimed": "Shift claimed.",
-      "notMember": "This shift was offered to a pool or group you do not belong to.",
-      "nothing": "Nothing to do: no shift waits for your confirmation, no offer and no swap request is open."
+      "notMember": "This shift was offered to a pool or group you do not belong to."
+    },
+    "list": {
+      "showAll": "Show {{count}} more",
+      "showLess": "Show less"
     },
     "inbox": {
-      "kindOffer": "Offered to your pool",
       "kindSwapPool": "Swap request to the pool",
       "kindSwapPoolFrom": "Swap request from {{name}} to the pool",
       "kindSwapYou": "Swap request to you",
@@ -87,6 +94,13 @@
       "next": "Next week",
       "generate": "Generate shifts",
       "generating": "Generating …",
+      "addShift": "Add shift",
+      "addShiftHint": "An additional shift by hand — also with the same hours as an existing one (overlapping duty). The assignment follows in the table.",
+      "newShiftStart": "Starts",
+      "newShiftEnd": "Ends",
+      "newShiftCreate": "Create",
+      "newShiftCancel": "Cancel",
+      "newShiftCreated": "Shift created.",
       "generated": "{{created}} shifts created, {{skipped}} already present, {{overlapping}} overlap an existing shift.",
       "groupMembersHint": "This group's members are maintained in the group administration; all active users are offered here.",
       "empty": "No shifts in this week.",
@@ -116,7 +130,7 @@
       "deleteNotifies": "The technician is told that the duty is gone.",
       "deleteCancel": "Cancel",
       "pattern": "{{weekdays}}, daily {{start}}–{{end}}",
-      "bookedElsewhere": "Overlaps a shift in {{pool}}",
+      "bookedElsewhere": "Already on duty in {{pool}}",
       "pastShift": "The shift lies in the past."
     },
     "warnings": {
@@ -189,8 +203,8 @@
       "EXPIRED": "Expired"
     },
     "myShifts": {
-      "title": "My shifts",
-      "hint": "At the top is what waits for your answer. Below are your next shifts (the first five, the rest via \"Show all\"), your past shifts and your reminder, both folded. A shift may overlap another one, so you can be in two shifts at the same time. Times are Europe/Berlin.",
+      "title": "My on-call shifts",
+      "hint": "Your planned and confirmed shifts as well as past shifts. Times use Europe/Berlin.",
       "upcoming": "Upcoming shifts",
       "past": "Past shifts",
       "none": "No shifts.",
@@ -209,13 +223,7 @@
       "errors": {
         "reasonTooShort": "Please enter a reason of at least 5 characters."
       },
-      "details": "Details / History",
-      "showAll": "Show all {{count}}",
-      "showLess": "Show less",
-      "showMore": "Show more ({{count}})",
-      "swapSentTo": "Swap request sent to {{name}}",
-      "swapAcceptedByYou": "Taken over by you, waiting for approval",
-      "aColleague": "a colleague"
+      "details": "Details / History"
     },
     "weekday": {
       "0": "Sunday",
@@ -236,6 +244,7 @@
       "oncall_shift_not_found": "The shift was not found.",
       "oncall_shift_locked": "The shift stays in the history: it held the readiness or it has already started.",
       "oncall_shift_started": "The shift has already started.",
+      "oncall_shift_ended": "The shift is over — its readiness has passed.",
       "oncall_invalid_shift_state": "The shift cannot be changed in this state — it has no technician.",
       "oncall_default_pool_not_active": "The default pool must be active.",
       "oncall_range_too_large": "The selected range is too large.",
@@ -311,19 +320,11 @@
         "shift_claimed": "Taken from the pool"
       },
       "offer": "Offer",
-      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it.",
+      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it — even when the week has already begun.",
       "offered": "Offered to the pool",
       "offerTarget": "Offer to",
       "offerTargetPool": "the pool of the shift",
       "offeredToGroup": "Offered to the group “{{group}}”"
-    },
-    "addShift": {
-      "open": "Add shift",
-      "title": "Add shift",
-      "hint": "A single shift with its own start and end, on top of the plan: a second person for the same hours or a single evening. Shifts may overlap, also in the same pool, and a person may be in two shifts at the same time. The weekly plan names the overlap as a note only. With a person and \"Publish now\" they receive the shift to confirm; without a person the shift stays open. Times are Europe/Berlin.",
-      "publish": "Publish now",
-      "submit": "Create shift",
-      "created": "Shift created."
     }
   },
   "contacts": {

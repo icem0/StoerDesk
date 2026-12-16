@@ -12,8 +12,10 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useShiftActions } from './use-shift-actions'
 import { ReadinessCalendar } from './readiness-calendar'
 import { PlanningSection } from './planning-section'
-import { InboxOfferRows } from './oncall-inbox'
-import { inboxCount, oncallInboxKey, useOncallInbox, type OncallInbox } from './use-oncall-inbox'
+import { OfferedShiftsSection } from './offered-shifts-section'
+import { SwapOffersSection } from './oncall-inbox'
+import { useOncallInbox, type OncallInbox } from './use-oncall-inbox'
+import { BoundedList } from './bounded-list'
 import { OpenShiftsSection } from './open-shifts-section'
 import { ReminderSection } from './reminder-section'
 import { YearReportButton } from './year-report-button'
@@ -23,34 +25,29 @@ import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
- * My on-call shifts (`specs/04-oncall.md` §4a.4, §4a.5, §4a.5.1, §4a.7;
- * WP-M8-14, WP-M69-02).
+ * My on-call shifts (`specs/04-oncall.md` §4a.4, §4a.5, §4a.7; WP-M8-14).
  *
- * The readiness page of the office. Since WP-M69-02 the own readiness comes
- * first: „Meine Schichten“ opens with „Zu erledigen“ — everything that waits
- * for the own answer (own shifts to confirm, shifts offered to the pool, swaps
- * a colleague asked of the user) with its button in the same row — followed
- * by the next upcoming shifts (the first five, the rest behind „Alle
- * anzeigen“) and the past shifts folded away. The readiness calendar of
- * everybody follows, the admin tools (open shifts, weekly plan) close the
- * page, so no list pushes the rest of the page out of reach.
+ * The page is the readiness page of the office (WP-M10-34): the readiness
+ * calendar of everybody who has the readiness comes first, the own readiness
+ * (own shifts grouped into upcoming and past shifts, the personal iCal feed,
+ * confirm, decline and swap) below it. An admin reaches the administration of
+ * the readiness from a button at the top; for everybody else the button stays
+ * hidden.
  *
  * The signed-in technician confirms and declines planned shifts, requests swaps
- * of confirmed shifts, accepts the swaps of colleagues and cancels their own
- * pending swap requests. The personal iCal URL is fetched through
- * `GET /api/v1/oncall/ical-url`.
+ * of confirmed shifts and cancels their own pending swap requests. The personal
+ * iCal URL is fetched through `GET /api/v1/oncall/ical-url` so the token never
+ * leaves this route as a value the page could log; the page only displays and
+ * copies the feed URL it received.
  *
  * Server guards (`oncall.read`/`oncall.confirm`/`oncall.swap`) are the only
  * enforcement point — the page only hides what the role may not do. The names
  * of the technicians in the readiness calendar follow the permission
- * `oncall.read_names` (WP-M14-131).
+ * `oncall.read_names` (WP-M14-131): a role without it reads the same calendar
+ * without the names (WP-M14-132).
  */
 
 const RANGE_DAYS = 180
-/** The upcoming shifts shown before „Alle anzeigen“ (WP-M69-02). */
-const UPCOMING_LIMIT = 5
-/** The past shifts shown per step of „Weitere anzeigen“ (WP-M69-02). */
-const PAST_STEP = 10
 const DAY_MS = 24 * 60 * 60 * 1000
 
 function formatLocal(value: Date, locale: string): string {
@@ -116,8 +113,7 @@ function MyShiftsPageContent({
 
   const shiftsQuery = useQuery({
     queryKey: ['oncall', 'my-shifts', from, to],
-    queryFn: () =>
-      apiFetch<{ shifts: OnCallShift[] }>(`/v1/oncall/shifts?${params.toString()}`),
+    queryFn: () => apiFetch<{ shifts: OnCallShift[] }>(`/v1/oncall/shifts?${params.toString()}`),
     retry: false,
   })
 
@@ -157,53 +153,36 @@ function MyShiftsPageContent({
     [pools],
   )
 
-  const inbox = useOncallInbox()
-  const [showAllUpcoming, setShowAllUpcoming] = useState(false)
-  const [pastShown, setPastShown] = useState(PAST_STEP)
-
   const rows = (shiftsQuery.data?.shifts ?? []).filter((shift) => shift.userId === meUserId)
-  const upcomingAll = rows
-    .filter((shift) => new Date(shift.endsAt).getTime() >= now)
-    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-  // The own shifts that wait for an answer stand in „Zu erledigen“
-  // (WP-M53-15, WP-M69-02); the list „Kommende Schichten“ keeps the others.
-  const awaiting = inbox.data?.awaiting ?? upcomingAll.filter(
-    (shift) =>
-      (shift.state === 'DRAFT' || shift.state === 'PLANNED') &&
-      new Date(shift.startsAt).getTime() >= now,
+  const upcomingAll = rows.filter((shift) => new Date(shift.startsAt).getTime() >= now)
+  // The own shifts that wait for an answer stand at the top of the page
+  // (WP-M53-15); the list „Kommende Schichten“ keeps the answered ones.
+  const awaiting = upcomingAll.filter(
+    (shift) => shift.state === 'DRAFT' || shift.state === 'PLANNED',
   )
-  const upcoming = upcomingAll.filter((shift) => !awaiting.some((row) => row.id === shift.id))
-  const upcomingShown = showAllUpcoming ? upcoming : upcoming.slice(0, UPCOMING_LIMIT)
-  const past = rows
-    .filter((shift) => new Date(shift.endsAt).getTime() < now)
-    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())
-  const todo = inboxCount(inbox.data) || awaiting.length
+  const upcoming = upcomingAll.filter((shift) => !awaiting.includes(shift))
+  const past = rows.filter((shift) => new Date(shift.startsAt).getTime() < now)
 
-  const swapOf = (shiftId: string) =>
+  const inbox = useOncallInbox()
+  const swapFor = (shiftId: string) =>
     (inbox.data?.mySwaps ?? []).find((swap) => swap.shiftId === shiftId) ?? null
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
-    void queryClient.invalidateQueries({ queryKey: oncallInboxKey })
+    void queryClient.invalidateQueries({ queryKey: ['oncall', 'inbox'] })
   }
 
-  const requestSwapFn = useCallback(
-    async (shiftId: string, targetUserId: string | undefined) => {
-      return apiFetch(`/v1/oncall/shifts/${shiftId}/swap`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ targetUserId }),
-      })
-    },
-    [],
-  )
+  const requestSwapFn = useCallback(async (shiftId: string, targetUserId: string | undefined) => {
+    return apiFetch(`/v1/oncall/shifts/${shiftId}/swap`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ targetUserId }),
+    })
+  }, [])
 
-  const cancelSwapFn = useCallback(
-    async (swapId: string) => {
-      return apiFetch(`/v1/oncall/swaps/${swapId}/cancel`, { method: 'POST' })
-    },
-    [],
-  )
+  const cancelSwapFn = useCallback(async (swapId: string) => {
+    return apiFetch(`/v1/oncall/swaps/${swapId}/cancel`, { method: 'POST' })
+  }, [])
 
   const shiftError = shiftsQuery.error
 
@@ -212,27 +191,12 @@ function MyShiftsPageContent({
   }
 
   if (shiftError) {
-    return <p role="alert" className="mt-2 text-sm text-red-400">{errorMessage(t, shiftError)}</p>
+    return (
+      <p role="alert" className="mt-2 text-sm text-red-400">
+        {errorMessage(t, shiftError)}
+      </p>
+    )
   }
-
-  const card = (shift: OnCallShift, active: boolean) => (
-    <ShiftCard
-      key={shift.id}
-      shift={{
-        ...shift,
-        poolName: poolNames[shift.poolId] ?? null,
-      }}
-      mayConfirm={active && mayConfirm}
-      maySwap={active && maySwap}
-      membersOf={membersOf}
-      meUserId={meUserId}
-      openSwap={swapOf(shift.id)}
-      onRequestSwap={active ? (shiftId, targetUserId) => requestSwapFn(shiftId, targetUserId) : undefined}
-      onCancelSwap={active ? (swapId) => cancelSwapFn(swapId) : undefined}
-      onChanged={invalidate}
-      onShowDetails={(row) => setDetailShift(row)}
-    />
-  )
 
   return (
     <AdminLayout>
@@ -256,105 +220,131 @@ function MyShiftsPageContent({
         ) : null}
       </div>
 
-      {/* The own readiness comes first (WP-M69-02). */}
-      <section className="mt-6 panel p-4" data-testid="my-shifts">
-        <div className="flex items-center gap-1">
-          <h2 className="text-xl font-semibold">{t('admin.myShifts.title')}</h2>
-          <HelpPopover
-            className={helpTriggerClass}
-            topic={t('admin.myShifts.title')}
-            text={t('admin.myShifts.hint')}
-          />
-        </div>
+      {/* What waits for the own answer comes first (WP-M53-15, WP-M69-01):
+          the offers and the assigned shifts that wait for a confirmation stand
+          in one block at the top, and the block keeps its place with an empty
+          list so the answer is never searched below. */}
+      {mayConfirm ? (
+        <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+          <div className="flex items-center gap-1">
+            <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('readiness.answer.title')}
+              text={t('readiness.answer.hint')}
+            />
+          </div>
 
-        {/* What waits for the own answer, with its button in the row. */}
-        {todo > 0 ? (
-          <section
-            className="mt-3 rounded border border-amber-600/70 bg-amber-950/30 p-3"
-            data-testid="my-shifts-todo"
-          >
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-semibold">{t('readiness.answer.title')}</h3>
-              <span className="rounded-full bg-amber-500 px-2 text-sm font-semibold text-slate-950">
-                {todo}
-              </span>
-              <HelpPopover
-                className={helpTriggerClass}
-                topic={t('readiness.answer.title')}
-                text={t('readiness.answer.hint')}
-              />
-            </div>
-            <div className="mt-2 flex flex-col gap-2">
-              {awaiting.map((shift) => card(shift, true))}
-              <InboxOfferRows
-                mayAcceptSwap={maySwap}
-                mayClaim={mayConfirm}
-                offers={inbox.data?.offers ?? []}
-                pools={pools}
-                swapOffers={inbox.data?.swapOffers ?? []}
-              />
-            </div>
-          </section>
-        ) : (
-          <p className="mt-2 text-sm text-slate-400" data-testid="my-shifts-nothing-todo">
-            {t('readiness.answer.nothing')}
-          </p>
-        )}
+          <OfferedShiftsSection embedded mayClaim={mayConfirm} pools={pools} />
+          <SwapOffersSection mayAccept={maySwap} />
 
-        <h3 className="mt-4 text-lg font-semibold">
-          {t('admin.myShifts.upcoming')}
-          {upcoming.length > 0 ? (
-            <span className="ml-1 text-slate-400">({upcoming.length})</span>
-          ) : null}
-        </h3>
+          <h3 className="mt-4 text-sm font-semibold text-amber-100">
+            {t('readiness.answer.assignedTitle')}
+          </h3>
+          {awaiting.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-400">{t('readiness.answer.empty')}</p>
+          ) : (
+            <BoundedList
+              className="mt-2 flex flex-col gap-2"
+              initial={3}
+              items={awaiting}
+              keyOf={(shift) => shift.id}
+            >
+              {(shift) => (
+                <ShiftCard
+                  shift={{
+                    ...shift,
+                    poolName: poolNames[shift.poolId] ?? null,
+                  }}
+                  initialSwap={swapFor(shift.id)}
+                  mayConfirm={mayConfirm}
+                  maySwap={maySwap}
+                  membersOf={membersOf}
+                  meUserId={meUserId}
+                  onRequestSwap={(shiftId, targetUserId) =>
+                    void requestSwapFn(shiftId, targetUserId).then(() => void invalidate())
+                  }
+                  onCancelSwap={(swapId) => void cancelSwapFn(swapId).then(() => void invalidate())}
+                  onShowDetails={(shift) => setDetailShift(shift)}
+                />
+              )}
+            </BoundedList>
+          )}
+        </section>
+      ) : null}
+
+      {/* The own shifts sit above the calendar (WP-M69-01): the technician
+          reads his duty before the overview, and the lists stay bounded so the
+          plan below is reachable without a long scroll. */}
+      <div className="mt-8 flex items-center gap-1">
+        <h2 className="text-xl font-semibold">{t('admin.myShifts.title')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          topic={t('admin.myShifts.title')}
+          text={t('admin.myShifts.hint')}
+        />
+      </div>
+
+      <section className="mt-4">
+        <h3 className="text-lg font-semibold">{t('admin.myShifts.upcoming')}</h3>
         {upcoming.length === 0 ? (
           <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
         ) : (
-          <div className="mt-2 flex flex-col gap-2">
-            {upcomingShown.map((shift) => card(shift, true))}
-            {upcoming.length > UPCOMING_LIMIT ? (
-              <button
-                className="self-start text-sm text-accent-300 hover:text-accent-200 hover:underline"
-                onClick={() => setShowAllUpcoming((value) => !value)}
-                type="button"
-              >
-                {showAllUpcoming
-                  ? t('admin.myShifts.showLess')
-                  : t('admin.myShifts.showAll', { count: upcoming.length })}
-              </button>
-            ) : null}
-          </div>
+          <BoundedList
+            className="mt-2 flex flex-col gap-2"
+            initial={4}
+            items={upcoming}
+            keyOf={(shift) => shift.id}
+          >
+            {(shift) => (
+              <ShiftCard
+                shift={{
+                  ...shift,
+                  poolName: poolNames[shift.poolId] ?? null,
+                }}
+                initialSwap={swapFor(shift.id)}
+                mayConfirm={mayConfirm}
+                maySwap={maySwap}
+                membersOf={membersOf}
+                meUserId={meUserId}
+                onRequestSwap={(shiftId, targetUserId) =>
+                  void requestSwapFn(shiftId, targetUserId).then(() => void invalidate())
+                }
+                onCancelSwap={(swapId) => void cancelSwapFn(swapId).then(() => void invalidate())}
+                onShowDetails={(shift) => setDetailShift(shift)}
+              />
+            )}
+          </BoundedList>
         )}
+      </section>
 
-        <details className="mt-4" data-testid="my-shifts-past">
-          <summary className="cursor-pointer text-lg font-semibold">
-            {t('admin.myShifts.past')}
-            <span className="ml-1 text-slate-400">({past.length})</span>
-          </summary>
-          {past.length === 0 ? (
-            <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
-          ) : (
-            <div className="mt-2 flex flex-col gap-2">
-              {past.slice(0, pastShown).map((shift) => card(shift, false))}
-              {past.length > pastShown ? (
-                <button
-                  className="self-start text-sm text-accent-300 hover:text-accent-200 hover:underline"
-                  onClick={() => setPastShown((value) => value + PAST_STEP)}
-                  type="button"
-                >
-                  {t('admin.myShifts.showMore', { count: past.length - pastShown })}
-                </button>
-              ) : null}
-            </div>
-          )}
-        </details>
-
-        <details className="mt-4" data-testid="my-shifts-reminder">
-          <summary className="cursor-pointer text-lg font-semibold">
-            {t('reminder.title')}
-          </summary>
-          <ReminderSection embedded />
-        </details>
+      <section className="mt-6">
+        <h3 className="text-lg font-semibold">{t('admin.myShifts.past')}</h3>
+        {past.length === 0 ? (
+          <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
+        ) : (
+          <BoundedList
+            className="mt-2 flex flex-col gap-2"
+            initial={3}
+            items={past}
+            keyOf={(shift) => shift.id}
+          >
+            {(shift) => (
+              <ShiftCard
+                shift={{
+                  ...shift,
+                  poolName: poolNames[shift.poolId] ?? null,
+                }}
+                initialSwap={swapFor(shift.id)}
+                mayConfirm={false}
+                maySwap={false}
+                membersOf={membersOf}
+                meUserId={meUserId}
+                onShowDetails={(shift) => setDetailShift(shift)}
+              />
+            )}
+          </BoundedList>
+        )}
       </section>
 
       <ReadinessCalendar
@@ -373,13 +363,10 @@ function MyShiftsPageContent({
       ) : null}
 
       {mayAdmin || mayPlan ? (
-        <PlanningSection
-          defaultPoolId={null}
-          mayAdmin={mayAdmin}
-          mayPlan={mayPlan}
-          pools={pools}
-        />
+        <PlanningSection defaultPoolId={null} mayAdmin={mayAdmin} mayPlan={mayPlan} pools={pools} />
       ) : null}
+
+      <ReminderSection />
 
       {detailShift !== null ? (
         <ShiftDetailDialog
@@ -400,22 +387,20 @@ function ShiftCard({
   maySwap,
   membersOf,
   meUserId,
-  openSwap,
   onRequestSwap,
   onCancelSwap,
-  onChanged,
   onShowDetails,
+  initialSwap,
 }: {
   shift: OnCallShift & { poolName: string | null }
+  /** The open swap of the shift from the server, so it survives a reload (WP-M69-02). */
+  initialSwap?: OncallInbox['mySwaps'][number] | null
   mayConfirm?: boolean
   maySwap?: boolean
   membersOf: (poolId: string) => PoolMember[]
   meUserId: string
-  /** The open swap of the shift from the inbox (WP-M69-02). */
-  openSwap?: OncallInbox['mySwaps'][number] | null
-  onRequestSwap?: (shiftId: string, targetUserId: string | undefined) => Promise<unknown>
-  onCancelSwap?: (swapId: string) => Promise<unknown>
-  onChanged?: () => void
+  onRequestSwap?: (shiftId: string, targetUserId: string | undefined) => void
+  onCancelSwap?: (swapId: string) => void
   onShowDetails?: (shift: OnCallShift) => void
 }) {
   const { t, i18n } = useTranslation('oncall')
@@ -428,15 +413,23 @@ function ShiftCard({
   const [swapOpen, setSwapOpen] = useState(false)
   const [swapTarget, setSwapTarget] = useState<string | undefined>(undefined)
   const [swapError, setSwapError] = useState<string | null>(null)
-  const swap = openSwap ?? null
+  // A swap made in this card wins until the next load; otherwise the server
+  // answer of the inbox stands, so the open swap survives a reload.
+  const [localSwap, setLocalSwap] = useState<{
+    id: string
+    status: string
+    requestedByUserId: string | null
+  } | null | undefined>(undefined)
+  const openSwap = localSwap !== undefined ? localSwap : (initialSwap ?? null)
+  const setOpenSwap = setLocalSwap
 
-  const members = swapOpen || swap !== null ? membersOf(shift.poolId) : []
+  const members = swapOpen || openSwap !== null ? membersOf(shift.poolId) : []
 
   const confirmMut = useMutation({
     mutationFn: () => shiftActions.confirm(),
     onSuccess: () => {
       setConfirmError(null)
-      void queryClient.invalidateQueries({ queryKey: ['oncall'] })
+      void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
     },
     onError: (error) => {
       setConfirmError(errorMessage(t, error))
@@ -448,7 +441,7 @@ function ShiftCard({
     onSuccess: () => {
       setDeclineError(null)
       setDeclineOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ['oncall'] })
+      void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
     },
     onError: (error) => {
       setDeclineError(errorMessage(t, error))
@@ -457,12 +450,18 @@ function ShiftCard({
 
   const requestMut = useMutation({
     mutationFn: async () => {
-      await onRequestSwap?.(shift.id, swapTarget)
+      void onRequestSwap?.(shift.id, swapTarget)
     },
-    onSuccess: () => {
-      setSwapError(null)
+    onSuccess: (result) => {
+      const swap = (
+        result as
+          { swap?: { id: string; status: string; requestedByUserId: string | null } } | undefined
+      )?.swap
+      if (swap) {
+        setOpenSwap(swap)
+      }
       setSwapOpen(false)
-      onChanged?.()
+      void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
     },
     onError: (error) => {
       setSwapError(errorMessage(t, error))
@@ -471,14 +470,15 @@ function ShiftCard({
 
   const cancelMut = useMutation({
     mutationFn: async () => {
-      if (swap === null) {
+      if (openSwap === null) {
         return
       }
 
-      await onCancelSwap?.(swap.id)
+      void onCancelSwap?.(openSwap.id)
     },
     onSuccess: () => {
-      onChanged?.()
+      setOpenSwap(null)
+      void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
     },
     onError: (error) => {
       setSwapError(errorMessage(t, error))
@@ -486,7 +486,7 @@ function ShiftCard({
   })
 
   const isOwnPendingSwap =
-    swap !== null && swap.status === 'PENDING' && swap.requestedByUserId === meUserId
+    openSwap !== null && openSwap.status === 'PENDING' && openSwap.requestedByUserId === meUserId
 
   return (
     <article className="panel p-3">
@@ -497,7 +497,9 @@ function ShiftCard({
         <span className="font-semibold">
           {t('admin.myShifts.endsAt')}: {formatLocal(new Date(shift.endsAt), i18n.language)}
         </span>
-        <span>{t('admin.myShifts.pool')}: {shift.poolName ?? '—'}</span>
+        <span>
+          {t('admin.myShifts.pool')}: {shift.poolName ?? '—'}
+        </span>
         <span className={`font-medium ${stateColor(shift.state)}`}>
           {t(`admin.state.${shift.state}`)}
         </span>
@@ -522,7 +524,7 @@ function ShiftCard({
             {t('admin.myShifts.decline')}
           </button>
         ) : null}
-        {shift.state === 'CONFIRMED' && maySwap && onRequestSwap && swap === null ? (
+        {shift.state === 'CONFIRMED' && maySwap && onRequestSwap && openSwap === null ? (
           <button
             className="rounded bg-accent-700 px-3 py-1 text-white disabled:opacity-50"
             disabled={requestMut.isPending}
@@ -552,19 +554,16 @@ function ShiftCard({
       </div>
 
       {confirmError ? (
-        <p role="alert" className="mt-2 text-xs text-rose-400">{confirmError}</p>
+        <p role="alert" className="mt-2 text-xs text-rose-400">
+          {confirmError}
+        </p>
       ) : null}
 
       {shiftActions.rows.length > 0 ? (
         <div className="mt-2 rounded border border-amber-500/30 bg-amber-900/20 p-2">
-          <p className="text-xs font-medium text-amber-200">
-            {t('ticket:detail.offlineTitle')}
-          </p>
+          <p className="text-xs font-medium text-amber-200">{t('ticket:detail.offlineTitle')}</p>
           {shiftActions.rows.map((row) => (
-            <div
-              key={row.client_uuid}
-              className="mt-1 flex flex-wrap items-baseline gap-2 text-xs"
-            >
+            <div key={row.client_uuid} className="mt-1 flex flex-wrap items-baseline gap-2 text-xs">
               <span className="text-slate-300">{shiftActionLabel(t, row.action)}</span>
               <span className="text-slate-500">{shiftActionStatus(t, row.status)}</span>
               <span className="text-slate-500">
@@ -596,17 +595,13 @@ function ShiftCard({
         </div>
       ) : null}
 
-      {swap !== null ? (
+      {openSwap !== null ? (
         <div className="mt-2 rounded border border-slate-800 bg-slate-950/60 p-2 text-sm text-slate-300">
           {t('admin.myShifts.openSwap')}:{' '}
-          {swap.requestedByUserId === meUserId
-            ? swap.targetUserId === null
-              ? t('admin.myShifts.swapSent')
-              : t('admin.myShifts.swapSentTo', {
-                  name: colleagueName(swap.targetUserId, members),
-                })
-            : t('admin.myShifts.swapAcceptedByYou')}
-          {` (${t(`admin.swapStatus.${swap.status}`)})`}
+          {openSwap.requestedByUserId === meUserId
+            ? t('admin.myShifts.swapSent')
+            : colleagueName(openSwap.requestedByUserId, members)}
+          {` (${t(`admin.swapStatus.${openSwap.status}`)})`}
         </div>
       ) : null}
 
@@ -645,33 +640,33 @@ function ShiftCard({
 
   function colleagueName(userId: string | null, members: PoolMember[]): string {
     if (userId === null) {
-      return t('admin.myShifts.aColleague')
+      return t('admin.myShifts.swapSent')
     }
 
     const member = members.find((m) => m.id === userId)
 
     return member
       ? `${member.givenName} ${member.familyName}`.trim() || member.email
-      : t('admin.myShifts.aColleague')
+      : t('admin.myShifts.swapSent')
   }
 }
 
 function stateColor(state: string): string {
-  return {
-    PLANNED: 'text-amber-400',
-    CONFIRMED: 'text-emerald-400',
-    DECLINED: 'text-rose-400',
-    SWAP_REQUESTED: 'text-purple-400',
-  }[state] ?? 'text-slate-400'
+  return (
+    {
+      PLANNED: 'text-amber-400',
+      CONFIRMED: 'text-emerald-400',
+      DECLINED: 'text-rose-400',
+      SWAP_REQUESTED: 'text-purple-400',
+    }[state] ?? 'text-slate-400'
+  )
 }
 
 function shiftActionLabel(
   t: ReturnType<typeof useTranslation>['t'],
   action: 'confirm' | 'decline',
 ): string {
-  return action === 'confirm'
-    ? t('admin.myShifts.confirm')
-    : t('admin.myShifts.decline')
+  return action === 'confirm' ? t('admin.myShifts.confirm') : t('admin.myShifts.decline')
 }
 
 function shiftActionStatus(
@@ -705,7 +700,7 @@ function DeclineForm({
   onSubmit: (reason: string) => void
   error: string | null
   pending: boolean | undefined
-  t: ReturnType<typeof useTranslation>['t'],
+  t: ReturnType<typeof useTranslation>['t']
 }) {
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -732,8 +727,10 @@ function DeclineForm({
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
-      {error ?? localError ? (
-        <p role="alert" className="mt-1 text-xs text-rose-400">{error ?? localError}</p>
+      {(error ?? localError) ? (
+        <p role="alert" className="mt-1 text-xs text-rose-400">
+          {error ?? localError}
+        </p>
       ) : null}
       <div className="flex justify-end gap-2">
         <button
@@ -772,7 +769,7 @@ function SwapForm({
   members: PoolMember[]
   pending: boolean | undefined
   error: string | null
-  t: ReturnType<typeof useTranslation>['t'],
+  t: ReturnType<typeof useTranslation>['t']
 }) {
   const wholePool = target === undefined
   const [localError, setLocalError] = useState<string | null>(null)
@@ -794,7 +791,9 @@ function SwapForm({
         <label className="flex items-center gap-2">
           <input
             checked={!wholePool}
-            onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
+            onChange={(event) =>
+              onChange(event.target.value === '' ? undefined : event.target.value)
+            }
             type="radio"
           />
           {t('admin.myShifts.swapColleague')}
@@ -802,7 +801,9 @@ function SwapForm({
             className="ml-2 rounded bg-slate-950 p-1 text-slate-100"
             disabled={wholePool || pending}
             value={target ?? ''}
-            onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
+            onChange={(event) =>
+              onChange(event.target.value === '' ? undefined : event.target.value)
+            }
           >
             <option value="">{t('admin.myShifts.swapColleague')}</option>
             {members.map((member) => (
@@ -813,8 +814,10 @@ function SwapForm({
           </select>
         </label>
       </div>
-      {error ?? localError ? (
-        <p role="alert" className="mt-1 text-xs text-rose-400">{error ?? localError}</p>
+      {(error ?? localError) ? (
+        <p role="alert" className="mt-1 text-xs text-rose-400">
+          {error ?? localError}
+        </p>
       ) : null}
       <div className="flex justify-end gap-2">
         <button
@@ -851,9 +854,9 @@ function MyShiftsPage() {
   const pools = useQuery({
     queryKey: ['oncall', 'pools'],
     queryFn: () =>
-      apiFetch<{ pools: { id: string; name: string; active?: boolean; groupId?: string | null }[] }>(
-        '/v1/oncall/pools',
-      ),
+      apiFetch<{
+        pools: { id: string; name: string; active?: boolean; groupId?: string | null }[]
+      }>('/v1/oncall/pools'),
     retry: false,
   })
 
@@ -863,19 +866,25 @@ function MyShiftsPage() {
 
   if (me.isError || !me.data) {
     return (
-      <p role="alert" className="mt-2 text-sm text-amber-300">{t('admin.sessionNotice')}</p>
+      <p role="alert" className="mt-2 text-sm text-amber-300">
+        {t('admin.sessionNotice')}
+      </p>
     )
   }
 
   if (!mayRead) {
     return (
-      <p role="alert" className="mt-2 text-sm text-amber-300">{t('admin.forbiddenNotice')}</p>
+      <p role="alert" className="mt-2 text-sm text-amber-300">
+        {t('admin.forbiddenNotice')}
+      </p>
     )
   }
 
   if (pools.isError) {
     return (
-      <p role="alert" className="mt-2 text-sm text-red-400">{t('admin.errors.unknown')}</p>
+      <p role="alert" className="mt-2 text-sm text-red-400">
+        {t('admin.errors.unknown')}
+      </p>
     )
   }
 
