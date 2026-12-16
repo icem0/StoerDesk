@@ -778,6 +778,21 @@ export const ticketDetailResponseSchema = z.object({
   timeline: ticketTimelineSchema,
   pauses: z.array(ticketPauseSchema),
   /**
+   * The pinned fields („Anpinnen“): the last value of each pinned action
+   * `capture_text` the ticket captured — shown at the top of the ticket view
+   * as „Name: Wert“. Empty when no pinned field was ever set.
+   */
+  pinnedFields: z
+    .array(
+      z.object({
+        key: z.string(),
+        names: z.object({ de: z.string(), en: z.string() }),
+        value: z.string(),
+        setAt: z.iso.datetime(),
+      }),
+    )
+    .default([]),
+  /**
    * The stages the ticket can still reach (`specs/07-escalation.md` §7.10).
    * The view offers them instead of one button per workflow step; `event`
    * names the workflow event that reaches the stage (one per stage, WP-M52-06).
