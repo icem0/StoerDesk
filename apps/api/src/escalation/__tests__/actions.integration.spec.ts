@@ -174,7 +174,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(outboxRows).toHaveLength(0)
     })
 
-    it('moves the status of a ticket with a status_change action', async () => {
+    it('moves the status of a ticket with a status_change action and reaches the stage of the status', async () => {
       await db.insert(schema.escalationActions).values({
         key: 'status_to_review',
         ruleKey: seededRuleKey('new'),
@@ -204,8 +204,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .from(ticketEvents)
         .where(eq(ticketEvents.ticketId, ticket.id))
 
+      // The stage `review` leads to `IN_REVIEW`: its event marks it reached (WP-M68-01).
       const note = events.find((event) => {
-        if (event.type !== 'escalation_note') {
+        if (event.type !== 'review_started' || event.actorKind !== 'system') {
           return false
         }
 
@@ -234,7 +235,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stillInReview?.status).toBe('IN_REVIEW')
     })
 
-    it('moves a ticket into a workflow stage and writes an internal note (WP-M52-02)', async () => {
+    it('sets the status of the status administration, reaches its stage and writes an internal note (WP-M68-01)', async () => {
       await db
         .delete(schema.escalationActions)
         .where(eq(schema.escalationActions.key, 'status_to_review'))
@@ -243,7 +244,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           key: 'stage_to_work_order',
           ruleKey: seededRuleKey('review'),
           type: 'status_change',
-          config: { toStage: 'work_order' },
+          config: { toStatus: 'WORK_ORDER_CREATED' },
           condition: { all: [] },
           position: 4,
           active: true,
@@ -292,7 +293,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(reached?.actorKind).toBe('system')
       expect(reached?.payload).toMatchObject({
-        toStage: 'work_order',
         from: 'NEW',
         to: 'WORK_ORDER_CREATED',
       })

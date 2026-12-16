@@ -147,7 +147,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         nameEn: 'New',
         position: 1,
         active: true,
-        isTerminal: false,
         ticketCount: 0,
       })
     })
@@ -163,7 +162,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         color: '#cbd5e1',
         position: 1,
         active: true,
-        isTerminal: false,
       })
       expect(statuses[0]).not.toHaveProperty('ticketCount')
     })
@@ -197,7 +195,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         color: '#0f766e',
         position: 99,
         active: true,
-        isTerminal: false,
         ticketCount: 0,
       })
     })

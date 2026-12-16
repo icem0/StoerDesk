@@ -96,7 +96,6 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
     case 'status_change':
       return {
         ...(action.toStatus === undefined ? {} : { toStatus: action.toStatus }),
-        ...(action.toStage === undefined ? {} : { toStage: action.toStage }),
       }
     case 'capture_text':
       // „Text erfassen“ (ADR-0087): the action names the field per language
@@ -240,6 +239,7 @@ export function normalizeEscalationRows(
     const actions = ((rule.actions ?? []) as unknown as Record<string, unknown>[])
       .map(normalizeEscalationAction)
       .flatMap((action) => (action === undefined ? [] : [action]))
+      .map((action) => statusChangeOfStage(action, clockRows))
 
     return {
       ...rule,
@@ -258,6 +258,36 @@ export function normalizeEscalationRows(
   })
 
   return { stages: normalizedStages, rules: normalizedRules }
+}
+
+/**
+ * A `status_change` action of the former shape names a workflow stage
+ * (`toStage`, WP-M52-02) instead of a status. Statuses live only in the status
+ * administration (WP-M68-01), so the action takes the status that the event of
+ * the stage sets — the rule of the migration `0102`. A stage that no workflow
+ * event reaches leaves the action without a target.
+ */
+function statusChangeOfStage(
+  action: Record<string, unknown>,
+  stages: readonly { key: string; reachedBy: readonly string[] }[],
+): Record<string, unknown> {
+  if (action.type !== 'status_change' || !('toStage' in action)) {
+    return action
+  }
+
+  const { toStage, ...rest } = action
+
+  if (typeof rest.toStatus === 'string' && rest.toStatus !== '') {
+    return rest
+  }
+
+  const event = stages
+    .find((stage) => stage.key === toStage)
+    ?.reachedBy.find((type) => type in WORKFLOW_EVENT_STATUS)
+
+  return event === undefined
+    ? rest
+    : { ...rest, toStatus: WORKFLOW_EVENT_STATUS[event as keyof typeof WORKFLOW_EVENT_STATUS] }
 }
 
 /**
@@ -568,17 +598,6 @@ async function writeEscalationConfigLocked(database: Db, body: unknown): Promise
         !statusKeys.has(action.toStatus)
       ) {
         unknownStatusFields.push(`rules.${ruleIndex}.actions.${actionIndex}.toStatus`)
-      }
-
-      // The target stage of a `status_change` action (WP-M52-02) is a stage of
-      // the chain that a workflow event reaches — the event the dispatcher writes.
-      if (action.type === 'status_change' && action.toStage !== undefined) {
-        const stage = stageByKey.get(action.toStage)
-        const reachable = (stage?.reachedBy ?? []).some((event) => event in WORKFLOW_EVENT_STATUS)
-
-        if (!reachable) {
-          unknownStatusFields.push(`rules.${ruleIndex}.actions.${actionIndex}.toStage`)
-        }
       }
     }
   }

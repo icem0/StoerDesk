@@ -35,7 +35,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
         color: '#16a34a',
         position: 10,
         active: true,
-        isTerminal: true,
       },
       {
         key: 'IN_PROGRESS',
@@ -43,7 +42,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
         color: '#d97706',
         position: 11,
         active: true,
-        isTerminal: false,
       },
     ])
 
@@ -89,13 +87,13 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     return ticket
   }
 
-  /** A status of the office: `DONE` is final, `ON_HOLD` is not (WP-M46-03). */
+  /** Statuses of the office: both are open, a status carries no „final“ flag (WP-M68-02). */
   async function ensureCustomStatuses() {
     await db
       .insert(schema.ticketStatuses)
       .values([
-        { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
-        { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+        { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20 },
+        { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21 },
       ])
       .onConflictDoNothing()
   }
@@ -233,13 +231,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     expect(position(closed.ticketNo)).toBeGreaterThan(position(low.ticketNo))
   })
 
-  it('uses the terminal flag of the status for the open, closed and overdue filters', async () => {
-    const finalTicket = await insertTicket({
-      status: 'DONE',
-      priority: 'normal',
-      reportedAt: new Date('2026-12-01T08:00:00.000Z'),
-      deadlineAt: new Date('2026-12-02T08:00:00.000Z'),
-    })
+  it('uses the status keys CLOSED and CANCELLED for the open, closed and overdue filters', async () => {
     const openTicket = await insertTicket({
       status: 'IN_PROGRESS',
       priority: 'critical',
@@ -270,7 +262,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     const openNumbers = open.tickets.map((item) => item.ticketNo)
 
     expect(openNumbers).toContain(openTicket.ticketNo)
-    expect(openNumbers).not.toContain(finalTicket.ticketNo)
     expect(openNumbers).not.toContain(closed.ticketNo)
     expect(openNumbers).not.toContain(cancelled.ticketNo)
 
@@ -284,7 +275,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     })
     const completedNumbers = completed.tickets.map((item) => item.ticketNo)
 
-    expect(completedNumbers).toContain(finalTicket.ticketNo)
     expect(completedNumbers).toContain(closed.ticketNo)
     expect(completedNumbers).toContain(cancelled.ticketNo)
     expect(completedNumbers).not.toContain(openTicket.ticketNo)
@@ -300,7 +290,6 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     const overdueNumbers = overdue.tickets.map((item) => item.ticketNo)
 
     expect(overdueNumbers).toContain(openTicket.ticketNo)
-    expect(overdueNumbers).not.toContain(finalTicket.ticketNo)
     expect(overdueNumbers).not.toContain(closed.ticketNo)
     expect(overdueNumbers).not.toContain(cancelled.ticketNo)
 
@@ -314,9 +303,9 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     })
     const allNumbers = all.tickets.map((item) => item.ticketNo)
 
-    expect(allNumbers).toContain(finalTicket.ticketNo)
-    expect(allNumbers.indexOf(openTicket.ticketNo)).toBeLessThan(allNumbers.indexOf(finalTicket.ticketNo))
-    expect(all.tickets.find((item) => item.ticketNo === finalTicket.ticketNo)?.timelineState).toBe('stopped')
+    expect(allNumbers).toContain(closed.ticketNo)
+    expect(allNumbers.indexOf(openTicket.ticketNo)).toBeLessThan(allNumbers.indexOf(closed.ticketNo))
+    expect(all.tickets.find((item) => item.ticketNo === closed.ticketNo)?.timelineState).toBe('stopped')
   })
 
   it('filters by the drill-down of the statistics: object, day, test flag and system type', async () => {
@@ -378,7 +367,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     })
     expect(wholeMonth.tickets.map((item) => item.ticketNo)).toContain(otherDay[0]?.ticketNo)
   })
-  it('treats a status marked final as closed and every other status as open (WP-M46-03)', async () => {
+  it('treats only CLOSED and CANCELLED as finished, a status of the office stays open (WP-M68-02)', async () => {
     await ensureCustomStatuses()
 
     const reportedAt = new Date('2026-11-01T08:00:00.000Z')
@@ -396,20 +385,20 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
       )
 
     const open = await numbers({ open: true })
-    expect(open).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo]))
-    expect(open).not.toContain(done.ticketNo)
+    expect(open).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo, done.ticketNo]))
     expect(open).not.toContain(closed.ticketNo)
     expect(open).not.toContain(cancelled.ticketNo)
 
     const finished = await numbers({ open: false })
-    expect(finished).toEqual(expect.arrayContaining([done.ticketNo, closed.ticketNo, cancelled.ticketNo]))
+    expect(finished).toEqual(expect.arrayContaining([closed.ticketNo, cancelled.ticketNo]))
     expect(finished).not.toContain(onHold.ticketNo)
+    expect(finished).not.toContain(done.ticketNo)
 
     const overdue = await numbers({ overdue: true })
-    expect(overdue).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo]))
-    expect(overdue).not.toContain(done.ticketNo)
+    expect(overdue).toEqual(expect.arrayContaining([onHold.ticketNo, fresh.ticketNo, done.ticketNo]))
+    expect(overdue).not.toContain(closed.ticketNo)
 
     const all = await listTickets(db, { open: undefined, overdue: undefined, ...page })
-    expect(all.tickets.find((item) => item.ticketNo === done.ticketNo)?.timelineState).toBe('stopped')
+    expect(all.tickets.find((item) => item.ticketNo === closed.ticketNo)?.timelineState).toBe('stopped')
   })
 })

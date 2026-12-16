@@ -56,30 +56,39 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * The SQL condition „the status of this row is not a final one“ (WP-M46-03).
+ * The statuses with which a ticket is finished (WP-M68-02): closed or
+ * cancelled. A status carries no flag of its own — the system asks which status
+ * a ticket has and treats it by that key. Every other status, also one the
+ * office created, is open.
+ */
+export const CLOSED_TICKET_STATUSES = ['CLOSED', 'CANCELLED'] as const
+
+/** `true` — the ticket with this status is finished (WP-M68-02). */
+export function isClosedTicketStatus(status: string): boolean {
+  return (CLOSED_TICKET_STATUSES as readonly string[]).includes(status)
+}
+
+/** The closed statuses as an SQL list, for the conditions below. */
+const CLOSED_STATUS_LIST = sql.join(
+  CLOSED_TICKET_STATUSES.map((key) => sql`${key}`),
+  sql`, `,
+)
+
+/**
+ * The SQL condition „the ticket of this row is open“ (WP-M68-02).
  *
- * A ticket is open until it carries a status that the administration marked
- * **Final** (`is_terminal`). A status key that is missing from
- * `ticket_statuses` counts as open, so a ticket never drops out of the list of
- * the office.
+ * A status carries no flag of its own: a ticket is finished when its status is
+ * one of `CLOSED_TICKET_STATUSES` (closed or cancelled). Every other status —
+ * also one the office created — is open, so a ticket never drops out of the
+ * list of the office.
  */
 export function openStatusCondition(column: AnyColumn | SQL): SQL {
-  return sql`${column} NOT IN (SELECT ${ticketStatuses.key} FROM ${ticketStatuses} WHERE ${ticketStatuses.isTerminal})`
+  return sql`${column} NOT IN (${CLOSED_STATUS_LIST})`
 }
 
-/** The opposite of {@link openStatusCondition}: the status of the row is a final one. */
-export function finalStatusCondition(column: AnyColumn | SQL): SQL {
-  return sql`${column} IN (SELECT ${ticketStatuses.key} FROM ${ticketStatuses} WHERE ${ticketStatuses.isTerminal})`
-}
-
-/** The keys of the final statuses, for the checks in code (WP-M46-03). */
-export async function readFinalStatusKeys(database: Db): Promise<Set<string>> {
-  const rows = await database
-    .select({ key: ticketStatuses.key })
-    .from(ticketStatuses)
-    .where(eq(ticketStatuses.isTerminal, true))
-
-  return new Set(rows.map((row) => row.key))
+/** The opposite of {@link openStatusCondition}: the ticket of the row is finished. */
+export function closedStatusCondition(column: AnyColumn | SQL): SQL {
+  return sql`${column} IN (${CLOSED_STATUS_LIST})`
 }
 
 /** The tickets that currently carry this status key. */
@@ -116,7 +125,6 @@ export async function readTicketStatusDisplay(database: Db): Promise<TicketStatu
       color: row.color,
       position: row.position,
       active: row.active,
-      isTerminal: row.isTerminal,
     }),
   )
 }
@@ -144,7 +152,6 @@ export async function readTicketStatuses(database: Db): Promise<TicketStatusResp
     color: row.color,
     position: row.position,
     active: row.active,
-    isTerminal: row.isTerminal,
     ticketCount: countOf.get(row.key) ?? 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -164,7 +171,6 @@ export async function createTicketStatus(
         color: body.color,
         position: body.position,
         active: body.active,
-        isTerminal: body.isTerminal,
       })
       .returning()
 
@@ -179,7 +185,6 @@ export async function createTicketStatus(
       color: row.color,
       position: row.position,
       active: row.active,
-      isTerminal: row.isTerminal,
       ticketCount: 0,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -236,7 +241,6 @@ export async function updateTicketStatus(
       color: body.color ?? current.color,
       position: body.position ?? current.position,
       active: body.active ?? current.active,
-      isTerminal: body.isTerminal ?? current.isTerminal,
       updatedAt: new Date(),
     })
     .where(eq(ticketStatuses.key, key))
@@ -253,7 +257,6 @@ export async function updateTicketStatus(
     color: updated.color,
     position: updated.position,
     active: updated.active,
-    isTerminal: updated.isTerminal,
     ticketCount: await statusUsageCount(database, updated.key),
     createdAt: updated.createdAt.toISOString(),
     updatedAt: updated.updatedAt.toISOString(),
@@ -306,7 +309,6 @@ export async function deleteTicketStatus(
     color: current.color,
     position: current.position,
     active: current.active,
-    isTerminal: current.isTerminal,
     ticketCount: used,
     createdAt: current.createdAt.toISOString(),
     updatedAt: current.updatedAt.toISOString(),

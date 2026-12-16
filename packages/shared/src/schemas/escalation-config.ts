@@ -625,18 +625,11 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('status_change'),
     /**
-     * The target status of the action (§7.5, ADR-0027) — the key of a row of
-     * `ticket_statuses`; the dispatcher sets it directly.
-     * The key format is the one of `ticketStatusKeySchema`.
+     * The target status of the action (§7.5, ADR-0027, WP-M68-01): the key of a
+     * status of the status administration (`/admin/statuses`) — the one place
+     * where statuses are defined. The dispatcher sets it directly.
      */
     toStatus: ticketStatusKeySchema.optional(),
-    /**
-     * The workflow stage the action moves the ticket to (WP-M52-02): the
-     * dispatcher writes the first event that reaches the stage and sets the
-     * status that event sets. A new action names a stage; `toStatus` stays for
-     * the actions of an older configuration.
-     */
-    toStage: z.string().regex(keyPattern).optional(),
     condition: escalationConditionSchema,
   }),
   z.object({
@@ -706,14 +699,10 @@ const escalationActionUnion = z.discriminatedUnion('type', [
  * actions valid while a new action may name a user or a readiness pool instead.
  */
 const escalationActionChecked = escalationActionUnion.superRefine((action, context) => {
-  if (
-    action.type === 'status_change' &&
-    action.toStatus === undefined &&
-    action.toStage === undefined
-  ) {
+  if (action.type === 'status_change' && action.toStatus === undefined) {
     context.addIssue({
       code: 'custom',
-      path: ['toStage'],
+      path: ['toStatus'],
       message: 'status_change_needs_target',
     })
   }

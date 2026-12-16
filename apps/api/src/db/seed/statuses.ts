@@ -8,9 +8,9 @@ import { ticketStatuses } from '../schema'
  * starts. An existing row is never overwritten: the seed only fills what is
  * missing, so an administrator keeps the statuses of the installation.
  *
- * `is_terminal` marks a status after which a ticket leaves the workflow
- * (`CLOSED`, `CANCELLED`). The colors are `#rrggbb`; every page draws the
- * status badge in that colour (WP-M66-01). The defaults are the colours the
+ * A status carries no flag: a ticket is finished when its key is `CLOSED` or
+ * `CANCELLED` (`CLOSED_TICKET_STATUSES`, WP-M68-04). The colors are `#rrggbb`;
+ * every page draws the status badge in that colour (WP-M66-01). The defaults are the colours the
  * badges had before they became configurable, and so are the names: the texts
  * the pages showed before (the built-in translation).
  */
@@ -28,7 +28,6 @@ const DEFAULT_STATUSES: readonly {
   color: string
   position: number
   active: boolean
-  isTerminal: boolean
 }[] = [
   {
     key: 'NEW',
@@ -36,7 +35,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#cbd5e1',
     position: 1,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'IN_REVIEW',
@@ -44,7 +42,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#93c5fd',
     position: 2,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'WORK_ORDER_CREATED',
@@ -52,7 +49,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#fcd34d',
     position: 3,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'OFFERED',
@@ -60,7 +56,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#d8b4fe',
     position: 4,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'ASSIGNED',
@@ -68,7 +63,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#a5b4fc',
     position: 5,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'ACCEPTED',
@@ -76,7 +70,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#6ee7b7',
     position: 6,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'ACKNOWLEDGED',
@@ -84,7 +77,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#a7f3d0',
     position: 7,
     active: true,
-    isTerminal: false,
   },
   {
     key: 'CLOSED',
@@ -92,7 +84,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#94a3b8',
     position: 8,
     active: true,
-    isTerminal: true,
   },
   {
     key: 'CANCELLED',
@@ -100,7 +91,6 @@ const DEFAULT_STATUSES: readonly {
     color: '#fda4af',
     position: 9,
     active: true,
-    isTerminal: true,
   },
 ]
 
@@ -118,7 +108,6 @@ export async function seedTicketStatuses(database: Db): Promise<TicketStatusSeed
           color: status.color,
           position: status.position ?? position + 1,
           active: status.active,
-          isTerminal: status.isTerminal,
         })
         .onConflictDoNothing({ target: ticketStatuses.key })
         .returning({ key: ticketStatuses.key })

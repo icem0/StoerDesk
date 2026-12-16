@@ -653,8 +653,8 @@ export const notificationItemSchema = z.object({
   /**
    * The ticket of the task as it stands **now** (ADR-0068): the status with its
    * configured names and color, the priority, the object and the short text.
-   * `terminal` is the flag of the configured status — a task of a finished
-   * ticket is done and no longer counts as unread. Null for a task without a
+   * `terminal` — the ticket is closed or cancelled (WP-M68-02); a task of a
+   * finished ticket is done and no longer counts as unread. Null for a task without a
    * ticket.
    */
   ticket: z

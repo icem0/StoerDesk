@@ -206,7 +206,8 @@ Core tables:
 - `escalation_firings` — the firing log of the escalation: unique over
   `(ticket_id, rule_key, threshold_at)`, so a rule fires once per threshold
 - `ticket_statuses` — the statuses as configuration (ADR-0025, WP-M14-35): the status
-  rows (`key`, `names` de/en, `color`, `position`, `active`, `is_terminal`). The steps
+  rows (`key`, `names` de/en, `color`, `position`, `active`; no „final“ flag — a ticket
+  is finished with `CLOSED` or `CANCELLED`, WP-M68-02). The steps
   between the statuses are not stored: the workflow events set their status in code and
   the escalation stages set it by `status_change` (ADR-0041, `0053` drops the former
   `ticket_transitions` table)
@@ -936,6 +937,7 @@ explanation. Offline is a core feature and appears early.
 | **65** | The refusal is a stage of the workflow: the default chain carries the stage „Ablehnen“ reached by `declined`, the administration chooses the workflow action of a stage, the ticket view shows only the stages of the workflow (WP-M65-01) | the section „Eskalation & Aktionen“ carries no hard-coded button; „Ablehnen“ stands while the ticket is offered or assigned and only while its stage is active |
 | **66** | The status text and colour everywhere: every status has a fixed keyword, a name per language and a colour in the administration, every page draws the status as one badge from it, the colour of a workflow stage is gone (WP-M66-01 … WP-M66-05) | the list, the ticket view, the wall display and the public pages show a status in the name and colour of `/admin/statuses`; a change there shows on every page; the workflow administration offers no stage colour |
 | **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02) | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere |
+| **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1085,6 +1087,13 @@ picker with a preview, and the colour of a workflow stage is removed (migration
 carries the checkbox „Anpinnen“. The entry of the capture names its action, the
 ticket detail answers the last value of every pinned action, and the ticket
 view shows them at the very top as „Name: Wert“.
+
+**Statuses are one thing (WP-M68-01 … WP-M68-04, done).** The owner wants the
+statuses defined in one place: the action „Statuswechsel“ of the workflow picks
+a status of the status administration instead of a workflow stage (migration
+`0102` converts stored actions), and a status no longer carries the flag
+„final“ (migration `0103`): the API treats `CLOSED` and `CANCELLED` as finished
+and every other status as open.
 
 ## 17. Work package rules
 

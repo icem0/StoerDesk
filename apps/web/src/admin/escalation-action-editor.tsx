@@ -36,9 +36,8 @@ type ActionShape = {
   text?: string
   /** `true` — the note is internal (`internal_comment`), WP-M52-02. */
   internal?: boolean
+  /** The target status of a `status_change` action — a status of `/admin/statuses`. */
   toStatus?: string
-  /** The workflow stage of a `status_change` action (WP-M52-02). */
-  toStage?: string
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
   priority?: string
@@ -94,7 +93,6 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
     text: 'text' in action ? action.text : '',
     internal: 'internal' in action ? action.internal === true : false,
     toStatus: 'toStatus' in action ? (action.toStatus ?? '') : '',
-    toStage: 'toStage' in action ? (action.toStage ?? '') : '',
     targetKind:
       'target' in action && action.target !== undefined
         ? action.target.kind
@@ -160,13 +158,8 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
     return {
       key: shape.key,
       type: 'status_change',
-      // A new action names a workflow stage (WP-M52-02); an action of an older
-      // configuration keeps its status until a stage is chosen.
-      ...((shape.toStage ?? '') !== ''
-        ? { toStage: shape.toStage }
-        : (shape.toStatus ?? '') !== ''
-          ? { toStatus: shape.toStatus }
-          : {}),
+      // The target is a status of the status administration (WP-M68-01).
+      ...((shape.toStatus ?? '') !== '' ? { toStatus: shape.toStatus } : {}),
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -229,7 +222,7 @@ export function EscalationActionEditor({
   initial,
   channels,
   endpointIds,
-  stages,
+  statuses,
   pools,
   groups,
   users,
@@ -239,8 +232,8 @@ export function EscalationActionEditor({
   initial: EscalationActionConfig[]
   channels: string[]
   endpointIds: string[]
-  /** The workflow stages a `status_change` action can name: key and display name. */
-  stages: { key: string; name: string }[]
+  /** The statuses a `status_change` action can name: key and display name (WP-M68-01). */
+  statuses: { key: string; name: string }[]
   pools: { id: string; name: string }[]
   groups: { id: string; name: string }[]
   users: { id: string; name: string }[]
@@ -689,25 +682,25 @@ export function EscalationActionEditor({
                     data-testid="escalation-action-status-target"
                     className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
                     disabled={!canWrite}
-                    value={action.toStage ?? ''}
+                    value={action.toStatus ?? ''}
                     onChange={(event) => {
-                      const toStage = event.target.value
+                      const toStatus = event.target.value
 
-                      if (stages.some((stage) => stage.key === toStage)) {
+                      if (statuses.some((status) => status.key === toStatus)) {
                         publish(
                           actions.map((entry, position) =>
-                            position === index ? { ...entry, toStage, toStatus: '' } : entry,
+                            position === index ? { ...entry, toStatus } : entry,
                           ),
                         )
                       }
                     }}
                   >
                     <option disabled value="">
-                      {t('admin.escalation.action.stageTargetNone')}
+                      {t('admin.escalation.action.statusTargetNone')}
                     </option>
-                    {stages.map((stage) => (
-                      <option key={stage.key} value={stage.key}>
-                        {stage.name}
+                    {statuses.map((status) => (
+                      <option key={status.key} value={status.key}>
+                        {status.name}
                       </option>
                     ))}
                   </select>

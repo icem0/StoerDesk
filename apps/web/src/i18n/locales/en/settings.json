@@ -516,7 +516,7 @@
         "fieldNameEn": "Name of the field (English)",
         "fieldRequired": "Required field",
         "fieldPinned": "Pin",
-        "statusTarget": "Target stage",
+        "statusTarget": "Target status",
         "targetKind": "Target kind",
         "targetKinds": {
           "user": "User",
@@ -543,7 +543,7 @@
         "visibility": "Visibility",
         "visibilityNormal": "Normal (customer sees it)",
         "visibilityInternal": "Internal",
-        "stageTargetNone": "Choose a stage …"
+        "statusTargetNone": "Choose a status …"
       },
       "errors": {
         "session_invalid": "The sign-in has expired.",
@@ -850,7 +850,7 @@
     },
     "status": {
       "title": "Ticket statuses",
-      "hint": "The ticket statuses are configuration: their names, their colour and their position, their active switch and their terminal flag. A status that a ticket still carries can never be deleted.",
+      "hint": "The ticket statuses are defined only here: their names, their colour, their position and their active switch. The status change of the workflow refers to these statuses. A status carries no extra property: a ticket is finished with the keyword CLOSED or CANCELLED. A status that a ticket still carries can never be deleted.",
       "loading": "Loading …",
       "sessionNotice": "The status administration requires a valid sign-in.",
       "forbiddenNotice": "No permission for the status administration.",
@@ -859,8 +859,6 @@
       "deleted": "Status deleted.",
       "on": "active",
       "off": "inactive",
-      "terminalYes": "final",
-      "terminalNo": "not final",
       "edit": "Edit",
       "delete": "Delete",
       "removeHint": "Remove the status {{key}} permanently?",
@@ -875,7 +873,6 @@
         "color": "Colour",
         "position": "Position",
         "active": "Active",
-        "terminal": "Terminal",
         "tickets": "Tickets",
         "actions": "Actions"
       },
@@ -886,8 +883,7 @@
         "color": "Colour",
         "colorPicker": "Choose colour",
         "position": "Position",
-        "active": "Active",
-        "isTerminal": "Terminal"
+        "active": "Active"
       },
       "errors": {
         "session_invalid": "Session expired – please sign in again.",

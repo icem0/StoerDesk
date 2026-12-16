@@ -231,17 +231,18 @@ as „Name: Wert“ („Arbeitsauftragsnummer: 0815“). A field the ticket neve
 captured stands nowhere; a new capture replaces the shown value while the
 history keeps every entry; clearing `pinned` hides the field in every ticket.
 
-**Note visibility and the stage target (WP-M52-02).** A `history` action carries
-`internal` (boolean, default `false`): `true` writes an `internal_comment` the
-customer never sees instead of a `comment`. A `status_change` action names a
-workflow stage in `toStage` — the administration offers the active stages that a
-workflow event reaches, never the status keys. The dispatcher writes the first
-event of the stage's `reached_by` with `actor_kind = 'system'` and the payload
-`{ rule, stage, toStage, from, to }` and sets the status that event sets
-(`WORKFLOW_EVENT_STATUS`), so the stage counts as reached. The configuration
-service answers a stage without such an event with `400 invalid_status_key` on
-`…toStage`. An action of an older configuration keeps its `toStatus` and the
-behaviour of the table above.
+**Note visibility and the status target (WP-M52-02, WP-M68-01).** A `history`
+action carries `internal` (boolean, default `false`): `true` writes an
+`internal_comment` the customer never sees instead of a `comment`. A
+`status_change` action names a status of the status administration in
+`toStatus` — statuses are defined only under „Status“ (`/admin/statuses`), the
+workflow refers to them. The dispatcher sets the status; when an active stage
+(first by position) is reached by a workflow event that sets this status, it
+writes that event with `actor_kind = 'system'` and the payload
+`{ rule, stage, from, to }`, so the stage counts as reached — otherwise one
+`escalation_note`. The former stage target `toStage` is gone: migration `0102`
+gives every stored action the status of its stage and the read of an older
+export does the same.
 
 A `history` action writes a normal ticket comment, not an `escalation_note`; the
 ticket history renders it like every other comment. The key of every action is

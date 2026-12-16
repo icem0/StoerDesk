@@ -31,7 +31,7 @@ import { evaluateTicketEscalations } from './escalation'
 import { verifyAltchaPayload, type AltchaPayload } from './altcha'
 import { MAX_REPORT_PHOTOS, saveReportPhotos, validateReportPhotos } from './photos'
 import { isReportSuspicious, recordReportAttempt } from './spam'
-import { readFinalStatusKeys } from './status-service'
+import { isClosedTicketStatus } from './status-service'
 
 /**
  * Public report endpoint (`specs/06-report-form.md` §7.3/§7.5, WP-M2-04b).
@@ -204,9 +204,7 @@ export async function createPublicReport(
       })
     }
 
-    const finalKeys = await readFinalStatusKeys(database)
-
-    parentTicketId = finalKeys.has(parent.status) ? null : parent.id
+    parentTicketId = isClosedTicketStatus(parent.status) ? null : parent.id
   }
 
   if (input.contact.phone === undefined && input.contact.email === undefined) {

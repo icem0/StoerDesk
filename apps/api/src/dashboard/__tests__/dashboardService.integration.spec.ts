@@ -414,20 +414,19 @@ describe.skipIf(testDatabase.status === 'unavailable')('dashboard snapshot servi
     expect(snapshot.tiles.channels).toBeNull()
   })
 
-  it('counts a ticket in a custom final status as closed (WP-M46-04)', async () => {
+  it('counts a cancelled ticket as closed and a ticket in a custom status as open (WP-M68-02)', async () => {
     await db
       .insert(schema.ticketStatuses)
-      .values({ key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true })
+      .values({ key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20 })
       .onConflictDoNothing()
 
     const before = await resolveDashboardTiles(db, now)
-
-    await db.insert(tickets).values({
+    const ticket = (ticketNo: string, status: string) => ({
       objectId,
-      ticketNo: 'ST-2026-0099',
-      status: 'DONE',
-      priority: 'normal',
-      source: 'QR',
+      ticketNo,
+      status,
+      priority: 'normal' as const,
+      source: 'QR' as const,
       reportedAt: new Date('2026-01-10T09:00:00Z'),
       receivedAt: new Date('2026-01-10T09:00:00Z'),
       deadlineAt: new Date('2026-01-11T09:00:00Z'),
@@ -435,11 +434,13 @@ describe.skipIf(testDatabase.status === 'unavailable')('dashboard snapshot servi
       suspectedSpam: false,
     })
 
+    await db
+      .insert(tickets)
+      .values([ticket('ST-2026-0098', 'CANCELLED'), ticket('ST-2026-0099', 'DONE')])
+
     const after = await resolveDashboardTiles(db, now)
 
-    expect(after.open).toBe(before.open)
-    expect(after.overdue).toBe(before.overdue)
-    expect(after.unreviewed).toBe(before.unreviewed)
+    expect(after.open).toBe(before.open + 1)
   })
 
   afterAll(async () => {

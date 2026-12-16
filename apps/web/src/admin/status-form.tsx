@@ -37,7 +37,6 @@ export function StatusForm({
     color: status?.color ?? '#94a3b8',
     position: status?.position ?? 0,
     active: status?.active ?? true,
-    isTerminal: status?.isTerminal ?? false,
   })
   const [attempted, setAttempted] = useState(false)
 
@@ -47,7 +46,6 @@ export function StatusForm({
     color: values.color,
     position: values.position,
     active: values.active,
-    isTerminal: values.isTerminal,
   }
   const body: TicketStatusCreateRequest | TicketStatusUpdateRequest =
     status === null ? { key: values.key, ...editBody } : editBody
@@ -193,18 +191,6 @@ export function StatusForm({
             type="checkbox"
             onChange={(event) =>
               setValues((current) => ({ ...current, active: event.target.checked }))
-            }
-          />
-        </label>
-        <label className="text-xs text-slate-400">
-          {t('admin.status.fields.isTerminal')}
-          <input
-            className="w-16 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-            checked={values.isTerminal}
-            disabled={!canWrite}
-            type="checkbox"
-            onChange={(event) =>
-              setValues((current) => ({ ...current, isTerminal: event.target.checked }))
             }
           />
         </label>

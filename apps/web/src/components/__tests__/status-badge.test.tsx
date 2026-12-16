@@ -44,7 +44,6 @@ describe('StatusBadge', () => {
           color: '#ff8800',
           position: 2,
           active: true,
-          isTerminal: false,
         },
       ],
     })

@@ -36,9 +36,11 @@ A status row has `key` (`^[A-Z][A-Z0-9_]{1,31}$`, unchanged since `0040`),
 - `is_initial` — exactly one active status carries it; a new ticket (QR form,
   internal form, API) gets it. The administration refuses to remove the flag
   from the last initial status (`422 initial_status_required`).
-- `is_terminal` — the ticket is finished. „Open“ everywhere (list filter,
-  dashboard, customer portal, QR landing page, statistics) means „status not
-  terminal“ (WP-M46-03/04).
+- ~~`is_terminal`~~ — dropped by the owner (2026-12-16, WP-M68-02): a status
+  carries no „final“ property. A ticket is finished when its key is `CLOSED` or
+  `CANCELLED` (`CLOSED_TICKET_STATUSES` in code); „open“ everywhere (list
+  filter, dashboard, customer portal, QR landing page, statistics) means
+  „status not one of those keys“. Migration `0103` drops the column (WP-M68-04).
 
 Entering a terminal status sets `closed_at` and stops the timeline if it still
 runs; leaving it clears `closed_at`. The timer scan skips terminal tickets. No
@@ -208,8 +210,7 @@ One migration (number at implementation time) in one transaction:
 | `CLOSED`             | `DONE`        | `acknowledged` if `acknowledged_at`, else none |
 | `CANCELLED`          | `CANCELLED`   | as for `CLOSED`                                |
 
-Custom status rows stay as ordinary rows without flags (`is_terminal` keeps its
-value). The tables `escalation_stages`, `escalation_rules`,
+Custom status rows stay as ordinary rows without flags. The tables `escalation_stages`, `escalation_rules`,
 `escalation_actions`, `escalation_firings` become `workflow_stages`,
 `workflow_rules` (+ `trigger_kind`, `trigger` jsonb), `workflow_actions`,
 `workflow_firings`; `predecessor` and `reached_by` fall. A former stage rule

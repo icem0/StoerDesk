@@ -13,7 +13,7 @@ import { requirePermission } from '../auth/requirePermission'
 import { readCustomerPortalSwitches } from '../settings/customers'
 import type { Database } from '../db/client'
 import { objectAssignments, objects, ticketEvents, tickets } from '../db/schema'
-import { finalStatusCondition } from '../tickets/status-service'
+import { closedStatusCondition } from '../tickets/status-service'
 
 /**
  * The tickets of the customer: the ones whose customer he is and the ones
@@ -108,14 +108,14 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
           reportedAt: tickets.reportedAt,
           updatedAt: tickets.updatedAt,
           emailNotifications: tickets.customerEmailNotifications,
-          statusFinal: sql<boolean>`${finalStatusCondition(tickets.status)}`,
+          statusFinal: sql<boolean>`${closedStatusCondition(tickets.status)}`,
         })
         .from(tickets)
         .innerJoin(objects, eq(objects.id, tickets.objectId))
         .where(ownTickets(request))
         // The open tickets of the customer come first, the closed ones below
         // them (ADR-0061) — inside a group the newest ticket is first.
-        .orderBy(asc(finalStatusCondition(tickets.status)), desc(tickets.reportedAt))
+        .orderBy(asc(closedStatusCondition(tickets.status)), desc(tickets.reportedAt))
 
       return {
         tickets: rows.map((row) =>
@@ -152,7 +152,7 @@ export const customerRoutes = fp<CustomerRouteOptions>(async (app, { database })
           reportedAt: tickets.reportedAt,
           updatedAt: tickets.updatedAt,
           emailNotifications: tickets.customerEmailNotifications,
-          statusFinal: sql<boolean>`${finalStatusCondition(tickets.status)}`,
+          statusFinal: sql<boolean>`${closedStatusCondition(tickets.status)}`,
         })
         .from(tickets)
         .innerJoin(objects, eq(objects.id, tickets.objectId))

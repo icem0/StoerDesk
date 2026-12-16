@@ -78,7 +78,6 @@ describe('StatusCreatePage', () => {
           color: '#6b7280',
           position: 0,
           active: true,
-          isTerminal: false,
           ticketCount: 0,
         })
       }

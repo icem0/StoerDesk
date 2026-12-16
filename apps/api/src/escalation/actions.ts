@@ -94,26 +94,30 @@ function configOf(row: ActionRow): Record<string, unknown> {
 }
 
 /**
- * The move of a `status_change` action to a workflow stage (WP-M52-02): the
- * first workflow event that reaches the stage and the status that event sets.
- * `null` when the stage is gone or no workflow event reaches it.
+ * The workflow event of a status change (WP-M68-01): the target is a status of
+ * the status administration; the dispatcher writes the event of the first
+ * active stage (by position) whose event sets that status, so the stage counts
+ * as reached and its clock starts. `null` when no stage leads to the status —
+ * the change is then a plain note of the escalation.
  */
-async function stageMove(
-  database: Db,
-  stageKey: unknown,
-): Promise<{ event: string; status: string } | null> {
-  if (typeof stageKey !== 'string' || stageKey === '') {
-    return null
-  }
-
-  const [stage] = await database
+async function stageEventOfStatus(database: Db, toStatus: string): Promise<string | null> {
+  const stages = await database
     .select({ reachedBy: escalationStages.reachedBy })
     .from(escalationStages)
-    .where(eq(escalationStages.key, stageKey))
-    .limit(1)
-  const event = (stage?.reachedBy ?? []).find(isWorkflowEvent)
+    .where(eq(escalationStages.active, true))
+    .orderBy(asc(escalationStages.position))
 
-  return event === undefined ? null : { event, status: WORKFLOW_EVENT_STATUS[event] }
+  for (const stage of stages) {
+    const event = (stage.reachedBy ?? []).find(
+      (type) => isWorkflowEvent(type) && WORKFLOW_EVENT_STATUS[type] === toStatus,
+    )
+
+    if (event !== undefined) {
+      return event
+    }
+  }
+
+  return null
 }
 
 function stringList(value: unknown): string[] {
@@ -397,12 +401,7 @@ export async function dispatchEscalationActions(
         (candidate) => candidate.active && candidate.type === 'status_change',
       )
       const changeConfig = statusChange === undefined ? undefined : configOf(statusChange)
-      const toStatus =
-        changeConfig === undefined
-          ? undefined
-          : typeof changeConfig.toStage === 'string'
-            ? (await stageMove(database, changeConfig.toStage))?.status
-            : changeConfig.toStatus
+      const toStatus = changeConfig?.toStatus
       const target = {
         ticketNo: ticket.ticketNo,
         priority: ticket.priority,
@@ -630,40 +629,6 @@ export async function dispatchEscalationActions(
       continue
     }
 
-    if (row.type === 'status_change' && typeof config.toStage === 'string') {
-      const move = await stageMove(database, config.toStage)
-
-      if (move === null || ticket === undefined) {
-        continue
-      }
-
-      const from = ticket.status
-
-      // The move to a workflow stage (WP-M52-02): the status of the event that
-      // reaches the stage and the event itself, so the stage counts as reached
-      // and the history names the step.
-      await database
-        .update(tickets)
-        .set({ status: move.status, updatedAt: new Date() })
-        .where(eq(tickets.id, firing.ticketId))
-
-      await database.insert(ticketEvents).values({
-        ticketId: firing.ticketId,
-        type: move.event,
-        actorKind: 'system',
-        payload: {
-          rule: firing.ruleKey,
-          stage: firing.stageKey,
-          toStage: config.toStage,
-          from,
-          to: move.status,
-        },
-      })
-
-      result.statusChanged += 1
-      continue
-    }
-
     if (row.type === 'status_change') {
       const toStatus = typeof config.toStatus === 'string' ? config.toStatus : undefined
 
@@ -674,7 +639,10 @@ export async function dispatchEscalationActions(
       const from = ticket.status
 
       // The stage sets the status directly (ADR-0027): no transition table and
-      // no check of the previous status. The history documents the change.
+      // no check of the previous status. The history documents the change; the
+      // event of the stage that leads to the status marks that stage reached.
+      const event = await stageEventOfStatus(database, toStatus)
+
       await database
         .update(tickets)
         .set({ status: toStatus, updatedAt: new Date() })
@@ -682,7 +650,7 @@ export async function dispatchEscalationActions(
 
       await database.insert(ticketEvents).values({
         ticketId: firing.ticketId,
-        type: 'escalation_note',
+        type: event ?? 'escalation_note',
         actorKind: 'system',
         payload: {
           rule: firing.ruleKey,

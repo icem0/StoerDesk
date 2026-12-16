@@ -182,17 +182,17 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('refuses a ticket in a status marked final and shows one that is not (WP-M46-03)', async () => {
+    it('refuses a cancelled ticket and shows one in a status of the office (WP-M68-02)', async () => {
       await db
         .insert(schema.ticketStatuses)
         .values([
-          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
-          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20 },
+          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21 },
         ])
         .onConflictDoNothing()
 
       const object = await createObject('7398_01')
-      const done = await createTicket(object.id, { status: 'DONE' })
+      const done = await createTicket(object.id, { status: 'CANCELLED' })
       const onHold = await createTicket(object.id, { status: 'ON_HOLD' })
 
       const doneResponse = await view(object.qrToken ?? '', done.ticketNo)
