@@ -802,6 +802,8 @@ export const ticketDetailResponseSchema = z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
       event: z.string(),
+      /** The symbol of the stage: a Lucide icon name, `null` is none. */
+      icon: z.string().nullable().optional(),
       /**
        * The fields the stage asks when it is entered (ADR-0087): the actions
        * `capture_text` of the rule of the stage. The office fills them and the
