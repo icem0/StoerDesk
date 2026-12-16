@@ -210,6 +210,21 @@ describe('TicketDetailPage stage buttons', () => {
     expect(writes).toHaveLength(0)
   })
 
+  it('a stage button begins with the symbol of the stage', async () => {
+    renderPage('NEW', [
+      { key: 'review', names: { de: 'Prüfung', en: 'Review' }, event: 'review_started', icon: 'wrench', fields: [] },
+    ])
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    const button = screen.getByTestId('ticket-stage-review_started')
+    const symbol = button.firstElementChild
+
+    expect(symbol?.tagName.toLowerCase()).toBe('svg')
+    expect(symbol?.getAttribute('data-icon')).toBe('wrench')
+    expect(screen.getByRole('button', { name: 'Prüfung' })).toBe(button)
+    await waitFor(() => expect(symbol?.querySelector('path')).not.toBeNull())
+  })
+
   it('a button performs the workflow route of the milestone', async () => {
     const { writes } = renderPage('NEW', stages('review', { de: 'Prüfung', en: 'Review' },
       ['review_started']))

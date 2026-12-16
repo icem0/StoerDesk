@@ -181,7 +181,7 @@ the night.
 | `history`       | `text` (optional, 1–500 characters), no key in the administration                                                                                                                                 | one normal `comment` event in the ticket history with `{ text }` and `actor_kind = 'system'`; the server assigns the action key                                                                                                                                                                                                                                                                                                                    |
 | `status_change` | `toStatus` (the key of a row of `ticket_statuses`)                                                                                                                                                | the dispatcher sets the ticket status to that target directly (§7.13, ADR-0041); one append-only `escalation_note` event records the change with `{ rule, stage, from, to }`                                                                                                                                                                                                                                                                       |
 | `assign`        | `target` (a readiness pool, a user group or one technician, §7.14)                                                                                                                                | the one distributing action (WP-M52-05): the dispatcher runs the `offered` step of `ticket_transitions`; a pool target names the on-call person of the pool in `offered_to_user_id` and sets the offer timeout, a group target asks every technician of the group, a user target names that technician; every technician asked is notified and the technician always has to accept — the first who accepts becomes the assigned technician (§7.14) |
-| `capture_text`  | `names` (the name of the field per language: `de`, `en`), `required` (boolean), `internal` (boolean), `pinned` (boolean, WP-M67-01)                                                                                               | the text of a stage (ADR-0087): the press of the button of the stage asks the fields of its rule and sends the values; the dispatcher writes one entry per field into the history — the name of the field, a colon and the value („Auftragsnummer: 0815“) — with the office member who pressed the button as the author; a field that is not required and stays empty writes nothing |
+| `capture_text`  | `names` (the name of the field per language: `de`, `en`), `required` (boolean), `internal` (boolean), `pinned` (boolean, WP-M67-01)                                                               | the text of a stage (ADR-0087): the press of the button of the stage asks the fields of its rule and sends the values; the dispatcher writes one entry per field into the history — the name of the field, a colon and the value („Auftragsnummer: 0815“) — with the office member who pressed the button as the author; a field that is not required and stays empty writes nothing                                                               |
 
 A `notify` action with a `target` replaces the channel broadcast of the action:
 the selected user, every member of the selected readiness pool (ADR-0067), or
@@ -267,12 +267,12 @@ ever changes the priority, the deadline or the work order of a ticket.
 
 ## 7.6 Data model
 
-| Table                | Columns                                                                                                                                                                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `escalation_stages`  | `id`, `key` (unique), `names` (jsonb, one label per locale), `position`, `active`, `predecessor` (nullable, the key of a stage), `reached_by` (jsonb, the event keys that reach the stage)                                                |
-| `escalation_rules`   | `id`, `key` (unique), `stage_key` (the key of a stage, nullable), `condition` (jsonb — the clock is the `timer_expired` leaf in it, ADR-0064), `position`, `active` — `reference`, `minutes` and `percent` are gone with migration `0069` |
-| `escalation_actions` | `id`, `key` (unique per rule), `rule_key` (foreign key), `type`, `config` (jsonb), `condition` (jsonb), `position`, `active`                                                                                                              |
-| `escalation_firings` | `id`, `ticket_id`, `rule_key`, `threshold_at`, `fired_at` — unique over `(ticket_id, rule_key, threshold_at)`                                                                                                                             |
+| Table                | Columns                                                                                                                                                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `escalation_stages`  | `id`, `key` (unique), `names` (jsonb, one label per locale), `position`, `active`, `predecessor` (nullable, the key of a stage), `reached_by` (jsonb, the event keys that reach the stage), `icon` (nullable, a Lucide icon name, migration `0104`) |
+| `escalation_rules`   | `id`, `key` (unique), `stage_key` (the key of a stage, nullable), `condition` (jsonb — the clock is the `timer_expired` leaf in it, ADR-0064), `position`, `active` — `reference`, `minutes` and `percent` are gone with migration `0069`           |
+| `escalation_actions` | `id`, `key` (unique per rule), `rule_key` (foreign key), `type`, `config` (jsonb), `condition` (jsonb), `position`, `active`                                                                                                                        |
+| `escalation_firings` | `id`, `ticket_id`, `rule_key`, `threshold_at`, `fired_at` — unique over `(ticket_id, rule_key, threshold_at)`                                                                                                                                       |
 
 The `key` is the identity of a stage, a rule and an action, not the UUID. The key
 of a stage is free and stays editable while the stage is created. The key of a
@@ -352,6 +352,14 @@ of the rule of the stage — the actions `capture_text` — above the fields of 
 workflow event. The press carries the values; a required field that is empty
 refuses the press (`400 field_required`). The hardcoded form of the work order
 is gone: what the office fills comes from the configuration of the stage.
+
+**The symbol of a stage (owner 2026-12-16).** A stage may carry a symbol: the
+kebab-case name of a Lucide icon (ISC, about 2,200 icons) in `icon`. The
+administration picks it in /admin/workflow through a searchable selection
+(English names and common German words); the button of the stage begins with
+it, and the heading of the stage in the administration shows it. The set is
+loaded on demand as a chunk of its own, never with the first load of the app.
+An unknown name draws nothing.
 
 The server answers the reachable stages with the ticket (`availableStages`); the
 workflow events themselves are fixed in code (`§7.13`, ADR-0041).

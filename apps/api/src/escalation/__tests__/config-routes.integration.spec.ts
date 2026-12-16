@@ -35,6 +35,7 @@ type StageBody = {
   active: boolean
   predecessor: string | null
   reachedBy: string[]
+  icon?: string | null
 }
 
 type ConfigBody = {
@@ -759,6 +760,42 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(byKey.get('work_order')?.predecessor).toBe('review')
     })
 
+    it('stores the symbol of a stage and refuses a malformed one', async () => {
+      const withIcon = await putStages(cookies['admin'], {
+        stages: DEFAULT_CHAIN.map((stage) =>
+          stage.key === 'review' ? { ...stage, icon: 'clipboard-check' } : stage,
+        ),
+      })
+
+      expect(withIcon.statusCode).toBe(200)
+      expect(withIcon.json<ConfigBody>().stages.find((stage) => stage.key === 'review')?.icon).toBe(
+        'clipboard-check',
+      )
+
+      const listed = await app.inject({
+        method: 'GET',
+        url: '/api/v1/escalation-stages',
+        headers: { cookie: cookies['office'] },
+      })
+      const listedStages = listed.json<{ stages: { key: string; icon: string | null }[] }>().stages
+
+      expect(listedStages.find((stage) => stage.key === 'review')?.icon).toBe('clipboard-check')
+
+      const malformed = await putStages(cookies['admin'], {
+        stages: DEFAULT_CHAIN.map((stage) =>
+          stage.key === 'review' ? { ...stage, icon: '<svg>' } : stage,
+        ),
+      })
+
+      expect(malformed.statusCode).toBe(400)
+
+      const cleared = await putStages(cookies['admin'], { stages: DEFAULT_CHAIN })
+
+      expect(
+        cleared.json<ConfigBody>().stages.find((stage) => stage.key === 'review')?.icon,
+      ).toBeNull()
+    })
+
     it('adds an intermediate stage between assignment and acceptance', async () => {
       const acceptanceIndex = DEFAULT_CHAIN.findIndex((stage) => stage.key === 'acceptance')
       const response = await putStages(cookies['admin'], {
@@ -870,7 +907,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         url: '/api/v1/escalation-stages',
         headers: { cookie: cookies['admin'] },
       })
-      expect(chain.json<{ stages: Record<string, unknown>[] }>().stages[0]).not.toHaveProperty('color')
+      expect(chain.json<{ stages: Record<string, unknown>[] }>().stages[0]).not.toHaveProperty(
+        'color',
+      )
     })
   },
 )
