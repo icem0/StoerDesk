@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { publicAcknowledgedAt, qrTokenSchema, type PublicTicketStatus } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * Public status page at `/s/:token` (`specs/06-report-form.md` §7.3.4/§7.7, WP-M2-06b).
@@ -37,12 +38,7 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
         <h1 className="text-xl font-semibold">
           {t('status.ticketNo', { ticketNo: status.ticketNo })}
         </h1>
-        <span
-          className="rounded-full border border-sky-700 bg-sky-950/60 px-3 py-1 text-sm font-medium text-sky-200"
-          data-testid="status-badge"
-        >
-          {t(`status.values.${status.status}`)}
-        </span>
+        <StatusBadge className="px-3 text-sm" status={status.status} />
       </div>
 
       <dl className="flex flex-col gap-1 text-sm text-slate-300">
