@@ -82,7 +82,11 @@ export function ConsentBanner() {
   )
 
   const register = consent.register
-  const visible = register !== null && register.required && (!consent.decided || reopened)
+  // The footer link always opens the settings, also on an instance without a
+  // service that needs consent: the visitor then sees what is necessary and
+  // that nothing else runs (WP-M58-03 fix: before, the link did nothing there).
+  const visible = register !== null && ((register.required && !consent.decided) || reopened)
+  const optional = register !== null && register.services.length > 0
 
   const decide = (services: Record<string, boolean>) => {
     if (register === null) return
@@ -107,7 +111,9 @@ export function ConsentBanner() {
         >
           <div className="mx-auto flex max-w-3xl flex-col gap-3">
             <h2 className="text-base font-semibold">{t('consent.title')}</h2>
-            <p className="text-sm text-slate-300">{t('consent.intro')}</p>
+            <p className="text-sm text-slate-300">
+              {optional ? t('consent.intro') : t('consent.introNone')}
+            </p>
 
             {details ? (
               <div className="flex flex-col gap-3">
@@ -157,40 +163,55 @@ export function ConsentBanner() {
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button className={button} type="button" onClick={() => decide(all(false))}>
-                {t('consent.rejectAll')}
-              </button>
-              <button className={button} type="button" onClick={() => decide(all(true))}>
-                {t('consent.acceptAll')}
-              </button>
-              {details ? (
-                <button
-                  className={button}
-                  type="button"
-                  onClick={() =>
-                    decide(
-                      Object.fromEntries(
-                        register.services.map((s) => [s.id, draft[s.id] === true]),
-                      ),
-                    )
-                  }
-                >
-                  {t('consent.saveChoice')}
+            {optional ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button className={button} type="button" onClick={() => decide(all(false))}>
+                  {t('consent.rejectAll')}
                 </button>
-              ) : (
+                <button className={button} type="button" onClick={() => decide(all(true))}>
+                  {t('consent.acceptAll')}
+                </button>
+                {details ? (
+                  <button
+                    className={button}
+                    type="button"
+                    onClick={() =>
+                      decide(
+                        Object.fromEntries(
+                          register.services.map((s) => [s.id, draft[s.id] === true]),
+                        ),
+                      )
+                    }
+                  >
+                    {t('consent.saveChoice')}
+                  </button>
+                ) : (
+                  <button
+                    className={button}
+                    type="button"
+                    onClick={() => {
+                      setDraft({})
+                      setDetails(true)
+                    }}
+                  >
+                    {t('consent.settings')}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   className={button}
                   type="button"
                   onClick={() => {
-                    setDraft({})
-                    setDetails(true)
+                    setReopened(false)
+                    setDetails(false)
                   }}
                 >
-                  {t('consent.settings')}
+                  {t('consent.close')}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             <p className="text-xs text-slate-400">
               <a className="underline" href="/datenschutz">
                 {t('legalFooter.privacy')}
