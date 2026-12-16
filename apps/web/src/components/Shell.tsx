@@ -165,6 +165,9 @@ export function Shell() {
   if (branding?.gradientColor) {
     look['--brand-gradient'] = branding.gradientColor
   }
+  if (typeof branding?.gradientAngle === 'number') {
+    look['--brand-gradient-angle'] = `${branding.gradientAngle}deg`
+  }
   // The colour of the frames (WP-M55-01): the tints stay 0 % without a pick, so
   // the frame keeps its neutral slate.
   if (branding?.panelColor) {
