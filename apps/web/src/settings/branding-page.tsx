@@ -20,6 +20,7 @@ import {
 } from '@stoerdesk/shared'
 import { AdminLayout } from '../components/admin-layout'
 import { HelpPopover } from '../components/help-popover'
+import { fitImage, type FitImageOptions } from '../lib/fit-image'
 import { helpTriggerClass } from '../components/help-trigger'
 import { GradientPicker } from './gradient-picker'
 
@@ -45,8 +46,14 @@ const handledErrorCodes = ['session_invalid', 'forbidden', 'invalid_request'] as
 
 const jsonHeaders = { 'content-type': 'application/json' }
 
-/** At most 500 kB of logo payload (mirrors the server cap). */
-const MAX_LOGO_BYTES = 500 * 1024
+/** At most 1 MB of logo payload (mirrors the server cap). */
+const MAX_LOGO_BYTES = 1024 * 1024
+
+/** A logo that has to be shrunk gets at most this many pixels on its longer side. */
+const MAX_LOGO_SIDE = 1024
+
+/** An app icon that has to be shrunk gets at most this many pixels per side. */
+const MAX_ICON_SIDE = 512
 
 /** A colour of the form `#rrggbb` — the value of the internal comment. */
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
@@ -145,11 +152,14 @@ function ColorField(props: {
   )
 }
 
-/** Reads an image file as a data URL after the type and size checks. */
+/**
+ * Reads a picked picture as a data URL. A picture that is too large or in
+ * another format is shrunk and re-encoded in the browser first (`fitImage`),
+ * so only a file that is no readable picture at all ends in the error.
+ */
 function pickImage(
   file: File | null,
-  types: string[],
-  maxBytes: number,
+  options: FitImageOptions,
   onValue: (value: string | null) => void,
   onError: () => void,
 ) {
@@ -157,20 +167,9 @@ function pickImage(
     onValue(null)
     return
   }
-  if (!types.includes(file.type) || file.size > maxBytes) {
+  fitImage(file, options).then(onValue, () => {
     onError()
     onValue(null)
-    return
-  }
-  void readAsDataUrl(file).then(onValue)
-}
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
   })
 }
 
@@ -367,15 +366,14 @@ export function BrandingPage() {
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
               {t('branding.field.logo')}
               <input
-                accept="image/jpeg,image/png"
+                accept="image/*"
                 className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
                 disabled={disabled}
                 onChange={(event) => {
                   setLogoError(null)
                   pickImage(
                     event.target.files?.[0] ?? null,
-                    ['image/jpeg', 'image/png'],
-                    MAX_LOGO_BYTES,
+                    { types: ['image/jpeg', 'image/png'], maxBytes: MAX_LOGO_BYTES, maxSide: MAX_LOGO_SIDE, allowJpeg: true },
                     setLogoDataUrl,
                     () => setLogoError(t('branding.errors.logoInvalid')),
                   )
@@ -415,15 +413,14 @@ export function BrandingPage() {
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
               {t('branding.field.icon')}
               <input
-                accept="image/png"
+                accept="image/*"
                 className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
                 disabled={disabled}
                 onChange={(event) => {
                   setIconError(null)
                   pickImage(
                     event.target.files?.[0] ?? null,
-                    ['image/png'],
-                    MAX_ICON_BYTES,
+                    { types: ['image/png'], maxBytes: MAX_ICON_BYTES, maxSide: MAX_ICON_SIDE, allowJpeg: false },
                     setIconDataUrl,
                     () => setIconError(t('branding.errors.iconInvalid')),
                   )
