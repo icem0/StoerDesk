@@ -32,6 +32,7 @@ directly from a placeholder slice.
 | [17-bmacloud-sync.md](17-bmacloud-sync.md)     | Ch. 11 sync addendum  | ~120 lines |
 | [18-self-update.md](18-self-update.md)       | Self-update (ADR-0004)| ~110 lines |
 | [19-customer-portal.md](19-customer-portal.md) | Ch. 19: the customer portal — the role `customer`, the assignments of the object, the registration, the portal and the action `notify_reporter` | ~330 lines |
+| [20-location-sharing.md](20-location-sharing.md) | Ch. 20: the position of a colleague — the action `request_location`, the answer of the colleague on his phone and the map of the instance (ADR-0089) | ~250 lines |
 
 ## Rules
 

@@ -54,7 +54,7 @@ packages/
     └── ...
 
 PLAN.md                          binding build plan (scope, stack, phases, WP limits)
-specs/                           expanded slices 00–18 (a placeholder defers to PLAN.md); the notification slice is reviewed for phase 14 (WP-M14-03)
+specs/                           expanded slices 00–20 (a placeholder defers to PLAN.md); the notification slice is reviewed for phase 14 (WP-M14-03)
 work-packages/                   one Markdown file per WP (m0–m3, m5, m7–m15) + README backlog
 docs/                            ARCHITECTURE, COMPLIANCE, DECISIONS + DECISIONS/ (ADRs), DEPLOYMENT,
                                  GLOSSARY, I18N, REPO-MAP + repo-map/ (module tables per area), history/ (phase records), WP-TEMPLATE, WP-TEMPLATE-256k, SYSTEMPROMPT, material/

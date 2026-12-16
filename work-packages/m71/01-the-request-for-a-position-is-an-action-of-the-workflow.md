@@ -1,0 +1,126 @@
+# WP-M71-01: the request for a position is an action of the workflow
+
+format: ctx-256k
+status: planned
+depends-on: —
+phase: 71
+context-budget: 52k tokens
+spec: specs/20-location-sharing.md §20.1–§20.3
+spec-lines: 110
+changed-lines: 520
+
+files-read:
+
+- PLAN.md §2, §3, §6, §16, §17
+- specs/20-location-sharing.md
+- specs/07-escalation.md §7.5
+- docs/DECISIONS/0089-the-colleague-shares-his-position-only-when-he-agrees.md
+- docs/DECISIONS/0087-the-stage-asks-the-fields-of-its-rule.md
+- packages/shared/src/schemas/escalation-config.ts
+- packages/shared/src/permissions.ts
+- apps/api/src/db/schema.ts
+- apps/api/src/escalation/actions.ts
+- apps/api/src/escalation/distribution.ts
+- apps/web/src/admin/escalation-action-editor.tsx
+
+files-write:
+
+- packages/shared/src/schemas/escalation-config.ts
+- packages/shared/src/permissions.ts
+- apps/api/src/db/schema.ts
+- apps/api/src/db/migrations/0104_location_requests.sql
+- apps/api/src/locations/service.ts
+- apps/api/src/escalation/actions.ts
+- apps/web/src/admin/escalation-action-editor.tsx
+- apps/web/src/i18n/locales/de/admin.json
+- apps/web/src/i18n/locales/en/admin.json
+- apps/api/src/locations/**tests**/request.service.integration.spec.ts
+- apps/web/src/admin/**tests**/escalation-action-editor.test.tsx
+
+interfaces:
+
+- the action type `request_location` in `ESCALATION_ACTION_TYPES`
+- `requestLocation(database, ctx): Promise<LocationRequestRow[]>` — the request of the workflow
+- the table `location_requests`
+- the permission `ticket.location`
+
+## Task
+
+The owner asked for an action under „Workflow“ named „Standort teilen“ and a
+stage named „Standort freigeben“ (`specs/20-location-sharing.md`, ADR-0089).
+This package builds the **request** — the action, the table, the dispatcher and
+the administration. The answer of the colleague and the map are WP-M71-02 and
+WP-M71-03.
+
+1. **The shared contract** (`packages/shared/src/schemas/escalation-config.ts`):
+   `request_location` joins `ESCALATION_ACTION_TYPES`, and the union of the
+   action configurations gains a member with the target (`user`, `pool`,
+   `group`, `assigned`) and the deadline `minutes` (default 30, maximum 1440).
+   The contract of the action is a discriminated union, so the type needs no
+   `any`.
+2. **The permission** (`packages/shared/src/permissions.ts`): `ticket.location`
+   — the right to share **his own** position. The roles `admin` and `office`
+   carry it, the role `customer` never does.
+3. **The table** (`apps/api/src/db/schema.ts`, migration
+   `0104_location_requests.sql`): `location_requests` with the columns of
+   §20.3 — the ticket, the rule, the action, the colleague, the one who
+   asked, the state (`pending`, `accepted`, `declined`, `expired`), the
+   deadline, the time of the answer and the time of the request. A unique
+   index over `(ticket_id, user_id)` for an open request keeps the minute scan
+   from writing a second one.
+4. **The service** (`apps/api/src/locations/service.ts`): `requestLocation`
+   resolves the target of the action like the target of a `notify` action
+   (`apps/api/src/escalation/distribution.ts`), writes one request per
+   colleague and writes the task of the colleague into the inbox
+   (`notification_items`, event type `ticket.location_requested`) with the
+   deep link to the ticket.
+5. **The dispatcher** (`apps/api/src/escalation/actions.ts`): the branch for
+   `request_location` calls the service and counts the requests in
+   `EscalationActionResult`. The branch sits beside the branch of
+   `capture_text` and follows the same rules: the action carries its own
+   condition, a firing without a target writes nothing.
+6. **The administration** (`apps/web/src/admin/escalation-action-editor.tsx`):
+   the action is offered in the rule of **every** stage (ADR-0087) with the
+   picker of the target and the field of the deadline. The texts of the action
+   and of the target come from the namespace `admin` (de/en).
+7. **The tests**: the dispatcher writes one request per colleague and one task
+   per colleague; a second firing writes no second request; the editor offers
+   the action in every stage.
+
+## Non-goals
+
+- No answer of the colleague, no button, no permission prompt — WP-M71-02.
+- No map and no tile proxy — WP-M71-03.
+- No stage of the default chain: the office adds „Standort freigeben“ to the
+  chain under „Workflow“ like every other stage.
+- No position, no history of positions, no track.
+
+## Acceptance
+
+Run and report the exact commands:
+
+```bash
+npm run typecheck --workspaces --if-present
+npm run lint
+npm run test:run
+npm run i18n:check
+npm run wp:check
+```
+
+Expected result: all green; the new test fails before the change and passes
+after it.
+
+## Handoff
+
+- Files changed: the shared contract, the permission catalogue, the schema and
+  the migration `0104`, the service `apps/api/src/locations/service.ts`, the
+  dispatcher, the action editor, the texts of `admin` (de/en), the tests.
+- Interfaces added: the action type `request_location`, the table
+  `location_requests`, the permission `ticket.location`, the service function
+  `requestLocation`.
+- Verified: the commands of the acceptance.
+- Follow-up WP: WP-M71-02 (the answer of the colleague) and WP-M71-03 (the map
+  of the instance) — both files exist in this commit.
+- Open question: the deadline of the request is a field of the action
+  (default 30 minutes); the office may want it per stage — the field is in the
+  `config` jsonb, so a change of the decision needs no migration.
