@@ -596,7 +596,12 @@ export async function dispatchEscalationActions(
         type: config.internal === true ? 'internal_comment' : 'comment',
         actorKind: press.actorKind,
         actorUserId: press.actorKind === 'user' ? press.actorUserId : null,
-        payload: { text: `${label}: ${value}` },
+        // `field` names the action and the bare value: the pinned fields at
+        // the top of the ticket view read the last value of the action.
+        payload: {
+          text: `${label}: ${value}`,
+          field: { ruleKey: row.ruleKey, key: row.key, value },
+        },
       })
 
       result.notes += 1

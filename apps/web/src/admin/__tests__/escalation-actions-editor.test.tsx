@@ -432,6 +432,45 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
+  it('pins the text of a field to the top of the ticket view when the office chooses it', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'capture_text' } })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Deutsch)'), {
+      target: { value: 'Arbeitsauftragsnummer' },
+    })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Englisch)'), {
+      target: { value: 'Work order number' },
+    })
+
+    const pinned = screen.getByLabelText('Anpinnen') as HTMLInputElement
+
+    expect(pinned.checked).toBe(false)
+    fireEvent.click(pinned)
+
+    saveDraft()
+
+    await waitFor(() =>
+      expect(saved.some((entry) => JSON.stringify(entry).includes('"pinned":true'))).toBe(true),
+    )
+    const body = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
+    expect(body.rules?.[0]?.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'capture_text',
+        names: { de: 'Arbeitsauftragsnummer', en: 'Work order number' },
+        required: true,
+        pinned: true,
+        condition: { all: [] },
+      },
+    ])
+  })
+
   it('shows the number of an action at the left of its row', async () => {
     renderPage(['settings.read'])
 
