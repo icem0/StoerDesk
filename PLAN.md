@@ -206,7 +206,8 @@ Core tables:
 - `escalation_firings` — the firing log of the escalation: unique over
   `(ticket_id, rule_key, threshold_at)`, so a rule fires once per threshold
 - `ticket_statuses` — the statuses as configuration (ADR-0025, WP-M14-35): the status
-  rows (`key`, `names` de/en, `color`, `position`, `active`, `is_terminal`). The steps
+  rows (`key`, `names` de/en, `color`, `position`, `active`; no „final“ flag — a ticket
+  is finished with `CLOSED` or `CANCELLED`, WP-M67-02). The steps
   between the statuses are not stored: the workflow events set their status in code and
   the escalation stages set it by `status_change` (ADR-0041, `0053` drops the former
   `ticket_transitions` table)

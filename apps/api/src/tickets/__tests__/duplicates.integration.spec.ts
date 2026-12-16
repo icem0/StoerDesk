@@ -129,7 +129,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         color: '#16a34a',
         position: 10,
         active: true,
-        isTerminal: true,
       })
 
       process.env.DATABASE_URL = url
@@ -161,14 +160,14 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         status: 'IN_REVIEW',
         reportedAt: new Date('2026-11-01T09:00:00.000Z'),
       })
-      // A closed ticket, a configured final status and a suspected spam report
+      // A closed and a cancelled ticket and a suspected spam report
       // never appear in the hint.
       await createTicket(object.id, {
         status: 'CLOSED',
         reportedAt: new Date('2026-11-01T10:00:00.000Z'),
       })
       await createTicket(object.id, {
-        status: 'DONE',
+        status: 'CANCELLED',
         reportedAt: new Date('2026-11-01T10:30:00.000Z'),
       })
       await createTicket(object.id, {
@@ -212,18 +211,18 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
-    it('follows the final flag of the status administration (WP-M46-03)', async () => {
+    it('treats only closed and cancelled tickets as finished (WP-M67-02)', async () => {
       await db
         .insert(schema.ticketStatuses)
         .values([
-          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20, isTerminal: true },
-          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21, isTerminal: false },
+          { key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20 },
+          { key: 'ON_HOLD', names: { de: 'Wartet', en: 'On hold' }, position: 21 },
         ])
         .onConflictDoNothing()
 
       const object = await createObject('7204_01')
       const done = await createTicket(object.id, {
-        status: 'DONE',
+        status: 'CANCELLED',
         reportedAt: new Date('2026-11-02T08:00:00.000Z'),
       })
       const onHold = await createTicket(object.id, {
@@ -294,7 +293,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const other = await createObject('7208_01')
       const foreign = await createTicket(other.id, { status: 'NEW' })
       const closed = await createTicket(object.id, { status: 'CLOSED' })
-      const finalTicket = await createTicket(object.id, { status: 'DONE' })
+      const finalTicket = await createTicket(object.id, { status: 'CANCELLED' })
 
       const unknown = await comment('ST-1970-0001', {
         qrToken: object.qrToken ?? '',
@@ -379,7 +378,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const other = await createObject('7212_01')
       const foreign = await createTicket(other.id, { status: 'NEW' })
       const closed = await createTicket(object.id, { status: 'CLOSED' })
-      const finalTicket = await createTicket(object.id, { status: 'DONE' })
+      const finalTicket = await createTicket(object.id, { status: 'CANCELLED' })
 
       const foreignResponse = await report({
         qrToken: object.qrToken ?? '',

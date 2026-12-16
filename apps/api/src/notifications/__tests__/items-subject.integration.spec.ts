@@ -150,7 +150,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .insert(schema.ticketStatuses)
         .values([
           { key: 'NEW', names: { de: 'Neu', en: 'New' }, color: '#0ea5e9' },
-          { key: 'CLOSED', names: { de: 'Abgeschlossen', en: 'Closed' }, isTerminal: true },
+          { key: 'CLOSED', names: { de: 'Abgeschlossen', en: 'Closed' } },
         ])
         .onConflictDoNothing()
 

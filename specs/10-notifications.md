@@ -865,9 +865,9 @@ the user (`PLAN.md` §3.1). A task of a ticket carries the deep link into the
 ticket, a task of the readiness the deep link into the calendar (§11.5).
 
 The task knows two states: **unread** and **read**. A task whose ticket has
-a status with `is_terminal` is **done** (ADR-0068): it no longer counts and
-leaves the filter „open only“ — which status is final is the configuration of
-the statuses, never a list in the code.
+the status `CLOSED` or `CANCELLED` is **done** (ADR-0068, WP-M67-02): it no
+longer counts and leaves the filter „open only“. A status carries no „final“
+flag; the system decides by the status key.
 
 ### The inbox (ADR-0068)
 

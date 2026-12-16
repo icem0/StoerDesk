@@ -12,7 +12,7 @@ import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
 import { isReportSuspicious, recordReportAttempt } from './spam'
-import { readFinalStatusKeys } from './status-service'
+import { isClosedTicketStatus } from './status-service'
 
 /**
  * The public view of an open ticket of an object and the comment of the object
@@ -77,9 +77,7 @@ async function resolveOpenTicket(database: Db, qrToken: string, ticketNo: string
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 
-  const finalKeys = await readFinalStatusKeys(database)
-
-  if (finalKeys.has(ticket.status)) {
+  if (isClosedTicketStatus(ticket.status)) {
     throw new ObjectTicketError(404, 'ticket_not_found', { fields: ['ticketNo'] })
   }
 

@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, notLike, s
 import type { NotificationItem, NotificationItemCategory } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
+import { closedStatusCondition } from '../tickets/status-service'
 import {
   escalationStages,
   groups,
@@ -199,8 +200,8 @@ export async function writeItems(
  */
 const poolIdOfItem = sql<string | null>`coalesce(${notificationItems.params}->>'poolId', case when ${notificationItems.params}->>'targetKind' = 'pool' then ${notificationItems.params}->>'targetId' end)`
 
-/** The ticket of a task is finished: its configured status is terminal. */
-const itemIsDone = sql<boolean>`coalesce(${ticketStatuses.isTerminal}, false)`
+/** The ticket of a task is finished: closed or cancelled (WP-M67-02). */
+const itemIsDone = sql<boolean>`coalesce(${closedStatusCondition(tickets.status)}, false)`
 
 /** The conditions of the scope — shared by the list and its facets. */
 function scopeConditions(scope: Omit<ItemScope, 'limit' | 'offset'>): SQL[] {

@@ -29,7 +29,7 @@ import { requireScopeOrPermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { objects, tickets, users } from '../db/schema'
 import { resolveStatsRange } from '../stats/filters'
-import { finalStatusCondition, openStatusCondition } from './status-service'
+import { closedStatusCondition, openStatusCondition } from './status-service'
 
 /**
  * Ticket list (`PLAN.md` §6, WP-M2-17).
@@ -54,9 +54,9 @@ type Db = Database['database']
  * The deadline order puts the open tickets before the finished ones (WP-M9-20):
  * the nearest deadline is on top and the closed and cancelled tickets keep the
  * last places, so the list does not start with the oldest closed ticket. A
- * ticket is finished when its status is marked final (WP-M46-03).
+ * ticket is finished when its status is `CLOSED` or `CANCELLED` (WP-M67-02).
  */
-const OPEN_FIRST = sql`CASE WHEN ${finalStatusCondition(tickets.status)} THEN 1 ELSE 0 END`
+const OPEN_FIRST = sql`CASE WHEN ${closedStatusCondition(tickets.status)} THEN 1 ELSE 0 END`
 
 /**
  * The urgency of the order of the office (WP-M16-24a): the highest urgency
@@ -102,7 +102,7 @@ export async function listTickets(
 
   if (query.open !== undefined) {
     conditions.push(
-      query.open ? openStatusCondition(tickets.status) : finalStatusCondition(tickets.status),
+      query.open ? openStatusCondition(tickets.status) : closedStatusCondition(tickets.status),
     )
   }
 
@@ -112,7 +112,7 @@ export async function listTickets(
     conditions.push(
       query.overdue
         ? and(pastDeadline, openStatusCondition(tickets.status))
-        : or(gte(tickets.deadlineAt, new Date()), finalStatusCondition(tickets.status)),
+        : or(gte(tickets.deadlineAt, new Date()), closedStatusCondition(tickets.status)),
     )
   }
 
@@ -196,7 +196,7 @@ export async function listTickets(
       closedAt: tickets.closedAt,
       updatedAt: tickets.updatedAt,
       workOrderText: tickets.workOrderText,
-      statusFinal: sql<boolean>`${finalStatusCondition(tickets.status)}`,
+      statusFinal: sql<boolean>`${closedStatusCondition(tickets.status)}`,
       assignedUserName: sql`trim(${users.givenName} || ' ' || ${users.familyName})`.as('assigned_user_name'),
     })
     .from(tickets)
