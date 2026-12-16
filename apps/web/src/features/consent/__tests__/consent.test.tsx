@@ -160,4 +160,18 @@ describe('consent banner', () => {
     await screen.findByText('gesperrt')
     expect(screen.queryByTestId('consent-banner')).toBeNull()
   })
+
+  it('opens the settings from the footer link also when no service needs consent', async () => {
+    stubRegister({ required: false, services: [] })
+    renderAll()
+
+    await screen.findByText('gesperrt')
+    act(() => openConsentSettings())
+    expect(await screen.findByTestId('consent-banner')).toBeTruthy()
+    expect(screen.getByText('Anmeldung')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Alle akzeptieren' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }))
+    expect(screen.queryByTestId('consent-banner')).toBeNull()
+  })
 })
