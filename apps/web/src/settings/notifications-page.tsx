@@ -428,7 +428,7 @@ const testReason = (code: string): string => {
   return (
     <AdminLayout>
       <Link
-        className="mt-6 inline-block rounded bg-slate-800 px-3 py-2 text-sm transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="back-link"
         to="/settings"
       >
         {t('branding.back')}
