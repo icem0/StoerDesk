@@ -146,6 +146,28 @@ describe('PlanningSection — the offer (WP-M53-08)', () => {
     expect(await screen.findByRole('dialog')).toBeDefined()
     expect(screen.getByText('Kommentare')).toBeDefined()
   })
+
+  it('adds a parallel shift by hand so overlapping duties are possible (WP-M69-01)', async () => {
+    const calls: { method: string; url: string; body: unknown }[] = []
+
+    stub(calls)
+    renderPlan()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Schicht hinzufügen' }))
+    await screen.findByLabelText('Beginn')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }))
+
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          method: 'POST',
+          url: '/api/v1/oncall/shifts',
+          body: expect.objectContaining({ poolId }),
+        }),
+      ),
+    )
+  })
 })
 
 describe('PlanningSection — the handling of the planning (WP-M46-11)', () => {

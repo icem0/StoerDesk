@@ -22,16 +22,23 @@
       "title": "Offered shifts",
       "hint": "These shifts were offered to your pool. Whoever takes a shift first holds it — it counts as confirmed.",
       "claim": "Take over",
-      "taken": "Someone else has already taken the shift."
+      "taken": "Someone else has already taken the shift.",
+      "none": "No shift is offered to you at the moment."
     },
     "answer": {
       "title": "Waiting for your answer",
-      "hint": "These shifts are assigned to you and not yet confirmed. Confirm or decline them.",
+      "hint": "Offered and assigned shifts that still need an answer — they stand at the very top so you never have to search for them.",
+      "assignedTitle": "Shifts assigned to you",
+      "empty": "No shift is waiting for your answer at the moment.",
       "ownHint": "This shift is assigned to you and waits for your confirmation.",
       "offerHint": "This shift is offered and not staffed yet. Whoever claims it first takes it.",
       "confirmed": "Shift confirmed.",
       "claimed": "Shift claimed.",
       "notMember": "This shift was offered to a pool or group you do not belong to."
+    },
+    "list": {
+      "showAll": "Show {{count}} more",
+      "showLess": "Show less"
     }
   },
   "admin": {
@@ -79,6 +86,13 @@
       "next": "Next week",
       "generate": "Generate shifts",
       "generating": "Generating …",
+      "addShift": "Add shift",
+      "addShiftHint": "An additional shift by hand — also with the same hours as an existing one (overlapping duty). The assignment follows in the table.",
+      "newShiftStart": "Starts",
+      "newShiftEnd": "Ends",
+      "newShiftCreate": "Create",
+      "newShiftCancel": "Cancel",
+      "newShiftCreated": "Shift created.",
       "generated": "{{created}} shifts created, {{skipped}} already present, {{overlapping}} overlap an existing shift.",
       "groupMembersHint": "This group's members are maintained in the group administration; all active users are offered here.",
       "empty": "No shifts in this week.",

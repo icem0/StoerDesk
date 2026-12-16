@@ -8,6 +8,7 @@ import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 import { ApiError, apiFetch } from '../../lib/api'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
+import { BoundedList } from './bounded-list'
 
 /**
  * The shifts the admin of the readiness offered to the pools of the user
@@ -30,7 +31,16 @@ function formatLocal(value: string | Date, locale: string): string {
   }).format(toZonedTime(new Date(value), ONCALL_TIMEZONE))
 }
 
-export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }) {
+export function OfferedShiftsSection(props: {
+  pools: Pool[]
+  mayClaim: boolean
+  /**
+   * Inside the answer block of the readiness page the section carries no frame
+   * of its own and names the empty list, so the user sees where an offer would
+   * appear (WP-M69-01).
+   */
+  embedded?: boolean
+}) {
   const { t, i18n } = useTranslation('oncall')
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
@@ -61,30 +71,35 @@ export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }
   })
 
   const shifts = offers.data?.shifts ?? []
+  const Heading = props.embedded ? 'h3' : 'h2'
 
   if (shifts.length === 0 && error === null) {
-    return null
+    return props.embedded ? (
+      <p className="mt-2 text-sm text-slate-400">{t('readiness.offers.none')}</p>
+    ) : null
   }
 
-  const poolName = (poolId: string) =>
-    props.pools.find((pool) => pool.id === poolId)?.name ?? '—'
+  const poolName = (poolId: string) => props.pools.find((pool) => pool.id === poolId)?.name ?? '—'
 
-  return (
-    <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+  const rows = (
+    <>
       <div className="flex items-center gap-1">
-        <h2 className="text-lg font-semibold">{t('readiness.offers.title')}</h2>
+        <Heading
+          className={
+            props.embedded ? 'text-sm font-semibold text-amber-100' : 'text-lg font-semibold'
+          }
+        >
+          {t('readiness.offers.title')}
+        </Heading>
         <HelpPopover
           className={helpTriggerClass}
           topic={t('readiness.offers.title')}
           text={t('readiness.offers.hint')}
         />
       </div>
-      <ul className="mt-2 flex flex-col gap-2">
-        {shifts.map((shift) => (
-          <li
-            className="flex flex-wrap items-center justify-between gap-2 panel p-2 text-sm"
-            key={shift.id}
-          >
+      <BoundedList className="mt-2 flex flex-col gap-2" items={shifts} keyOf={(shift) => shift.id}>
+        {(shift) => (
+          <div className="flex flex-wrap items-center justify-between gap-2 panel p-2 text-sm">
             <span>
               <span className="font-medium text-slate-100">{poolName(shift.poolId)}</span>
               <span className="ml-2 text-slate-300">
@@ -102,14 +117,22 @@ export function OfferedShiftsSection(props: { pools: Pool[]; mayClaim: boolean }
                 {t('readiness.offers.claim')}
               </button>
             ) : null}
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      </BoundedList>
       {error ? (
         <p className="mt-2 text-sm text-rose-400" role="alert">
           {error}
         </p>
       ) : null}
+    </>
+  )
+
+  return props.embedded ? (
+    <div className="mt-3">{rows}</div>
+  ) : (
+    <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+      {rows}
     </section>
   )
 }

@@ -145,7 +145,12 @@ function stubRoutes(permissions: string[]) {
         if (url.includes('/members')) {
           return Response.json({
             members: [
-              { id: memberId, givenName: 'Max', familyName: 'Mustermann', email: 'max@example.com' },
+              {
+                id: memberId,
+                givenName: 'Max',
+                familyName: 'Mustermann',
+                email: 'max@example.com',
+              },
               { id: techId, givenName: 'Erika', familyName: 'Example', email: 'erika@example.com' },
             ],
           })
@@ -170,7 +175,12 @@ function stubRoutes(permissions: string[]) {
         })
       }
 
-      if (url.includes('/confirm') || url.includes('/decline') || url.includes('/swap') || url.includes('/cancel')) {
+      if (
+        url.includes('/confirm') ||
+        url.includes('/decline') ||
+        url.includes('/swap') ||
+        url.includes('/cancel')
+      ) {
         if (url.includes('/decline')) {
           const body = await (input as Request).clone().text()
           const parsed = JSON.parse(body || '{}')
@@ -375,9 +385,7 @@ describe('MyShiftsPage', () => {
     await waitForText('Kalender-URL kopiert')
 
     // the complete address, not the path of the API (WP-M23-04)
-    expect(writeText).toHaveBeenCalledWith(
-      'http://localhost:3000/api/v1/oncall/ical/token.ics',
-    )
+    expect(writeText).toHaveBeenCalledWith('http://localhost:3000/api/v1/oncall/ical/token.ics')
 
     // the panel names the address, so the link can be read and copied by hand
     // the explanation of the address sits behind the info symbol of its heading
@@ -429,10 +437,23 @@ describe('MyShiftsPage', () => {
     await waitForText('Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.')
   })
 
-  it('shows no answer block without a shift that waits (WP-M53-15)', async () => {
+  it('keeps the answer block with an empty list so the place is known (WP-M69-01)', async () => {
     renderPage(['oncall.read', 'oncall.confirm'])
 
     await waitForText('Kommende Schichten')
-    expect(screen.queryByText('Warten auf deine Antwort')).toBeNull()
+    await waitForText('Warten auf deine Antwort')
+    await waitForText('Zurzeit wartet keine Schicht auf deine Antwort.')
+    expect(screen.queryByText('Bestätigen')).toBeNull()
+  })
+
+  it('shows the own shifts above the readiness calendar (WP-M69-01)', async () => {
+    renderPage(['oncall.read', 'oncall.confirm'])
+
+    await waitForText('Meine Bereitschaftsschichten')
+
+    const own = screen.getByText('Meine Bereitschaftsschichten')
+    const calendar = screen.getByText('Bereitschaftskalender')
+
+    expect(own.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

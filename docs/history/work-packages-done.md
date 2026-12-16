@@ -935,3 +935,4 @@ Archived verbatim out of the `Open follow-ups` table of `work-packages/README.md
 | WP-M59-01 | ticket comments mention colleagues with @ — normal and internal (API) | done | yes |
 | WP-M59-02 | the comment field mentions colleagues with @ (UI) | done | yes |
 | WP-M58-05 | the legal footer and the cookie settings on the shell, the status page, the history, the portal and the wall display (UI) | done | yes |
+| WP-M69-01 | the readiness answers first — the answer block keeps its place, the own shifts above the calendar, bounded lists and „Schicht hinzufügen“ for an overlapping duty (web) | done | yes |

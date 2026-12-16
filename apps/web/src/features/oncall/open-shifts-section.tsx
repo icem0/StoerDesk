@@ -5,6 +5,8 @@ import type { OnCallShift } from '@stoerdesk/shared'
 import { ONCALL_TIMEZONE } from '@stoerdesk/shared'
 
 import { ShiftDetailDialog } from './shift-detail-dialog'
+import { ShowMoreButton } from './bounded-list'
+import { useBoundedList } from './use-bounded-list'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 
@@ -71,9 +73,7 @@ export function OpenShiftsSection(props: {
       .filter((shift) => {
         const starts = new Date(shift.startsAt).getTime()
 
-        return (
-          OPEN_STATES.has(shift.state) && starts >= from && starts <= to
-        )
+        return OPEN_STATES.has(shift.state) && starts >= from && starts <= to
       })
       .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
   }, [props.shifts, now])
@@ -82,6 +82,9 @@ export function OpenShiftsSection(props: {
     () => props.shifts.find((shift) => shift.id === selectedShiftId) ?? null,
     [props.shifts, selectedShiftId],
   )
+
+  // The list stays short (WP-M69-01): the admin opens the rest on demand.
+  const openRows = useBoundedList(openShifts, 5)
 
   if (openShifts.length === 0) {
     return (
@@ -115,12 +118,12 @@ export function OpenShiftsSection(props: {
             </tr>
           </thead>
           <tbody>
-            {openShifts.map((shift) => {
+            {openRows.visible.map((shift) => {
               const technician = showNames
-                ? (shift.technician
-                    ? `${shift.technician.givenName} ${shift.technician.familyName}`.trim() ||
-                      shift.technician.email
-                    : t('readiness.unassigned'))
+                ? shift.technician
+                  ? `${shift.technician.givenName} ${shift.technician.familyName}`.trim() ||
+                    shift.technician.email
+                  : t('readiness.unassigned')
                 : shift.userId === null
                   ? t('readiness.unassigned')
                   : t('readiness.assigned')
@@ -137,9 +140,7 @@ export function OpenShiftsSection(props: {
                     </button>
                   </td>
                   <td className="py-2 pr-2">{formatLocal(shift.endsAt, i18n.language)}</td>
-                  <td className="py-2 pr-2">
-                    {poolNames.get(shift.poolId) ?? '—'}
-                  </td>
+                  <td className="py-2 pr-2">{poolNames.get(shift.poolId) ?? '—'}</td>
                   <td
                     className={`py-2 pr-2 ${
                       shift.state === 'DECLINED'
@@ -158,6 +159,14 @@ export function OpenShiftsSection(props: {
           </tbody>
         </table>
       </div>
+
+      <ShowMoreButton
+        expanded={openRows.expanded}
+        initial={5}
+        limited={openRows.limited}
+        onToggle={openRows.toggle}
+        total={openRows.total}
+      />
 
       {selectedShift !== null ? (
         <ShiftDetailDialog

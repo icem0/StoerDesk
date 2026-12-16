@@ -143,6 +143,17 @@ function weekBounds(iso: string): { from: string; to: string } {
   }
 }
 
+/**
+ * The wall clock of a `datetime-local` field as the instant of the readiness
+ * (WP-M69-01). The browser sends `YYYY-MM-DDTHH:mm` in the zone of the input;
+ * the API stores UTC of `Europe/Berlin`.
+ */
+function localInputToIso(value: string): string {
+  const withSeconds = value.length === 16 ? `${value}:00` : value
+
+  return fromZonedTime(withSeconds, ONCALL_TIMEZONE).toISOString()
+}
+
 type ShiftPattern = { weekdays: number[]; dailyStart: string; dailyEnd: string }
 
 /** The short local name of a weekday (0 = Sunday), „Mo“ in German. */
@@ -385,6 +396,24 @@ export function PlanningSection({
     onSuccess: invalidate,
   })
 
+  // A shift by hand (WP-M69-01): the weekly plan makes one shift per week, so
+  // a second technician of the same hours — an overlapping duty of the same
+  // pool — is added here. The server numbers the parallel slot (§4a.11.6).
+  const addShift = useMutation({
+    mutationFn: (input: { startsAt: string; endsAt: string }) =>
+      apiFetch<OnCallShift>('/v1/oncall/shifts', {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ poolId, startsAt: input.startsAt, endsAt: input.endsAt }),
+      }),
+    onSuccess: () => {
+      setAddOpen(false)
+      setAddError(null)
+      setFeedback(t('admin.grid.newShiftCreated'))
+      invalidate()
+    },
+  })
+
   // The offer to the pool or to a user group (ADR-0078, WP-M53-08): the
   // members receive it and the first one who takes it holds the shift.
   const offerGroups = useOfferGroups(mayAdmin)
@@ -403,6 +432,11 @@ export function PlanningSection({
   const [pendingDelete, setPendingDelete] = useState<OnCallShift | null>(null)
   const [bulkError, setBulkError] = useState<unknown>(null)
   const [bulkPending, setBulkPending] = useState(false)
+  /** The form of a shift added by hand (WP-M69-01). */
+  const [addOpen, setAddOpen] = useState(false)
+  const [addStart, setAddStart] = useState('')
+  const [addEnd, setAddEnd] = useState('')
+  const [addError, setAddError] = useState<string | null>(null)
 
   /**
    * Every action starts from a clean slate (WP-M46-11): the message of an
@@ -416,6 +450,8 @@ export function PlanningSection({
     update.reset()
     remove.reset()
     offer.reset()
+    addShift.reset()
+    setAddError(null)
   }
 
   const changeWeek = (iso: string) => {
@@ -423,7 +459,31 @@ export function PlanningSection({
     setWeekStart(snapToWeekStart(iso, weekStartWeekday))
   }
 
-  const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error ?? bulkError
+  const mutationError =
+    generate.error ?? update.error ?? remove.error ?? offer.error ?? addShift.error ?? bulkError
+
+  /** Opens the form of a shift by hand with the start time of the plan. */
+  const openAdd = () => {
+    clearMessages()
+    const time = settings.data?.startTime ?? '07:00'
+    setAddStart(`${weekStart}T${time}`)
+    setAddEnd(`${addDaysToIso(weekStart, 7)}T${time}`)
+    setAddOpen(true)
+  }
+
+  /** Validates the wall clock of the form and creates the shift. */
+  const submitAdd = () => {
+    const startsAt = localInputToIso(addStart)
+    const endsAt = localInputToIso(addEnd)
+
+    if (Date.parse(endsAt) <= Date.parse(startsAt)) {
+      setAddError(t('admin.errors.oncall_shift_range_invalid'))
+      return
+    }
+
+    setAddError(null)
+    addShift.mutate({ startsAt, endsAt })
+  }
   // A fixed order (WP-M53-09): parallel shifts keep their row after every
   // write — start, pool name, id.
   const rows = [...(shifts.data?.shifts ?? [])].sort(
@@ -571,7 +631,77 @@ export function PlanningSection({
         >
           {generate.isPending ? t('admin.grid.generating') : t('admin.grid.generate')}
         </button>
+        <button
+          className="rounded border border-slate-600 px-4 py-2 text-slate-200 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+          type="button"
+          disabled={!mayPlan || poolId === '' || addShift.isPending}
+          onClick={openAdd}
+        >
+          {t('admin.grid.addShift')}
+        </button>
       </div>
+
+      {addOpen ? (
+        <form
+          className="mt-3 flex flex-wrap items-end gap-3 rounded border border-slate-700 bg-slate-950/60 p-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitAdd()
+          }}
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            {t('admin.grid.newShiftStart')}
+            <input
+              className="rounded bg-slate-950 p-2 text-slate-100"
+              onChange={(event) => setAddStart(event.target.value)}
+              required
+              step={900}
+              type="datetime-local"
+              value={addStart}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t('admin.grid.newShiftEnd')}
+            <input
+              className="rounded bg-slate-950 p-2 text-slate-100"
+              onChange={(event) => setAddEnd(event.target.value)}
+              required
+              step={900}
+              type="datetime-local"
+              value={addEnd}
+            />
+          </label>
+          <div className="flex basis-full items-center gap-1">
+            <span className="text-sm font-medium">{t('admin.grid.addShift')}</span>
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('admin.grid.addShift')}
+              text={t('admin.grid.addShiftHint')}
+            />
+          </div>
+          {addError ? (
+            <p className="basis-full text-sm text-rose-400" role="alert">
+              {addError}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <button
+              className="rounded bg-accent-600 px-3 py-2 text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              disabled={addShift.isPending || poolId === ''}
+              type="submit"
+            >
+              {t('admin.grid.newShiftCreate')}
+            </button>
+            <button
+              className="rounded border border-slate-600 px-3 py-2 text-slate-200"
+              onClick={() => setAddOpen(false)}
+              type="button"
+            >
+              {t('admin.grid.newShiftCancel')}
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       {feedback ? <p className="mt-2 text-sm text-emerald-400">{feedback}</p> : null}
       {mutationError ? (
@@ -601,9 +731,9 @@ export function PlanningSection({
               </button>
             ) : null}
           </div>
-          <div className="mt-2 overflow-x-auto">
+          <div className="mt-2 max-h-[28rem] overflow-auto">
             <table className="w-full text-left text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10 bg-slate-900">
                 <tr className="border-b border-slate-700 text-slate-400">
                   <th className="py-2">{t('admin.grid.startsAt')}</th>
                   <th className="py-2">{t('admin.grid.endsAt')}</th>
