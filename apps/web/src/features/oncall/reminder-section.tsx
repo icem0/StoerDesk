@@ -25,7 +25,7 @@ type Reminder = {
 
 const PRIORITIES: Reminder['priority'][] = ['low', 'normal', 'high', 'urgent']
 
-export function ReminderSection() {
+export function ReminderSection(props: { embedded?: boolean } = {}) {
   const { t } = useTranslation('oncall')
   const queryClient = useQueryClient()
   const stored = useQuery({
@@ -60,9 +60,12 @@ export function ReminderSection() {
   }
 
   return (
-    <section className="mt-6 panel p-3">
+    <section className={props.embedded === true ? 'mt-2' : 'mt-6 panel p-3'}>
       <div className="flex items-center gap-1">
-        <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
+        {/* Folded into „Meine Schichten“ the summary carries the title (WP-M69-02). */}
+        {props.embedded === true ? null : (
+          <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
+        )}
         <HelpPopover
           className={helpTriggerClass}
           topic={t('reminder.title')}

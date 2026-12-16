@@ -10,6 +10,7 @@ import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import { usePermission } from '../../auth/usePermission'
 import { ShiftDetailDialog } from './shift-detail-dialog'
+import { AddShiftForm } from './add-shift-form'
 
 /**
  * The weekly planning tool of the readiness (`specs/04-oncall.md` §4a.3,
@@ -423,6 +424,11 @@ export function PlanningSection({
     setWeekStart(snapToWeekStart(iso, weekStartWeekday))
   }
 
+  /** Shows the week of a new shift without clearing its message (WP-M69-03). */
+  const changeWeekKeepMessages = (startsAt: string | Date) => {
+    setWeekStart(snapToWeekStart(localIsoDate(new Date(startsAt)), weekStartWeekday))
+  }
+
   const mutationError = generate.error ?? update.error ?? remove.error ?? offer.error ?? bulkError
   // A fixed order (WP-M53-09): parallel shifts keep their row after every
   // write — start, pool name, id.
@@ -481,7 +487,6 @@ export function PlanningSection({
     const clash = (allShifts.data?.shifts ?? []).find(
       (other) =>
         other.id !== shift.id &&
-        other.poolId !== shift.poolId &&
         other.userId === userId &&
         HOLDING_STATES.has(other.state) &&
         dutiesOverlap(shift, other),
@@ -571,6 +576,18 @@ export function PlanningSection({
         >
           {generate.isPending ? t('admin.grid.generating') : t('admin.grid.generate')}
         </button>
+        {mayPlan && pools.length > 0 ? (
+          <AddShiftForm
+            defaultPoolId={poolId === '' ? (pools[0]?.id ?? '') : poolId}
+            mayAdmin={mayAdmin}
+            onCreated={(shift) => {
+              clearMessages()
+              setFeedback(t('admin.addShift.created'))
+              changeWeekKeepMessages(shift.startsAt)
+            }}
+            pools={pools}
+          />
+        ) : null}
       </div>
 
       {feedback ? <p className="mt-2 text-sm text-emerald-400">{feedback}</p> : null}
@@ -750,7 +767,7 @@ export function PlanningSection({
                         </select>
                         {bookedElsewhere(shift, shift.userId) !== null ? (
                           <p
-                            className="mt-1 text-xs text-amber-300"
+                            className="mt-1 text-xs text-slate-400"
                             data-testid="planning-double-booking"
                           >
                             {t('admin.grid.bookedElsewhere', {

@@ -9,8 +9,8 @@
     "unassigned": "nicht besetzt",
     "assigned": "besetzt",
     "pageTitle": "Bereitschaft",
-    "pageHint": "Der Kalender zeigt, wer die Bereitschaft hat. Darunter stehen deine eigenen Schichten.",
-    "pageHintWithoutNames": "Der Kalender zeigt die Schichten der Bereitschaft. Darunter stehen deine eigenen Schichten.",
+    "pageHint": "Oben deine eigenen Schichten und was auf deine Antwort wartet, darunter der Kalender, wer die Bereitschaft hat.",
+    "pageHintWithoutNames": "Oben deine eigenen Schichten und was auf deine Antwort wartet, darunter der Kalender der Bereitschaft.",
     "adminSettings": "Einstellungen der Bereitschaft",
     "share": "Kalender-URL teilen",
     "copied": "Kalender-URL kopiert",
@@ -19,19 +19,27 @@
     "icalHint": "Die Adresse deines persönlichen Kalender-Feeds.",
     "icalSubscribe": "Die Adresse in die Kalender-App eintragen, um die Schichten zu abonnieren.",
     "offers": {
-      "title": "Angebotene Schichten",
-      "hint": "Diese Schichten wurden deinem Pool angeboten. Wer zuerst übernimmt, hat die Schicht — sie gilt damit als bestätigt.",
       "claim": "Übernehmen",
       "taken": "Die Schicht wurde bereits von jemand anderem übernommen."
     },
     "answer": {
-      "title": "Warten auf deine Antwort",
-      "hint": "Diese Schichten sind dir zugewiesen und noch nicht bestätigt. Bestätige oder lehne sie ab.",
+      "title": "Zu erledigen",
+      "hint": "Alles, was auf deine Antwort wartet: dir zugewiesene Schichten zum Bestätigen oder Ablehnen, Schichten, die deinem Pool oder deiner Gruppe angeboten wurden, und Tauschanfragen von Kolleginnen und Kollegen. „Übernehmen“ nimmt ein Angebot oder einen Tausch an; wer zuerst übernimmt, hat die Schicht. Ein Tausch wird erst wirksam, wenn die Bereitschaftsleitung ihn freigibt, sofern das in den Einstellungen verlangt ist.",
       "ownHint": "Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.",
       "offerHint": "Diese Schicht ist angeboten und noch nicht besetzt. Wer zuerst übernimmt, hat sie.",
       "confirmed": "Schicht bestätigt.",
       "claimed": "Schicht übernommen.",
-      "notMember": "Diese Schicht wurde einem Pool oder einer Gruppe angeboten, zu der du nicht gehörst."
+      "notMember": "Diese Schicht wurde einem Pool oder einer Gruppe angeboten, zu der du nicht gehörst.",
+      "nothing": "Nichts zu erledigen: keine Schicht wartet auf deine Bestätigung, kein Angebot und keine Tauschanfrage ist offen."
+    },
+    "inbox": {
+      "kindOffer": "Angebot an deinen Pool",
+      "kindSwapPool": "Tauschanfrage an den Pool",
+      "kindSwapPoolFrom": "Tauschanfrage von {{name}} an den Pool",
+      "kindSwapYou": "Tauschanfrage an dich",
+      "kindSwapYouFrom": "Tauschanfrage von {{name}} an dich",
+      "swapTaken": "Schicht übernommen.",
+      "swapAcceptedPending": "Tausch angenommen. Er wird wirksam, sobald die Bereitschaftsleitung ihn freigibt."
     }
   },
   "admin": {
@@ -108,7 +116,7 @@
       "deleteNotifies": "Der Techniker wird benachrichtigt, dass seine Bereitschaft entfällt.",
       "deleteCancel": "Abbrechen",
       "pattern": "{{weekdays}}, täglich {{start}}–{{end}}",
-      "bookedElsewhere": "Bereits eingeteilt in {{pool}}",
+      "bookedElsewhere": "Überschneidet sich mit einer Schicht in {{pool}}",
       "pastShift": "Die Schicht liegt in der Vergangenheit."
     },
     "warnings": {
@@ -181,8 +189,8 @@
       "EXPIRED": "Abgelaufen"
     },
     "myShifts": {
-      "title": "Meine Bereitschaftsschichten",
-      "hint": "Deine geplanten und bestätigten Schichten sowie die bisherigen Schichten. Die Zeiten gelten in Europe/Berlin.",
+      "title": "Meine Schichten",
+      "hint": "Ganz oben steht, was auf deine Antwort wartet. Darunter deine nächsten Schichten (die ersten fünf, der Rest über „Alle anzeigen“), deine bisherigen Schichten und deine Erinnerung, beide eingeklappt. Eine Schicht darf sich mit einer anderen überschneiden, du kannst also gleichzeitig in zwei Schichten sein. Die Zeiten gelten in Europe/Berlin.",
       "upcoming": "Kommende Schichten",
       "past": "Bisherige Schichten",
       "none": "Keine Schichten.",
@@ -201,7 +209,13 @@
       "errors": {
         "reasonTooShort": "Bitte einen Grund von mindestens 5 Zeichen angeben."
       },
-      "details": "Details / Verlauf"
+      "details": "Details / Verlauf",
+      "showAll": "Alle {{count}} anzeigen",
+      "showLess": "Weniger anzeigen",
+      "showMore": "Weitere anzeigen ({{count}})",
+      "swapSentTo": "Tauschwunsch an {{name}} gesendet",
+      "swapAcceptedByYou": "Von dir übernommen, wartet auf Freigabe",
+      "aColleague": "eine Kollegin / einen Kollegen"
     },
     "weekday": {
       "0": "Sonntag",
@@ -302,6 +316,14 @@
       "offerTarget": "Anbieten an",
       "offerTargetPool": "den Pool der Schicht",
       "offeredToGroup": "Der Gruppe „{{group}}“ angeboten"
+    },
+    "addShift": {
+      "open": "Schicht hinzufügen",
+      "title": "Schicht hinzufügen",
+      "hint": "Eine einzelne Schicht mit eigenem Beginn und Ende, zusätzlich zum Plan: etwa eine zweite Person für dieselben Stunden oder ein einzelner Abend. Schichten dürfen sich überschneiden, auch im selben Pool, und eine Person darf gleichzeitig in zwei Schichten sein. Der Wochenplan nennt die Überschneidung nur als Hinweis. Mit Person und „Gleich veröffentlichen“ bekommt sie die Schicht zur Bestätigung, ohne Person bleibt die Schicht offen. Die Zeiten gelten in Europe/Berlin.",
+      "publish": "Gleich veröffentlichen",
+      "submit": "Schicht anlegen",
+      "created": "Schicht angelegt."
     }
   },
   "contacts": {

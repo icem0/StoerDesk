@@ -33,6 +33,8 @@ type Pool = { id: string; name: string }
 const BACK_DAYS = 28
 const AHEAD_DAYS = 98
 const DAY_MS = 24 * 60 * 60 * 1000
+/** The rows shown before „Alle anzeigen“ (WP-M69-02): the page stays short. */
+const ROW_LIMIT = 8
 
 /** The states that wait for a decision — every other state holds the duty. */
 const OPEN_STATES = new Set(['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'])
@@ -53,6 +55,7 @@ export function OpenShiftsSection(props: {
 }) {
   const { t, i18n } = useTranslation('oncall')
   const [selectedShiftId, setSelectedShiftId] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
   // The clock of the view, read once: the horizon of the list must not move
   // while the admin reads it.
   const [now] = useState(() => Date.now())
@@ -95,7 +98,10 @@ export function OpenShiftsSection(props: {
   return (
     <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
-        <h2 className="text-lg font-semibold">{t('admin.openShifts.title')}</h2>
+        <h2 className="text-lg font-semibold">
+          {t('admin.openShifts.title')}
+          <span className="ml-1 text-slate-400">({openShifts.length})</span>
+        </h2>
         <HelpPopover
           className={helpTriggerClass}
           topic={t('admin.openShifts.title')}
@@ -115,7 +121,7 @@ export function OpenShiftsSection(props: {
             </tr>
           </thead>
           <tbody>
-            {openShifts.map((shift) => {
+            {(showAll ? openShifts : openShifts.slice(0, ROW_LIMIT)).map((shift) => {
               const technician = showNames
                 ? (shift.technician
                     ? `${shift.technician.givenName} ${shift.technician.familyName}`.trim() ||
@@ -158,6 +164,17 @@ export function OpenShiftsSection(props: {
           </tbody>
         </table>
       </div>
+      {openShifts.length > ROW_LIMIT ? (
+        <button
+          className="mt-2 text-sm text-accent-300 hover:text-accent-200 hover:underline"
+          onClick={() => setShowAll((value) => !value)}
+          type="button"
+        >
+          {showAll
+            ? t('admin.myShifts.showLess')
+            : t('admin.myShifts.showAll', { count: openShifts.length })}
+        </button>
+      ) : null}
 
       {selectedShift !== null ? (
         <ShiftDetailDialog

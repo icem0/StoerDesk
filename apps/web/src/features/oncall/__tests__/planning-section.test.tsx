@@ -497,7 +497,7 @@ describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
       'Mo–Do, täglich 07:00–17:00',
     )
     expect((await screen.findByTestId('planning-double-booking')).textContent).toBe(
-      'Bereits eingeteilt in Elektro',
+      'Überschneidet sich mit einer Schicht in Elektro',
     )
   })
 
