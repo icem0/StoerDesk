@@ -91,7 +91,6 @@
       "historySortDirection": "Verlauf: Neuestes zuerst",
       "backgroundColor": "Hintergrundfarbe",
       "backgroundGradient": "Farbverlauf im Hintergrund",
-      "gradientColor": "Farbe des Verlaufs",
       "icon": "App-Symbol",
       "panelColor": "Rahmenfarbe"
     },
@@ -121,8 +120,7 @@
     },
     "hintIcon": "Am besten ein quadratisches Bild mit 512 × 512 px. Größere Bilder oder andere Formate verkleinert StörDesk beim Auswählen selbst auf höchstens 512 px und 200 kB als PNG. Erscheint im Browser-Tab und als Symbol, wenn StörDesk auf dem Startbildschirm eines Handys abgelegt wird.",
     "hintBackgroundColor": "Die Farbe wird als Tönung in den hellen und den dunklen Hintergrund gemischt, damit die Schrift lesbar bleibt. Leer: der neutrale Hintergrund.",
-    "hintBackgroundGradient": "Ein sanfter Farbverlauf über dem Hintergrund: linear von oben links nach unten rechts oder kreisförmig vom oberen Rand.",
-    "hintGradientColor": "Die Farbe, zu der der Verlauf läuft. Leer: die Akzentfarbe.",
+    "hintBackgroundGradient": "Ein sanfter Farbverlauf über dem Hintergrund. Mit dem Schalter ein- und ausschalten, dann die Farbe wählen: das erste Feld nimmt die Akzentfarbe, das bunte Feld am Ende öffnet den Farbwähler für jeden beliebigen Ton. „Linear“ läuft in die Richtung, die der Schieberegler und der Pfeil zeigen (0° nach oben, 90° nach rechts, 180° nach unten); „Kreisförmig“ strahlt vom oberen Rand aus. Die Farbe wird nur als Tönung eingemischt, damit die Schrift lesbar bleibt.",
     "iconRemove": "App-Symbol entfernen",
     "reset": "Zurücksetzen",
     "preview": "Vorschau",
@@ -140,7 +138,14 @@
       "dark": "Dunkel",
       "light": "Hell"
     },
-    "hintPanelColor": "Tönt die Rahmen um alle Seiten. Leer lassen für das neutrale Grau."
+    "hintPanelColor": "Tönt die Rahmen um alle Seiten. Leer lassen für das neutrale Grau.",
+    "gradientPicker": {
+      "color": "Farbe",
+      "accent": "Akzentfarbe",
+      "pick": "Farbe {{color}} wählen",
+      "kind": "Art",
+      "angle": "Richtung"
+    }
   },
   "auth": {
     "title": "Anmeldung",

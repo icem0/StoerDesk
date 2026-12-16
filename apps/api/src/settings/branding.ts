@@ -3,6 +3,7 @@ import fp from 'fastify-plugin'
 
 import {
   BACKGROUND_GRADIENTS,
+  DEFAULT_GRADIENT_ANGLE,
   type BackgroundGradient,
   brandingResponseSchema,
   DEFAULT_ACCENT_COLOR,
@@ -185,6 +186,18 @@ function storedGradient(value: unknown): BackgroundGradient {
   return (BACKGROUND_GRADIENTS as readonly string[]).includes(kind) ? (kind as BackgroundGradient) : 'none'
 }
 
+/** The stored direction of the linear gradient, else the default (160°). */
+function storedGradientAngle(value: unknown): number {
+  const angle =
+    value !== null && value !== undefined && typeof value === 'object'
+      ? (value as Record<string, unknown>).gradientAngle
+      : undefined
+
+  return typeof angle === 'number' && Number.isInteger(angle) && angle >= 0 && angle <= 359
+    ? angle
+    : DEFAULT_GRADIENT_ANGLE
+}
+
 /** The stored app icon of the row, else `''` (WP-M54-03). */
 function storedIcon(value: unknown): string {
   const icon = storedString(value, 'icon')
@@ -214,6 +227,7 @@ function storedLook(value: unknown) {
     backgroundColor: storedOptionalColor(value, 'backgroundColor'),
     backgroundGradient: storedGradient(value),
     gradientColor: storedOptionalColor(value, 'gradientColor'),
+    gradientAngle: storedGradientAngle(value),
     panelColor: storedOptionalColor(value, 'panelColor'),
     icon: storedIcon(value),
   }
@@ -370,6 +384,7 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
           backgroundColor: parsed.data.backgroundColor ?? storedLookValues.backgroundColor,
           backgroundGradient: parsed.data.backgroundGradient ?? storedLookValues.backgroundGradient,
           gradientColor: parsed.data.gradientColor ?? storedLookValues.gradientColor,
+          gradientAngle: parsed.data.gradientAngle ?? storedLookValues.gradientAngle,
           panelColor: parsed.data.panelColor ?? storedLookValues.panelColor,
           icon,
         }

@@ -46,6 +46,8 @@ export const brandingResponseSchema = z.object({
   backgroundGradient: z.enum(['none', 'linear', 'radial']),
   /** The second colour of the gradient; `''` uses the accent colour. */
   gradientColor: z.string(),
+  /** The direction of the linear gradient in degrees, 0–359 (0 runs upwards); default 160. */
+  gradientAngle: z.number().int().min(0).max(359),
   /** The colour of the frames of the pages and sections (WP-M55-01); `''` keeps the neutral frame. */
   panelColor: z.string(),
   /** The app icon (WP-M54-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
@@ -56,6 +58,9 @@ export const brandingResponseSchema = z.object({
 export const BACKGROUND_GRADIENTS = ['none', 'linear', 'radial'] as const
 
 export type BackgroundGradient = (typeof BACKGROUND_GRADIENTS)[number]
+
+/** The default direction of the linear gradient: from the top left down to the bottom right. */
+export const DEFAULT_GRADIENT_ANGLE = 160
 
 /** The default sort direction of the history of a ticket: the newest event on top. */
 export const DEFAULT_HISTORY_SORT_DIRECTION: 'asc' | 'desc' = 'desc'
@@ -108,6 +113,8 @@ export const updateBrandingRequestSchema = z.object({
   backgroundGradient: z.enum(['none', 'linear', 'radial']).optional(),
   /** The second colour of the gradient; `''` means the accent colour. */
   gradientColor: z.union([hexColorSchema, z.literal('')]).optional(),
+  /** The direction of the linear gradient in degrees; a body without it keeps it. */
+  gradientAngle: z.number().int().min(0).max(359).optional(),
   /** The colour of the frames (WP-M55-01); `''` removes it, a body without it keeps it. */
   panelColor: z.union([hexColorSchema, z.literal('')]).optional(),
   /** The app icon as a PNG data URL; `''` removes it, a body without it keeps it. */
