@@ -383,7 +383,14 @@
           "accepted": "Annehmen",
           "declined": "Ablehnen",
           "acknowledged": "Quittieren"
-        }
+        },
+        "icon": "Symbol",
+        "iconNone": "Kein Symbol",
+        "iconSearch": "Symbol suchen, z. B. Telefon oder wrench",
+        "iconLoading": "Symbole werden geladen …",
+        "iconNoMatch": "Kein Symbol gefunden.",
+        "iconCount": "Treffer: {{count}}",
+        "iconMore": "{{shown}} von {{count}} Symbolen angezeigt, Suche eingrenzen."
       },
       "rule": {
         "key": "Schlüssel",

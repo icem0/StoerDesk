@@ -1775,6 +1775,8 @@ export const escalationStages = pgTable(
     predecessor: text('predecessor'),
     /** The workflow event keys that reach this stage. */
     reachedBy: jsonb('reached_by').$type<string[]>().notNull().default([]),
+    /** The symbol of the stage: a Lucide icon name, NULL is none. */
+    icon: text('icon'),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },
