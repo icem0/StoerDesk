@@ -729,6 +729,13 @@
       "when": 1797148800009,
       "tag": "0103_drop_status_final_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797148800010,
+      "tag": "0104_escalation_stage_icon",
+      "breakpoints": true
     }
   ]
 }

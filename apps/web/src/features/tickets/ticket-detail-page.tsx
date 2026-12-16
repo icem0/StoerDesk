@@ -30,6 +30,7 @@ import {
   textOnColor,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
+import { StageIcon } from '../../components/stage-icons/stage-icon'
 import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
 /**
@@ -592,6 +593,8 @@ export function TicketDetailPage() {
     key: stage.key,
     event: stage.event,
     label: stageName(stage),
+    // The symbol of the stage leads the button (owner 2026-12-16).
+    icon: stage.icon ?? null,
     // The fields the stage asks when it is entered (ADR-0087): the actions
     // `capture_text` of the rule of the stage.
     fields: stage.fields ?? [],
@@ -1807,10 +1810,11 @@ export function TicketDetailPage() {
                   <button
                     key={button.key}
                     data-testid={`ticket-stage-${button.event}`}
-                    className="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                     onClick={() => void handleOption(button.event, button.key)}
                     type="button"
                   >
+                    <StageIcon name={button.icon} />
                     {button.label}
                   </button>
                 ))}
