@@ -1709,8 +1709,6 @@ export const escalationStages = pgTable(
     names: jsonb('names').notNull().default({}),
     position: integer('position').notNull().default(0),
     active: boolean('active').notNull().default(true),
-    /** The colour of the stage, `#rrggbb` (WP-M54-05); NULL: none. */
-    color: text('color'),
     /** The stage whose completion starts this stage's clock; NULL is the report. */
     predecessor: text('predecessor'),
     /** The workflow event keys that reach this stage. */

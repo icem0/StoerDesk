@@ -374,8 +374,6 @@
         "position": "Position",
         "predecessor": "Vorgänger",
         "predecessorNone": "Kein Vorgänger",
-        "color": "Farbe",
-        "colorNone": "Keine Farbe",
         "event": "Workflow-Aktion",
         "eventNone": "Keine (nur Eskalation)",
         "events": {
