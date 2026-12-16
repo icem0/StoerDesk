@@ -393,6 +393,19 @@ original technician remains responsible until the swap is approved.
 Every step writes one `oncall_events` row: `swap_requested`, `swap_accepted`,
 `swap_approved`, `swap_rejected`, `swap_cancelled`.
 
+### 4a.5.1 The inbox of the answer (WP-M71-01, WP-M71-02)
+
+- `GET /api/v1/oncall/inbox` (`oncall.read`, WP-M71-01) answers what waits for
+  the caller: `awaiting` (own `DRAFT`/`PLANNED` shifts), `offers` (§4a.11.1),
+  `swapOffers` (`PENDING` swap requests asked of the caller by name or of a pool
+  the caller belongs to; `requestedBy` by name only with `oncall.read_names`) and
+  `mySwaps` (the caller's open requests). Only shifts that have not started.
+- The answer block of `/oncall` lists the swap offers with „Übernehmen“
+  (`POST /api/v1/oncall/swaps/:id/accept`); a request asked of somebody else is
+  refused with `403`. The own open swap comes from `mySwaps`, so „Zurückziehen“
+  survives a reload.
+- The header entry „Bereitschaft“ carries the number of open answers (WP-M71-02).
+
 ## 4a.6 Ticket coupling
 
 `resolveOnCallPerson(database, { at, poolId? })` resolves the default pool

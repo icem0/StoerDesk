@@ -414,4 +414,72 @@ describe.skipIf(testDatabase.status === 'unavailable')('on-call swap routes (int
     expect(after.state).toBe('CONFIRMED')
     expect(after.userId).toBe(techAId)
   })
+  function inbox(cookie: string) {
+    return app.inject({ method: 'GET', url: '/api/v1/oncall/inbox', headers: { cookie } })
+  }
+
+  type InboxBody = {
+    awaiting: Array<{ id: string }>
+    offers: Array<{ id: string }>
+    swapOffers: Array<{ id: string; shift: { id: string; poolName: string }; requestedBy: unknown }>
+    mySwaps: Array<{ id: string; status: string }>
+  }
+
+  it('puts a swap asked of a colleague into that colleague\'s inbox only (WP-M69-01)', async () => {
+    const requested = await requestSwap(cookies['techA'], shiftId, { targetUserId: techBId })
+    const swapId = requested.json<SwapRow>().id
+
+    const target = await inbox(cookies['techB'])
+    expect(target.statusCode).toBe(200)
+    const targetBody = target.json<InboxBody>()
+    expect(targetBody.swapOffers.map((swap) => swap.id)).toEqual([swapId])
+    expect(targetBody.swapOffers[0]!.shift.poolName).toBe('Feuerwehr')
+    // the technician role reads no names (oncall.read_names)
+    expect(targetBody.swapOffers[0]!.requestedBy).toBeNull()
+
+    const other = await inbox(cookies['techC'])
+    expect(other.json<InboxBody>().swapOffers).toEqual([])
+
+    const requester = await inbox(cookies['techA'])
+    const requesterBody = requester.json<InboxBody>()
+    expect(requesterBody.swapOffers).toEqual([])
+    expect(requesterBody.mySwaps.map((swap) => swap.id)).toEqual([swapId])
+
+    const admin = await inbox(cookies['admin'])
+    expect(admin.statusCode).toBe(200)
+  })
+
+  it('offers a swap of the whole pool to every other member (WP-M69-01)', async () => {
+    const requested = await requestSwap(cookies['techA'], shiftId)
+    const swapId = requested.json<SwapRow>().id
+
+    expect((await inbox(cookies['techB'])).json<InboxBody>().swapOffers.map((s) => s.id)).toEqual([
+      swapId,
+    ])
+    expect((await inbox(cookies['techC'])).json<InboxBody>().swapOffers.map((s) => s.id)).toEqual([
+      swapId,
+    ])
+  })
+
+  it('refuses the acceptance of a swap asked of somebody else with 403 (WP-M69-01)', async () => {
+    const requested = await requestSwap(cookies['techA'], shiftId, { targetUserId: techBId })
+    const swapId = requested.json<SwapRow>().id
+
+    const foreign = await acceptSwap(cookies['techC'], swapId)
+    expect(foreign.statusCode).toBe(403)
+
+    const own = await acceptSwap(cookies['techB'], swapId)
+    expect(own.statusCode).toBe(200)
+
+    // the accepted swap waits for the admin and stays in the inbox of the acceptor
+    const after = (await inbox(cookies['techB'])).json<InboxBody>()
+    expect(after.swapOffers).toEqual([])
+    expect(after.mySwaps.map((swap) => [swap.id, swap.status])).toEqual([[swapId, 'ACCEPTED']])
+  })
+
+  it('refuses the inbox without a session', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/v1/oncall/inbox' })
+
+    expect(response.statusCode).toBe(401)
+  })
 })
