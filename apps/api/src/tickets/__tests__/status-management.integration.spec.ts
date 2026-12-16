@@ -152,6 +152,22 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
     })
 
+    it('answers the display of every status without a session (WP-M66-01)', async () => {
+      const response = await app.inject({ method: 'GET', url: '/api/v1/statuses' })
+      expect(response.statusCode).toBe(200)
+      const statuses = response.json<{ statuses: Record<string, unknown>[] }>().statuses
+      expect(statuses).toHaveLength(9)
+      expect(statuses[0]).toEqual({
+        key: 'NEW',
+        names: { de: 'Neu', en: 'New' },
+        color: '#cbd5e1',
+        position: 1,
+        active: true,
+        isTerminal: false,
+      })
+      expect(statuses[0]).not.toHaveProperty('ticketCount')
+    })
+
     it('refuses a malformed key with 400 invalid_request', async () => {
       const response = await createStatus(cookies.admin, {
         key: 'pending_review',

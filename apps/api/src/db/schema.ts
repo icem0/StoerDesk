@@ -1831,7 +1831,7 @@ export const ticketStatuses = pgTable(
     key: text('key').notNull(),
     /** One display name per locale (`de`, `en`). */
     names: jsonb('names').notNull().default({}),
-    /** Tailwind color class for the status badge. */
+    /** The colour of the status badge, `#rrggbb` (WP-M66-01: shown everywhere). */
     color: text('color').notNull().default('#6b7280'),
     /** Order of the status in lists. */
     position: integer('position').notNull().default(0),
