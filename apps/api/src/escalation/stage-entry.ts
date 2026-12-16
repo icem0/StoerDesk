@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import {
   evaluateEscalationCondition,
@@ -412,4 +412,110 @@ export async function withStageEntry<T>(
   }
 
   return result
+}
+
+/** A pinned field of a ticket: the name of the field and its last value. */
+export type PinnedField = {
+  ruleKey: string
+  key: string
+  names: { de: string; en: string }
+  value: string
+  setAt: string
+}
+
+/**
+ * The pinned fields of a ticket („Anpinnen“): the active actions
+ * `capture_text` marked `pinned`, each with the last value the ticket captured
+ * for it. An action the ticket never captured stands nowhere; a new capture
+ * replaces the value (the history keeps every entry). The order is the order
+ * of the workflow — rule, then action.
+ */
+export function pinnedFieldsOf(
+  actions: readonly {
+    ruleKey: string
+    key: string
+    config: unknown
+  }[],
+  events: readonly { payload: unknown; createdAt: Date }[],
+): PinnedField[] {
+  const latest = new Map<string, { value: string; at: Date }>()
+
+  for (const event of events) {
+    const payload =
+      typeof event.payload === 'object' && event.payload !== null
+        ? (event.payload as Record<string, unknown>)
+        : {}
+    const field =
+      typeof payload.field === 'object' && payload.field !== null
+        ? (payload.field as Record<string, unknown>)
+        : null
+
+    if (
+      field === null ||
+      typeof field.ruleKey !== 'string' ||
+      typeof field.key !== 'string' ||
+      typeof field.value !== 'string'
+    ) {
+      continue
+    }
+
+    const id = `${field.ruleKey}\u0000${field.key}`
+    const known = latest.get(id)
+
+    if (known === undefined || known.at.getTime() <= event.createdAt.getTime()) {
+      latest.set(id, { value: field.value, at: event.createdAt })
+    }
+  }
+
+  const pinned: PinnedField[] = []
+
+  for (const action of actions) {
+    const config =
+      typeof action.config === 'object' && action.config !== null
+        ? (action.config as Record<string, unknown>)
+        : {}
+
+    if (config.pinned !== true) {
+      continue
+    }
+
+    const names = (config.names ?? {}) as { de?: unknown; en?: unknown }
+    const de = typeof names.de === 'string' ? names.de.trim() : ''
+    const en = typeof names.en === 'string' ? names.en.trim() : ''
+    const entry = latest.get(`${action.ruleKey}\u0000${action.key}`)
+
+    if (entry === undefined || entry.value.trim() === '' || (de === '' && en === '')) {
+      continue
+    }
+
+    pinned.push({
+      ruleKey: action.ruleKey,
+      key: action.key,
+      names: { de: de === '' ? en : de, en: en === '' ? de : en },
+      value: entry.value,
+      setAt: entry.at.toISOString(),
+    })
+  }
+
+  return pinned
+}
+
+/** The active pinnable actions of the workflow, in the order of the workflow. */
+export async function readPinnedActions(database: Db) {
+  return database
+    .select({
+      ruleKey: escalationActions.ruleKey,
+      key: escalationActions.key,
+      config: escalationActions.config,
+    })
+    .from(escalationActions)
+    .innerJoin(escalationRules, eq(escalationRules.key, escalationActions.ruleKey))
+    .where(
+      and(
+        eq(escalationActions.type, 'capture_text'),
+        eq(escalationActions.active, true),
+        eq(escalationRules.active, true),
+      ),
+    )
+    .orderBy(asc(escalationRules.position), asc(escalationRules.key), asc(escalationActions.position))
 }
