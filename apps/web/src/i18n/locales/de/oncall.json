@@ -236,6 +236,7 @@
       "oncall_shift_not_found": "Die Schicht wurde nicht gefunden.",
       "oncall_shift_locked": "Die Schicht bleibt im Verlauf: sie hat die Bereitschaft gehalten oder ist schon begonnen.",
       "oncall_shift_started": "Die Schicht hat bereits begonnen.",
+      "oncall_shift_ended": "Die Schicht ist zu Ende — ihre Bereitschaft ist vorbei.",
       "oncall_invalid_shift_state": "Die Schicht ist in diesem Zustand nicht änderbar — sie hat keinen Techniker.",
       "oncall_default_pool_not_active": "Der Standard-Pool muss aktiv sein.",
       "oncall_range_too_large": "Der gewählte Zeitraum ist zu groß.",
@@ -311,7 +312,7 @@
         "shift_claimed": "Aus dem Pool übernommen"
       },
       "offer": "Anbieten",
-      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools oder der gewählten Gruppe angeboten; wer sie zuerst übernimmt, hat sie.",
+      "offerHint": "Die Schicht wird ohne Techniker allen Mitgliedern des Pools oder der gewählten Gruppe angeboten; wer sie zuerst übernimmt, hat sie — auch wenn die Woche schon begonnen hat.",
       "offered": "Dem Pool angeboten",
       "offerTarget": "Anbieten an",
       "offerTargetPool": "den Pool der Schicht",

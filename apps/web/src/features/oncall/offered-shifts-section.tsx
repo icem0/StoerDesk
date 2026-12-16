@@ -15,10 +15,10 @@ import { BoundedList } from './bounded-list'
  * (`specs/04-oncall.md` §4a.11.1, ADR-0078, WP-M53-02).
  *
  * The list reads `GET /api/v1/oncall/offers`: the offered shifts without a
- * technician that have not started, in the pools the user is a member of. A
- * user with `oncall.confirm` takes a shift with „Übernehmen“ — the first claim
- * wins, a later one learns that the shift is taken. Without an offer the
- * section renders nothing, so the page stays quiet.
+ * technician whose duty still lies ahead, in the pools the user is a member
+ * of. A user with `oncall.confirm` takes a shift with „Übernehmen“ — the
+ * first claim wins, a later one learns that the shift is taken. Without an
+ * offer the section renders nothing, so the page stays quiet.
  */
 
 type Pool = { id: string; name: string }
@@ -64,7 +64,9 @@ export function OfferedShiftsSection(props: {
           ? t('readiness.offers.taken')
           : cause instanceof ApiError && cause.code === 'oncall_shift_started'
             ? t('admin.errors.oncall_shift_started')
-            : t('admin.errors.unknown'),
+            : cause instanceof ApiError && cause.code === 'oncall_shift_ended'
+              ? t('admin.errors.oncall_shift_ended')
+              : t('admin.errors.unknown'),
       )
       void queryClient.invalidateQueries({ queryKey: ['oncall', 'offers'] })
     },

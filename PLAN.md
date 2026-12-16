@@ -939,6 +939,7 @@ explanation. Offline is a core feature and appears early.
 | **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02) | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere |
 | **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open |
 | **69** | The readiness answers first: the answer block with the offers and an empty list keeps its place, the own shifts stand above the calendar, every long list stays bounded and the weekly plan adds an overlapping shift by hand (WP-M69-01) | the offered or assigned shift is found and answered at the top of `/oncall` without a search, the plan stays reachable without a long scroll, and a second technician of the same hours can be planned in the same pool |
+| **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088) | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended` |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1095,6 +1096,24 @@ a status of the status administration instead of a workflow stage (migration
 `0102` converts stored actions), and a status no longer carries the flag
 „final“ (migration `0103`): the API treats `CLOSED` and `CANCELLED` as finished
 and every other status as open.
+
+**Phase 70 is running (WP-M70-01 is done, WP-M70-02 is planned).** The office
+reported the loss of the offer of a group: „wir hatten das doch mal so, dass
+man schichten unter oncall nicht nur personen zuweisen kann sondern auch
+schichtgruppen, diese werden dann angeboten … und einer aus der schichtgruppe
+kann das dann annehmen … jetzt kann man nur noch fest zuweisen !!?“ Nothing was
+removed — the offer to a user group (WP-M53-08) stands in the code. The option
+had disappeared from the weekly plan: **ADR-0080** made the plan of a pool one
+shift per week (Monday 07:00 to Friday 12:00), while the offer of **ADR-0078**
+was written for a shift that had not started. From Monday morning the shift
+„has started“, so the plan offered nothing and the server answered
+`409 oncall_shift_started`. **ADR-0088** decides that the offer follows the
+**end** of the duty: a shift that holds no duty may be offered to its pool or
+to a group while `ends_at` lies ahead, a member takes the rest of the week, and
+a shift whose duty is over is refused with the new code
+`409 oncall_shift_ended` (WP-M70-01). The rules that protect the history — the
+delete of a shift that started (ADR-0047, ADR-0058) — stay as they are.
+WP-M70-02 gives the confirmation and the swap of a running week the same rule.
 
 ## 17. Work package rules
 

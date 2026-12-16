@@ -523,17 +523,27 @@ of cooperation (phase 53).
 ### 4a.11.1 Offer to the pool
 
 - `POST /api/v1/oncall/shifts/:id/offer` (`oncall.admin`): a shift that holds
-  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and has not started is
-  offered to its pool. The shift becomes `UNFILLED` without a technician,
+  no duty (`UNFILLED`, `DRAFT`, `PLANNED`, `DECLINED`) and **whose duty still
+  lies ahead** (`ends_at > now`) is offered to its pool. The shift becomes
+  `UNFILLED` without a technician,
   stores `offered_at` and `offered_by_user_id` and writes `shift_offered`; every
   member of the pool (§4a.2) receives `oncall.offered`. The technician of a
   drafted or published shift receives `oncall.released` („wieder für den Pool
   freigegeben“). A second offer of an
   offered shift answers the shift unchanged. Any other state answers
-  `409 oncall_shift_invalid_transition`, a started shift `409 oncall_shift_started`.
+  `409 oncall_shift_invalid_transition`, a shift whose duty is over
+  `409 oncall_shift_ended`.
+- **The duty, not the start (ADR-0088, WP-M70-01).** The plan of a pool is one
+  shift per week (§4a.3.3, ADR-0080), so the shift starts on Monday and runs to
+  Friday. The offer therefore follows the **end** of the shift and not its
+  start: an unstaffed week may be offered to the pool or to a user group on
+  every day of the week, and a member takes the rest of it. A shift whose duty
+  is over is closed (`409 oncall_shift_ended`); the rules that keep the history
+  — the delete of a shift that started (§4a.3) — stay as they are.
 - `POST /api/v1/oncall/shifts/:id/claim` (`oncall.confirm`): a member of the
   pool takes the offer. One conditional update (`offered_at IS NOT NULL`,
-  `user_id IS NULL`, not started) — the first claim wins, a later one answers
+  `user_id IS NULL`, the duty still lies ahead) — the first claim wins, a later
+  one answers
   `409 oncall_shift_already_taken`, a non-member `403 forbidden`. The shift is
   `CONFIRMED` with the claimer and `confirmed_at`, `offered_at` is cleared and
   `shift_claimed` is written.
@@ -547,8 +557,8 @@ of cooperation (phase 53).
   dialog of a shift with its comments („Details & Kommentare“).
 - An assignment (`PATCH`) clears `offered_at` and `offered_group_id`; the
   delete ends the offer with the shift.
-- `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts that have not
-  started in the pools the caller is a member of.
+- `GET /api/v1/oncall/offers` (`oncall.read`): the offered shifts whose duty
+  still lies ahead in the pools the caller is a member of.
 - The shift row answers `offeredAt` (nullable).
 
 ### 4a.11.2 Mobile number and contacts
