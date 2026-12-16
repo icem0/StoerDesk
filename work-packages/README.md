@@ -182,8 +182,8 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M69-01 | the readiness answers first — the answer block with the offers and an empty list, the own shifts above the calendar, bounded lists and „Schicht hinzufügen“ for an overlapping duty | done | yes |
 | WP-M70-01 | the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group, a member takes it (ADR-0088) | done | yes |
 | WP-M70-02 | the confirmation and the swap of a week that has begun — the technician confirms and swaps the rest of his week | planned | yes |
-| WP-M71-01 | a swap is accepted in the interface — `GET /api/v1/oncall/inbox`, „Übernehmen“ of a swap request in the answer block, the own open request with „Zurückziehen“ after a reload (source: PR #127) | planned | yes |
-| WP-M71-02 | the header counts the open answers — the badge beside „Bereitschaft“ (source: PR #127) | planned | yes |
+| WP-M71-01 | a swap is accepted in the interface — `GET /api/v1/oncall/inbox`, „Übernehmen“ of a swap request in the answer block, the own open request with „Zurückziehen“ after a reload (source: PR #127) | done | yes |
+| WP-M71-02 | the header counts the open answers — the badge beside „Bereitschaft“ (source: PR #127) | done | yes |
 
 ## Validation
 
