@@ -9,6 +9,7 @@ import { i18n } from '../../i18n'
 import { useFaultCatalog } from './use-fault-catalog'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * Prepared send view for a ticket (WP-M14-22, WP-M14-23) — it replaces the former E-Mail
@@ -94,18 +95,6 @@ function formatDate(iso: string | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(iso))
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  NEW: 'bg-slate-900/30 text-slate-300',
-  IN_REVIEW: 'bg-blue-900/30 text-blue-300',
-  WORK_ORDER_CREATED: 'bg-amber-900/30 text-amber-300',
-  OFFERED: 'bg-purple-900/30 text-purple-300',
-  ASSIGNED: 'bg-indigo-900/30 text-indigo-300',
-  ACCEPTED: 'bg-emerald-900/30 text-emerald-300',
-  ACKNOWLEDGED: 'bg-emerald-900/60 text-emerald-200',
-  CLOSED: 'bg-slate-500/30 text-slate-400',
-  CANCELLED: 'bg-rose-900/30 text-rose-300',
 }
 
 export function TicketSendPage() {
@@ -244,11 +233,7 @@ export function TicketSendPage() {
               {t('pdf.status')}
             </td>
             <td className="px-3 py-2 text-sm text-slate-200">
-              <span
-                className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[ticket.status] ?? 'bg-slate-900/30 text-slate-300'}`}
-              >
-                {t(`status.values.${ticket.status}`) ?? ticket.status}
-              </span>
+              <StatusBadge status={ticket.status} />
             </td>
             <td className="px-3 py-2 text-xs font-medium text-slate-500">
               {t('pdf.priority')}

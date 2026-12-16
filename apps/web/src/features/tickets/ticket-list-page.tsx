@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { TicketListItem, TicketListResponse, TimelineState } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
 /**
  * Ticket list page (`PLAN.md` §13, §14, WP-M2-17b, WP-M9-21, WP-M35-03).
@@ -22,18 +23,6 @@ import { apiFetch } from '../../lib/api'
  * and the rows come in the order of the office (WP-M16-24b): the open
  * tickets first, then the urgency descending, then the nearest deadline.
  */
-
-const STATUS_COLORS: Record<string, string> = {
-  NEW: 'bg-slate-900/30 text-slate-300',
-  IN_REVIEW: 'bg-blue-900/30 text-blue-300',
-  WORK_ORDER_CREATED: 'bg-amber-900/30 text-amber-300',
-  OFFERED: 'bg-purple-900/30 text-purple-300',
-  ASSIGNED: 'bg-indigo-900/30 text-indigo-300',
-  ACCEPTED: 'bg-emerald-900/30 text-emerald-300',
-  ACKNOWLEDGED: 'bg-emerald-900/60 text-emerald-200',
-  CLOSED: 'bg-slate-500/30 text-slate-400',
-  CANCELLED: 'bg-rose-900/30 text-rose-300',
-}
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: 'bg-slate-900/30 text-slate-300',
@@ -154,11 +143,7 @@ function TicketRow({ ticket }: { ticket: TicketListItem }) {
               {ticket.assignedUserName}
             </span>
           )}
-          <span
-            className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${STATUS_COLORS[ticket.status] ?? 'bg-slate-900/30 text-slate-300'}`}
-          >
-            {t(`status.values.${ticket.status}`) ?? ticket.status}
-          </span>
+          <StatusBadge status={ticket.status} />
           <span
             className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${PRIORITY_COLORS[ticket.priority] ?? 'bg-slate-900/30 text-slate-300'}`}
           >
@@ -186,6 +171,7 @@ export function TicketListPage() {
   // itself offers „Erledigte anzeigen“ now, never „nur offene“.
   const search = searchParams.get('search') ?? ''
   const status = searchParams.get('status') ?? ''
+  const statusDisplay = useStatusDisplay()
   const priority = searchParams.get('priority') ?? ''
   const closed = searchParams.get('closed') === 'true'
   const overdue = searchParams.get('overdue') === 'true'
@@ -311,15 +297,11 @@ export function TicketListPage() {
               value={status}
             >
               <option value="">{t('list.statusAll')}</option>
-              <option value="NEW">{t('list.statusNew')}</option>
-              <option value="IN_REVIEW">{t('list.statusInReview')}</option>
-              <option value="WORK_ORDER_CREATED">{t('list.statusWorkOrder')}</option>
-              <option value="OFFERED">{t('list.statusOffered')}</option>
-              <option value="ASSIGNED">{t('list.statusAssigned')}</option>
-              <option value="ACCEPTED">{t('list.statusAccepted')}</option>
-              <option value="ACKNOWLEDGED">{t('list.statusAcknowledged')}</option>
-              <option value="CLOSED">{t('list.statusClosed')}</option>
-              <option value="CANCELLED">{t('list.statusCancelled')}</option>
+              {statusDisplay.keys().map((key) => (
+                <option key={key} value={key}>
+                  {statusDisplay.label(key)}
+                </option>
+              ))}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
