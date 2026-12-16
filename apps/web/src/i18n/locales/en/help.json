@@ -62,7 +62,7 @@
     "ticketsCreate": "A ticket the office creates itself — for example out of a phone call.",
     "ticketSend": "The message to the reporter: it names the state of the ticket and the way to the status page.",
     "stats": "The numbers of the installation: tickets, reaction time and processing time, by system, fault type and detected error.",
-    "oncall": "Your stand-by and the duty plan: your shifts, their confirmation and the offers to swap them.",
+    "oncall": "Your on-call duty and the roster. At the top \"My shifts\" with \"To do\": confirm or decline assigned shifts and take over offered shifts and swap requests, each with the button right in its row. The number next to \"On call\" in the header shows how much is open. Below follow your next shifts (kept short, the rest via \"Show all\"), your past shifts and your reminder (folded), then the calendar. Shifts may overlap, so you can be in two shifts at the same time.",
     "notifications": "The tasks the system keeps ready for you — every message with a link to what is to be done.",
     "settings": "Every setting and administration page in one place, grouped by topic; the search finds every page.",
     "settingsMe": "Your account: name, language, theme and password.",

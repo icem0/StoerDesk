@@ -62,7 +62,7 @@
     "ticketsCreate": "Eine Meldung, die die Office selbst anlegt — zum Beispiel aus einem Anruf.",
     "ticketSend": "Die Nachricht an den Meldenden: sie nennt den Stand der Meldung und den Weg zur Statusseite.",
     "stats": "Die Zahlen der Installation: Meldungen, Reaktionszeit und Bearbeitungszeit, nach System, Störungsart und festgestelltem Fehler.",
-    "oncall": "Deine Bereitschaft und der Dienstplan: deine Schichten, ihre Bestätigung und die Angebote zum Tausch.",
+    "oncall": "Deine Bereitschaft und der Dienstplan. Ganz oben „Meine Schichten“ mit „Zu erledigen“: dort bestätigst oder lehnst du zugewiesene Schichten ab und übernimmst angebotene Schichten und Tauschanfragen, jeweils mit dem Knopf direkt in der Zeile. Die Zahl neben „Bereitschaft“ in der Kopfzeile zeigt, wie viel davon offen ist. Darunter folgen deine nächsten Schichten (kurz gehalten, der Rest über „Alle anzeigen“), deine bisherigen Schichten und deine Erinnerung (eingeklappt), dann der Kalender. Schichten dürfen sich überschneiden, du kannst also gleichzeitig in zwei Schichten sein.",
     "notifications": "Die Aufgaben, die das System für dich bereithält — jede Nachricht mit einem Link zu dem, was zu tun ist.",
     "settings": "Alle Einstellungen und Verwaltungsseiten an einem Ort, nach Thema gruppiert; die Suche findet jede Seite.",
     "settingsMe": "Dein Konto: Name, Sprache, Thema und Passwort.",

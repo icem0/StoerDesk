@@ -16,7 +16,8 @@
     "nav": {
       "tickets": "Tickets",
       "stats": "Statistik",
-      "oncall": "Bereitschaft"
+      "oncall": "Bereitschaft",
+      "oncallTodo": "{{count}} offen in der Bereitschaft"
     },
     "titleWithCompany": "{{company}} @ {{product}}",
     "settingsGroups": {
