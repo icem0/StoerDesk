@@ -97,7 +97,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
+        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
       }),
     )
   })
@@ -126,7 +126,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
       }),
     )
   })
@@ -158,7 +158,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '' }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
       }),
     )
   })
@@ -252,6 +252,7 @@ describe('BrandingPage', () => {
           backgroundGradient: 'none',
           gradientColor: '',
           panelColor: '',
+          gradientAngle: 160,
         }),
       }),
     )
@@ -325,6 +326,7 @@ describe('BrandingPage', () => {
           backgroundGradient: 'none',
           gradientColor: '',
           panelColor: '',
+          gradientAngle: 160,
         }),
       }),
     )
@@ -427,6 +429,7 @@ describe('BrandingPage', () => {
           backgroundGradient: 'none',
           gradientColor: '',
           panelColor: '',
+          gradientAngle: 160,
         }),
       }),
     )
@@ -467,6 +470,7 @@ describe('BrandingPage', () => {
           backgroundGradient: 'none',
           gradientColor: '',
           panelColor: '',
+          gradientAngle: 160,
         }),
       }),
     )
@@ -510,6 +514,7 @@ describe('BrandingPage', () => {
           backgroundGradient: 'none',
           gradientColor: '',
           panelColor: '',
+          gradientAngle: 160,
         }),
       }),
     )
@@ -552,6 +557,53 @@ describe('BrandingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Erklärung zu Verlauf: Neuestes zuerst/ }))
     expect(screen.getByRole('note').textContent).toMatch(
       /Schalter gilt für die Ereignisse|switch applies to the events/i,
+    )
+  })
+
+  it('switches the gradient on, picks a swatch, the kind and the direction', async () => {
+    const fetchMock = stubSessionAndBranding(
+      ['settings.read', 'settings.write'],
+      { companyName: 'Beispiel GmbH', titleEnabled: false },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage()
+
+    const toggle = (await screen.findByRole('switch', {
+      name: /Farbverlauf im Hintergrund|Background gradient/i,
+    })) as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+
+    fireEvent.click(toggle)
+    expect(toggle.checked).toBe(true)
+
+    const accent = screen.getByRole('radio', { name: /^(Akzentfarbe|Accent colour)$/i })
+    expect(accent.getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(screen.getByRole('radio', { name: /#8b5cf6/i }))
+    expect(
+      screen.getByRole('radio', { name: /#8b5cf6/i }).getAttribute('aria-checked'),
+    ).toBe('true')
+
+    const slider = screen.getByRole('slider') as HTMLInputElement
+    expect(slider.value).toBe('160')
+    fireEvent.change(slider, { target: { value: '45' } })
+    expect(screen.getByTestId('gradient-angle-arrow').style.transform).toBe('rotate(45deg)')
+
+    fireEvent.click(screen.getByRole('button', { name: /^(Kreisförmig|Radial)$/i }))
+    expect(screen.queryByRole('slider')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Speichern|Save/i }))
+
+    await expect(screen.findByText(/Gespeichert\.|Saved\./i)).resolves.toBeTruthy()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/settings/branding',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'radial', gradientColor: '#8b5cf6', panelColor: '', gradientAngle: 45 }),
+      }),
     )
   })
 })

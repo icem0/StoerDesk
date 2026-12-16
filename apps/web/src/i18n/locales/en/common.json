@@ -91,7 +91,6 @@
       "historySortDirection": "History: Newest first",
       "backgroundColor": "Background colour",
       "backgroundGradient": "Background gradient",
-      "gradientColor": "Gradient colour",
       "icon": "App icon",
       "panelColor": "Frame colour"
     },
@@ -121,8 +120,7 @@
     },
     "hintIcon": "A square PNG, at most 200 kB, ideally 512 × 512 px. Shown in the browser tab and as the icon when StörDesk is added to the home screen of a phone.",
     "hintBackgroundColor": "The colour is mixed as a tint into the light and the dark background so the text stays readable. Empty: the neutral background.",
-    "hintBackgroundGradient": "A soft gradient over the background: linear from top left to bottom right, or radial from the top edge.",
-    "hintGradientColor": "The colour the gradient runs to. Empty: the accent colour.",
+    "hintBackgroundGradient": "A soft gradient over the background. Switch it on and off, then pick its colour: the first swatch takes the accent colour, the rainbow swatch at the end opens the colour picker for any tone. \"Linear\" runs in the direction the slider and the arrow show (0° up, 90° right, 180° down); \"Radial\" glows from the top edge. The colour is only mixed in as a tint so the text stays readable.",
     "iconRemove": "Remove app icon",
     "reset": "Reset",
     "preview": "Preview",
@@ -140,7 +138,14 @@
       "dark": "Dark",
       "light": "Light"
     },
-    "hintPanelColor": "Tints the frames around all pages. Leave empty for the neutral grey."
+    "hintPanelColor": "Tints the frames around all pages. Leave empty for the neutral grey.",
+    "gradientPicker": {
+      "color": "Colour",
+      "accent": "Accent colour",
+      "pick": "Pick colour {{color}}",
+      "kind": "Kind",
+      "angle": "Direction"
+    }
   },
   "auth": {
     "title": "Sign in",
