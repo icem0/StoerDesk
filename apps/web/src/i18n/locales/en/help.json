@@ -79,7 +79,7 @@
     "adminChannels": "The notification channels with their credentials; only a confirmed code makes a channel work.",
     "adminDelivery": "The deliveries that did not go through, with channel, error and time.",
     "adminProtocol": "The log of the installation: who did what and when. An entry with changes opens and shows every field with the value before and after.",
-    "adminStatuses": "The states a ticket can take, with their colour and their order.",
+    "adminStatuses": "The states a ticket can take: the keyword (fixed, the workflow refers to it), the name per language and the colour. The list, the ticket view, the dashboard and the public pages show every state with exactly this name and colour. Pick the colour with the colour field or as #rrggbb; the preview beside it shows the result.",
     "adminWebhooks": "Reports events to other systems — address, secret and the events per webhook.",
     "adminBmaSync": "The synchronization with BMAcloud: new assets are taken over, conflicts are logged.",
     "adminDeadlines": "The deadlines of the priorities — how long a ticket may lie around before it escalates.",
@@ -97,7 +97,7 @@
     "adminConsent": "Cookie banner and services in use."
   },
   "statuses": {
-    "keyMore": "The Key {{key}} names this status in the data of the installation. The row shows its name in the language of the surface."
+    "keyMore": "The keyword {{key}} is fixed: the workflow, the rules and the tickets refer to it. Name and colour are free."
   },
   "detectedErrors": {
     "keyMore": "The Key {{key}} names this fault in the data of the installation. The row shows its name in the language of the surface."

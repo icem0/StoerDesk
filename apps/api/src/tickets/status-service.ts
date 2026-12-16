@@ -4,8 +4,10 @@ import {
   ticketStatusKeyTakenCode,
   ticketStatusLastActiveCode,
   ticketStatusNotFoundCode,
+  ticketStatusDisplaySchema,
   ticketStatusResponseSchema,
   type TicketStatusCreateRequest,
+  type TicketStatusDisplay,
   type TicketStatusResponse,
   type TicketStatusUpdateRequest,
 } from '@stoerdesk/shared'
@@ -98,6 +100,25 @@ async function activeStatusCount(database: Db): Promise<number> {
     .where(sql`${ticketStatuses.active} = true`)
 
   return Number(row?.total ?? 0)
+}
+
+/** The display of every status for the badges of the pages (WP-M66-01). */
+export async function readTicketStatusDisplay(database: Db): Promise<TicketStatusDisplay[]> {
+  const rows = await database
+    .select()
+    .from(ticketStatuses)
+    .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.key))
+
+  return rows.map((row) =>
+    ticketStatusDisplaySchema.parse({
+      key: row.key,
+      names: row.names as Record<string, string>,
+      color: row.color,
+      position: row.position,
+      active: row.active,
+      isTerminal: row.isTerminal,
+    }),
+  )
 }
 
 export async function readTicketStatuses(database: Db): Promise<TicketStatusResponse[]> {

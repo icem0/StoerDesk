@@ -6,23 +6,10 @@ import { i18n } from '../../i18n'
 
 /**
  * The constants and pure helpers of the ticket detail page, split out of
- * `ticket-detail-page.tsx` (WP-M60-11): the badge colours of the statuses, the
- * loader of a ticket, the date of a history entry, the action routes, the
+ * `ticket-detail-page.tsx` (WP-M60-11): the loader of a ticket, the date of a history entry, the action routes, the
  * results of an acknowledgement, the assign targets and the colour of the
  * internal entries.
  */
-
-export const STATUS_COLORS: Record<string, string> = {
-  NEW: 'bg-slate-900/30 text-slate-300',
-  IN_REVIEW: 'bg-blue-900/30 text-blue-300',
-  WORK_ORDER_CREATED: 'bg-amber-900/30 text-amber-300',
-  OFFERED: 'bg-purple-900/30 text-purple-300',
-  ASSIGNED: 'bg-indigo-900/30 text-indigo-300',
-  ACCEPTED: 'bg-emerald-900/30 text-emerald-300',
-  ACKNOWLEDGED: 'bg-emerald-900/60 text-emerald-200',
-  CLOSED: 'bg-slate-500/30 text-slate-400',
-  CANCELLED: 'bg-rose-900/30 text-rose-300',
-}
 
 export function useTicket(ticketNo: string | undefined) {
   return useQuery({

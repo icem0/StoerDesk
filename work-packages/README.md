@@ -73,6 +73,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m62](m62/) | Phase 62: the ticket view names the contact of the reporter and the address of the object — phone and e-mail as `tel:`/`mailto:` links, the address with „Karte öffnen“ (Apple Maps on iOS/macOS, Google Maps otherwise) (WP-M62-01) | 1 |
 | [m64](m64/) | Phase 64: the size of the photo stays in its tile — the bar with the size of a photo lies over the image of the ticket and never as a black band over the page (WP-M64-01) | 1 |
 | [m65](m65/) | Phase 65: the refusal is a stage of the workflow — „Ablehnen“ is a stage of the default chain, the administration chooses the workflow action of a stage, the ticket view shows no hard-coded button (WP-M65-01) | 1 |
+| [m66](m66/) | Phase 66: the status text and colour everywhere — the status administration names keyword, name per language and colour, every page draws the status as one badge from it, the stage colour is gone (WP-M66-01 … WP-M66-05) | 5 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -163,6 +164,11 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M63-04 | the release push publishes the tags of a merged branch — the script pushes the missing version tags first, the protected branch of the ruleset is reported instead of ending the run | planned | yes |
 | WP-M64-01 | the size of the photo stays in its tile — the bar with the size of a photo lies over its image and not as a black band over the whole page | done | yes |
 | WP-M65-01 | the refusal is a stage of the workflow — the stage „Ablehnen“ of the default chain, the select „Workflow-Aktion“ of a stage, no hard-coded button in the ticket view | done | yes |
+| WP-M66-01 | the display of the statuses — `GET /api/v1/statuses`, seed colours, migration `0099` | done | yes |
+| WP-M66-02 | the status badge on the internal pages — `StatusBadge`, list with status filter, ticket view, send page, wall display | done | yes |
+| WP-M66-03 | the status badge on the public pages | done | yes |
+| WP-M66-04 | the colour picker of the status form with preview | done | yes |
+| WP-M66-05 | the colour of a workflow stage is removed (migration `0100`) | done | yes |
 
 ## Validation
 

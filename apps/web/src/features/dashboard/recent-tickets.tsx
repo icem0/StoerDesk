@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { DashboardSnapshot } from '@stoerdesk/shared'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * The latest reports of the wall display (`specs/11-dashboard.md` §11.7).
@@ -39,7 +40,7 @@ function RecentTicket(props: { row: RecentTicketRow }) {
           <span className="font-mono text-sm text-sky-300">{row.ticketNo}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
-          <span>{t(`status.values.${row.status}`)}</span>
+          <span><StatusBadge size="sm" status={row.status} /></span>
           <span>{t(`priority.${row.priority}`)}</span>
         </span>
       </div>

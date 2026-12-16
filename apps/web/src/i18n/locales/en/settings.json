@@ -374,8 +374,6 @@
         "position": "Position",
         "predecessor": "Predecessor",
         "predecessorNone": "No predecessor",
-        "color": "Colour",
-        "colorNone": "No colour",
         "event": "Workflow action",
         "eventNone": "None (escalation only)",
         "events": {
@@ -881,10 +879,11 @@
         "actions": "Actions"
       },
       "fields": {
-        "key": "Key",
+        "key": "Keyword",
         "nameDe": "Name de",
         "nameEn": "Name en",
         "color": "Colour",
+        "colorPicker": "Choose colour",
         "position": "Position",
         "active": "Active",
         "isTerminal": "Terminal"

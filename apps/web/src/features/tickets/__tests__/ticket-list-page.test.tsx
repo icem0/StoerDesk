@@ -81,7 +81,7 @@ async function requestWithoutOpen(fetchMock: ReturnType<typeof vi.fn>): Promise<
   for (let attempt = 0; attempt < 50; attempt += 1) {
     const without = fetchMock.mock.calls
       .map((call) => String(call[0]))
-      .find((url) => !url.includes('open=true'))
+      .find((url) => url.includes('/v1/tickets') && !url.includes('open=true'))
 
     if (without !== undefined) {
       return without

@@ -9,8 +9,10 @@ import { ticketStatuses } from '../schema'
  * missing, so an administrator keeps the statuses of the installation.
  *
  * `is_terminal` marks a status after which a ticket leaves the workflow
- * (`CLOSED`, `CANCELLED`). The colors are Tailwind color classes used by the
- * status badge in the UI.
+ * (`CLOSED`, `CANCELLED`). The colors are `#rrggbb`; every page draws the
+ * status badge in that colour (WP-M66-01). The defaults are the colours the
+ * badges had before they became configurable, and so are the names: the texts
+ * the pages showed before (the built-in translation).
  */
 
 export type TicketStatusSeedResult = {
@@ -31,15 +33,15 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'NEW',
     names: { de: 'Neu', en: 'New' },
-    color: '#6b7280',
+    color: '#cbd5e1',
     position: 1,
     active: true,
     isTerminal: false,
   },
   {
     key: 'IN_REVIEW',
-    names: { de: 'In Prüfung', en: 'In Review' },
-    color: '#d97706',
+    names: { de: 'In Prüfung', en: 'In review' },
+    color: '#93c5fd',
     position: 2,
     active: true,
     isTerminal: false,
@@ -47,7 +49,7 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'WORK_ORDER_CREATED',
     names: { de: 'Auftrag angelegt', en: 'Work order created' },
-    color: '#2563eb',
+    color: '#fcd34d',
     position: 3,
     active: true,
     isTerminal: false,
@@ -55,7 +57,7 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'OFFERED',
     names: { de: 'Angeboten', en: 'Offered' },
-    color: '#7c3aed',
+    color: '#d8b4fe',
     position: 4,
     active: true,
     isTerminal: false,
@@ -63,7 +65,7 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'ASSIGNED',
     names: { de: 'Zugewiesen', en: 'Assigned' },
-    color: '#4338ca',
+    color: '#a5b4fc',
     position: 5,
     active: true,
     isTerminal: false,
@@ -71,23 +73,23 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'ACCEPTED',
     names: { de: 'Angenommen', en: 'Accepted' },
-    color: '#16a34a',
+    color: '#6ee7b7',
     position: 6,
     active: true,
     isTerminal: false,
   },
   {
     key: 'ACKNOWLEDGED',
-    names: { de: 'Quittiert', en: 'Acknowledged' },
-    color: '#0d9488',
+    names: { de: 'Rückmeldung erfolgt', en: 'Acknowledged' },
+    color: '#a7f3d0',
     position: 7,
     active: true,
     isTerminal: false,
   },
   {
     key: 'CLOSED',
-    names: { de: 'Geschlossen', en: 'Closed' },
-    color: '#9ca3af',
+    names: { de: 'Abgeschlossen', en: 'Closed' },
+    color: '#94a3b8',
     position: 8,
     active: true,
     isTerminal: true,
@@ -95,7 +97,7 @@ const DEFAULT_STATUSES: readonly {
   {
     key: 'CANCELLED',
     names: { de: 'Storniert', en: 'Cancelled' },
-    color: '#f43f5e',
+    color: '#fda4af',
     position: 9,
     active: true,
     isTerminal: true,
