@@ -1835,8 +1835,6 @@ export const ticketStatuses = pgTable(
     position: integer('position').notNull().default(0),
     /** Inactive statuses are hidden from the UI. */
     active: boolean('active').notNull().default(true),
-    /** Terminal statuses end the workflow (`CLOSED`, `CANCELLED`). */
-    isTerminal: boolean('is_terminal').notNull().default(false),
     createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', timestampOptions).notNull().defaultNow(),
   },

@@ -715,6 +715,13 @@
       "when": 1797148800007,
       "tag": "0101_status_change_names_a_status",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797148800008,
+      "tag": "0102_drop_status_final_flag",
+      "breakpoints": true
     }
   ]
 }
