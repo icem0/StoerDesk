@@ -90,7 +90,7 @@ describe('StatusCreatePage', () => {
 
     renderPage()
 
-    fireEvent.change(await screen.findByLabelText('Schlüssel'), {
+    fireEvent.change(await screen.findByLabelText('Schlüsselwort'), {
       target: { value: 'NEW' },
     })
     fireEvent.change(screen.getByLabelText('Name (de)'), { target: { value: 'Neu' } })

@@ -21,6 +21,7 @@ import { helpTriggerClass } from '../components/help-trigger'
 import { ApiError, apiFetch } from '../lib/api'
 import { languageRecord, localizedName } from '../lib/localized-name'
 import { StatusForm } from './status-form'
+import { statusBadgeStyle } from '../components/status-badge'
 import { AdminLayout } from '../components/admin-layout'
 
 /**
@@ -187,7 +188,13 @@ export function StatusPage() {
             return (
               <tr key={row.key} className="border-b border-slate-800">
                 <td className="py-2">
-                  {name}
+                  {/* The name as the badge every page shows (WP-M66-01). */}
+                  <span
+                    className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
+                    style={statusBadgeStyle(row.color)}
+                  >
+                    {name}
+                  </span>
                   <HelpPopover
                     className={helpTriggerClass}
                     topic={name}
@@ -195,11 +202,13 @@ export function StatusPage() {
                   />
                 </td>
                 <td>
-                  <span
-                    className="inline-block h-4 w-4 rounded-full border border-slate-600"
-                    style={{ backgroundColor: row.color }}
-                  >
-                    {row.color}
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-4 w-4 rounded-full border border-slate-600"
+                      style={{ backgroundColor: row.color }}
+                    />
+                    <code className="font-mono text-xs text-slate-400">{row.color}</code>
                   </span>
                 </td>
                 <td>{row.position}</td>

@@ -1709,8 +1709,6 @@ export const escalationStages = pgTable(
     names: jsonb('names').notNull().default({}),
     position: integer('position').notNull().default(0),
     active: boolean('active').notNull().default(true),
-    /** The colour of the stage, `#rrggbb` (WP-M54-05); NULL: none. */
-    color: text('color'),
     /** The stage whose completion starts this stage's clock; NULL is the report. */
     predecessor: text('predecessor'),
     /** The workflow event keys that reach this stage. */
@@ -1831,7 +1829,7 @@ export const ticketStatuses = pgTable(
     key: text('key').notNull(),
     /** One display name per locale (`de`, `en`). */
     names: jsonb('names').notNull().default({}),
-    /** Tailwind color class for the status badge. */
+    /** The colour of the status badge, `#rrggbb` (WP-M66-01: shown everywhere). */
     color: text('color').notNull().default('#6b7280'),
     /** Order of the status in lists. */
     position: integer('position').notNull().default(0),

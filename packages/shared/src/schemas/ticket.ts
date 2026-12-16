@@ -889,6 +889,29 @@ export const ticketStatusListResponseSchema = z.object({
 
 export type TicketStatusListResponse = z.infer<typeof ticketStatusListResponseSchema>
 
+/**
+ * The display of the statuses (WP-M66-01): the key, the name per language and
+ * the colour every page uses for the status badge. `GET /api/v1/statuses`
+ * answers it without a session — a name and a colour are no secret, and the
+ * public status pages show the status too.
+ */
+export const ticketStatusDisplaySchema = z.object({
+  key: z.string(),
+  names: z.record(z.string(), z.string()),
+  color: z.string(),
+  position: z.number().int(),
+  active: z.boolean(),
+  isTerminal: z.boolean(),
+})
+
+export type TicketStatusDisplay = z.infer<typeof ticketStatusDisplaySchema>
+
+export const ticketStatusDisplayListResponseSchema = z.object({
+  statuses: z.array(ticketStatusDisplaySchema),
+})
+
+export type TicketStatusDisplayListResponse = z.infer<typeof ticketStatusDisplayListResponseSchema>
+
 export const ticketStatusInUseCode = 'status_in_use'
 export const ticketStatusKeyTakenCode = 'status_key_taken'
 export const ticketStatusLastActiveCode = 'status_last_active'

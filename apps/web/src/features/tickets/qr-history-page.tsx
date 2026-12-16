@@ -6,6 +6,7 @@ import { qrTokenSchema } from '@stoerdesk/shared'
 import type { PublicTicketHistory } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * The history of an object at `/m/:token/historie` (ADR-0076 §4, WP-M51-01):
@@ -66,7 +67,7 @@ export function QrHistoryPage() {
                 })}
               </p>
               <p className="text-xs text-slate-400">
-                {t(`status.values.${ticket.status}`)}
+                <StatusBadge size="sm" status={ticket.status} />
                 {ticket.closedAt !== null
                   ? ` · ${t('report.landing.closedAt', { closedAt: format(ticket.closedAt) })}`
                   : ''}

@@ -13,6 +13,7 @@ import type { Database } from '../db/client'
 import {
   createTicketStatus,
   deleteTicketStatus,
+  readTicketStatusDisplay,
   readTicketStatuses,
   updateTicketStatus,
 } from './status-service'
@@ -27,6 +28,9 @@ import {
  * position, the active switch or the terminal flag; the key stays immutable.
  * `DELETE /api/v1/admin/statuses/:key` — `settings.write`, removes a status no
  * ticket carries (`409 status_in_use`) and never the last active one.
+ *
+ * `GET /api/v1/statuses` — no session, the key, the names and the colour of
+ * every status: the display every page uses for the status badge (WP-M66-01).
  *
  * A malformed body answers `400 invalid_request` with the field paths.
  */
@@ -53,6 +57,10 @@ function fieldPaths(error: z.ZodError): string[] {
 
 export const ticketStatusRoutes = fp<{ database: Db }>(
   async (app, { database }) => {
+    app.get('/api/v1/statuses', async () => ({
+      statuses: await readTicketStatusDisplay(database),
+    }))
+
     app.get(
       '/api/v1/admin/statuses',
       { preHandler: requirePermission(database, PERMISSIONS.settings.read) },
