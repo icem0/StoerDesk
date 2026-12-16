@@ -375,7 +375,17 @@
         "predecessor": "Predecessor",
         "predecessorNone": "No predecessor",
         "color": "Colour",
-        "colorNone": "No colour"
+        "colorNone": "No colour",
+        "event": "Workflow action",
+        "eventNone": "None (escalation only)",
+        "events": {
+          "review_started": "Review",
+          "work_order_set": "Create work order",
+          "assigned": "Assign",
+          "accepted": "Accept",
+          "declined": "Decline",
+          "acknowledged": "Acknowledge"
+        }
       },
       "rule": {
         "key": "Key",

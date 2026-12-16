@@ -37,6 +37,7 @@ export const ESCALATION_STAGE_KEYS = [
   'assignment',
   'acceptance',
   'acknowledgement',
+  'decline',
 ] as const
 
 export type EscalationStageKey = string
@@ -1130,7 +1131,37 @@ export const DEFAULT_WORKFLOW_ESCALATION_STAGES: readonly EscalationStageConfig[
     predecessor: 'acceptance',
     reachedBy: ['acknowledged'],
   },
+  {
+    // The refusal of the ticket is a stage like every other one (WP-M65-01):
+    // its button „Ablehnen“ stands in the ticket view only because the
+    // workflow defines it — the office renames, switches off or removes it in
+    // the administration. Its rule shows the button while the ticket is
+    // offered or assigned.
+    key: 'decline',
+    names: { de: 'Ablehnen', en: 'Decline' },
+    position: 7,
+    active: true,
+    predecessor: 'assignment',
+    reachedBy: ['declined'],
+  },
 ]
+
+/**
+ * The workflow events a stage can name as its action (WP-M65-01): the press of
+ * the button of the stage writes the event. The administration offers them in
+ * this order; the chain validation checks the events against the code map of
+ * the workflow (`tickets/workflow.ts`).
+ */
+export const ESCALATION_STAGE_EVENTS = [
+  'review_started',
+  'work_order_set',
+  'assigned',
+  'accepted',
+  'declined',
+  'acknowledged',
+] as const
+
+export type EscalationStageEvent = (typeof ESCALATION_STAGE_EVENTS)[number]
 
 const evenMinutes = (value: number) => ({
   low: value,
@@ -1188,6 +1219,15 @@ export const DEFAULT_WORKFLOW_ESCALATION_RULES: readonly EscalationRuleConfig[] 
     reference: 'accepted',
     minutes: evenMinutes(60),
   }),
+  {
+    // The button „Ablehnen“ stands while the ticket is offered or assigned —
+    // the statuses of the former hard-coded button (WP-M65-01).
+    key: 'decline#1',
+    stageKey: 'decline',
+    condition: { all: [{ field: 'status', operator: 'in', value: ['OFFERED', 'ASSIGNED'] }] },
+    actions: [],
+    active: true,
+  },
   defaultRule('deadline#1', null, { percent: 80 }),
   defaultRule('deadline#2', null, { percent: 100 }),
 ]

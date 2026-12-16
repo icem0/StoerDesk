@@ -4,6 +4,7 @@ import {
   DEFAULT_WORKFLOW_ESCALATION_RULES,
   DEFAULT_WORKFLOW_ESCALATION_STAGES,
   ESCALATION_ACTION_TYPES,
+  ESCALATION_STAGE_EVENTS,
   ESCALATION_STAGE_KEYS,
   escalationActionKey,
   escalationActionConfigSchema,
@@ -50,6 +51,7 @@ describe('the escalation stages', () => {
       'assignment',
       'acceptance',
       'acknowledgement',
+      'decline',
     ])
   })
 
@@ -96,6 +98,28 @@ describe('the escalation stages', () => {
 
     expect(workOrder?.names.de).toBe('Auftrag anlegen')
     expect(workOrder?.names.en).toBe('Create work order')
+  })
+
+  it('carry the refusal as a stage of the workflow (WP-M65-01)', () => {
+    // The button „Ablehnen“ is no hard-coded button of the ticket view any
+    // more: the default chain defines it, its rule shows it while the ticket
+    // is offered or assigned.
+    const decline = DEFAULT_WORKFLOW_ESCALATION_STAGES.find((stage) => stage.key === 'decline')
+
+    expect(decline?.names).toEqual({ de: 'Ablehnen', en: 'Decline' })
+    expect(decline?.reachedBy).toEqual(['declined'])
+    expect(decline?.predecessor).toBe('assignment')
+    expect(DEFAULT_WORKFLOW_ESCALATION_RULES.find((rule) => rule.stageKey === 'decline')).toEqual({
+      key: 'decline#1',
+      stageKey: 'decline',
+      condition: { all: [{ field: 'status', operator: 'in', value: ['OFFERED', 'ASSIGNED'] }] },
+      actions: [],
+      active: true,
+    })
+  })
+
+  it('offer the refusal as an action of a stage (WP-M65-01)', () => {
+    expect(ESCALATION_STAGE_EVENTS).toContain('declined')
   })
 })
 
@@ -152,6 +176,7 @@ describe('the stage chain validator', () => {
     'assigned',
     'offered',
     'accepted',
+    'declined',
     'acknowledged',
   ]
 
@@ -291,6 +316,7 @@ describe('the default rules', () => {
       'assignment#1',
       'acceptance#1',
       'acknowledgement#1',
+      'decline#1',
       'deadline#1',
       'deadline#2',
     ])
@@ -318,6 +344,7 @@ describe('the default rules', () => {
         { reference: 'offered', minutes: { low: 20, normal: 20, high: 20, critical: 10 } },
       ],
       'acknowledgement#1': [{ reference: 'accepted', minutes: even(60) }],
+      'decline#1': [],
       'deadline#1': [{ percent: 80 }],
       'deadline#2': [{ percent: 100 }],
     })

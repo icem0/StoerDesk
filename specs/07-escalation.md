@@ -327,7 +327,14 @@ to each other: every reachable milestone stands there as a button, so the office
 reaches it without opening a selection. A click performs the workflow transition
 of that milestone and marks the stage as reached. The form of the milestone
 stands below the buttons, not above them. The actions that are no milestone
-(decline, claim, e-mail, cancel, delete) stay buttons.
+(close, reopen, claim, e-mail, cancel, delete) stay buttons.
+
+**The refusal is a stage (WP-M65-01).** The section carries no hard-coded
+button „Ablehnen“: the default chain carries the stage `decline`, reached by
+`declined`, whose rule shows the button while the ticket is `OFFERED` or
+`ASSIGNED`. The administration chooses the workflow action of a stage — the
+event of its `reached_by` — from `ESCALATION_STAGE_EVENTS`; a stage without an
+action has no button.
 
 **The fields of the stage (ADR-0087).** The button of a stage asks the fields
 of the rule of the stage — the actions `capture_text` — above the fields of the
@@ -410,7 +417,8 @@ version wrote may be removed again.
 firing log keeps `stage_key` as plain text, so the audit of a removed stage
 survives. The seed of a new installation is the chain of §7.1: `new` without
 predecessor, `review` ← `new`, `work_order` ← `review`, `assignment` ←
-`work_order`, `acceptance` ← `assignment`, `acknowledgement` ← `acceptance`.
+`work_order`, `acceptance` ← `assignment`, `acknowledgement` ← `acceptance`,
+`decline` ← `assignment` (WP-M65-01).
 The migration `0046_escalation_stage_new.sql` anchors an already installed
 chain at the stage `new` the same way: the old first stage gets it as
 predecessor, every stage moves one position behind and the rule `new#1` waits

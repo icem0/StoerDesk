@@ -375,7 +375,17 @@
         "predecessor": "Vorgänger",
         "predecessorNone": "Kein Vorgänger",
         "color": "Farbe",
-        "colorNone": "Keine Farbe"
+        "colorNone": "Keine Farbe",
+        "event": "Workflow-Aktion",
+        "eventNone": "Keine (nur Eskalation)",
+        "events": {
+          "review_started": "Prüfen",
+          "work_order_set": "Auftrag anlegen",
+          "assigned": "Zuweisen",
+          "accepted": "Annehmen",
+          "declined": "Ablehnen",
+          "acknowledged": "Quittieren"
+        }
       },
       "rule": {
         "key": "Schlüssel",

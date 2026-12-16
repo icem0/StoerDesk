@@ -307,6 +307,27 @@ describe('the draft of the workflow page (WP-M46-01)', () => {
     return item
   }
 
+  it('sets the workflow action „Ablehnen“ of a stage in its editor (WP-M65-01)', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+    await openStagesTab()
+
+    const editor = openEditor(1)
+    const action = within(editor).getByLabelText('Workflow-Aktion') as HTMLSelectElement
+
+    // A stage without an action has no button in the ticket view.
+    expect(action.value).toBe('')
+    fireEvent.change(action, { target: { value: 'declined' } })
+    saveDraft()
+
+    await waitFor(() => expect(writes.length).toBeGreaterThan(0))
+    expect(
+      (writes[0]?.body as { stages: { key: string; reachedBy: string[] }[] }).stages.find(
+        (stage) => stage.key === 'night_shift',
+      )?.reachedBy,
+    ).toEqual(['declined'])
+  })
+
   it('sends no request while a stage name is typed', async () => {
     void i18n.changeLanguage('de')
     const writes = renderPage()

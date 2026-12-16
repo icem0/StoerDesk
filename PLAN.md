@@ -933,6 +933,7 @@ explanation. Offline is a core feature and appears early.
 | **62** | The ticket view names the contact and the way to the object: the detail answer carries the address of the object, the view shows the phone (`tel:`) and the e-mail (`mailto:`) of the reporter as one tap and links the address into the map app of the device — Apple Maps on iOS/macOS, Google Maps otherwise (WP-M62-01)                                                                                                                                                                                                                                                                                                                             | the contact of the reporter is a working `tel:` and `mailto:` link, the address opens the map app of the device in a new tab, and an object without an address shows no dead link                                                                                                                                                                                                                |
 | **63** | The workflow stage asks what the administration configured: the action „Text erfassen“ names a field per language, the button of the stage asks it and the history carries the value; the hardcoded input of the work order is gone and the stage of the work order names the action (WP-M63-01 … WP-M63-03)                                                                                                                                                                                                                            | the office fills the fields of the stage it enters and the value stands in the history as „Auftragsnummer: 0815“; the input of the work order is gone and every stage asks what its rule defines                                                                                                                                                                                                                                    |
 | **64** | The size of the photo stays in its tile: the bar with the size of a photo lies over the image of the ticket and never over the page (WP-M64-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | the size bar of a photo of the ticket detail page lies over its image and not as a black band over the page                                                                                                                                                                                                                                                            |
+| **65** | The refusal is a stage of the workflow: the default chain carries the stage „Ablehnen“ reached by `declined`, the administration chooses the workflow action of a stage, the ticket view shows only the stages of the workflow (WP-M65-01) | the section „Eskalation & Aktionen“ carries no hard-coded button; „Ablehnen“ stands while the ticket is offered or assigned and only while its stage is active |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1062,6 +1063,14 @@ size of its photo as a bar over the image. The bar was placed with `absolute`,
 but the tile was not positioned — so the bar had no containing block inside the
 tile, left it and lay over the whole page as a black band below the image. The
 tile is positioned now, so the bar lies over its image at the lower edge.
+
+**The refusal is a stage of the workflow (WP-M65-01, done).** The section
+„Eskalation & Aktionen“ of the ticket view carried a hard-coded button
+„Ablehnen“. The default chain carries the stage `decline` now, reached by the
+event `declined`; its rule shows the button while the ticket is offered or
+assigned. The administration chooses the workflow action of every stage
+(„Workflow-Aktion“), so a stage „Ablehnen“ can be added, renamed or switched
+off like every other stage.
 
 ## 17. Work package rules
 

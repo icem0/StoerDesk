@@ -47,7 +47,8 @@ import {
  *   buttons next to each other (WP-M14-153): the selection was a pulldown, which
  *   a touch screen cannot use well. A click runs the workflow transition of that
  *   milestone with its own form, which opens below the buttons (WP-M13-09). The
- *   actions that are no milestone (decline, claim, cancel, delete) stay buttons;
+ *   refusal is such a stage (WP-M65-01). The actions that are no milestone
+ *   (close, reopen, cancel, delete) stay buttons;
  *   the comment goes to the comment route.
  * - A history entry that stays in the house — an internal comment, the firing of
  *   a rule, an escalation note or the delivery of a message — carries a frame in
@@ -614,10 +615,10 @@ export function TicketDetailPage() {
   const menuEntries: { value: string; labelKey: string }[] = []
 
   // The milestones of the workflow are reached through the stage selection
-  // below; the entries here are the actions that are no milestone.
-  if (status === 'OFFERED' || status === 'ASSIGNED') {
-    menuEntries.push({ value: 'declined', labelKey: 'detail.action.decline' })
-  } else if (status === 'ACKNOWLEDGED') {
+  // below; the entries here are the actions that are no milestone. The refusal
+  // is a stage of the workflow (WP-M65-01): its button stands only where the
+  // workflow defines it, never as a hard-coded button.
+  if (status === 'ACKNOWLEDGED') {
     menuEntries.push({ value: 'closed', labelKey: 'detail.action.close' })
   } else if (status === 'CLOSED') {
     menuEntries.push({ value: 'reopened', labelKey: 'detail.action.reopen' })
@@ -706,7 +707,11 @@ export function TicketDetailPage() {
                   setLastError(t('detail.errors.fieldRequired'))
                   return
                 }
-                setSelectedAction(null)
+
+                if (!guardFields()) {
+                  return
+                }
+
                 void handleAction('declined', { reason: req('declineReason') })
               }}
             >
