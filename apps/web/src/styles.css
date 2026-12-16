@@ -80,7 +80,7 @@
 
 .shell-gradient-linear {
   background-image: linear-gradient(
-    160deg,
+    var(--brand-gradient-angle, 160deg),
     transparent 0%,
     transparent 35%,
     color-mix(in oklab, var(--brand-gradient, var(--brand-accent)) var(--shell-glow), transparent) 100%
