@@ -935,6 +935,7 @@ explanation. Offline is a core feature and appears early.
 | **64** | The size of the photo stays in its tile: the bar with the size of a photo lies over the image of the ticket and never over the page (WP-M64-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | the size bar of a photo of the ticket detail page lies over its image and not as a black band over the page                                                                                                                                                                                                                                                            |
 | **65** | The refusal is a stage of the workflow: the default chain carries the stage „Ablehnen“ reached by `declined`, the administration chooses the workflow action of a stage, the ticket view shows only the stages of the workflow (WP-M65-01) | the section „Eskalation & Aktionen“ carries no hard-coded button; „Ablehnen“ stands while the ticket is offered or assigned and only while its stage is active |
 | **66** | The status text and colour everywhere: every status has a fixed keyword, a name per language and a colour in the administration, every page draws the status as one badge from it, the colour of a workflow stage is gone (WP-M66-01 … WP-M66-05) | the list, the ticket view, the wall display and the public pages show a status in the name and colour of `/admin/statuses`; a change there shows on every page; the workflow administration offers no stage colour |
+| **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02) | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1079,6 +1080,11 @@ status with a fixed colour and the built-in text. Every page uses the badge of
 the administration now (`GET /api/v1/statuses`), the status form has a colour
 picker with a preview, and the colour of a workflow stage is removed (migration
 `0100`; migration `0099` keeps the colours the badges showed so far).
+
+**Pinned fields of the workflow (WP-M67-01, WP-M67-02, done).** The action „Text erfassen“
+carries the checkbox „Anpinnen“. The entry of the capture names its action, the
+ticket detail answers the last value of every pinned action, and the ticket
+view shows them at the very top as „Name: Wert“.
 
 ## 17. Work package rules
 

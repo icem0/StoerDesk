@@ -515,6 +515,7 @@
         "fieldNameDe": "Name of the field (German)",
         "fieldNameEn": "Name of the field (English)",
         "fieldRequired": "Required field",
+        "fieldPinned": "Pin",
         "statusTarget": "Target stage",
         "targetKind": "Target kind",
         "targetKinds": {
