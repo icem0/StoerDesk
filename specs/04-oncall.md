@@ -619,3 +619,9 @@ of cooperation (phase 53).
 - The shift list answers in a fixed order — start, pool name, slot, id — and
   the calendar and the weekly plan sort the same way, so a parallel shift keeps
   its place after every write.
+- The weekly plan creates the parallel shift by hand (WP-M69-01): „Schicht
+  hinzufügen“ takes start and end in `Europe/Berlin`, `POST
+  /api/v1/oncall/shifts` numbers the next free slot, and the assignment follows
+  from the technician choice of the row. The double-booking hint of the plan
+  names an overlap of the same technician across pools, but it never blocks the
+  save — overlapping duties are allowed.
