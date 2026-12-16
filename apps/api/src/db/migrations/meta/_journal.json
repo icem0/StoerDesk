@@ -708,6 +708,13 @@
       "when": 1797148800006,
       "tag": "0100_drop_escalation_stage_color",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797148800007,
+      "tag": "0101_user_history_show_internal",
+      "breakpoints": true
     }
   ]
 }

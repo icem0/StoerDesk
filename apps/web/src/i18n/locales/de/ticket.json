@@ -533,6 +533,8 @@
     },
     "history": "Verlauf",
     "historyEmpty": "Keine Ereignisse.",
+    "historyInternalToggle": "Intern",
+    "historyInternalHint": "Blendet die internen Einträge im Verlauf ein oder aus. Die Einstellung wird im eigenen Benutzerprofil gespeichert und gilt auf allen Geräten.",
     "actor": {
       "external": "Extern: {{name}}"
     },

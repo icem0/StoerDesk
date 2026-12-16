@@ -79,6 +79,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           active: users.active,
           mustChangePassword: users.mustChangePassword,
           mobilePhone: users.mobilePhone,
+          historyShowInternal: users.historyShowInternal,
         })
         .from(users)
         .where(eq(users.email, email))
@@ -157,6 +158,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
             permissions,
             mustChangePassword: account.mustChangePassword,
             mobilePhone: account.mobilePhone,
+            historyShowInternal: account.historyShowInternal,
           },
         }),
       )
@@ -203,7 +205,10 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
       // The own mobile number (ADR-0078) is read here and not carried by the
       // session: only the own profile needs it.
       const [own] = await database
-        .select({ mobilePhone: users.mobilePhone })
+        .select({
+          mobilePhone: users.mobilePhone,
+          historyShowInternal: users.historyShowInternal,
+        })
         .from(users)
         .where(eq(users.id, request.user?.id ?? ''))
         .limit(1)
@@ -214,6 +219,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           permissions,
           mustChangePassword: request.user?.mustChangePassword,
           mobilePhone: own?.mobilePhone ?? null,
+          historyShowInternal: own?.historyShowInternal ?? true,
         },
       })
     },
@@ -248,7 +254,8 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
         })
       }
 
-      const { givenName, familyName, locale, theme, password, mobilePhone } = parsed.data
+      const { givenName, familyName, locale, theme, password, mobilePhone, historyShowInternal } =
+        parsed.data
       const passwordHash = password === undefined ? undefined : await hashPassword(password)
 
       const targetRows = await database
@@ -288,6 +295,7 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
           theme: theme ?? target.theme,
           // `undefined` keeps the number, `null` clears it (ADR-0078).
           ...(mobilePhone === undefined ? {} : { mobilePhone }),
+          ...(historyShowInternal === undefined ? {} : { historyShowInternal }),
           updatedAt: new Date(),
           ...(passwordHash === undefined ? {} : { passwordHash, mustChangePassword: false }),
         })

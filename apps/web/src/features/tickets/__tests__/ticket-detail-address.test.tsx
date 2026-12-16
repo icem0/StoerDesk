@@ -183,8 +183,11 @@ describe('TicketDetailPage contact and address', () => {
 
     const phone = screen.getByRole('link', { name: /\+49 30 23125 001/ })
     expect(phone.getAttribute('href')).toBe('tel:+493023125001')
+    // Only the number is the link, the label „Telefon:“ stands beside it.
+    expect(phone.textContent).toBe('+49 30 23125 001')
 
     const email = screen.getByRole('link', { name: /erika@example\.invalid/ })
     expect(email.getAttribute('href')).toBe('mailto:erika@example.invalid')
+    expect(email.textContent).toBe('erika@example.invalid')
   })
 })
