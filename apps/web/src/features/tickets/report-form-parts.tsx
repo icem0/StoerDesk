@@ -10,6 +10,7 @@ import type {
   PublicTicketComment,
   StandardTextLocale,
 } from '@stoerdesk/shared'
+import { StatusBadge } from '../../components/status-badge'
 // The JSX types of the Altcha web component (`<altcha-widget>`).
 import type {} from 'altcha/types/react'
 
@@ -374,7 +375,7 @@ export function DuplicateHint({
                 })}
               </span>
               <span className="text-xs text-amber-100/70">
-                {t(`status.values.${ticket.status}`)}
+                <StatusBadge size="sm" status={ticket.status} />
               </span>
             </span>
             <button

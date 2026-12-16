@@ -464,7 +464,15 @@ recorded in the history. The ticket view offers the active stages whose `reached
 events are workflow events (§7.10).
 
 The statuses are configuration: the rows of `ticket_statuses` (§7.1) are created,
-renamed and deactivated in the administration. The table `ticket_transitions`
+renamed and deactivated in the administration. Every status carries a fixed
+keyword (its key), a name per language and a colour `#rrggbb` (WP-M66-01): the
+list with its status filter, the ticket view, the send page, the wall display and
+the public pages draw every status as one badge in exactly that name and colour,
+read from `GET /api/v1/statuses` — an answer without a session, because a name
+and a colour are no secret. A workflow stage carries no colour of its own any
+more: the colour of WP-M54-05 is removed by migration `0100` (WP-M66-05).
+Migration `0099` gives every status that still carries its first seed colour
+the colour its badge showed before. The table `ticket_transitions`
 of the earlier design (ADR-0025, migrations `0041`/`0042`) is removed by migration
 `0053`; its administration page and its API are gone.
 

@@ -6,6 +6,7 @@ import type { PublicOpenTickets, PublicQrObject, QrResolveResponse } from '@stoe
 
 import { apiFetch } from '../../lib/api'
 import { LegalFooter } from '../legal/legal-footer'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * The landing page of a QR code at `/m/:token` (`specs/06-report-form.md`
@@ -133,7 +134,7 @@ export function QrLandingPage() {
                       })}
                     </p>
                     <p className="text-xs text-amber-100/70">
-                      {t(`status.values.${ticket.status}`)}
+                      <StatusBadge size="sm" status={ticket.status} />
                     </p>
                     <Link
                       className="min-h-11 rounded border border-amber-500 px-3 py-2 text-center text-amber-100"

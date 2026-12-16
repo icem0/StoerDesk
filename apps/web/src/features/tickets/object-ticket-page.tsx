@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { publicAcknowledgedAt, qrTokenSchema, type PublicObjectComment, type PublicObjectTicket } from '@stoerdesk/shared'
 
 import { ApiError, apiFetch } from '../../lib/api'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * The public view of an open ticket of an object (`specs/06-report-form.md`
@@ -110,12 +111,7 @@ export function ObjectTicketPage() {
                 <h1 className="text-xl font-semibold">
                   {t('status.ticketNo', { ticketNo: data.ticketNo })}
                 </h1>
-                <span
-                  className="rounded-full border border-sky-700 bg-sky-950/60 px-3 py-1 text-sm font-medium text-sky-200"
-                  data-testid="status-badge"
-                >
-                  {t(`status.values.${data.status}`)}
-                </span>
+                <StatusBadge className="px-3 text-sm" status={data.status} />
               </div>
 
               <dl className="flex flex-col gap-1 text-sm text-slate-300">

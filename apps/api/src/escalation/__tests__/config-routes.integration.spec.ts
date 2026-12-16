@@ -855,7 +855,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.code).toBe('invalid_request')
       expect(body.params?.fields).toEqual(['stages.0.predecessor'])
     })
-    it('stores the colour of a stage and keeps it in the chain (WP-M54-05)', async () => {
+    it('ignores the colour of an older export: stages carry none (WP-M66-01)', async () => {
       const config = (await getConfig(cookies['admin'])).json<{
         stages: Record<string, unknown>[]
       }>()
@@ -871,12 +871,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         url: '/api/v1/escalation-stages',
         headers: { cookie: cookies['admin'] },
       })
-      expect(chain.json<{ stages: { color?: string }[] }>().stages[0]?.color).toBe('#ff8800')
-
-      const reset = config.stages.map((stage, index) =>
-        index === 0 ? { ...stage, color: null } : stage,
-      )
-      await putStages(cookies['admin'], { stages: reset })
+      expect(chain.json<{ stages: Record<string, unknown>[] }>().stages[0]).not.toHaveProperty('color')
     })
   },
 )

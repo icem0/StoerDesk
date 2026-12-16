@@ -8,6 +8,8 @@ import {
   type TicketStatusUpdateRequest,
 } from '@stoerdesk/shared'
 
+import { statusBadgeStyle } from '../components/status-badge'
+
 /**
  * The create and edit form of the status administration (WP-M14-37).
  *
@@ -27,12 +29,12 @@ export function StatusForm({
   canWrite: boolean
   onSave: (body: TicketStatusCreateRequest | TicketStatusUpdateRequest) => void
 }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const [values, setValues] = useState({
     key: status?.key ?? '',
     nameDe: status?.nameDe ?? '',
     nameEn: status?.nameEn ?? '',
-    color: status?.color ?? '#6b7280',
+    color: status?.color ?? '#94a3b8',
     position: status?.position ?? 0,
     active: status?.active ?? true,
     isTerminal: status?.isTerminal ?? false,
@@ -128,18 +130,45 @@ export function StatusForm({
             }
           />
         </label>
-        <label className="text-xs text-slate-400">
-          {t('admin.status.fields.color')}
-          <input
-            className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-            disabled={!canWrite}
-            type="text"
-            value={values.color}
-            onChange={(event) =>
-              setValues((current) => ({ ...current, color: event.target.value }))
-            }
-          />
-        </label>
+        {/*
+          The colour of the status (WP-M66-01): every page draws the status
+          badge in it. A picker and the `#rrggbb` text stay in step; the badge
+          beside them shows the result with the name of the interface language.
+        */}
+        <div className="flex flex-col gap-1 text-xs text-slate-400">
+          <label htmlFor="status-color">{t('admin.status.fields.color')}</label>
+          <span className="flex items-center gap-2">
+            <input
+              aria-label={t('admin.status.fields.colorPicker')}
+              className="h-10 w-10 cursor-pointer rounded border border-slate-700 bg-transparent disabled:opacity-60"
+              disabled={!canWrite}
+              type="color"
+              value={/^#[0-9a-fA-F]{6}$/.test(values.color) ? values.color : '#94a3b8'}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, color: event.target.value }))
+              }
+            />
+            <input
+              className="w-24 rounded bg-slate-950 p-2 font-mono text-sm text-slate-100 disabled:opacity-60"
+              disabled={!canWrite}
+              id="status-color"
+              type="text"
+              value={values.color}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, color: event.target.value }))
+              }
+            />
+            {/^#[0-9a-fA-F]{6}$/.test(values.color) ? (
+              <span
+                className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
+                data-testid="status-color-preview"
+                style={statusBadgeStyle(values.color)}
+              >
+                {(i18n.language.startsWith('en') ? values.nameEn : values.nameDe) || values.key || '—'}
+              </span>
+            ) : null}
+          </span>
+        </div>
         <label className="text-xs text-slate-400">
           {t('admin.status.fields.position')}
           <input

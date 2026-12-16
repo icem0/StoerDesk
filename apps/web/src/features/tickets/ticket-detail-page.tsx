@@ -19,7 +19,6 @@ import { MentionTextarea, renderMentions, type MentionPerson } from './mention-t
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import {
-  STATUS_COLORS,
   useTicket,
   formatEventDateTime,
   ACTION_SEGMENTS,
@@ -31,6 +30,7 @@ import {
   textOnColor,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
+import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
 /**
  * Ticket detail page (`PLAN.md` §14, WP-M2-18b / WP-M2-19d / WP-M4-07 / WP-M12-06).
@@ -61,6 +61,7 @@ import {
 
 export function TicketDetailPage() {
   const { t, i18n } = useTranslation('ticket')
+  const statusDisplay = useStatusDisplay()
   const navigate = useNavigate()
   const { ticketNo } = useParams()
   const [fields, setFields] = useState<Record<string, string>>({})
@@ -176,7 +177,7 @@ export function TicketDetailPage() {
     queryKey: ['escalation', 'stages'],
     queryFn: () =>
       apiFetch<{
-        stages: { key: string; names: Record<string, string>; predecessor: string | null; color?: string | null }[]
+        stages: { key: string; names: Record<string, string>; predecessor: string | null }[]
       }>('/v1/escalation-stages'),
     retry: false,
   })
@@ -330,7 +331,7 @@ export function TicketDetailPage() {
       return t('detail.errors.invalid_transition', {
         status:
           typeof from === 'string'
-            ? t(`status.values.${from}`, { defaultValue: from })
+            ? statusDisplay.label(from)
             : t('detail.field.unknown'),
       })
     }
@@ -1361,12 +1362,7 @@ export function TicketDetailPage() {
           <p className="text-sm text-slate-400">{t('detail.subtitle', { object: ticket.objectName })}</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <span
-            data-testid="ticket-status-badge"
-            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[ticket.status] ?? 'bg-slate-900/30 text-slate-300'}`}
-          >
-            {t(`status.values.${ticket.status}`) ?? ticket.status}
-          </span>
+          <StatusBadge status={ticket.status} testId="ticket-status-badge" />
           <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-900/30 text-slate-300">
             {t(`priority.${ticket.priority}`) ?? ticket.priority}
           </span>
@@ -2021,14 +2017,6 @@ export function TicketDetailPage() {
                       <>
                         {stage !== null && (
                           <p className="mt-1 flex items-center gap-1 text-xs text-accent-300">
-                            {/* The colour of the stage (WP-M54-05) beside its name. */}
-                            {stageKey !== null && chain.find((entry) => entry.key === stageKey)?.color ? (
-                              <span
-                                aria-hidden="true"
-                                className="h-2 w-2 shrink-0 rounded-full"
-                                style={{ backgroundColor: chain.find((entry) => entry.key === stageKey)?.color ?? undefined }}
-                              />
-                            ) : null}
                             {t('detail.escalation.historyStage', { stage })}
                           </p>
                         )}
