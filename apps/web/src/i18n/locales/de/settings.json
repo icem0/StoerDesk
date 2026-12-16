@@ -880,10 +880,11 @@
         "actions": "Aktionen"
       },
       "fields": {
-        "key": "Schlüssel",
+        "key": "Schlüsselwort",
         "nameDe": "Name (de)",
         "nameEn": "Name (en)",
         "color": "Farbe",
+        "colorPicker": "Farbe wählen",
         "position": "Position",
         "active": "Aktiv",
         "isTerminal": "Final"

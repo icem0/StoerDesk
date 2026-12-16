@@ -79,7 +79,7 @@
     "adminChannels": "Die Meldekanäle mit ihren Zugangsdaten; erst der bestätigte Code macht einen Kanal wirksam.",
     "adminDelivery": "Die Zustellungen, die nicht durchgelaufen sind, mit Kanal, Fehler und Zeit.",
     "adminProtocol": "Das Log der Installation: wer wann was getan hat. Ein Eintrag mit Änderungen klappt auf und zeigt jedes Feld mit dem Wert vorher und nachher.",
-    "adminStatuses": "Die Status, die eine Meldung annehmen kann, mit ihrer Farbe und ihrer Reihenfolge.",
+    "adminStatuses": "Die Status, die eine Meldung annehmen kann: das Schlüsselwort (fest, der Workflow verweist darauf), der Name je Sprache und die Farbe. Liste, Ticketansicht, Dashboard und die öffentlichen Seiten zeigen jeden Status mit genau diesem Namen und dieser Farbe. Die Farbe wählst du mit dem Farbfeld oder als #rrggbb; die Vorschau neben dem Feld zeigt das Ergebnis.",
     "adminWebhooks": "Meldet Ereignisse an andere Systeme — Adresse, Geheimschlüssel und die Ereignisse je Webhook.",
     "adminBmaSync": "Der Abgleich mit BMAcloud: neue Anlagen werden übernommen, Konflikte protokolliert.",
     "adminDeadlines": "Die Fristen der Prioritäten — wie lange eine Meldung liegen darf, bis sie eskaliert.",
@@ -97,7 +97,7 @@
     "adminConsent": "Cookie-Banner und eingesetzte Dienste."
   },
   "statuses": {
-    "keyMore": "Das Schlüssel {{key}} in den Data der Installation. Die Row shows der Name in der language der surface."
+    "keyMore": "Das Schlüsselwort {{key}} ist fest: Workflow, Regeln und Tickets verweisen darauf. Name und Farbe sind frei."
   },
   "detectedErrors": {
     "keyMore": "Das Schlüssel {{key}} in den Data der Installation. Die Row shows der Name in der language der surface."
