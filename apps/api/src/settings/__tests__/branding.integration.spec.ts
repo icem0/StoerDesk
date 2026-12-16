@@ -244,6 +244,41 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.json<ErrorResponseBody>()).toEqual({ code: 'invalid_request', params: { fields: ['logo'] } })
     })
 
+    it('stores a real PNG and a real JPEG logo whose base64 contains a slash', async () => {
+      const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([0xff, 0xff, 0xff])])
+      const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xff, 0xfc])
+      for (const [mime, bytes] of [['png', png], ['jpeg', jpeg]] as const) {
+        const logo = `data:image/${mime};base64,${bytes.toString('base64')}`
+        expect(logo.split(',')[1]).toContain('/')
+        const response = await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', logo })
+
+        expect(response.statusCode).toBe(200)
+        expect(response.json<BrandingResponseBody>().logo).toBe(logo)
+      }
+    })
+
+    it('stores a logo of almost 1 MB beside an app icon (one body above the default limit)', async () => {
+      const png = Buffer.alloc(1000 * 1024)
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png)
+      const logo = `data:image/png;base64,${png.toString('base64')}`
+      const response = await putBranding(cookies['admin'], { companyName: 'Beispiel GmbH', logo })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json<BrandingResponseBody>().logo).toBe(logo)
+    })
+
+    it('rejects a logo above 1 MB with the logo error, not a cut-off body', async () => {
+      const png = Buffer.alloc(1024 * 1024 + 1)
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png)
+      const response = await putBranding(
+        cookies['admin'],
+        { companyName: 'Beispiel GmbH', logo: `data:image/png;base64,${png.toString('base64')}` },
+      )
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json<ErrorResponseBody>()).toEqual({ code: 'invalid_request', params: { fields: ['logo'] } })
+    })
+
     it('answers the default colour of the internal comment', async () => {
       const response = await getDisplay(cookies['admin'])
 

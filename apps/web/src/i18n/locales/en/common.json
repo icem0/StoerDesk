@@ -95,7 +95,7 @@
       "icon": "App icon",
       "panelColor": "Frame colour"
     },
-    "hintLogo": "PNG or JPEG, at most 500 kB. Replaces the StörDesk logo in the page header and appears in PDFs and e-mails.",
+    "hintLogo": "Any picture (PNG, JPEG, WebP, SVG …). If it is larger than 1 MB or not a PNG/JPEG, StörDesk shrinks it itself when you pick it (at most 1024 px on the long side) and stores it as PNG or JPEG. Replaces the StörDesk logo in the page header and appears in PDFs and e-mails.",
     "hintInternalCommentColor": "The background of the field and of the entry in the history of the ticket view. A hex value like #7f1d1d; the default is a dark red.",
     "hintAccentColor": "The accent colour of the interface: menu entry, menu link, focus ring, unread badge. Default: #0ea5e9.",
     "hintHistorySortDirection": "The switch applies to the events in the history of the ticket view. Switched on, the newest event is on top; switched off, the oldest event is on top.",
@@ -114,12 +114,12 @@
       "session_invalid": "Your session has expired. Please sign in again.",
       "forbidden": "You are not authorized to change the branding.",
       "invalid_request": "The company name is invalid.",
-      "logoInvalid": "The logo is invalid (PNG/JPEG, at most 500 kB).",
+      "logoInvalid": "The logo could not be read. Please choose a picture file (e.g. PNG, JPEG, WebP or SVG).",
       "colorInvalid": "The colour must be a hex value like #7f1d1d.",
       "unknown": "An unexpected error occurred.",
-      "iconInvalid": "The app icon is invalid (PNG, at most 200 kB)."
+      "iconInvalid": "The app icon could not be read. Please choose a picture file (e.g. PNG, JPEG or SVG)."
     },
-    "hintIcon": "A square PNG, at most 200 kB, ideally 512 × 512 px. Shown in the browser tab and as the icon when StörDesk is added to the home screen of a phone.",
+    "hintIcon": "Ideally a square picture of 512 × 512 px. Larger pictures or other formats are shrunk by StörDesk when you pick them, to at most 512 px and 200 kB as PNG. Appears in the browser tab and as the icon when StörDesk is added to a phone's home screen.",
     "hintBackgroundColor": "The colour is mixed as a tint into the light and the dark background so the text stays readable. Empty: the neutral background.",
     "hintBackgroundGradient": "A soft gradient over the background: linear from top left to bottom right, or radial from the top edge.",
     "hintGradientColor": "The colour the gradient runs to. Empty: the accent colour.",

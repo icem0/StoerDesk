@@ -49,8 +49,12 @@ import { detectImageType } from '../tickets/photos'
  * `ticketSortDirection` is read as long as the new key is missing.
  */
 
-/** At most 500 kB of logo payload stored in the settings row. */
-const MAX_LOGO_BYTES = 500 * 1024
+/**
+ * At most 1 MB of logo payload stored in the settings row. The page of the
+ * Darstellung shrinks a larger picture in the browser before it is sent, so
+ * this cap only stops a client that skips that step.
+ */
+export const MAX_LOGO_BYTES = 1024 * 1024
 
 /** `data:image/jpeg` / `data:image/png` base64 data URL. */
 const LOGO_DATA_URL = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/
@@ -151,6 +155,9 @@ function storedHistorySortDirection(value: unknown): HistorySortDirection {
 /** At most 200 kB of app icon payload (WP-M54-03). */
 const MAX_ICON_BYTES = 200 * 1024
 
+/** The body of a save: logo and icon base64 encoded, plus the other fields. */
+const BRANDING_BODY_LIMIT = Math.ceil((MAX_LOGO_BYTES + MAX_ICON_BYTES) * 1.4) + 64 * 1024
+
 /** `data:image/png` base64 data URL — the app icon is a PNG. */
 const ICON_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
 
@@ -217,11 +224,15 @@ function validateLogo(logo: unknown): string | { code: string; params: Record<st
   if (logo === undefined || logo === null || logo === '') {
     return ''
   }
-  if (typeof logo !== 'string' || !LOGO_DATA_URL.test(logo)) {
+  const match = typeof logo === 'string' ? LOGO_DATA_URL.exec(logo) : null
+  if (typeof logo !== 'string' || match === null) {
     return { code: 'invalid_request', params: { fields: ['logo'] } }
   }
-  const claimed = (logo.split('/')[2] ?? '').split(';')[0] // image/jpeg | image/png
-  const payload = logo.split(',')[1] ?? ''
+  // The claim is the subtype of the prefix. Splitting the whole URL at '/'
+  // read a piece of the base64 payload instead (it contains '/'), so every
+  // real logo failed the check below.
+  const claimed = `image/${match[1]}`
+  const payload = logo.slice(logo.indexOf(',') + 1)
   const buffer = Buffer.from(payload, 'base64')
   if (buffer.byteLength > MAX_LOGO_BYTES) {
     return { code: 'invalid_request', params: { fields: ['logo'] } }
@@ -303,7 +314,13 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
 
     app.put(
       '/api/v1/settings/branding',
-      { preHandler: requirePermission(database, PERMISSIONS.settings.write) },
+      {
+        // The logo and the app icon travel base64 encoded (≈ 4/3 of the
+        // bytes) in one body; the default limit of 1 MiB would cut a 1 MB
+        // logo off before its own check could answer.
+        bodyLimit: BRANDING_BODY_LIMIT,
+        preHandler: requirePermission(database, PERMISSIONS.settings.write),
+      },
       async (request, reply) => {
         const parsed = updateBrandingRequestSchema.safeParse(request.body)
 

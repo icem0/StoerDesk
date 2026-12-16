@@ -95,7 +95,7 @@
       "icon": "App-Symbol",
       "panelColor": "Rahmenfarbe"
     },
-    "hintLogo": "PNG oder JPEG, höchstens 500 kB. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
+    "hintLogo": "Ein beliebiges Bild (PNG, JPEG, WebP, SVG …). Ist es größer als 1 MB oder kein PNG/JPEG, verkleinert StörDesk es beim Auswählen selbst (höchstens 1024 px an der langen Seite) und speichert es als PNG bzw. JPEG. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
     "hintInternalCommentColor": "Der Hintergrund des Feldes und des Eintrags im Verlauf der Ticketansicht. Ein Hex-Wert wie #7f1d1d; Standard ist ein dunkles Rot.",
     "hintAccentColor": "Die Akzentfarbe der Oberfläche: aktiver Menüeintrag, Links, Fokusrahmen, Zähler ungelesener Nachrichten und Speichern-Knöpfe. Standard: #0ea5e9.",
     "hintHistorySortDirection": "Der Schalter gilt für die Ereignisse im Verlauf der Ticketansicht. Eingeschaltet steht das neueste Ereignis oben, ausgeschaltet das älteste.",
@@ -114,12 +114,12 @@
       "session_invalid": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
       "forbidden": "Sie sind nicht autorisiert, die Beschriftung zu ändern.",
       "invalid_request": "Der Firmenname ist ungültig.",
-      "logoInvalid": "Das Logo ist ungültig (PNG/JPEG, maximal 500 kB).",
+      "logoInvalid": "Das Logo konnte nicht gelesen werden. Bitte eine Bilddatei wählen (z. B. PNG, JPEG, WebP oder SVG).",
       "colorInvalid": "Die Farbe muss ein Hex-Wert sein, zum Beispiel #7f1d1d.",
       "unknown": "Ein unerwarteter Fehler ist aufgetreten.",
-      "iconInvalid": "Das App-Symbol ist ungültig (PNG, höchstens 200 kB)."
+      "iconInvalid": "Das App-Symbol konnte nicht gelesen werden. Bitte eine Bilddatei wählen (z. B. PNG, JPEG oder SVG)."
     },
-    "hintIcon": "Ein quadratisches PNG, höchstens 200 kB, am besten 512 × 512 px. Erscheint im Browser-Tab und als Symbol, wenn StörDesk auf dem Startbildschirm eines Handys abgelegt wird.",
+    "hintIcon": "Am besten ein quadratisches Bild mit 512 × 512 px. Größere Bilder oder andere Formate verkleinert StörDesk beim Auswählen selbst auf höchstens 512 px und 200 kB als PNG. Erscheint im Browser-Tab und als Symbol, wenn StörDesk auf dem Startbildschirm eines Handys abgelegt wird.",
     "hintBackgroundColor": "Die Farbe wird als Tönung in den hellen und den dunklen Hintergrund gemischt, damit die Schrift lesbar bleibt. Leer: der neutrale Hintergrund.",
     "hintBackgroundGradient": "Ein sanfter Farbverlauf über dem Hintergrund: linear von oben links nach unten rechts oder kreisförmig vom oberen Rand.",
     "hintGradientColor": "Die Farbe, zu der der Verlauf läuft. Leer: die Akzentfarbe.",

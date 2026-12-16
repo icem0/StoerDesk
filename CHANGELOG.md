@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Das Logo unter „Darstellung“ wird wieder gespeichert.** Der Server las den angegebenen Bildtyp aus dem falschen Teil der Data-URL (einem Stück der Base64-Daten), deshalb lehnte er jedes echte Logo mit „Das Logo ist ungültig (PNG/JPEG, maximal 500 kB)“ ab, egal wie klein es war. Er nimmt den Typ jetzt aus dem Präfix; die Prüfung der Bytes gegen den Typ bleibt.
+- **Große Logos und App-Symbole werden selbst verkleinert.** Die Grenze des Logos steigt von 500 kB auf 1 MB (die Anfrage zum Speichern darf dafür größer sein als das Standardlimit). Ist ein Bild größer oder kein PNG/JPEG (z. B. WebP, SVG, GIF), verkleinert die Seite es beim Auswählen im Browser auf höchstens 1024 px an der langen Seite und speichert es als PNG (JPEG bleibt JPEG); das App-Symbol entsprechend auf höchstens 512 px und 200 kB als PNG. Eine Fehlermeldung kommt nur noch, wenn die Datei kein lesbares Bild ist. Die Hilfe im Panel „Hilfe“ beschreibt das.
+
 ### Security
 - **An unknown route answers the error envelope of the API.** `GET /api/v1/<anything>` used to answer the route pattern of Fastify with the request URI inside, which handed the internal route table of the API to any caller that walks the paths and let one request amplify its own answer. The answer is `404 { code: 'route_not_found', params: {} }` now, for every method, and the log line of it names the method and the machine code only.
 - **The ntfy topic stays out of the log.** Since WP-M14-72 the topic of a subscription is its only access secret, so the channel adapter logs the SHA-256 of the topic instead of the topic in every `info` and `warn` line — a log reader can no longer copy a subscription out of a log line and publish to a device.
