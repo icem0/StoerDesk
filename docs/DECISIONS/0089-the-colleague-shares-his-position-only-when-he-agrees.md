@@ -55,25 +55,37 @@ The browser side is the reason for the design: a PWA can read a position with
    stage „Standort freigeben“ is a stage like every other one: the office adds
    it to the chain, its button is its label (ADR-0073) and the action of its
    rule asks the technician for his position.
-2. **The action names its target and its deadline.** The target is one
+2. **The action names its target and its visibility.** The target is one
    technician, a readiness pool, a user group or the technician of the ticket
    (`assigned`) — the same target kinds the `notify` and the `assign` action
-   know. The deadline is the time the request waits for the answer (default
-   30 minutes). The action writes a **request**, not a position: nothing is
-   known before the colleague answers.
-3. **The colleague decides — always.** The request is a task in his inbox
-   and a message over the channels he chose (ADR-0037). He opens the ticket,
-   taps „Standort freigeben“, the browser asks for the permission, and only
-   then the position is read and sent. A refusal of the browser, a refusal in
-   the app and a silent timeout are three answers of the same kind: the
-   history says that the position was **not** shared. No position of a person
-   exists in the system without his tap.
-4. **A position is a snapshot, never a track.** The app reads the position
+   know. The visibility is the time the position is shown to the readers of
+   the ticket (default **30 minutes**). The action writes a **request**, not a
+   position: nothing is known before the colleague answers.
+3. **Who sees the button is a condition, not a property of the action.** The
+   action itself is free to configure for everybody; the **condition of the
+   rule** decides who sees the button of the stage. The new leaf
+   `assignedToMe` („Zugewiesener Techniker = angemeldeter Benutzer“) matches
+   when the signed-in user is the technician of the ticket. The condition of a
+   rule of a stage is its display condition (ADR-0073): the button stands only
+   for the assigned technician, and the server refuses the press of everybody
+   else (`stage_not_available`). The minute scan of the escalation knows no
+   signed-in user, so the leaf never matches there — the rule fires through
+   the press of the assigned technician and through nothing else.
+4. **The colleague decides — always.** The request is a task in his inbox
+   and a message over the channels he chose (ADR-0037). He opens the ticket
+   and taps „Standort freigeben“; a **confirmation** names the visibility (30
+   minutes), the deletion deadline and the circle of recipients before
+   anything is read; the browser asks for the permission, and only then the
+   position is sent. A refusal of the browser, a refusal in the app and a
+   silent timeout are three answers of the same kind: the history says that
+   the position was **not** shared. No position of a person exists in the
+   system without his tap.
+5. **A position is a snapshot, never a track.** The app reads the position
    once, at the moment of the tap, with the accuracy the browser reports. The
    feature keeps no route, no history of positions and no position of a person
    who did not agree. A PWA cannot track in the background and native apps are
    out of scope (`PLAN.md` §1).
-5. **The map is served by the instance.** The tiles come from a **proxy** of
+6. **The map is served by the instance.** The tiles come from a **proxy** of
    the API (`GET /api/v1/maps/tiles/:z/:x/:y.png`), which fetches them
    server-side from the configured source (`MAP_TILE_URL`). The CSP of the app
    stays `default-src 'self'` — no `frame-src`, no `img-src` for a foreign
@@ -81,26 +93,45 @@ The browser side is the reason for the design: a PWA can read a position with
    and the area of the colleague does not leave the instance as a request of
    the browser. The map shows the attribution of the source
    („© OpenStreetMap contributors“ for the standard source).
-6. **A position is personal data and stays in the house.** It belongs to the
-   ticket and to nothing else: never to the customer views, to the status page
-   of the QR code, to the portal of the customer, to the CSV exports, to the
-   statistics or to the push message. The share is an entry of the ticket
-   history (an internal one) and an entry of the protocol of the instance
-   (ADR-0071). The retention job deletes the positions of a closed ticket
-   after the configured window (default 3 months).
-7. **The share needs the network.** A position that is minutes old is of no
-   use, so the button of the colleague says so instead of queueing the reading
-   offline. The request itself waits in the inbox of the colleague until its
-   deadline.
+7. **The circle of recipients is everyone who may see the ticket — the
+   QR-code users of the object included.** The purpose of the feature is that
+   the colleague does not have to explain where he is and when he arrives: he
+   clicks „Standort teilen“, and the reader of the ticket sees on the map
+   where he is and that he is on his way. The public status page of the QR
+   code therefore carries the position like the ticket view does — while the
+   visibility lasts. The confirmation names this circle explicitly, so the
+   colleague knows that his position reaches the reporter of the fault.
+8. **There is one deadline: the deletion.** The position stays invisible after
+   the visibility and is deleted after the deadline of the instance — the
+   window the administration sets under `/admin/legal`, counting from the
+   **closing of the ticket** (the same start as the other retention windows of
+   the instance). The position belongs to the ticket and to nothing else: never
+   to the CSV exports, to the statistics, to the webhooks or to the push
+   message. The share is an entry of the ticket history and an entry of the
+   protocol of the instance (ADR-0071).
+9. **A comment can carry a position.** The comment of a ticket carries text,
+   a photo or a position — one of them or all three. The switch „nur intern“
+   (ADR-0034) applies to **everything** the comment carries: set, the text,
+   the photo and the position stay in the house; not set, all three are for
+   everybody who may see the ticket. A comment with a position asks once more
+   before it is sent: the confirmation names the storage time of the position
+   and the consent of the colleague.
+10. **The share needs the network.** A position that is minutes old is of no
+    use, so the button of the colleague says so instead of queueing the reading
+    offline. The request itself waits in the inbox of the colleague until its
+    deadline.
 
 ## Consequences
 
 - The office configures the whole feature under „Workflow“: the action in the
   rule of the stage, the stage in the chain of the workflow, the target of the
-  action and the deadline of the request. No code, no deployment.
+  action and the visibility of the position. No code, no deployment.
 - The technician keeps the control: the app asks, he decides, the browser
   asks again. The office sees a request that waits and later the position —
   or the refusal.
+- The reader of the ticket sees where the technician is — the reporter over
+  the QR code included. The confirmation names this circle, so the technician
+  knows it before he agrees.
 - The instance needs a tile source for the map. Without one the map is a
   plain link to the map app of the device (the way of WP-M62-01) and the
   feature works without a map.
@@ -130,5 +161,7 @@ The browser side is the reason for the design: a PWA can read a position with
   request and has an own history (a request may be answered, refused and
   expired); the column would lose the answer of the colleague.
 - **The position of the ticket of the customer**: a position of a colleague
-  is no information about the building of the customer and never reaches the
-  customer views.
+  could stay in the house and reach only the office. The owner wants the
+  other way: the reporter over the QR code shall see where the technician is,
+  so the position reaches every reader of the ticket — and the confirmation
+  names this circle before the colleague agrees.

@@ -78,7 +78,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m68](m68/) | Phase 68: statuses are one thing — the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | 4 |
 | [m69](m69/) | Phase 69: the readiness answers first — the answer block keeps its place, the own shifts stand above the calendar, the long lists stay bounded and the weekly plan creates an overlapping shift by hand (WP-M69-01) | 1 |
 | [m70](m70/) | Phase 70: the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group again and a member takes it (WP-M70-01, ADR-0088); the confirmation and the swap of a running week follow (WP-M70-02) | 2 |
-| [m71](m71/) | Phase 71: the position of a colleague — the action „Standort teilen“ asks a technician for his position in the rule of a stage (WP-M71-01, ADR-0089); the colleague decides on his phone and the office sees the request and the answer (WP-M71-02); the map of the instance draws the position on the tiles of a proxy of the API (WP-M71-03) | 3 |
+| [m71](m71/) | Phase 71: the position of a colleague — the action „Standort teilen“ asks a technician for his position in the rule of a stage (WP-M71-01, ADR-0089); the condition „Zugewiesener Techniker = angemeldeter Benutzer“ decides who sees the button (WP-M71-02); the colleague decides on his phone (WP-M71-03); the map of the instance draws the position (WP-M71-04); the QR-code reader sees it too (WP-M71-05); the deadline is set under „Rechtliches“ (WP-M71-06); a comment can carry a position as well (WP-M71-07) | 7 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -183,9 +183,13 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M69-01 | the readiness answers first — the answer block with the offers and an empty list, the own shifts above the calendar, bounded lists and „Schicht hinzufügen“ for an overlapping duty | done | yes |
 | WP-M70-01 | the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group, a member takes it (ADR-0088) | done | yes |
 | WP-M70-02 | the confirmation and the swap of a week that has begun — the technician confirms and swaps the rest of his week | planned | yes |
-| WP-M71-01 | the request for a position is an action of the workflow — the action type `request_location` with its target and its deadline, the table `location_requests`, the dispatcher and the administration (ADR-0089) | planned | yes |
-| WP-M71-02 | the colleague shares his position — the routes of the answer, the panel on his phone, the state of the request in the ticket view | planned | yes |
-| WP-M71-03 | the map of the instance — the proxy of the tiles, the map in the ticket view, the retention of the positions | planned | yes |
+| WP-M71-01 | the request for a position is an action of the workflow — the action type `request_location` with its target and its visibility, the tables `location_requests` and `locations`, the dispatcher and the administration (ADR-0089) | planned | yes |
+| WP-M71-02 | the condition names the technician of the ticket — the leaf `assignedToMe`, the fact `assignedUserId`, the plumbing of the signed-in user and the condition builder | planned | yes |
+| WP-M71-03 | the colleague shares his position — the routes of the answer, the panel and the confirmation on his phone, the state of the request in the ticket view | planned | yes |
+| WP-M71-04 | the map of the instance — the proxy of the tiles, the map in the ticket view | planned | yes |
+| WP-M71-05 | the QR-code user sees the position too — the public answer carries the position while it is visible | planned | yes |
+| WP-M71-06 | the deadline of the positions — one setting under `/admin/legal`, the retention job, the privacy notice | planned | yes |
+| WP-M71-07 | the position as an attachment of a comment — text, photo or position, the switch „nur intern“ applies to all of them | planned | yes |
 
 ## Validation
 

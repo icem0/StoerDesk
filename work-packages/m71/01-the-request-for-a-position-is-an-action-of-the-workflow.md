@@ -4,16 +4,15 @@ format: ctx-256k
 status: planned
 depends-on: —
 phase: 71
-context-budget: 52k tokens
-spec: specs/20-location-sharing.md §20.1–§20.3
-spec-lines: 110
-changed-lines: 520
+context-budget: 48k tokens
+spec: specs/20-location-sharing.md §20.1–§20.2, §20.4
+spec-lines: 90
+changed-lines: 480
 
 files-read:
 
 - PLAN.md §2, §3, §6, §16, §17
 - specs/20-location-sharing.md
-- specs/07-escalation.md §7.5
 - docs/DECISIONS/0089-the-colleague-shares-his-position-only-when-he-agrees.md
 - docs/DECISIONS/0087-the-stage-asks-the-fields-of-its-rule.md
 - packages/shared/src/schemas/escalation-config.ts
@@ -21,6 +20,7 @@ files-read:
 - apps/api/src/db/schema.ts
 - apps/api/src/escalation/actions.ts
 - apps/api/src/escalation/distribution.ts
+- apps/api/src/notifications/items.ts
 - apps/web/src/admin/escalation-action-editor.tsx
 
 files-write:
@@ -41,33 +41,37 @@ interfaces:
 
 - the action type `request_location` in `ESCALATION_ACTION_TYPES`
 - `requestLocation(database, ctx): Promise<LocationRequestRow[]>` — the request of the workflow
-- the table `location_requests`
+- the tables `location_requests` and `locations`
 - the permission `ticket.location`
 
 ## Task
 
 The owner asked for an action under „Workflow“ named „Standort teilen“ and a
 stage named „Standort freigeben“ (`specs/20-location-sharing.md`, ADR-0089).
-This package builds the **request** — the action, the table, the dispatcher and
-the administration. The answer of the colleague and the map are WP-M71-02 and
-WP-M71-03.
+This package builds the **request**: the action, the table, the dispatcher and
+the administration. The condition that decides who sees the button is
+WP-M71-02, the answer of the colleague is WP-M71-03.
 
 1. **The shared contract** (`packages/shared/src/schemas/escalation-config.ts`):
    `request_location` joins `ESCALATION_ACTION_TYPES`, and the union of the
    action configurations gains a member with the target (`user`, `pool`,
-   `group`, `assigned`) and the deadline `minutes` (default 30, maximum 1440).
-   The contract of the action is a discriminated union, so the type needs no
-   `any`.
+   `group`, `assigned`) and the visibility `minutes` (default 30, maximum
+   1440). The contract of the action is a discriminated union, so the type
+   needs no `any`.
 2. **The permission** (`packages/shared/src/permissions.ts`): `ticket.location`
    — the right to share **his own** position. The roles `admin` and `office`
    carry it, the role `customer` never does.
-3. **The table** (`apps/api/src/db/schema.ts`, migration
-   `0104_location_requests.sql`): `location_requests` with the columns of
-   §20.3 — the ticket, the rule, the action, the colleague, the one who
-   asked, the state (`pending`, `accepted`, `declined`, `expired`), the
-   deadline, the time of the answer and the time of the request. A unique
-   index over `(ticket_id, user_id)` for an open request keeps the minute scan
-   from writing a second one.
+3. **The tables** (`apps/api/src/db/schema.ts`, migration
+   `0104_location_requests.sql`): `location_requests` and `locations` with the
+   columns of §20.4 — the ticket, the rule, the action, the colleague, the one
+   who asked, the state (`pending`, `accepted`, `declined`, `expired`), the
+   deadline, the time of the answer, the latitude, the longitude, the
+   accuracy, `visible_until`, the time the browser read the position and the
+   time the server received it. A unique index over `(ticket_id, user_id)` for
+   an open request keeps the minute scan from writing a second one. The CHECK
+   of the action types learns the new type (as migration `0098` did for
+   `capture_text`). Both tables belong to one migration: the data model of the
+   feature is one unit.
 4. **The service** (`apps/api/src/locations/service.ts`): `requestLocation`
    resolves the target of the action like the target of a `notify` action
    (`apps/api/src/escalation/distribution.ts`), writes one request per
@@ -81,19 +85,20 @@ WP-M71-03.
    condition, a firing without a target writes nothing.
 6. **The administration** (`apps/web/src/admin/escalation-action-editor.tsx`):
    the action is offered in the rule of **every** stage (ADR-0087) with the
-   picker of the target and the field of the deadline. The texts of the action
-   and of the target come from the namespace `admin` (de/en).
+   picker of the target and the field of the visibility. The texts of the
+   action and of the target come from the namespace `admin` (de/en).
 7. **The tests**: the dispatcher writes one request per colleague and one task
    per colleague; a second firing writes no second request; the editor offers
    the action in every stage.
 
 ## Non-goals
 
-- No answer of the colleague, no button, no permission prompt — WP-M71-02.
-- No map and no tile proxy — WP-M71-03.
+- No answer of the colleague, no button, no permission prompt — WP-M71-03.
+- No condition leaf, no map, no tile proxy — the packages WP-M71-02 and
+  WP-M71-04.
 - No stage of the default chain: the office adds „Standort freigeben“ to the
   chain under „Workflow“ like every other stage.
-- No position, no history of positions, no track.
+- No position, no history of positions, no track, no comment attachment.
 
 ## Acceptance
 
@@ -115,12 +120,13 @@ after it.
 - Files changed: the shared contract, the permission catalogue, the schema and
   the migration `0104`, the service `apps/api/src/locations/service.ts`, the
   dispatcher, the action editor, the texts of `admin` (de/en), the tests.
-- Interfaces added: the action type `request_location`, the table
-  `location_requests`, the permission `ticket.location`, the service function
-  `requestLocation`.
+- Interfaces added: the action type `request_location`, the tables
+  `location_requests` and `locations`, the permission `ticket.location`, the
+  service function `requestLocation`.
 - Verified: the commands of the acceptance.
-- Follow-up WP: WP-M71-02 (the answer of the colleague) and WP-M71-03 (the map
-  of the instance) — both files exist in this commit.
-- Open question: the deadline of the request is a field of the action
-  (default 30 minutes); the office may want it per stage — the field is in the
-  `config` jsonb, so a change of the decision needs no migration.
+- Follow-up WP: WP-M71-02 (the condition `assignedToMe`), WP-M71-03 (the
+  answer of the colleague), WP-M71-04 (the map), WP-M71-05 (the public view),
+  WP-M71-06 (the deadline), WP-M71-07 (the position in the comment) — every
+  file exists in this commit.
+- Open question: none — the visibility is the field `minutes` of the action
+  (default 30) and the deadline is the setting of WP-M71-06.

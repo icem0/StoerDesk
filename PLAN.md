@@ -940,14 +940,14 @@ explanation. Offline is a core feature and appears early.
 | **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open |
 | **69** | The readiness answers first: the answer block with the offers and an empty list keeps its place, the own shifts stand above the calendar, every long list stays bounded and the weekly plan adds an overlapping shift by hand (WP-M69-01) | the offered or assigned shift is found and answered at the top of `/oncall` without a search, the plan stays reachable without a long scroll, and a second technician of the same hours can be planned in the same pool |
 | **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088) | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended` |
-| **71** | The position of a colleague: the action „Standort teilen“ asks a technician for his position in the rule of a stage, the colleague decides on his phone, the office sees the request and the answer, and the map of the instance draws the position (WP-M71-01 … WP-M71-03, ADR-0089) | the office configures the action in the rule of a stage, the colleague is asked over his channels, nothing is read without his tap, and the position stands in the ticket on the map of the instance |
+| **71** | The position of a colleague: the action „Standort teilen“ asks a technician for his position in the rule of a stage, the colleague decides on his phone, the office and the QR-code reader of the ticket see the request and the answer, and the map of the instance draws the position (WP-M71-01 … WP-M71-07, ADR-0089) | the office configures the action in the rule of a stage, the colleague is asked over his channels, nothing is read without his tap, and the position stands in the ticket and on the map of the instance |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
 
 ### Current state and open backlog
 
-**Phase 71 is planned (WP-M71-01 … WP-M71-03, ADR-0089).** The owner asked for
+**Phase 71 is planned (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
 OpenStreetMap in the ticket — „aber nur wenn er das aktiviert!“. The instance
@@ -959,19 +959,25 @@ the address of the object, not a position of a person) and the app answers with
 decides: the request for a position is the action `request_location` of the
 catalogue (§7.5), offered in the rule of every stage like `capture_text`
 (ADR-0087); the stage „Standort freigeben“ is a stage like every other one and
-the office adds it to the chain; the colleague decides — the browser asks for
-the permission and nothing is read without his tap; a position is a snapshot and
-never a track (a PWA cannot track in the background, native apps are out of
-scope per §1); the map is served by the instance (a proxy of the API fills the
-tiles of a configured source), so the tile server never sees the browser of the
-reader and the CSP of the app stays untouched; the position is personal data of
-a colleague — it stays in the ticket, reaches no customer view, no export and
-no message, and the retention job deletes it three months after the ticket is
-closed. The three packages of the phase: the action and the request
-(WP-M71-01), the answer of the colleague on his phone (WP-M71-02), the map and
-the retention (WP-M71-03). The open question for the owner: the deadline of the
-request (30 minutes by default) is a field of the action, so the office can
-change it per stage without a migration.
+the office adds it to the chain; **who sees the button is a condition** — the
+new leaf `assignedToMe` („Zugewiesener Techniker = angemeldeter Benutzer“)
+lets only the technician of the ticket press the stage, and the minute scan
+fires nothing; the colleague decides — the browser asks for the permission and
+nothing is read without his tap; a position is a snapshot and never a track (a
+PWA cannot track in the background, native apps are out of scope per §1); the
+map is served by the instance (a proxy of the API fills the tiles of a
+configured source), so the tile server never sees the browser of the reader
+and the CSP of the app stays untouched; **everybody who may see the ticket sees
+the position while it is visible — the reporter over the QR code included**,
+and the confirmation names this circle; there is **one** deadline for the
+deletion, it is set under `/admin/legal` and counts from the closing of the
+ticket; a comment can carry a position as well — text, photo or position, and
+the switch „nur intern“ applies to all of them. The phase is split into seven
+packages: the action and the request (WP-M71-01), the condition that names the
+technician (WP-M71-02), the answer of the colleague on his phone (WP-M71-03),
+the map of the instance (WP-M71-04), the public view of the QR code
+(WP-M71-05), the deadline (WP-M71-06) and the position in the comment
+(WP-M71-07).
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

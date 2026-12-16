@@ -2,16 +2,17 @@
 
 **Chapter:** new chapter (the position of a colleague), with the changes of the
 escalation (§8), the data model (§4) and the RBAC (§3)
-**Scope:** ~250 lines
+**Scope:** ~330 lines
 **Status:** authoritative for phase 71 — it carries the content of ADR-0089 and
-is the spec of the work packages `WP-M71-01 … WP-M71-03`.
+is the spec of the work packages `WP-M71-01 … WP-M71-07`.
 `PLAN.md` §16 (phase 71) is the binding summary.
 
 The office wants to know where the technician is when a fault is reported: a
 position in the ticket, on a map, on the phone of the colleague. The colleague
 decides — he alone. This chapter describes the request for a position
-(workflow action), the answer of the colleague (the app on his phone) and the
-map of the instance that shows the answer.
+(workflow action), the answer of the colleague (the app on his phone), the map
+of the instance that shows the answer and the position as an attachment of a
+comment.
 
 The emergency rule of `PLAN.md` §2 holds unchanged: a position is no emergency
 call path, the 112 notice stays visible on every public page and no other
@@ -24,12 +25,15 @@ In scope:
 - the action `request_location` in the catalogue of the actions (§7.5) — the
   office configures it in the rule of a stage like every other action
   (ADR-0087),
+- the condition leaf `assignedToMe` — the button of the stage stands for the
+  assigned technician only,
 - the request as a task in the inbox of the colleague and as a message over
   the channels he chose (ADR-0037),
-- the answer of the colleague: the position of the browser, once, after his tap
-  and after the permission of the browser,
+- the answer of the colleague: the position of the browser, once, after his
+  tap, after the confirmation and after the permission of the browser,
 - the map of the instance: the tiles from a proxy of the API, the marker of the
-  position in the ticket view,
+  position in the ticket view **and** in the public status page of the QR code,
+- the position as an attachment of a comment,
 - the retention of the positions and their absence everywhere else.
 
 Out of scope:
@@ -38,7 +42,7 @@ Out of scope:
   native apps are out of scope (`PLAN.md` §1),
 - the position of a person who did not agree — there is no way to ask for one
   without his tap,
-- the position in the customer views, in the exports, in the statistics and in
+- the position in the CSV exports, in the statistics, in the webhooks and in
   the messages,
 - the route tracking of a vehicle or of a device.
 
@@ -51,10 +55,10 @@ came in with migration `0098`.
 
 Its configuration:
 
-| Field     | Meaning                                                              |
-| --------- | -------------------------------------------------------------------- |
-| `target`  | the colleague who is asked: `user`, `pool`, `group` or `assigned`    |
-| `minutes` | the time the request waits for the answer (default 30, maximum 1440) |
+| Field     | Meaning                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------- |
+| `target`  | the colleague who is asked: `user`, `pool`, `group` or `assigned`                            |
+| `minutes` | the time the position is **visible** to the readers of the ticket (default 30, maximum 1440) |
 
 The action carries its own condition like every action (§7.5): an action whose
 condition does not match does not run.
@@ -75,7 +79,31 @@ A rule that fires twice (the minute scan) writes one request per colleague and
 per ticket: an open request of the same colleague is not written again, the
 deadline stays.
 
-## §20.3 The data model
+## §20.3 The condition leaf `assignedToMe`
+
+The action is free to configure for everybody; **who sees the button is a
+condition**. The condition of a rule of a stage is its display condition
+(ADR-0073): the button stands in the ticket view when one of the rules of the
+stage matches the ticket as it stands before the press, and the server
+refuses the press otherwise (`stage_not_available`).
+
+The new leaf `assignedToMe` („Zugewiesener Techniker = angemeldeter Benutzer“)
+matches when the signed-in user is the technician of the ticket
+(`tickets.assigned_user_id`):
+
+- the leaf needs a new fact, `assignedUserId`, in `EscalationFacts` — the
+  facts of the escalation carry the ticket, not the reader. The press of the
+  stage knows the user (`stage-entry.ts`), the minute scan does not.
+- without the fact the leaf never matches — the rule of the scan fires
+  nothing. A rule with the leaf therefore fires **only** through the press of
+  the assigned technician.
+- the leaf takes the boolean operators `eq` and `ne` like `assigned` and
+  `paused`.
+
+The condition builder of the administration (`escalation-condition-builder.tsx`)
+offers the leaf like every other field of §7.4.
+
+## §20.4 The data model
 
 Two tables, both new (migration `0104`):
 
@@ -94,25 +122,26 @@ Two tables, both new (migration `0104`):
 | `answered_at`          | the time of the answer (nullable)                            |
 | `created_at`           | the time of the request                                      |
 
-`locations` — the answer of the colleague:
+`locations` — the position of the colleague:
 
-| Column        | Meaning                                                      |
-| ------------- | ------------------------------------------------------------ |
-| `id`          | UUID                                                         |
-| `ticket_id`   | the ticket                                                   |
-| `request_id`  | the request the position answers                             |
-| `user_id`     | the colleague who shared his position                        |
-| `latitude`    | the latitude, a double precision number (`double precision`) |
-| `longitude`   | the longitude, a double precision number                     |
-| `accuracy_m`  | the accuracy in metres the browser reported (nullable)       |
-| `captured_at` | the time the browser read the position                       |
-| `created_at`  | the time the server received the position                    |
+| Column          | Meaning                                                           |
+| --------------- | ----------------------------------------------------------------- |
+| `id`            | UUID                                                              |
+| `ticket_id`     | the ticket                                                        |
+| `request_id`    | the request the position answers (nullable for a comment)         |
+| `user_id`       | the colleague who shared his position                             |
+| `latitude`      | the latitude, a double precision number (`double precision`)      |
+| `longitude`     | the longitude, a double precision number                          |
+| `accuracy_m`    | the accuracy in metres the browser reported (nullable)            |
+| `visible_until` | the time until the position is shown to the readers of the ticket |
+| `captured_at`   | the time the browser read the position                            |
+| `created_at`    | the time the server received the position                         |
 
 The rows of `locations` are append-only: a second answer to the same request is
 a new row and the newest one is shown. The request of §20.2 is not a column of
 the ticket — the request and the answer have their own history.
 
-## §20.4 The routes and the permissions
+## §20.5 The routes and the permissions
 
 | Route                                             | Meaning                                       | Permission        |
 | ------------------------------------------------- | --------------------------------------------- | ----------------- |
@@ -142,7 +171,7 @@ The refusal route writes `declined` into the request and an internal entry into
 the history of the ticket. An expired request is written by the read of the
 request (`expired` is derived from the deadline, the write follows).
 
-## §20.5 The colleague's side
+## §20.6 The colleague's side
 
 The ticket view of the colleague shows the open request of the ticket:
 
@@ -154,33 +183,60 @@ The ticket view of the colleague shows the open request of the ticket:
 
 The press of „Standort freigeben“:
 
-1. the app asks the browser for the position
+1. a **confirmation** names the visibility (30 minutes), the deletion deadline
+   and the circle of recipients — „für alle, die das Ticket sehen dürfen, auch
+   für die Betrachter über den QR-Code“ — and asks for the consent,
+2. the app asks the browser for the position
    (`navigator.geolocation.getCurrentPosition` with a timeout of 30 seconds
    and the highest accuracy the device allows),
-2. a refusal of the browser, a timeout and an error of the device lead to the
+3. a refusal of the browser, a timeout and an error of the device lead to the
    refusal path — nothing is sent,
-3. the position is sent to the share route and the panel shows „Standort
+4. the position is sent to the share route and the panel shows „Standort
    geteilt um 14:32“.
 
 The refusal writes „Standort nicht freigegeben“ into the history of the
 ticket — the office sees that the colleague was asked and what he decided,
 without a position.
 
-## §20.6 The office's side
+## §20.7 The office's side and the public view
 
 The ticket view of the office shows:
 
 - the request with its state: „wartet auf die Freigabe“ (with the deadline),
   „freigegeben um …“, „nicht freigegeben“, „keine Antwort“,
 - the marker of the position on the map — the last answer of the colleague,
+  **while the visibility lasts**; after it the view says „Standort geteilt
+  (nicht mehr sichtbar)“,
 - the link „Karte öffnen“ to the map app of the device (the way of WP-M62-01),
   so the office reaches the position even without a tile source.
 
-The history of the ticket carries an internal entry for every answer:
-„Standort geteilt von …“ with the time, „Standort nicht freigegeben von …“.
-The entry is internal — a customer never sees a position of a colleague.
+The public status page of the QR code carries the same marker and the sentence
+„Der Techniker ist unterwegs“ — while the visibility lasts. The public route
+delivers the position **only** while `visible_until` lies ahead; after it the
+page keeps the sentence and loses the marker. The position is a public event
+of the ticket (`location_shared`), the whitelist `PUBLIC_TICKET_EVENT_TYPES`
+names it.
 
-## §20.7 The map of the instance
+The history of the ticket carries an entry for every answer: „Standort geteilt
+von …“ with the time, „Standort nicht freigegeben von …“. The entry of the
+share is **internal** — the sentence of the public page is its own thing.
+
+## §20.8 The position as an attachment of a comment
+
+The comment of a ticket carries text, a photo or a position — one of them or
+all three:
+
+- the switch „nur intern“ (ADR-0034) applies to **everything** the comment
+  carries: set, the text, the photo and the position stay in the house; not
+  set, all three are for everybody who may see the ticket — the office and the
+  reporter of the fault over the QR code,
+- a comment with a position asks **once more** before it is sent: the
+  confirmation names the storage time of the position (the deadline of
+  §20.9) and the consent of the colleague,
+- the position of a comment is visible as long as the comment is visible; it
+  is deleted with the deadline, the comment itself stays.
+
+## §20.9 The map of the instance and the deadline
 
 The map is a component of the ticket view. It needs no library of its own: the
 tiles are `<img>` elements of the same origin, the component computes the tile
@@ -204,24 +260,31 @@ The proxy of the API (`GET /api/v1/maps/tiles/:z/:x/:y.png`):
 The CSP of the app stays as it is (`default-src 'self'`): the tiles come from
 the same origin. The API sends its own headers for `/api/`.
 
-## §20.8 Data protection and retention
+**The deadline of the positions** is one setting of the administration:
+`privacy.location_retention_months` under `/admin/legal` (default 3 months).
+The clock starts at the **closing of the ticket** — the same start as the
+other retention windows of the instance (`privacy.contact_retention_months`,
+`privacy.photo_retention_months`). The retention job of the instance deletes
+the positions and the requests of a closed ticket after the window. The
+generated privacy notice names the window in its retention section.
+
+## §20.10 Data protection and retention
 
 - A position is personal data of a colleague (Art. 4 GDPR). It belongs to the
   ticket and to nothing else.
-- The position never reaches the customer views, the status page of the QR
-  code, the portal of the customer, the CSV exports, the statistics, the
-  dashboard, the webhooks and the messages.
+- The position never reaches the CSV exports, the statistics, the dashboard,
+  the webhooks and the messages.
+- The circle of recipients is every reader of the ticket — the colleagues with
+  `ticket.read` and the reporter of the fault over the QR code. The
+  confirmation of the colleague names this circle, so the consent of the
+  colleague covers it.
 - The share is an entry of the ticket history and an entry of the protocol of
   the instance (`audit_events`, ADR-0071).
-- The retention job (`apps/api/src/jobs/privacy-retention.ts`) deletes the
-  positions of a **closed** ticket after the configured window
-  (`privacy.location_retention_months`, default 3 months). The request is
-  deleted with the position.
 - The record of processing of the instance (ADR-0081) names the feature: the
-  position of a colleague, the purpose (the way to the fault), the retention
+  position of a colleague, the purpose (the way to the fault), the deadline
   and the right of the colleague to refuse.
 
-## §20.9 The limits of the browser
+## §20.11 The limits of the browser
 
 | Limit                                     | Consequence                                                       |
 | ----------------------------------------- | ----------------------------------------------------------------- |
