@@ -1,4 +1,4 @@
--- Statuses are defined in one place, the status administration (WP-M67-01).
+-- Statuses are defined in one place, the status administration (WP-M68-01).
 -- A `status_change` action of the workflow names a status, no longer a
 -- workflow stage (`toStage`, WP-M52-02): the action takes the status the event
 -- of its stage set. An action whose stage no workflow event reaches never did

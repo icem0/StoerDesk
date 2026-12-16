@@ -182,7 +182,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
     })
 
-    it('refuses a cancelled ticket and shows one in a status of the office (WP-M67-02)', async () => {
+    it('refuses a cancelled ticket and shows one in a status of the office (WP-M68-02)', async () => {
       await db
         .insert(schema.ticketStatuses)
         .values([

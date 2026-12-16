@@ -36,11 +36,11 @@ A status row has `key` (`^[A-Z][A-Z0-9_]{1,31}$`, unchanged since `0040`),
 - `is_initial` — exactly one active status carries it; a new ticket (QR form,
   internal form, API) gets it. The administration refuses to remove the flag
   from the last initial status (`422 initial_status_required`).
-- ~~`is_terminal`~~ — dropped by the owner (2026-12-16, WP-M67-02): a status
+- ~~`is_terminal`~~ — dropped by the owner (2026-12-16, WP-M68-02): a status
   carries no „final“ property. A ticket is finished when its key is `CLOSED` or
   `CANCELLED` (`CLOSED_TICKET_STATUSES` in code); „open“ everywhere (list
   filter, dashboard, customer portal, QR landing page, statistics) means
-  „status not one of those keys“. Migration `0102` drops the column (WP-M67-04).
+  „status not one of those keys“. Migration `0103` drops the column (WP-M68-04).
 
 Entering a terminal status sets `closed_at` and stops the timeline if it still
 runs; leaving it clears `closed_at`. The timer scan skips terminal tickets. No

@@ -181,7 +181,7 @@ the night.
 | `history`       | `text` (optional, 1–500 characters), no key in the administration                                                                                                                                 | one normal `comment` event in the ticket history with `{ text }` and `actor_kind = 'system'`; the server assigns the action key                                                                                                                                                                                                                                                                                                                    |
 | `status_change` | `toStatus` (the key of a row of `ticket_statuses`)                                                                                                                                                | the dispatcher sets the ticket status to that target directly (§7.13, ADR-0041); one append-only `escalation_note` event records the change with `{ rule, stage, from, to }`                                                                                                                                                                                                                                                                       |
 | `assign`        | `target` (a readiness pool, a user group or one technician, §7.14)                                                                                                                                | the one distributing action (WP-M52-05): the dispatcher runs the `offered` step of `ticket_transitions`; a pool target names the on-call person of the pool in `offered_to_user_id` and sets the offer timeout, a group target asks every technician of the group, a user target names that technician; every technician asked is notified and the technician always has to accept — the first who accepts becomes the assigned technician (§7.14) |
-| `capture_text`  | `names` (the name of the field per language: `de`, `en`), `required` (boolean), `internal` (boolean)                                                                                               | the text of a stage (ADR-0087): the press of the button of the stage asks the fields of its rule and sends the values; the dispatcher writes one entry per field into the history — the name of the field, a colon and the value („Auftragsnummer: 0815“) — with the office member who pressed the button as the author; a field that is not required and stays empty writes nothing |
+| `capture_text`  | `names` (the name of the field per language: `de`, `en`), `required` (boolean), `internal` (boolean), `pinned` (boolean, WP-M67-01)                                                                                               | the text of a stage (ADR-0087): the press of the button of the stage asks the fields of its rule and sends the values; the dispatcher writes one entry per field into the history — the name of the field, a colon and the value („Auftragsnummer: 0815“) — with the office member who pressed the button as the author; a field that is not required and stays empty writes nothing |
 
 A `notify` action with a `target` replaces the channel broadcast of the action:
 the selected user, every member of the selected readiness pool (ADR-0067), or
@@ -221,7 +221,17 @@ that fires without a press (the minute scan) has no value and writes nothing.
 The name of the stage is the label of its button (§7.10) and says nothing about
 what the stage asks.
 
-**Note visibility and the status target (WP-M52-02, WP-M67-01).** A `history`
+**Pinned fields (WP-M67-01).** A `capture_text` action carries `pinned`
+(boolean, default `false`, „Anpinnen“). The entry the dispatcher writes carries
+`payload.field = { ruleKey, key, value }`. The ticket detail answers
+`pinnedFields`: for every active pinned action of an active rule, in the order
+rule position → action position, the last value the ticket captured for it,
+with the current name of the field. The ticket view shows them at the very top
+as „Name: Wert“ („Arbeitsauftragsnummer: 0815“). A field the ticket never
+captured stands nowhere; a new capture replaces the shown value while the
+history keeps every entry; clearing `pinned` hides the field in every ticket.
+
+**Note visibility and the status target (WP-M52-02, WP-M68-01).** A `history`
 action carries `internal` (boolean, default `false`): `true` writes an
 `internal_comment` the customer never sees instead of a `comment`. A
 `status_change` action names a status of the status administration in
@@ -230,7 +240,7 @@ workflow refers to them. The dispatcher sets the status; when an active stage
 (first by position) is reached by a workflow event that sets this status, it
 writes that event with `actor_kind = 'system'` and the payload
 `{ rule, stage, from, to }`, so the stage counts as reached — otherwise one
-`escalation_note`. The former stage target `toStage` is gone: migration `0101`
+`escalation_note`. The former stage target `toStage` is gone: migration `0102`
 gives every stored action the status of its stage and the read of an older
 export does the same.
 

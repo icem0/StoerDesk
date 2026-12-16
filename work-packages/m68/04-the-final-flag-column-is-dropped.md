@@ -1,10 +1,10 @@
-# WP-M67-04: the column of the „final“ flag is dropped
+# WP-M68-04: the column of the „final“ flag is dropped
 
 format: ctx-256k
 status: done
-depends-on: WP-M67-03
-phase: 67
-milestone: m67
+depends-on: WP-M68-03
+phase: 68
+milestone: m68
 context-budget: 60k tokens
 spec: specs/03-ticket-workflow.md §3.1
 spec-lines: 20
@@ -19,9 +19,9 @@ files-write:
 
 - apps/api/src/db/schema.ts
 - apps/api/src/db/seed/statuses.ts
-- apps/api/src/db/migrations/0102_drop_status_final_flag.sql
+- apps/api/src/db/migrations/0103_drop_status_final_flag.sql
 - apps/api/src/db/migrations/meta/_journal.json
-- work-packages/m67/04-the-final-flag-column-is-dropped.md
+- work-packages/m68/04-the-final-flag-column-is-dropped.md
 
 interfaces:
 
@@ -29,7 +29,7 @@ interfaces:
 
 ## Task
 
-1. Migration `0102` drops `ticket_statuses.is_terminal`.
+1. Migration `0103` drops `ticket_statuses.is_terminal`.
 2. The schema and the seed of the statuses carry no flag.
 
 ## Non-goals

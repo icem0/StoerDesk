@@ -56,14 +56,14 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * The statuses with which a ticket is finished (WP-M67-02): closed or
+ * The statuses with which a ticket is finished (WP-M68-02): closed or
  * cancelled. A status carries no flag of its own — the system asks which status
  * a ticket has and treats it by that key. Every other status, also one the
  * office created, is open.
  */
 export const CLOSED_TICKET_STATUSES = ['CLOSED', 'CANCELLED'] as const
 
-/** `true` — the ticket with this status is finished (WP-M67-02). */
+/** `true` — the ticket with this status is finished (WP-M68-02). */
 export function isClosedTicketStatus(status: string): boolean {
   return (CLOSED_TICKET_STATUSES as readonly string[]).includes(status)
 }
@@ -75,7 +75,7 @@ const CLOSED_STATUS_LIST = sql.join(
 )
 
 /**
- * The SQL condition „the ticket of this row is open“ (WP-M67-02).
+ * The SQL condition „the ticket of this row is open“ (WP-M68-02).
  *
  * A status carries no flag of its own: a ticket is finished when its status is
  * one of `CLOSED_TICKET_STATUSES` (closed or cancelled). Every other status —

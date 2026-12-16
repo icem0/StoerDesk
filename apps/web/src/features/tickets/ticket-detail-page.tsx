@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
 import type { DisplaySettingsResponse } from '@stoerdesk/shared'
 import type { StandardTextLocale } from '@stoerdesk/shared'
 import { isInternalTicketEvent } from '@stoerdesk/shared'
+import type { MeResponse } from '@stoerdesk/shared'
 
 import { apiBaseUrl, apiFetch, ApiError } from '../../lib/api'
 import { useMe, usePermission } from '../../auth/usePermission'
@@ -82,6 +83,7 @@ export function TicketDetailPage() {
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
   const [commentConfirmOpen, setCommentConfirmOpen] = useState(false)
   const [internalComment, setInternalComment] = useState(false)
+  const [showInternalOverride, setShowInternalOverride] = useState<boolean | null>(null)
   // The colleagues the comment text mentions with `@` (ADR-0085).
   const [mentionIds, setMentionIds] = useState<string[]>([])
   const changeMentions = useCallback((ids: string[]) => setMentionIds(ids), [])
@@ -121,6 +123,26 @@ export function TicketDetailPage() {
 
   const ticketQuery = useTicket(ticketNo)
   const me = useMe()
+  const queryClient = useQueryClient()
+  const saveShowInternal = useMutation({
+    mutationFn: (value: boolean) =>
+      apiFetch<unknown>('/v1/users/me', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ historyShowInternal: value }),
+      }),
+    onSuccess: (_answer, value) => {
+      queryClient.setQueryData<MeResponse>(['me'], (current) =>
+        current === undefined
+          ? current
+          : { ...current, user: { ...current.user, historyShowInternal: value } },
+      )
+    },
+  })
+  const toggleShowInternal = (value: boolean) => {
+    setShowInternalOverride(value)
+    saveShowInternal.mutate(value)
+  }
   const mayDelete = usePermission('ticket.delete')
   const mayWriteInternal = usePermission('ticket.comment.internal')
   const { queueAction, deliverNow, discard, pendingCount, rows } = useInternalActions(ticketNo ?? '')
@@ -388,6 +410,7 @@ export function TicketDetailPage() {
   }
 
   const ticket = ticketQuery.data?.ticket
+  const pinnedFields = ticketQuery.data?.pinnedFields ?? []
   const events = ticketQuery.data?.events ?? []
   const photos = ticketQuery.data?.photos ?? []
   const timelineData = ticketQuery.data!.timeline
@@ -498,7 +521,7 @@ export function TicketDetailPage() {
    * row for it — the report entry already says that the ticket arrived
    * (WP-M14-152c).
    */
-  const historyEvents = events.filter(
+  const visibleEvents = events.filter(
     (event) =>
       !(
         event.type === 'escalated' &&
@@ -506,6 +529,18 @@ export function TicketDetailPage() {
         eventStageKey(event.payload) === firstStageKey
       ),
   )
+
+  /**
+   * The switch „Intern“ above the history (WP-M64-01): the user hides or shows
+   * the internal entries. The choice is stored in the own profile, so it follows
+   * the account from device to device; until the server answered, the switch
+   * shows the value just clicked.
+   */
+  const hasInternalEvents = visibleEvents.some((event) => isInternalTicketEvent(event.type))
+  const showInternal = showInternalOverride ?? me.data?.user?.historyShowInternal ?? true
+  const historyEvents = showInternal
+    ? visibleEvents
+    : visibleEvents.filter((event) => !isInternalTicketEvent(event.type))
 
   /**
    * The report row of a backdated ticket is a history row like every other: it
@@ -1362,6 +1397,21 @@ export function TicketDetailPage() {
           </div>
         </div>
       </div>
+      {/* The pinned fields („Anpinnen“): the last value of each pinned field
+          „Text erfassen“ of the workflow, only when the ticket captured it. */}
+      {pinnedFields.length > 0 ? (
+        <dl
+          data-testid="ticket-pinned-fields"
+          className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-accent-500/40 bg-slate-900/60 px-3 py-2 text-sm"
+        >
+          {pinnedFields.map((field) => (
+            <div key={field.key} className="flex gap-1.5" data-testid="ticket-pinned-field">
+              <dt className="text-slate-400">{locale === 'en' ? field.names.en : field.names.de}:</dt>
+              <dd className="font-medium text-slate-100 break-all">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {assignee !== null || assignmentStatus !== null ? (
         <div
           data-testid="ticket-assignment"
@@ -1577,22 +1627,26 @@ export function TicketDetailPage() {
                 <span>{ticket.reporterName ?? t('detail.field.unknown')}</span>
                 {/* The contact of the reporter, so a reply is one tap from a phone (WP-M62-01). */}
                 {ticket.reporterPhone ? (
-                  <a
-                    className="break-all text-accent-300 underline hover:text-accent-200"
-                    href={`tel:${ticket.reporterPhone.replace(/[^0-9+]/g, '')}`}
-                  >
+                  <span className="break-all">
                     <span className="text-slate-400">{t('detail.field.reporterPhone')}: </span>
-                    {ticket.reporterPhone}
-                  </a>
+                    <a
+                      className="text-accent-300 underline hover:text-accent-200"
+                      href={`tel:${ticket.reporterPhone.replace(/[^0-9+]/g, '')}`}
+                    >
+                      {ticket.reporterPhone}
+                    </a>
+                  </span>
                 ) : null}
                 {ticket.reporterEmail ? (
-                  <a
-                    className="break-all text-accent-300 underline hover:text-accent-200"
-                    href={`mailto:${ticket.reporterEmail}`}
-                  >
+                  <span className="break-all">
                     <span className="text-slate-400">{t('detail.field.reporterEmail')}: </span>
-                    {ticket.reporterEmail}
-                  </a>
+                    <a
+                      className="text-accent-300 underline hover:text-accent-200"
+                      href={`mailto:${ticket.reporterEmail}`}
+                    >
+                      {ticket.reporterEmail}
+                    </a>
+                  </span>
                 ) : null}
               </div>
             </td>
@@ -1859,11 +1913,32 @@ export function TicketDetailPage() {
 
       {/* History / Verlauf */}
       <div className="col-span-full">
-        <label className="text-xs text-slate-500 uppercase tracking-wider mb-2">
-          {t('detail.history')}
-        </label>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <label className="text-xs text-slate-500 uppercase tracking-wider">
+            {t('detail.history')}
+          </label>
+          {hasInternalEvents ? (
+            <label className="flex items-center gap-2 text-xs text-slate-400">
+              <input
+                type="checkbox"
+                role="switch"
+                data-testid="history-internal-toggle"
+                checked={showInternal}
+                onChange={(event) => toggleShowInternal(event.target.checked)}
+              />
+              <span>{t('detail.historyInternalToggle')}</span>
+            </label>
+          ) : null}
+          {hasInternalEvents ? (
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('detail.historyInternalToggle')}
+              text={t('detail.historyInternalHint')}
+            />
+          ) : null}
+        </div>
         <div data-testid="ticket-history" className="border border-slate-700 rounded divide-y divide-slate-700">
-          {events.length === 0 ? (
+          {historyRows.length === 0 ? (
             <p className="p-3 text-slate-400">{t('detail.historyEmpty')}</p>
           ) : (
             <>

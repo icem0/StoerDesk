@@ -625,7 +625,7 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('status_change'),
     /**
-     * The target status of the action (§7.5, ADR-0027, WP-M67-01): the key of a
+     * The target status of the action (§7.5, ADR-0027, WP-M68-01): the key of a
      * status of the status administration (`/admin/statuses`) — the one place
      * where statuses are defined. The dispatcher sets it directly.
      */
@@ -671,6 +671,12 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * (`internal_comment`), like the note of a `history` action.
      */
     internal: z.boolean().optional(),
+    /**
+     * `true` — „Anpinnen“: the last captured value stands at the top of the
+     * ticket view („Arbeitsauftragsnummer: 0815“) as long as the action is
+     * pinned. A ticket without a value shows nothing for the field.
+     */
+    pinned: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({

@@ -9,7 +9,7 @@ import { ticketStatuses } from '../schema'
  * missing, so an administrator keeps the statuses of the installation.
  *
  * A status carries no flag: a ticket is finished when its key is `CLOSED` or
- * `CANCELLED` (`CLOSED_TICKET_STATUSES`, WP-M67-04). The colors are `#rrggbb`;
+ * `CANCELLED` (`CLOSED_TICKET_STATUSES`, WP-M68-04). The colors are `#rrggbb`;
  * every page draws the status badge in that colour (WP-M66-01). The defaults are the colours the
  * badges had before they became configurable, and so are the names: the texts
  * the pages showed before (the built-in translation).

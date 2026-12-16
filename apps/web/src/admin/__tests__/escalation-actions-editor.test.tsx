@@ -276,7 +276,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('changes an action to a status_change action and saves it with its target status (WP-M67-01)', async () => {
+  it('changes an action to a status_change action and saves it with its target status (WP-M68-01)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -295,7 +295,7 @@ describe('the action editor of the escalation page', () => {
       (option as { value: string }).value,
       option.textContent,
     ])
-    // The active statuses of the status administration (WP-M67-01).
+    // The active statuses of the status administration (WP-M68-01).
     expect(offered).toEqual([
       ['', 'Status wählen …'],
       ['NEW', 'Neu'],
@@ -425,6 +425,45 @@ describe('the action editor of the escalation page', () => {
         names: { de: 'Auftragsnummer', en: 'Work order number' },
         required: true,
         internal: true,
+        condition: { all: [] },
+      },
+    ])
+  })
+
+  it('pins the text of a field to the top of the ticket view when the office chooses it', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'capture_text' } })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Deutsch)'), {
+      target: { value: 'Arbeitsauftragsnummer' },
+    })
+    fireEvent.change(screen.getByLabelText('Name des Feldes (Englisch)'), {
+      target: { value: 'Work order number' },
+    })
+
+    const pinned = screen.getByLabelText('Anpinnen') as HTMLInputElement
+
+    expect(pinned.checked).toBe(false)
+    fireEvent.click(pinned)
+
+    saveDraft()
+
+    await waitFor(() =>
+      expect(saved.some((entry) => JSON.stringify(entry).includes('"pinned":true'))).toBe(true),
+    )
+    const body = (saved.at(-1) ?? {}) as { rules?: { actions?: unknown[] }[] }
+    expect(body.rules?.[0]?.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'capture_text',
+        names: { de: 'Arbeitsauftragsnummer', en: 'Work order number' },
+        required: true,
+        pinned: true,
         condition: { all: [] },
       },
     ])

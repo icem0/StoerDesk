@@ -752,7 +752,7 @@ export const ticketDetailResponseSchema = z.object({
     assignmentStatus: z.enum(TICKET_ASSIGNMENT_STATUSES).nullable(),
     /**
      * The ticket is finished: its status is one of `CLOSED_TICKET_STATUSES`
-     * (WP-M67-02), the workflow is over.
+     * (WP-M68-02), the workflow is over.
      */
     statusFinal: z.boolean(),
   }),
@@ -777,6 +777,21 @@ export const ticketDetailResponseSchema = z.object({
   ),
   timeline: ticketTimelineSchema,
   pauses: z.array(ticketPauseSchema),
+  /**
+   * The pinned fields („Anpinnen“): the last value of each pinned action
+   * `capture_text` the ticket captured — shown at the top of the ticket view
+   * as „Name: Wert“. Empty when no pinned field was ever set.
+   */
+  pinnedFields: z
+    .array(
+      z.object({
+        key: z.string(),
+        names: z.object({ de: z.string(), en: z.string() }),
+        value: z.string(),
+        setAt: z.iso.datetime(),
+      }),
+    )
+    .default([]),
   /**
    * The stages the ticket can still reach (`specs/07-escalation.md` §7.10).
    * The view offers them instead of one button per workflow step; `event`
@@ -814,7 +829,7 @@ export type TicketDetailResponse = z.infer<typeof ticketDetailResponseSchema>
  * the names carry one label per locale (`de`, `en`), `color` is a Tailwind
  * color class for the status badge, `position` orders the status in lists,
  * `active` hides inactive statuses from the UI. Whether a ticket is finished
- * follows from its key (`CLOSED_TICKET_STATUSES` of the API, WP-M67-02).
+ * follows from its key (`CLOSED_TICKET_STATUSES` of the API, WP-M68-02).
  */
 export type DbTicketStatus = {
   key: string

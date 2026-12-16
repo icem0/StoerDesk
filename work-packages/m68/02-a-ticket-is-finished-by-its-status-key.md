@@ -1,10 +1,10 @@
-# WP-M67-02: a ticket is finished by its status key, not by a flag of the status
+# WP-M68-02: a ticket is finished by its status key, not by a flag of the status
 
 format: ctx-256k
 status: done
-depends-on: WP-M67-01
-phase: 67
-milestone: m67
+depends-on: WP-M68-01
+phase: 68
+milestone: m68
 context-budget: 60k tokens
 spec: specs/03-ticket-workflow.md §3.1
 spec-lines: 20
@@ -34,7 +34,7 @@ files-write:
 - apps/api/src/tickets/__tests__/object-ticket.integration.spec.ts
 - apps/api/src/dashboard/__tests__/dashboardService.integration.spec.ts
 - apps/api/src/notifications/__tests__/items-subject.integration.spec.ts
-- work-packages/m67/02-a-ticket-is-finished-by-its-status-key.md
+- work-packages/m68/02-a-ticket-is-finished-by-its-status-key.md
 
 interfaces:
 

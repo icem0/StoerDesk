@@ -116,7 +116,7 @@ describe('StatusPage', () => {
 
     expect(await screen.findByText('Neu')).toBeTruthy()
     expect(screen.getByText('Statusverwaltung')).toBeTruthy()
-    // A status carries no „final“ flag any more (WP-M67-03).
+    // A status carries no „final“ flag any more (WP-M68-03).
     expect(screen.queryByText('final')).toBeNull()
     expect(screen.getByText('inaktiv')).toBeTruthy()
     expect(screen.queryByText('Anlegen')).toBeNull()

@@ -406,7 +406,7 @@ export function EscalationPage() {
     .map((status) => status.key)
 
   /**
-   * The statuses a `status_change` action can name (WP-M67-01): the active
+   * The statuses a `status_change` action can name (WP-M68-01): the active
    * statuses of the status administration, by their display name — statuses
    * are defined only there.
    */

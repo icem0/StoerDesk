@@ -105,6 +105,8 @@ export const updateMyUserRequestSchema = z.object({
   locale: userLocaleSchema.optional(),
   theme: userThemeSchema.optional(),
   password: z.string().min(12).max(256).optional(),
+  /** The switch „Intern“ of the ticket history (WP-M64-01). */
+  historyShowInternal: z.boolean().optional(),
 })
 
 export type UserSummary = z.infer<typeof userSummarySchema>

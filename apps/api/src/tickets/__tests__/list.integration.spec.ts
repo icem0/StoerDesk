@@ -87,7 +87,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     return ticket
   }
 
-  /** Statuses of the office: both are open, a status carries no „final“ flag (WP-M67-02). */
+  /** Statuses of the office: both are open, a status carries no „final“ flag (WP-M68-02). */
   async function ensureCustomStatuses() {
     await db
       .insert(schema.ticketStatuses)
@@ -367,7 +367,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket list (integration
     })
     expect(wholeMonth.tickets.map((item) => item.ticketNo)).toContain(otherDay[0]?.ticketNo)
   })
-  it('treats only CLOSED and CANCELLED as finished, a status of the office stays open (WP-M67-02)', async () => {
+  it('treats only CLOSED and CANCELLED as finished, a status of the office stays open (WP-M68-02)', async () => {
     await ensureCustomStatuses()
 
     const reportedAt = new Date('2026-11-01T08:00:00.000Z')

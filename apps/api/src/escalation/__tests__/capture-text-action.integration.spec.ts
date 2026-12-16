@@ -36,6 +36,7 @@ type DetailBody = {
     event: string
     fields: { key: string; names: { de: string; en: string }; required: boolean }[]
   }[]
+  pinnedFields: { key: string; names: { de: string; en: string }; value: string }[]
   events: {
     type: string
     actorKind: string
@@ -145,6 +146,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         config: {
           names: { de: 'Auftragsnummer', en: 'Work order number' },
           required: true,
+          pinned: true,
         },
         condition: { all: [] },
         position: 0,
@@ -207,6 +209,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           required: true,
         },
       ])
+      // A pinned field the ticket never captured stands nowhere.
+      expect(body.pinnedFields).toEqual([])
     })
 
     it('refuses the press while the required field is empty', async () => {
@@ -240,6 +244,31 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       // The entry belongs to the office member who pressed the button.
       expect(entry?.actorKind).toBe('user')
       expect(entry?.actorName).toContain('Capture')
+    })
+
+    it('pins the captured value at the top of the ticket view', async () => {
+      const body = (await getDetail()).json<DetailBody>()
+
+      expect(body.pinnedFields).toMatchObject([
+        {
+          key: `work_order#1.${FIELD_KEY}`,
+          names: { de: 'Auftragsnummer', en: 'Work order number' },
+          value: '0815',
+        },
+      ])
+    })
+
+    it('hides the field again once the action is no longer pinned', async () => {
+      await db
+        .update(escalationActions)
+        .set({
+          config: { names: { de: 'Auftragsnummer', en: 'Work order number' }, required: true },
+        })
+        .where(eq(escalationActions.key, FIELD_KEY))
+
+      const body = (await getDetail()).json<DetailBody>()
+
+      expect(body.pinnedFields).toEqual([])
     })
   },
 )

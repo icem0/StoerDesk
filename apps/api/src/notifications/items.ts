@@ -200,7 +200,7 @@ export async function writeItems(
  */
 const poolIdOfItem = sql<string | null>`coalesce(${notificationItems.params}->>'poolId', case when ${notificationItems.params}->>'targetKind' = 'pool' then ${notificationItems.params}->>'targetId' end)`
 
-/** The ticket of a task is finished: closed or cancelled (WP-M67-02). */
+/** The ticket of a task is finished: closed or cancelled (WP-M68-02). */
 const itemIsDone = sql<boolean>`coalesce(${closedStatusCondition(tickets.status)}, false)`
 
 /** The conditions of the scope — shared by the list and its facets. */

@@ -54,7 +54,7 @@ type Db = Database['database']
  * The deadline order puts the open tickets before the finished ones (WP-M9-20):
  * the nearest deadline is on top and the closed and cancelled tickets keep the
  * last places, so the list does not start with the oldest closed ticket. A
- * ticket is finished when its status is `CLOSED` or `CANCELLED` (WP-M67-02).
+ * ticket is finished when its status is `CLOSED` or `CANCELLED` (WP-M68-02).
  */
 const OPEN_FIRST = sql`CASE WHEN ${closedStatusCondition(tickets.status)} THEN 1 ELSE 0 END`
 

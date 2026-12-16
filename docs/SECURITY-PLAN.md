@@ -102,7 +102,7 @@ areas A and B re-checked in full: no route added or removed, `PUT
 `0072_escalation_stage_condition.sql` (literal DDL), `escalation/config.ts`
 (the stage condition is parsed by the shared zod contract with the depth and
 leaf limits of §7.4 before it is written; `toStatus` is checked against the
-stored statuses, WP-M67-01), `escalation/actions.ts` (the event type written by a stage move
+stored statuses, WP-M68-01), `escalation/actions.ts` (the event type written by a stage move
 comes from the stored `reached_by` filtered by `isWorkflowEvent`, never from the
 request) and `tickets/detail.ts` / `tickets/escalation.ts` (bound Drizzle
 queries by ticket id). E: an internal note is an `internal_comment`, which the

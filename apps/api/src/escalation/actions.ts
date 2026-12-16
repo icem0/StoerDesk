@@ -94,7 +94,7 @@ function configOf(row: ActionRow): Record<string, unknown> {
 }
 
 /**
- * The workflow event of a status change (WP-M67-01): the target is a status of
+ * The workflow event of a status change (WP-M68-01): the target is a status of
  * the status administration; the dispatcher writes the event of the first
  * active stage (by position) whose event sets that status, so the stage counts
  * as reached and its clock starts. `null` when no stage leads to the status —
@@ -595,7 +595,12 @@ export async function dispatchEscalationActions(
         type: config.internal === true ? 'internal_comment' : 'comment',
         actorKind: press.actorKind,
         actorUserId: press.actorKind === 'user' ? press.actorUserId : null,
-        payload: { text: `${label}: ${value}` },
+        // `field` names the action and the bare value: the pinned fields at
+        // the top of the ticket view read the last value of the action.
+        payload: {
+          text: `${label}: ${value}`,
+          field: { ruleKey: row.ruleKey, key: row.key, value },
+        },
       })
 
       result.notes += 1

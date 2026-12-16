@@ -515,6 +515,7 @@
         "fieldNameDe": "Name des Feldes (Deutsch)",
         "fieldNameEn": "Name des Feldes (Englisch)",
         "fieldRequired": "Pflichtfeld",
+        "fieldPinned": "Anpinnen",
         "statusTarget": "Ziel-Status",
         "targetKind": "Ziel-Form",
         "targetKinds": {

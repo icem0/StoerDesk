@@ -204,7 +204,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .from(ticketEvents)
         .where(eq(ticketEvents.ticketId, ticket.id))
 
-      // The stage `review` leads to `IN_REVIEW`: its event marks it reached (WP-M67-01).
+      // The stage `review` leads to `IN_REVIEW`: its event marks it reached (WP-M68-01).
       const note = events.find((event) => {
         if (event.type !== 'review_started' || event.actorKind !== 'system') {
           return false
@@ -235,7 +235,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(stillInReview?.status).toBe('IN_REVIEW')
     })
 
-    it('sets the status of the status administration, reaches its stage and writes an internal note (WP-M67-01)', async () => {
+    it('sets the status of the status administration, reaches its stage and writes an internal note (WP-M68-01)', async () => {
       await db
         .delete(schema.escalationActions)
         .where(eq(schema.escalationActions.key, 'status_to_review'))

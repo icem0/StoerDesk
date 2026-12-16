@@ -74,7 +74,8 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m64](m64/) | Phase 64: the size of the photo stays in its tile — the bar with the size of a photo lies over the image of the ticket and never as a black band over the page (WP-M64-01) | 1 |
 | [m65](m65/) | Phase 65: the refusal is a stage of the workflow — „Ablehnen“ is a stage of the default chain, the administration chooses the workflow action of a stage, the ticket view shows no hard-coded button (WP-M65-01) | 1 |
 | [m66](m66/) | Phase 66: the status text and colour everywhere — the status administration names keyword, name per language and colour, every page draws the status as one badge from it, the stage colour is gone (WP-M66-01 … WP-M66-05) | 5 |
-| [m67](m67/) | Phase 67: statuses are one thing — the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M67-01 … WP-M67-04) | 4 |
+| [m67](m67/) | Phase 67: pinned fields of the workflow — „Anpinnen“ on the action „Text erfassen“, the last captured value at the top of the ticket view (WP-M67-01, WP-M67-02) | 2 |
+| [m68](m68/) | Phase 68: statuses are one thing — the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | 4 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -170,10 +171,12 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M66-03 | the status badge on the public pages | done | yes |
 | WP-M66-04 | the colour picker of the status form with preview | done | yes |
 | WP-M66-05 | the colour of a workflow stage is removed (migration `0100`) | done | yes |
-| WP-M67-01 | a status change of the workflow names a status of the status administration — „Ziel-Status“ instead of „Ziel-Stufe“, migration `0101` | done | yes |
-| WP-M67-02 | a ticket is finished by its status key `CLOSED`/`CANCELLED`, not by a flag of the status | done | yes |
-| WP-M67-03 | the status administration shows and sends no „final“ flag | done | yes |
-| WP-M67-04 | the column `ticket_statuses.is_terminal` is dropped (migration `0102`) | done | yes |
+| WP-M67-01 | the ticket detail answers the pinned fields — `pinned` on „Text erfassen“, `payload.field` of the entry, `pinnedFields` | done | yes |
+| WP-M67-02 | the ticket view shows the pinned fields — the checkbox „Anpinnen“, the area at the top of the ticket view | done | yes |
+| WP-M68-01 | a status change of the workflow names a status of the status administration — „Ziel-Status“ instead of „Ziel-Stufe“, migration `0101` | done | yes |
+| WP-M68-02 | a ticket is finished by its status key `CLOSED`/`CANCELLED`, not by a flag of the status | done | yes |
+| WP-M68-03 | the status administration shows and sends no „final“ flag | done | yes |
+| WP-M68-04 | the column `ticket_statuses.is_terminal` is dropped (migration `0102`) | done | yes |
 
 ## Validation
 

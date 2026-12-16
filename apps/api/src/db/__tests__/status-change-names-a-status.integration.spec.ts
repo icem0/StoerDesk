@@ -11,7 +11,7 @@ import * as schema from '../schema'
 import { seedEscalation } from '../seed-escalation'
 
 /**
- * The migration `0101_status_change_names_a_status.sql` (WP-M67-01): a
+ * The migration `0102_status_change_names_a_status.sql` (WP-M68-01): a
  * `status_change` action that named a workflow stage takes the status the event
  * of the stage sets, an action that names both keeps its status, and an action
  * whose stage reaches no workflow event is removed.
@@ -83,7 +83,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         },
       ])
 
-      await runMigration(db, '0101_status_change_names_a_status.sql')
+      await runMigration(db, '0102_status_change_names_a_status.sql')
 
       const rows = await db
         .select({ key: escalationActions.key, config: escalationActions.config })

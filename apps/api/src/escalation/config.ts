@@ -105,6 +105,7 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         names: { de: action.names.de, en: action.names.en },
         required: action.required,
         ...(action.internal === true ? { internal: true } : {}),
+        ...(action.pinned === true ? { pinned: true } : {}),
       }
     case 'assign':
       return { target: { kind: action.target.kind, id: action.target.id } }
@@ -262,8 +263,8 @@ export function normalizeEscalationRows(
 /**
  * A `status_change` action of the former shape names a workflow stage
  * (`toStage`, WP-M52-02) instead of a status. Statuses live only in the status
- * administration (WP-M67-01), so the action takes the status that the event of
- * the stage sets — the rule of the migration `0101`. A stage that no workflow
+ * administration (WP-M68-01), so the action takes the status that the event of
+ * the stage sets — the rule of the migration `0102`. A stage that no workflow
  * event reaches leaves the action without a target.
  */
 function statusChangeOfStage(

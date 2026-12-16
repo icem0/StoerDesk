@@ -211,7 +211,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
-    it('treats only closed and cancelled tickets as finished (WP-M67-02)', async () => {
+    it('treats only closed and cancelled tickets as finished (WP-M68-02)', async () => {
       await db
         .insert(schema.ticketStatuses)
         .values([

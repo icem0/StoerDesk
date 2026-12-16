@@ -493,7 +493,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.params?.fields).toEqual(['rules.0.actions.0.toStatus'])
     })
 
-    it('keeps a status_change to a status and refuses one that names only a stage (WP-M67-01)', async () => {
+    it('keeps a status_change to a status and refuses one that names only a stage (WP-M68-01)', async () => {
       const rule = (target: Record<string, string>) => ({
         rules: [
           {

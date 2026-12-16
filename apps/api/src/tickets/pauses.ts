@@ -23,7 +23,7 @@ type DbLike = Pick<Db, 'select' | 'update'>
 
 /**
  * An acknowledged ticket met its deadline (§7.2) and a closed or cancelled
- * ticket left the workflow (WP-M67-02): neither is paused.
+ * ticket left the workflow (WP-M68-02): neither is paused.
  */
 async function isPausable(_database: Db, status: string): Promise<boolean> {
   if (status === 'ACKNOWLEDGED') {

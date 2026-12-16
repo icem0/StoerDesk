@@ -12,7 +12,7 @@ import {
 import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
-import { visibleStages } from '../escalation/stage-entry'
+import { pinnedFieldsOf, readPinnedActions, visibleStages } from '../escalation/stage-entry'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -190,7 +190,7 @@ export async function getTicketDetail(
     recordedBy = actorFullNames.get(createdEvent.actorUserId) ?? null
   }
 
-  // A ticket is finished with the status `CLOSED` or `CANCELLED` (WP-M67-02).
+  // A ticket is finished with the status `CLOSED` or `CANCELLED` (WP-M68-02).
   const terminal = isClosedTicketStatus(ticketRow.status)
   const stoppedAt = ticketRow.acknowledgedAt ??
     (terminal ? (ticketRow.closedAt ?? ticketRow.updatedAt) : null)
@@ -234,6 +234,14 @@ export async function getTicketDetail(
         .filter((stage) => visible.has(stage.key))
         .map((stage) => ({ ...stage, fields: visible.get(stage.key) ?? [] }))
     })(),
+    // The pinned fields („Anpinnen“): the last captured value of each pinned
+    // action `capture_text` stands at the top of the ticket view.
+    pinnedFields: pinnedFieldsOf(await readPinnedActions(database), events).map((field) => ({
+      key: `${field.ruleKey}.${field.key}`,
+      names: field.names,
+      value: field.value,
+      setAt: field.setAt,
+    })),
     pauses: pauses.map((pause) => ({
       id: pause.id,
       ticketId: pause.ticketId,

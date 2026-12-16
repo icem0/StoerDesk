@@ -1,10 +1,10 @@
-# WP-M67-03: the status administration shows and sends no „final“ flag
+# WP-M68-03: the status administration shows and sends no „final“ flag
 
 format: ctx-256k
 status: done
-depends-on: WP-M67-02
-phase: 67
-milestone: m67
+depends-on: WP-M68-02
+phase: 68
+milestone: m68
 context-budget: 60k tokens
 spec: specs/07-escalation.md §7.9
 spec-lines: 20
@@ -30,7 +30,7 @@ files-write:
 - apps/web/src/admin/__tests__/status-page.test.tsx
 - apps/web/src/admin/__tests__/status-create-page.test.tsx
 - apps/web/src/components/__tests__/status-badge.test.tsx
-- work-packages/m67/03-the-status-form-has-no-final-flag.md
+- work-packages/m68/03-the-status-form-has-no-final-flag.md
 
 interfaces:
 

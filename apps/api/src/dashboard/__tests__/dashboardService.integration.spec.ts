@@ -414,7 +414,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('dashboard snapshot servi
     expect(snapshot.tiles.channels).toBeNull()
   })
 
-  it('counts a cancelled ticket as closed and a ticket in a custom status as open (WP-M67-02)', async () => {
+  it('counts a cancelled ticket as closed and a ticket in a custom status as open (WP-M68-02)', async () => {
     await db
       .insert(schema.ticketStatuses)
       .values({ key: 'DONE', names: { de: 'Erledigt', en: 'Done' }, position: 20 })
