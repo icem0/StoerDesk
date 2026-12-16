@@ -64,10 +64,8 @@ export function SettingsMenu({ sections }: SettingsMenuProps) {
   const hasResult = visibleSections.some((section) => section.items.length > 0)
 
   const itemClass = (isActive: boolean): string =>
-    `flex items-center gap-2 rounded-xl border px-2 py-2 transition-colors ${
-      isActive
-        ? 'border-accent-500/40 bg-accent-600/10'
-        : 'border-slate-700 bg-slate-900/60 hover:border-slate-600 hover:bg-slate-800/60'
+    `flex items-center gap-2 rounded-lg px-1 py-0.5 transition-colors ${
+      isActive ? 'bg-accent-600/10' : 'hover:bg-slate-800/60'
     }`
 
   if (!hasResult) {
@@ -109,11 +107,11 @@ export function SettingsMenu({ sections }: SettingsMenuProps) {
         )
 
         return (
-          <section key={section.key} className="flex flex-col gap-1">
-            <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-300">
+          <section key={section.key} className="panel flex flex-col gap-2 p-3 sm:p-4">
+            <h2 className="flex items-center gap-2 px-1 text-base font-semibold text-slate-100">
               {heading}
             </h2>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2">
               {items.map((item) => (
                 <li key={item.key}>
                   <SettingsMenuEntry item={item} itemClass={itemClass} />
@@ -152,7 +150,11 @@ function SettingsMenuEntry({ item, itemClass }: SettingsMenuEntryProps): ReactEl
 
   const content = (
     <>
-      {item.icon && <Icon name={item.icon} className="h-6 w-6 shrink-0" />}
+      {item.icon && (
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-600/10 text-accent-300 ring-1 ring-inset ring-accent-500/30">
+          <Icon name={item.icon} className="h-5 w-5" />
+        </span>
+      )}
       <span className="min-w-0 break-words leading-tight [hyphens:auto]">{item.label}</span>
     </>
   )
