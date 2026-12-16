@@ -46,6 +46,8 @@ type ActionShape = {
   names?: { de: string; en: string }
   /** `true` — the office has to fill the field (ADR-0087). */
   required?: boolean
+  /** `true` — „Anpinnen“: the value stands at the top of the ticket view. */
+  pinned?: boolean
   condition: unknown
 }
 
@@ -109,6 +111,7 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         ? { de: action.names.de, en: action.names.en }
         : { de: '', en: '' },
     required: 'required' in action ? action.required !== false : true,
+    pinned: 'pinned' in action ? action.pinned === true : false,
     condition: action.condition,
   }
 }
@@ -148,6 +151,7 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
       },
       required: shape.required !== false,
       ...(shape.internal === true ? { internal: true } : {}),
+      ...(shape.pinned === true ? { pinned: true } : {}),
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -628,6 +632,30 @@ export function EscalationActionEditor({
                     />
                     {t('admin.escalation.action.fieldRequired')}
                   </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-400 min-h-11">
+                    <input
+                      type="checkbox"
+                      data-testid="escalation-action-field-pinned"
+                      className="h-4 w-4"
+                      disabled={!canWrite}
+                      checked={action.pinned === true}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, pinned: event.target.checked }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                    {t('admin.escalation.action.fieldPinned')}
+                  </label>
+                  <HelpPopover
+                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    topic={t('admin.escalation.action.fieldPinned')}
+                    text={t('help:escalation.pinnedField')}
+                  />
                   <label className="text-xs text-slate-400">
                     {t('admin.escalation.action.visibility')}
                     <select

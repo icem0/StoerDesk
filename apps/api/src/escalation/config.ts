@@ -106,6 +106,7 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         names: { de: action.names.de, en: action.names.en },
         required: action.required,
         ...(action.internal === true ? { internal: true } : {}),
+        ...(action.pinned === true ? { pinned: true } : {}),
       }
     case 'assign':
       return { target: { kind: action.target.kind, id: action.target.id } }

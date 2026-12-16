@@ -678,6 +678,12 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * (`internal_comment`), like the note of a `history` action.
      */
     internal: z.boolean().optional(),
+    /**
+     * `true` — „Anpinnen“: the last captured value stands at the top of the
+     * ticket view („Arbeitsauftragsnummer: 0815“) as long as the action is
+     * pinned. A ticket without a value shows nothing for the field.
+     */
+    pinned: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({

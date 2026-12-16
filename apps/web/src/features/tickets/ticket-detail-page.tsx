@@ -388,6 +388,7 @@ export function TicketDetailPage() {
   }
 
   const ticket = ticketQuery.data?.ticket
+  const pinnedFields = ticketQuery.data?.pinnedFields ?? []
   const events = ticketQuery.data?.events ?? []
   const photos = ticketQuery.data?.photos ?? []
   const timelineData = ticketQuery.data!.timeline
@@ -1362,6 +1363,21 @@ export function TicketDetailPage() {
           </div>
         </div>
       </div>
+      {/* The pinned fields („Anpinnen“): the last value of each pinned field
+          „Text erfassen“ of the workflow, only when the ticket captured it. */}
+      {pinnedFields.length > 0 ? (
+        <dl
+          data-testid="ticket-pinned-fields"
+          className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-accent-500/40 bg-slate-900/60 px-3 py-2 text-sm"
+        >
+          {pinnedFields.map((field) => (
+            <div key={field.key} className="flex gap-1.5" data-testid="ticket-pinned-field">
+              <dt className="text-slate-400">{locale === 'en' ? field.names.en : field.names.de}:</dt>
+              <dd className="font-medium text-slate-100 break-all">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {assignee !== null || assignmentStatus !== null ? (
         <div
           data-testid="ticket-assignment"
