@@ -89,7 +89,7 @@ export function CustomersSettingsPage() {
         </div>
       </div>
 
-      <Link className="text-sm text-sky-300 underline" to="/settings">
+      <Link className="back-link" to="/settings">
         {t('admin.back')}
       </Link>
 
