@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, or } from 'drizzle-orm'
 
 import { loadEnv } from '../config/env'
 import type { Database } from '../db/client'
@@ -348,6 +348,12 @@ export async function acceptSwap(
     throw new OncallSwapError(403, 'forbidden', { fields: ['actorUserId'] })
   }
 
+  // A swap asked of one colleague is that colleague's to take (WP-M69-01);
+  // a swap asked of the whole pool goes to its first member.
+  if (swap.targetUserId !== null && swap.targetUserId !== actorUserId) {
+    throw new OncallSwapError(403, 'forbidden', { fields: ['actorUserId'] })
+  }
+
   const requiresAdminApproval = await loadSwapRequiresAdminApproval(database)
 
   return await database.transaction(async (tx) => {
@@ -652,3 +658,120 @@ function acceptedUserId(row: {
 }
 
 export type { OnCallShiftState } from '../db/schema'
+
+export type SwapInboxItem = SwapResult & {
+  shift: { id: string; poolId: string; poolName: string; startsAt: Date; endsAt: Date }
+  requestedBy: { givenName: string; familyName: string; email: string } | null
+}
+
+/**
+ * The swaps of the personal inbox (WP-M69-01, `specs/04-oncall.md` §4a.5.1):
+ * `swapOffers` are the pending requests of colleagues the caller may accept —
+ * asked of the caller by name, or of the whole pool the caller is a member
+ * of — and `mySwaps` the open requests the caller sent or accepted (pending or
+ * waiting for the approval of the admin). Only shifts that have not started.
+ */
+export async function listSwapInbox(
+  database: Db,
+  userId: string,
+  options: { withNames: boolean },
+): Promise<{ swapOffers: SwapInboxItem[]; mySwaps: SwapInboxItem[] }> {
+  const rows = await database
+    .select({
+      id: oncallSwapRequests.id,
+      shiftId: oncallSwapRequests.shiftId,
+      requestedByUserId: oncallSwapRequests.requestedByUserId,
+      targetUserId: oncallSwapRequests.targetUserId,
+      status: oncallSwapRequests.status,
+      acceptedByUserId: oncallSwapRequests.acceptedByUserId,
+      acceptedAt: oncallSwapRequests.acceptedAt,
+      approvedByUserId: oncallSwapRequests.approvedByUserId,
+      approvedAt: oncallSwapRequests.approvedAt,
+      createdAt: oncallSwapRequests.createdAt,
+      updatedAt: oncallSwapRequests.updatedAt,
+      poolId: oncallShifts.poolId,
+      poolName: oncallPools.name,
+      startsAt: oncallShifts.startsAt,
+      endsAt: oncallShifts.endsAt,
+      requesterGivenName: users.givenName,
+      requesterFamilyName: users.familyName,
+      requesterEmail: users.email,
+    })
+    .from(oncallSwapRequests)
+    .innerJoin(oncallShifts, eq(oncallShifts.id, oncallSwapRequests.shiftId))
+    .innerJoin(oncallPools, eq(oncallPools.id, oncallShifts.poolId))
+    .leftJoin(users, eq(users.id, oncallSwapRequests.requestedByUserId))
+    .where(
+      and(
+        inArray(oncallSwapRequests.status, [...CLOSEABLE_STATES]),
+        gt(oncallShifts.startsAt, new Date()),
+        or(
+          eq(oncallSwapRequests.status, 'PENDING'),
+          eq(oncallSwapRequests.requestedByUserId, userId),
+          eq(oncallSwapRequests.acceptedByUserId, userId),
+        ),
+      ),
+    )
+    .orderBy(asc(oncallShifts.startsAt), asc(oncallSwapRequests.id))
+
+  const membership = new Map<string, boolean>()
+  const swapOffers: SwapInboxItem[] = []
+  const mySwaps: SwapInboxItem[] = []
+
+  for (const row of rows) {
+    const item: SwapInboxItem = {
+      id: row.id,
+      shiftId: row.shiftId,
+      requestedByUserId: row.requestedByUserId,
+      targetUserId: row.targetUserId,
+      status: row.status,
+      acceptedByUserId: row.acceptedByUserId,
+      acceptedAt: row.acceptedAt,
+      approvedByUserId: row.approvedByUserId,
+      approvedAt: row.approvedAt,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      shift: {
+        id: row.shiftId,
+        poolId: row.poolId,
+        poolName: row.poolName,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+      },
+      requestedBy:
+        options.withNames && row.requesterEmail !== null
+          ? {
+              givenName: row.requesterGivenName ?? '',
+              familyName: row.requesterFamilyName ?? '',
+              email: row.requesterEmail,
+            }
+          : null,
+    }
+
+    if (row.requestedByUserId === userId || row.acceptedByUserId === userId) {
+      mySwaps.push(item)
+      continue
+    }
+
+    if (row.status !== 'PENDING') {
+      continue
+    }
+
+    if (row.targetUserId !== null) {
+      if (row.targetUserId === userId) {
+        swapOffers.push(item)
+      }
+      continue
+    }
+
+    if (!membership.has(row.poolId)) {
+      membership.set(row.poolId, (await poolMembers(database, row.poolId)).has(userId))
+    }
+
+    if (membership.get(row.poolId) === true) {
+      swapOffers.push(item)
+    }
+  }
+
+  return { swapOffers, mySwaps }
+}

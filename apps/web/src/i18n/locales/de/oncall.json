@@ -39,6 +39,14 @@
     "list": {
       "showAll": "Weitere {{count}} anzeigen",
       "showLess": "Weniger anzeigen"
+    },
+    "inbox": {
+      "kindSwapPool": "Tauschanfrage an den Pool",
+      "kindSwapPoolFrom": "Tauschanfrage von {{name}} an den Pool",
+      "kindSwapYou": "Tauschanfrage an dich",
+      "kindSwapYouFrom": "Tauschanfrage von {{name}} an dich",
+      "swapTaken": "Schicht übernommen.",
+      "swapAcceptedPending": "Tausch angenommen. Er wird wirksam, sobald die Bereitschaftsleitung ihn freigibt."
     }
   },
   "admin": {
