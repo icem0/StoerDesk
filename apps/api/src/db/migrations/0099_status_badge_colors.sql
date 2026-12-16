@@ -3,7 +3,10 @@
 -- `ticket_statuses`. A status that still carries the colour of the first seed
 -- gets the colour its badge has shown so far (the badges used fixed colours
 -- until now), so nothing looks different after the update. A colour the
--- administration chose stays.
+-- administration chose stays. The same holds for the names: a status that
+-- still carries the name of the first seed gets the text its badge showed
+-- (the built-in translation), so „Quittiert“ reads „Rückmeldung erfolgt“ as
+-- before.
 
 UPDATE "ticket_statuses" SET "color" = v.new_color
 FROM (VALUES
@@ -18,3 +21,11 @@ FROM (VALUES
   ('CANCELLED', '#f43f5e', '#fda4af')
 ) AS v(key, old_color, new_color)
 WHERE "ticket_statuses"."key" = v.key AND lower("ticket_statuses"."color") = v.old_color;
+--> statement-breakpoint
+UPDATE "ticket_statuses" SET "names" = v.new_names::jsonb
+FROM (VALUES
+  ('IN_REVIEW', '{"de":"In Prüfung","en":"In Review"}', '{"de":"In Prüfung","en":"In review"}'),
+  ('ACKNOWLEDGED', '{"de":"Quittiert","en":"Acknowledged"}', '{"de":"Rückmeldung erfolgt","en":"Acknowledged"}'),
+  ('CLOSED', '{"de":"Geschlossen","en":"Closed"}', '{"de":"Abgeschlossen","en":"Closed"}')
+) AS v(key, old_names, new_names)
+WHERE "ticket_statuses"."key" = v.key AND "ticket_statuses"."names" = v.old_names::jsonb;

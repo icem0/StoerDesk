@@ -11,7 +11,8 @@ import { ticketStatuses } from '../schema'
  * `is_terminal` marks a status after which a ticket leaves the workflow
  * (`CLOSED`, `CANCELLED`). The colors are `#rrggbb`; every page draws the
  * status badge in that colour (WP-M66-01). The defaults are the colours the
- * badges had before they became configurable.
+ * badges had before they became configurable, and so are the names: the texts
+ * the pages showed before (the built-in translation).
  */
 
 export type TicketStatusSeedResult = {
@@ -39,7 +40,7 @@ const DEFAULT_STATUSES: readonly {
   },
   {
     key: 'IN_REVIEW',
-    names: { de: 'In Prüfung', en: 'In Review' },
+    names: { de: 'In Prüfung', en: 'In review' },
     color: '#93c5fd',
     position: 2,
     active: true,
@@ -79,7 +80,7 @@ const DEFAULT_STATUSES: readonly {
   },
   {
     key: 'ACKNOWLEDGED',
-    names: { de: 'Quittiert', en: 'Acknowledged' },
+    names: { de: 'Rückmeldung erfolgt', en: 'Acknowledged' },
     color: '#a7f3d0',
     position: 7,
     active: true,
@@ -87,7 +88,7 @@ const DEFAULT_STATUSES: readonly {
   },
   {
     key: 'CLOSED',
-    names: { de: 'Geschlossen', en: 'Closed' },
+    names: { de: 'Abgeschlossen', en: 'Closed' },
     color: '#94a3b8',
     position: 8,
     active: true,
