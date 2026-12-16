@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, UNSAFE_DataRouterContext, useBlocker } from 'react-router-dom'
 import type { TFunction } from 'i18next'
 import {
+  ESCALATION_STAGE_EVENTS,
   escalationFirstStageKey,
   escalationRuleConfigSchema,
   escalationStagesBodySchema,
@@ -825,6 +826,13 @@ export function EscalationPage() {
                           />
                           {t('admin.escalation.stage.active')}
                         </label>
+                        <StageEventSelect
+                          disabled={!canWrite}
+                          value={stage.reachedBy?.[0] ?? ''}
+                          onChange={(event) =>
+                            saveStage(key, { reachedBy: event === '' ? [] : [event] })
+                          }
+                        />
                         {/* The colour of the stage (WP-M54-05) — a marker beside its name. */}
                         <label className="flex min-h-11 flex-col text-xs text-slate-400">
                           {t('admin.escalation.stage.color')}
@@ -1073,6 +1081,7 @@ export function AddStageForm({
   const [nameDe, setNameDe] = useState('')
   const [nameEn, setNameEn] = useState('')
   const [active, setActive] = useState(true)
+  const [stageEvent, setStageEvent] = useState('')
   const [invalid, setInvalid] = useState(false)
 
   const firstStageKey = escalationFirstStageKey(stages)
@@ -1097,13 +1106,14 @@ export function AddStageForm({
       position: Math.min(20, Math.max(0, ...stages.map((stage) => stage.position)) + 1),
       active,
       predecessor: firstStageKey,
-      reachedBy: [],
+      reachedBy: stageEvent === '' ? [] : [stageEvent],
     })
     setKey('')
     setKeyTouched(false)
     setNameDe('')
     setNameEn('')
     setActive(true)
+    setStageEvent('')
   }
 
   return (
@@ -1163,6 +1173,7 @@ export function AddStageForm({
           />
           {t('admin.escalation.stage.active')}
         </label>
+        <StageEventSelect value={stageEvent} onChange={setStageEvent} />
         <button
           className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
           type="submit"
@@ -1176,6 +1187,49 @@ export function AddStageForm({
         </p>
       ) : null}
     </form>
+  )
+}
+
+/**
+ * The action of a stage (WP-M65-01): the workflow event the button of the
+ * stage writes in the ticket view — „Ablehnen“ among them. A stage without an
+ * action has no button; it only escalates. An event outside the offered list
+ * that a stage already names stays selectable, so the form never drops it.
+ */
+export function StageEventSelect({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string
+  onChange: (event: string) => void
+  disabled?: boolean
+}) {
+  const { t } = useTranslation('settings')
+  const events: string[] = [...ESCALATION_STAGE_EVENTS]
+
+  if (value !== '' && !events.includes(value)) {
+    events.push(value)
+  }
+
+  return (
+    <label className="flex flex-col text-xs text-slate-400">
+      {t('admin.escalation.stage.event')}
+      <select
+        className="min-h-11 w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+        data-testid="escalation-stage-event"
+        disabled={disabled}
+        value={value}
+        onChange={(change) => onChange(change.target.value)}
+      >
+        <option value="">{t('admin.escalation.stage.eventNone')}</option>
+        {events.map((entry) => (
+          <option key={entry} value={entry}>
+            {t(`admin.escalation.stage.events.${entry}`, { defaultValue: entry })}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 

@@ -74,6 +74,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .update(escalationStages)
         .set({ position: 5 })
         .where(eq(escalationStages.key, 'acknowledgement'))
+      // The stage of the refusal follows the chain (WP-M65-01): it moves one
+      // place forward with it, the migration moves it back.
+      await db
+        .update(escalationStages)
+        .set({ position: 6 })
+        .where(eq(escalationStages.key, 'decline'))
     }
 
     it('anchors the installed chain at the stage new', async () => {

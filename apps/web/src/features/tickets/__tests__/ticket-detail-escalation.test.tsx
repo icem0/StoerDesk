@@ -230,16 +230,32 @@ describe('TicketDetailPage stage buttons', () => {
     ).toBeTruthy()
   })
 
-  it('keeps the actions that are no milestone as buttons', async () => {
+  it('shows no hard-coded refusal: only the stages of the workflow stand (WP-M65-01)', async () => {
     renderPage('OFFERED', stages('acceptance', { de: 'Angenommen', en: 'Accepted' },
       ['accepted']))
 
     await waitFor(() => expect(stageEvents()).toStrictEqual(['accepted']))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Ablehnen' })).toBeTruthy(),
-    )
     expect(screen.getByRole('button', { name: 'Angenommen' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Annehmen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ablehnen' })).toBeNull()
+  })
+
+  it('the refusal stage of the workflow asks the reason and declines (WP-M65-01)', async () => {
+    const { writes, bodies } = renderPage(
+      'OFFERED',
+      stages('decline', { de: 'Ablehnen', en: 'Decline' }, ['declined']),
+    )
+
+    await waitFor(() => expect(stageEvents()).toStrictEqual(['declined']))
+    fireEvent.click(screen.getByRole('button', { name: 'Ablehnen' }))
+
+    const reason = await screen.findByPlaceholderText('Ablehnungsgrund (mind. 5 Zeichen):')
+    fireEvent.change(reason, { target: { value: 'Kein Material vor Ort' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toBe('decline')
+    expect(bodies[0]?.reason).toBe('Kein Material vor Ort')
   })
 
   it('asks the field of the stage and sends the value (ADR-0087)', async () => {

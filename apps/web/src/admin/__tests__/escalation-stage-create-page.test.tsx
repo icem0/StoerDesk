@@ -167,4 +167,32 @@ describe('EscalationStageCreatePage', () => {
     )
     expect(await screen.findByText(adminMarker)).toBeTruthy()
   })
+
+  it('gives the new stage the action „Ablehnen“ of the workflow (WP-M65-01)', async () => {
+    void i18n.changeLanguage('de')
+    const writes = renderPage()
+
+    const add = await screen.findByTestId('escalation-stage-add')
+    const action = within(add).getByLabelText('Workflow-Aktion') as HTMLSelectElement
+
+    expect(Array.from(action.options).map((option) => option.textContent)).toContain('Ablehnen')
+
+    fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), {
+      target: { value: 'Ablehnen' },
+    })
+    fireEvent.change(within(add).getByLabelText('Name (Englisch)'), {
+      target: { value: 'Decline' },
+    })
+    fireEvent.change(action, { target: { value: 'declined' } })
+    fireEvent.submit(add)
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+
+    const added = (
+      writes[0]?.body as { stages: { key: string; reachedBy: string[] }[] }
+    ).stages.at(-1)
+
+    expect(added?.key).toBe('ablehnen')
+    expect(added?.reachedBy).toEqual(['declined'])
+  })
 })
