@@ -236,6 +236,7 @@
       "oncall_shift_not_found": "The shift was not found.",
       "oncall_shift_locked": "The shift stays in the history: it held the readiness or it has already started.",
       "oncall_shift_started": "The shift has already started.",
+      "oncall_shift_ended": "The shift is over — its readiness has passed.",
       "oncall_invalid_shift_state": "The shift cannot be changed in this state — it has no technician.",
       "oncall_default_pool_not_active": "The default pool must be active.",
       "oncall_range_too_large": "The selected range is too large.",
@@ -311,7 +312,7 @@
         "shift_claimed": "Taken from the pool"
       },
       "offer": "Offer",
-      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it.",
+      "offerHint": "The shift is offered without a technician to every member of the pool or of the chosen group; whoever takes it first holds it — even when the week has already begun.",
       "offered": "Offered to the pool",
       "offerTarget": "Offer to",
       "offerTargetPool": "the pool of the shift",

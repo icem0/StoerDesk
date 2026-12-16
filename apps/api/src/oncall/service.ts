@@ -837,12 +837,12 @@ const shiftColumns = {
 /**
  * Offers a shift to its pool (`specs/04-oncall.md` §4a.11.1, ADR-0078).
  *
- * A shift that holds no duty and has not started goes back to `UNFILLED`
- * without a technician and waits for a member of its pool. A technician who had
- * the published or the drafted shift learns that it went back to the pool; a
- * technician who declined it declined it himself. Every member of the pool
- * receives `oncall.offered`. A shift that is offered already is answered
- * unchanged.
+ * A shift that holds no duty and whose duty still lies ahead goes back to
+ * `UNFILLED` without a technician and waits for a member of its pool. A
+ * technician who had the published or the drafted shift learns that it went
+ * back to the pool; a technician who declined it declined it himself. Every
+ * member of the pool receives `oncall.offered`. A shift that is offered
+ * already is answered unchanged.
  */
 export async function offerShift(
   database: Db,
@@ -865,8 +865,11 @@ export async function offerShift(
     throw new OncallServiceError(404, 'oncall_shift_not_found', { fields: ['id'] })
   }
 
-  if (shift.startsAt <= new Date()) {
-    throw new OncallServiceError(409, 'oncall_shift_started', { shiftId })
+  // The duty of the shift must still lie ahead (ADR-0088): the plan of a pool
+  // is one shift per week (ADR-0080), so the shift starts on Monday and runs
+  // to Friday — an unstaffed week may be offered while the week lasts.
+  if (shift.endsAt <= new Date()) {
+    throw new OncallServiceError(409, 'oncall_shift_ended', { shiftId })
   }
 
   // The same target again answers the shift unchanged; another target
@@ -1011,14 +1014,16 @@ export async function claimShift(
           eq(oncallShifts.id, shiftId),
           isNotNull(oncallShifts.offeredAt),
           isNull(oncallShifts.userId),
-          gt(oncallShifts.startsAt, now),
+          // The duty of the shift must still lie ahead (ADR-0088): the claim
+          // of a week that has begun is the acceptance of the rest of it.
+          gt(oncallShifts.endsAt, now),
         ),
       )
       .returning(shiftColumns)
 
     if (claimed === undefined) {
-      if (shift.startsAt <= now) {
-        throw new OncallServiceError(409, 'oncall_shift_started', { shiftId })
+      if (shift.endsAt <= now) {
+        throw new OncallServiceError(409, 'oncall_shift_ended', { shiftId })
       }
 
       throw new OncallServiceError(
@@ -1043,7 +1048,7 @@ export async function claimShift(
 
 /**
  * The open offers of the pools the user is a member of (§4a.11.1): offered
- * shifts without a technician that have not started, oldest first.
+ * shifts without a technician whose duty still lies ahead, oldest first.
  */
 export async function listOffers(database: Db, userId: string): Promise<ShiftResult[]> {
   const rows = await database
@@ -1053,7 +1058,8 @@ export async function listOffers(database: Db, userId: string): Promise<ShiftRes
       and(
         isNotNull(oncallShifts.offeredAt),
         isNull(oncallShifts.userId),
-        gt(oncallShifts.startsAt, new Date()),
+        // The duty of the shift must still lie ahead (ADR-0088).
+        gt(oncallShifts.endsAt, new Date()),
       ),
     )
     .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.id))

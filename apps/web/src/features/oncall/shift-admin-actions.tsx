@@ -221,12 +221,12 @@ export function ShiftAdminActions(props: {
     remove.isPending ||
     remind.isPending ||
     offer.isPending
-  // A shift that holds no duty and has not started may be offered to its pool;
-  // an offered shift waits for a member (§4a.11.1).
+  // A shift that holds no duty and whose duty still lies ahead may be offered
+  // to its pool; an offered shift waits for a member (§4a.11.1, ADR-0088).
   const offered = props.shift.offeredAt !== null && props.shift.offeredAt !== undefined
   const offerable =
     ['UNFILLED', 'DRAFT', 'PLANNED', 'DECLINED'].includes(props.shift.state) &&
-    new Date(props.shift.startsAt).getTime() > now
+    new Date(props.shift.endsAt).getTime() > now
   // A confirmed or swapped shift that started stays locked for the delete
   // (ADR-0058): a shift that has not started is released by the delete.
   const started = new Date(props.shift.startsAt).getTime() <= now
@@ -458,6 +458,10 @@ export function ShiftAdminActions(props: {
 
     if (cause instanceof ApiError && cause.code === 'oncall_shift_started') {
       return t('admin.errors.oncall_shift_started')
+    }
+
+    if (cause instanceof ApiError && cause.code === 'oncall_shift_ended') {
+      return t('admin.errors.oncall_shift_ended')
     }
 
     return t('admin.errors.unknown')

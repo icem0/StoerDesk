@@ -288,19 +288,62 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ).toBe(true)
     })
 
-    it('refuses to offer a confirmed or a started shift', async () => {
+    it('refuses to offer a confirmed shift and a shift whose duty is over', async () => {
       const confirmed = await shiftAt(9, { userId: techId, state: 'CONFIRMED' })
-      const started = await shiftAt(-1)
+      const over = await shiftAt(-1)
 
       const refusedConfirmed = await post(
         cookies['admin'],
         `/api/v1/oncall/shifts/${confirmed}/offer`,
       )
-      const refusedStarted = await post(cookies['admin'], `/api/v1/oncall/shifts/${started}/offer`)
+      const refusedOver = await post(cookies['admin'], `/api/v1/oncall/shifts/${over}/offer`)
 
       expect(refusedConfirmed.statusCode).toBe(409)
-      expect(refusedStarted.statusCode).toBe(409)
-      expect(refusedStarted.json<{ code: string }>().code).toBe('oncall_shift_started')
+      expect(refusedOver.statusCode).toBe(409)
+      expect(refusedOver.json<{ code: string }>().code).toBe('oncall_shift_ended')
+    })
+
+    it('offers a shift whose duty has begun and lets a member take it (ADR-0088)', async () => {
+      // The plan of a pool is one shift per week (ADR-0080): the shift started
+      // on Monday, but its duty lasts until Friday. The week may still be
+      // offered to the pool and a member may take it.
+      const shiftId = await shiftAt(-1, {
+        startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      })
+
+      const offered = await post(cookies['admin'], `/api/v1/oncall/shifts/${shiftId}/offer`)
+
+      expect(offered.statusCode).toBe(200)
+      expect(offered.json<{ state: string; userId: string | null }>()).toMatchObject({
+        state: 'UNFILLED',
+        userId: null,
+      })
+
+      const listed = await app.inject({
+        method: 'GET',
+        url: '/api/v1/oncall/offers',
+        headers: { cookie: cookies['tech'] },
+      })
+
+      expect(listed.json<{ shifts: { id: string }[] }>().shifts.map((s) => s.id)).toContain(shiftId)
+
+      const claimed = await post(cookies['tech'], `/api/v1/oncall/shifts/${shiftId}/claim`)
+
+      expect(claimed.statusCode).toBe(200)
+      expect(claimed.json<{ state: string; userId: string }>()).toMatchObject({
+        state: 'CONFIRMED',
+        userId: techId,
+      })
+    })
+
+    it('refuses the claim of a shift whose duty is over', async () => {
+      const shiftId = await shiftAt(-1)
+
+      const claimed = await post(cookies['tech'], `/api/v1/oncall/shifts/${shiftId}/claim`)
+
+      expect(claimed.statusCode).toBe(409)
+      expect(claimed.json<{ code: string }>().code).toBe('oncall_shift_ended')
     })
 
     it('ends the offer when the admin assigns the shift', async () => {

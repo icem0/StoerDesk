@@ -44,6 +44,7 @@ const handledErrorCodes = [
   'oncall_shift_not_found',
   'oncall_shift_locked',
   'oncall_shift_started',
+  'oncall_shift_ended',
   'oncall_range_too_large',
   'oncall_range_invalid',
   'oncall_shift_unassigned',
@@ -496,6 +497,12 @@ export function PlanningSection({
   )
   const started = (shift: OnCallShift) => new Date(shift.startsAt) <= new Date()
   /**
+   * The duty of the shift is over (ADR-0088): the plan of a pool is one shift
+   * per week (ADR-0080), so a shift that has begun may still be offered while
+   * its week lasts.
+   */
+  const ended = (shift: OnCallShift) => new Date(shift.endsAt) <= new Date()
+  /**
    * The delete of a shift (ADR-0047, ADR-0058): a shift that has not started
    * is released by the delete — also a confirmed one. A shift that started
    * keeps its place in the history: a confirmed or a swapped shift, and a
@@ -865,7 +872,7 @@ export function PlanningSection({
                           ) : null}
                           {mayAdmin &&
                           (OFFERABLE.has(shift.state) || choiceOf(shift).startsWith('offer:')) &&
-                          !started(shift) ? (
+                          !ended(shift) ? (
                             <optgroup label={t('admin.grid.offerGroup')}>
                               <option value="offer:pool">
                                 {t('admin.grid.offerToPool', { pool: pool?.name ?? '—' })}

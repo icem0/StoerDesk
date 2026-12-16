@@ -13,7 +13,8 @@ import { useShiftActions } from './use-shift-actions'
  * A shift that waits for the own user — assigned to him and still drafted or
  * planned — offers „Bestätigen“; a shift offered to a pool without a
  * technician offers „Übernehmen“ (the first claim wins, the server checks the
- * membership). Both need `oncall.confirm` and a shift that has not started.
+ * membership). Both need `oncall.confirm`. The confirmation needs a shift that
+ * has not started, the claim a shift whose duty still lies ahead (ADR-0088).
  * Otherwise the block renders nothing.
  */
 export function ShiftAnswerActions(props: { shift: OnCallShift; onChanged?: () => void }) {
@@ -41,23 +42,35 @@ export function ShiftAnswerActions(props: { shift: OnCallShift; onChanged?: () =
             ? t('readiness.offers.taken')
             : cause instanceof ApiError && cause.code === 'oncall_shift_started'
               ? t('admin.errors.oncall_shift_started')
-              : cause instanceof ApiError && cause.status === 403
-                ? t('readiness.answer.notMember')
-                : t('admin.errors.unknown'),
+              : cause instanceof ApiError && cause.code === 'oncall_shift_ended'
+                ? t('admin.errors.oncall_shift_ended')
+                : cause instanceof ApiError && cause.status === 403
+                  ? t('readiness.answer.notMember')
+                  : t('admin.errors.unknown'),
       })
     },
   })
 
   const meId = me.data?.user?.id
   const started = new Date(props.shift.startsAt).getTime() <= now
+  // The offer of a shift stays open while its duty lasts (ADR-0088): the plan
+  // of a pool is one shift per week (ADR-0080), so a week that has begun may
+  // still be taken over by a member of the pool.
+  const ended = new Date(props.shift.endsAt).getTime() <= now
 
-  if (!mayConfirm || started || meId === undefined) {
+  if (!mayConfirm || meId === undefined) {
     return message === null ? null : <Message message={message} />
   }
 
   const own =
-    props.shift.userId === meId && (props.shift.state === 'DRAFT' || props.shift.state === 'PLANNED')
-  const offered = props.shift.userId === null && props.shift.offeredAt !== null && props.shift.offeredAt !== undefined
+    props.shift.userId === meId &&
+    (props.shift.state === 'DRAFT' || props.shift.state === 'PLANNED') &&
+    !started
+  const offered =
+    props.shift.userId === null &&
+    props.shift.offeredAt !== null &&
+    props.shift.offeredAt !== undefined &&
+    !ended
 
   if (!own && !offered) {
     return message === null ? null : <Message message={message} />
