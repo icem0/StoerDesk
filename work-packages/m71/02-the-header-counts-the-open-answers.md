@@ -1,7 +1,7 @@
 # WP-M71-02: the header counts the open answers
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M71-01
 phase: 71
 context-budget: 40k tokens
@@ -52,6 +52,7 @@ disappears when it is empty.
 
 ## Handoff
 
-- Files changed: see `files-write`.
+- Files changed: see `files-write`; the swap inbox and the header badge are one change of this branch (PR for WP-M71-01 … 02).
 - Interfaces added: the count beside „Bereitschaft“.
-- Verified: —
+- Verified: API integration tests of the swaps and offers (67), web tests of the readiness and the shell (192), typecheck, i18n check, WP check.
+- Follow-up WP: none.

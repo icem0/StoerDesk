@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { LoginForm } from '../auth/login-form'
-import { useMe } from '../auth/usePermission'
+import { useMe, usePermission } from '../auth/usePermission'
+import { inboxCount, useOncallInbox } from '../features/oncall/use-oncall-inbox'
 import { LegalFooter } from '../features/legal/legal-footer'
 import { apiFetch } from '../lib/api'
 import { AlarmBanner } from './alarm-banner'
@@ -127,6 +128,32 @@ function SettingsLink() {
   )
 }
 
+/**
+ * The number of readiness entries that wait for the answer of the user
+ * (WP-M71-02): own shifts to confirm, offers of the pool and swap requests of
+ * colleagues. Nothing without `oncall.read` or without an open entry.
+ */
+function OncallTodoBadge() {
+  const { t } = useTranslation('common')
+  const mayRead = usePermission('oncall.read')
+  const inbox = useOncallInbox()
+  const count = mayRead ? inboxCount(inbox.data) : 0
+
+  if (count === 0) {
+    return null
+  }
+
+  return (
+    <span
+      aria-label={t('app.nav.oncallTodo', { count })}
+      className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-slate-950"
+      data-testid="nav-oncall-todo"
+    >
+      {count}
+    </span>
+  )
+}
+
 export function Shell() {
   const { t } = useTranslation('common')
   const me = useMe()
@@ -243,6 +270,7 @@ export function Shell() {
                 >
                   <Icon name={navIcons[link.key]} className="h-5 w-5 shrink-0" />
                   {t(`app.nav.${link.key}`)}
+                  {link.key === 'oncall' && me.data ? <OncallTodoBadge /> : null}
                 </NavLink>
               ))}
               {me.data ? <NotificationBell /> : null}
