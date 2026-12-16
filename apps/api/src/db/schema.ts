@@ -579,6 +579,28 @@ export const TICKET_EVENT_ACTOR_KINDS = ['user', 'public', 'system'] as const
 
 export const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png'] as const
 
+/**
+ * The file types a comment may carry (WP-M73-01): photos as a preview, every
+ * other file as a download. The server derives the type from the bytes (and,
+ * for the Office containers, from the extension), never from the client claim.
+ */
+export const ATTACHMENT_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.oasis.opendocument.text',
+  'application/vnd.oasis.opendocument.spreadsheet',
+] as const
+
 const checkList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(', '))
 
@@ -875,6 +897,41 @@ export const ticketPhotos = pgTable(
     check(
       'ticket_photos_mime_type_check',
       sql`${table.mimeType} IN (${checkList(PHOTO_MIME_TYPES)})`,
+    ),
+  ],
+)
+
+/**
+ * The files of a comment (WP-M73-01). One row per file, bound to the comment
+ * event that carried it: the event type (`comment` or `internal_comment`)
+ * decides who sees the file, exactly as it decides who sees the text. The
+ * bytes live below `UPLOAD_DIR` like the report photos (§4.10).
+ */
+export const ticketAttachments = pgTable(
+  'ticket_attachments',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => ticketEvents.id, { onDelete: 'cascade' }),
+    filePath: text('file_path').notNull(),
+    /** The name the file had on the device of the author — shown and offered for download only. */
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    uploaderUserId: uuid('uploader_user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('ticket_attachments_file_path_key').on(table.filePath),
+    index('ticket_attachments_ticket_id_idx').on(table.ticketId),
+    index('ticket_attachments_event_id_idx').on(table.eventId),
+    check(
+      'ticket_attachments_mime_type_check',
+      sql`${table.mimeType} IN (${checkList(ATTACHMENT_MIME_TYPES)})`,
     ),
   ],
 )
@@ -1908,6 +1965,7 @@ export type TicketEvent = typeof ticketEvents.$inferSelect
 export type NewTicketEvent = typeof ticketEvents.$inferInsert
 export type TicketPhoto = typeof ticketPhotos.$inferSelect
 export type NewTicketPhoto = typeof ticketPhotos.$inferInsert
+export type TicketAttachment = typeof ticketAttachments.$inferSelect
 export type TicketPurge = typeof ticketPurges.$inferSelect
 export type NewTicketPurge = typeof ticketPurges.$inferInsert
 export type InternalActionReceipt = typeof internalActionReceipts.$inferSelect

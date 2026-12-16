@@ -546,6 +546,24 @@
       "lightbox": "Enlarged photo",
       "close": "Close"
     },
+    "attachments": {
+      "label": "Photos and files",
+      "camera": "Take photo",
+      "pick": "Choose photo or file",
+      "hint": "Up to {{max}} photos or files per comment, at most {{size}} each. Allowed are photos (JPEG, PNG, WebP, GIF), PDF, Word, Excel, PowerPoint, OpenDocument plus text and CSV. Photos are shrunk on the device. When „Internal comment“ is on, the files are internal too: they stay in-house and never reach the customer. The history shows photos as a preview and other files as a download.",
+      "busy": "Preparing …",
+      "remove": "Remove {{name}}",
+      "open": "Enlarge {{name}}",
+      "confirmFiles": "{{count}} files are saved with it.",
+      "confirmFiles_one": "1 file is saved with it.",
+      "confirmFiles_other": "{{count}} files are saved with it.",
+      "errors": {
+        "limit": "At most {{max}} files per comment.",
+        "tooLarge": "{{name}} is too large (at most {{max}}).",
+        "photo": "{{name}} cannot be read as a photo.",
+        "read": "The file could not be read."
+      }
+    },
     "action": {
       "review": "Set in review",
       "workOrder": "Create work order",

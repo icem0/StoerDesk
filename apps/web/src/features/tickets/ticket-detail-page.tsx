@@ -16,6 +16,11 @@ import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
+import {
+  CommentAttachmentList,
+  CommentAttachmentPicker,
+  type PendingAttachment,
+} from './comment-attachments'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import {
@@ -78,7 +83,11 @@ export function TicketDetailPage() {
    */
   const [selectedStageKey, setSelectedStageKey] = useState<string | null>(null)
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({})
-  const [lightbox, setLightbox] = useState<{ id: string; url: string } | null>(null)
+  const [lightbox, setLightbox] = useState<{ id: string; url: string; alt?: string } | null>(
+    null,
+  )
+  /** The photos and files of the comment being written (WP-M73-01). */
+  const [commentFiles, setCommentFiles] = useState<PendingAttachment[]>([])
   const [stornoOpen, setStornoOpen] = useState(false)
   const [stornoReason, setStornoReason] = useState('')
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
@@ -414,6 +423,13 @@ export function TicketDetailPage() {
   const pinnedFields = ticketQuery.data?.pinnedFields ?? []
   const events = ticketQuery.data?.events ?? []
   const photos = ticketQuery.data?.photos ?? []
+  /** The files of the comments, grouped by the comment that carried them (WP-M73-01). */
+  const attachmentsByEvent = new Map<string, NonNullable<typeof ticketQuery.data>['attachments']>()
+  for (const attachment of ticketQuery.data?.attachments ?? []) {
+    const list = attachmentsByEvent.get(attachment.eventId) ?? []
+    list.push(attachment)
+    attachmentsByEvent.set(attachment.eventId, list)
+  }
   const timelineData = ticketQuery.data!.timeline
   const createdEvent = events.find((event) => event.type === 'created')
   const reportedMs = Date.parse(ticket.reportedAt)
@@ -628,7 +644,8 @@ export function TicketDetailPage() {
 
   async function submitComment() {
     const text = req('commentText')
-    if (text === '') {
+    // A comment needs a text or at least one file (WP-M73-01).
+    if (text === '' && commentFiles.length === 0) {
       setLastError(t('detail.errors.fieldRequired'))
       return
     }
@@ -645,9 +662,20 @@ export function TicketDetailPage() {
     // colleagues never reaches the customer.
     const event = internalComment ? 'internal_commented' : 'commented'
 
-    if (await handleAction(event, { text, ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}) })) {
+    // The files follow the switch: with „Interner Kommentar“ they are as
+    // internal as the text (WP-M73-01).
+    const attachments = commentFiles.map((file) => ({ name: file.name, dataUrl: file.dataUrl }))
+
+    if (
+      await handleAction(event, {
+        text,
+        ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
+      })
+    ) {
       setNotice(t(internalComment ? 'detail.comment.internalSaved' : 'detail.comment.saved'))
       setInternalComment(false)
+      setCommentFiles([])
     }
   }
 
@@ -1334,6 +1362,11 @@ export function TicketDetailPage() {
               {fields.commentText ?? ''}
             </span>
           </p>
+          {commentFiles.length > 0 ? (
+            <p className="mb-4 text-sm text-slate-300" data-testid="comment-confirm-files">
+              {t('detail.attachments.confirmFiles', { count: commentFiles.length })}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <button
               className="min-w-[90px] rounded px-4 py-2 text-sm font-medium text-white bg-accent-600 hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
@@ -1766,7 +1799,10 @@ export function TicketDetailPage() {
           <div className="relative max-w-2xl max-h-[75vh] flex flex-col items-center p-2">
             <img
               src={lightbox.url}
-              alt={t('detail.photos.alt', { index: photos.findIndex((p) => p.id === lightbox.id) + 1 })}
+              alt={
+                lightbox.alt ??
+                t('detail.photos.alt', { index: photos.findIndex((p) => p.id === lightbox.id) + 1 })
+              }
               className="max-w-full max-h-[60vh] object-contain rounded border border-slate-600 shadow-2xl"
             />
             <a
@@ -1888,6 +1924,7 @@ export function TicketDetailPage() {
               onChange={(value) => setFields({ ...fields, commentText: value })}
               onSubmitShortcut={() => void saveComment()}
             />
+            <CommentAttachmentPicker files={commentFiles} onChange={setCommentFiles} />
             <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
@@ -1902,7 +1939,7 @@ export function TicketDetailPage() {
                 data-testid="ticket-escalation-submit"
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent-600 shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                 type="button"
-                disabled={req('commentText') === ''}
+                disabled={req('commentText') === '' && commentFiles.length === 0}
                 onClick={() => void submitComment()}
               >
                 <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2074,6 +2111,13 @@ export function TicketDetailPage() {
                       </>
                     )
                   })()}
+                  {ticketNo !== undefined ? (
+                    <CommentAttachmentList
+                      ticketNo={ticketNo}
+                      attachments={attachmentsByEvent.get(event.id) ?? []}
+                      onOpenPhoto={setLightbox}
+                    />
+                  ) : null}
                 </div>
               </div>
                 )

@@ -17,6 +17,7 @@ import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
   ticketEvents,
+  ticketAttachments,
   ticketPauses,
   ticketPhotos,
   tickets,
@@ -127,6 +128,20 @@ export async function getTicketDetail(
     .from(ticketPhotos)
     .where(eq(ticketPhotos.ticketId, ticketRow.id))
     .orderBy(asc(ticketPhotos.createdAt))
+
+  // The files of the comments (WP-M73-01): metadata only, the bytes come
+  // through the guarded download route.
+  const attachments = await database
+    .select({
+      id: ticketAttachments.id,
+      eventId: ticketAttachments.eventId,
+      fileName: ticketAttachments.fileName,
+      mimeType: ticketAttachments.mimeType,
+      sizeBytes: ticketAttachments.sizeBytes,
+    })
+    .from(ticketAttachments)
+    .where(eq(ticketAttachments.ticketId, ticketRow.id))
+    .orderBy(asc(ticketAttachments.createdAt), asc(ticketAttachments.id))
 
   // The technician of the assignment (§7.14, ADR-0039): one person handles the
   // ticket — id and name only, never a contact value.
@@ -300,6 +315,7 @@ export async function getTicketDetail(
       sizeBytes: p.sizeBytes,
       createdAt: p.createdAt.toISOString(),
     })),
+    attachments,
   }
 }
 

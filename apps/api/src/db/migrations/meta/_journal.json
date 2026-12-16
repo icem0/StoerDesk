@@ -736,6 +736,13 @@
       "when": 1797148800010,
       "tag": "0104_escalation_stage_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797148800011,
+      "tag": "0105_ticket_attachments",
+      "breakpoints": true
     }
   ]
 }

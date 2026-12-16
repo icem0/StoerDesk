@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import type { FastifyReply, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
@@ -24,6 +25,7 @@ import { readTitleEnabled } from '../settings/branding-state'
 import { deadlineAtForPriority } from './deadline'
 import { evaluateTicketEscalations } from './escalation'
 import { createExternalTicket, fieldPaths as externalFieldPaths } from './external'
+import { decodeAttachments, MAX_COMMENT_ATTACHMENTS } from './attachments'
 import { applyInternalAction } from './internal-actions'
 import { listTicketMentionable } from './mentions'
 import { MAX_REPORT_PHOTOS, saveReportPhotos, validateReportPhotos } from './photos'
@@ -373,17 +375,39 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
       async () => ({ users: await listTicketMentionable(database) }),
     )
 
-    const COMMENT_BODY = z.object({
-      clientUuid: z.string().uuid(),
-      text: z.string().trim().min(1).max(2000),
-      /** The users the comment mentions with `@` (ADR-0085). */
-      mentions: z.array(z.string().uuid()).max(20).optional(),
-    })
+    const COMMENT_BODY = z
+      .object({
+        clientUuid: z.string().uuid(),
+        /** The text may stay empty when the comment carries files (WP-M73-01). */
+        text: z.string().trim().max(2000).default(''),
+        /** The users the comment mentions with `@` (ADR-0085). */
+        mentions: z.array(z.string().uuid()).max(20).optional(),
+        /**
+         * Photos and documents of the comment (WP-M73-01) as base64 data URLs.
+         * Structural bound 10; the limit of 5 and the type check live in
+         * `decodeAttachments`.
+         */
+        attachments: z
+          .array(z.object({ name: z.string().max(255), dataUrl: z.string().min(1) }))
+          .max(10)
+          .optional(),
+      })
+      .refine((body) => body.text !== '' || (body.attachments?.length ?? 0) > 0, {
+        path: ['text'],
+      })
 
-    app.post<{ Params: { ticketNo: string } }>(
-      '/api/v1/tickets/:ticketNo/comments',
-      { preHandler: requirePermission(database, PERMISSIONS.ticket.comment) },
-      async (request, reply) => {
+    // Five files of `UPLOAD_MAX_BYTES` plus base64 headroom and the text in one body.
+    const commentBodyLimit = Math.ceil(MAX_COMMENT_ATTACHMENTS * maxPhotoBytes * 1.4) + 64 * 1024
+
+    /**
+     * The normal and the internal comment share one handler; only the route,
+     * its key and the event type differ (ADR-0034).
+     */
+    function commentHandler(action: 'comment' | 'internal_comment') {
+      return async (
+        request: FastifyRequest<{ Params: { ticketNo: string } }>,
+        reply: FastifyReply,
+      ) => {
         const parsed = COMMENT_BODY.safeParse(request.body)
 
         if (!parsed.success) {
@@ -403,14 +427,18 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
         }
 
         try {
+          // Every file is checked before the write, so a wrong file never
+          // leaves half a comment behind.
+          const files = decodeAttachments(parsed.data.attachments ?? [], maxPhotoBytes)
           const applied = await applyInternalAction({
             database,
             ticketNo: request.params.ticketNo,
             clientUuid: parsed.data.clientUuid,
-            action: 'comment',
+            action,
             actorUserId: user.id,
             payload: { text: parsed.data.text },
             mentions: parsed.data.mentions ?? [],
+            ...(files.length > 0 ? { attachments: { files, uploadDir } } : {}),
           })
 
           const body = {
@@ -431,7 +459,16 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
           }
           throw error
         }
+      }
+    }
+
+    app.post<{ Params: { ticketNo: string } }>(
+      '/api/v1/tickets/:ticketNo/comments',
+      {
+        bodyLimit: commentBodyLimit,
+        preHandler: requirePermission(database, PERMISSIONS.ticket.comment),
       },
+      commentHandler('comment'),
     )
 
     /**
@@ -439,59 +476,15 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
      * reaches the customer. It has a route of its own, because the key
      * `ticket.comment.internal` guards the write — a route with a flag in the
      * body would let every colleague with `ticket.comment` write the note.
+     * Its files share its fate: they never reach the customer either.
      */
     app.post<{ Params: { ticketNo: string } }>(
       '/api/v1/tickets/:ticketNo/comments/internal',
-      { preHandler: requirePermission(database, PERMISSIONS.ticket.internalComment) },
-      async (request, reply) => {
-        const parsed = COMMENT_BODY.safeParse(request.body)
-
-        if (!parsed.success) {
-          return reply
-            .code(400)
-            .send({ code: 'invalid_request', params: { fields: fieldPaths(parsed.error) } })
-        }
-
-        const user = request.user
-
-        if (user === undefined) {
-          return reply.code(401).send({ code: 'session_invalid', params: {} })
-        }
-
-        if (!ticketNoSchema.safeParse(request.params.ticketNo).success) {
-          return reply.code(400).send({ code: 'invalid_request', params: { fields: ['ticketNo'] } })
-        }
-
-        try {
-          const applied = await applyInternalAction({
-            database,
-            ticketNo: request.params.ticketNo,
-            clientUuid: parsed.data.clientUuid,
-            action: 'internal_comment',
-            actorUserId: user.id,
-            payload: { text: parsed.data.text },
-            mentions: parsed.data.mentions ?? [],
-          })
-
-          const body = {
-            ticketNo: applied.ticket.ticketNo,
-            at: applied.event.createdAt.toISOString(),
-            replayed: applied.replayed,
-          }
-
-          return reply.code(applied.replayed ? 200 : 201).send(body)
-        } catch (error) {
-          const err = error as {
-            statusCode?: number
-            code?: string
-            params?: Record<string, unknown>
-          }
-          if (err.statusCode !== undefined) {
-            return reply.code(err.statusCode).send({ code: err.code, params: err.params })
-          }
-          throw error
-        }
+      {
+        bodyLimit: commentBodyLimit,
+        preHandler: requirePermission(database, PERMISSIONS.ticket.internalComment),
       },
+      commentHandler('internal_comment'),
     )
   },
   { name: 'stoerdesk-internal-tickets' },
