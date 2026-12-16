@@ -172,6 +172,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M66-05 | the colour of a workflow stage is removed (migration `0100`) | done | yes |
 | WP-M67-01 | a status change of the workflow names a status of the status administration — „Ziel-Status“ instead of „Ziel-Stufe“, migration `0101` | done | yes |
 | WP-M67-02 | a ticket is finished by its status key `CLOSED`/`CANCELLED`, not by a flag of the status | done | yes |
+| WP-M67-03 | the status administration shows and sends no „final“ flag | done | yes |
 
 ## Validation
 

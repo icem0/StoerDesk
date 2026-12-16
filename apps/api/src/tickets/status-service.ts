@@ -125,7 +125,6 @@ export async function readTicketStatusDisplay(database: Db): Promise<TicketStatu
       color: row.color,
       position: row.position,
       active: row.active,
-      isTerminal: row.isTerminal,
     }),
   )
 }
@@ -153,7 +152,6 @@ export async function readTicketStatuses(database: Db): Promise<TicketStatusResp
     color: row.color,
     position: row.position,
     active: row.active,
-    isTerminal: row.isTerminal,
     ticketCount: countOf.get(row.key) ?? 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -173,7 +171,6 @@ export async function createTicketStatus(
         color: body.color,
         position: body.position,
         active: body.active,
-        isTerminal: body.isTerminal,
       })
       .returning()
 
@@ -188,7 +185,6 @@ export async function createTicketStatus(
       color: row.color,
       position: row.position,
       active: row.active,
-      isTerminal: row.isTerminal,
       ticketCount: 0,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -245,7 +241,6 @@ export async function updateTicketStatus(
       color: body.color ?? current.color,
       position: body.position ?? current.position,
       active: body.active ?? current.active,
-      isTerminal: body.isTerminal ?? current.isTerminal,
       updatedAt: new Date(),
     })
     .where(eq(ticketStatuses.key, key))
@@ -262,7 +257,6 @@ export async function updateTicketStatus(
     color: updated.color,
     position: updated.position,
     active: updated.active,
-    isTerminal: updated.isTerminal,
     ticketCount: await statusUsageCount(database, updated.key),
     createdAt: updated.createdAt.toISOString(),
     updatedAt: updated.updatedAt.toISOString(),
@@ -315,7 +309,6 @@ export async function deleteTicketStatus(
     color: current.color,
     position: current.position,
     active: current.active,
-    isTerminal: current.isTerminal,
     ticketCount: used,
     createdAt: current.createdAt.toISOString(),
     updatedAt: current.updatedAt.toISOString(),

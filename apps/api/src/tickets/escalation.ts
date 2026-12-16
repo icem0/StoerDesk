@@ -447,8 +447,8 @@ export async function evaluateEscalations(
     .from(tickets)
     .where(
       and(
-        // The response deadline is met at the acknowledgement (§7.2); a status
-        // marked final ends the workflow (WP-M46-04).
+        // The response deadline is met at the acknowledgement (§7.2); a closed
+        // or cancelled ticket left the workflow (WP-M67-02).
         ne(tickets.status, 'ACKNOWLEDGED'),
         openStatusCondition(tickets.status),
         eq(tickets.suspectedSpam, false),

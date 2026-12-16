@@ -849,7 +849,7 @@
     },
     "status": {
       "title": "Statusverwaltung",
-      "hint": "Die Ticketstatus sind Konfiguration: ihre Namen, ihre Farbe und Position, ihr Aktiv-Schalter und die Markierung „final“. Ein Status, den ein Ticket noch trägt, kann nie gelöscht werden.",
+      "hint": "Die Ticketstatus werden nur hier definiert: ihre Namen, ihre Farbe, ihre Position und ihr Aktiv-Schalter. Der Workflow verweist mit dem Statuswechsel auf diese Status. Ein Status bringt keine Zusatzeigenschaft mit: Erledigt ist ein Ticket mit dem Schlüsselwort CLOSED oder CANCELLED. Ein Status, den ein Ticket noch trägt, kann nie gelöscht werden.",
       "loading": "Lädt …",
       "sessionNotice": "Die Statusverwaltung erfordert eine gültige Anmeldung.",
       "forbiddenNotice": "Keine Berechtigung für die Statusverwaltung.",
@@ -857,8 +857,6 @@
       "deleted": "Status gelöscht.",
       "on": "aktiv",
       "off": "inaktiv",
-      "terminalYes": "final",
-      "terminalNo": "nicht final",
       "edit": "Bearbeiten",
       "delete": "Löschen",
       "removeHint": "Den Status {{key}} endgültig entfernen?",
@@ -873,7 +871,6 @@
         "color": "Farbe",
         "position": "Position",
         "active": "Aktiv",
-        "terminal": "Final",
         "tickets": "Tickets",
         "actions": "Aktionen"
       },
@@ -884,8 +881,7 @@
         "color": "Farbe",
         "colorPicker": "Farbe wählen",
         "position": "Position",
-        "active": "Aktiv",
-        "isTerminal": "Final"
+        "active": "Aktiv"
       },
       "errors": {
         "session_invalid": "Sitzung abgelaufen – bitte erneut anmelden.",

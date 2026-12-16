@@ -27,9 +27,8 @@ import { AdminLayout } from '../components/admin-layout'
 /**
  * The status administration (WP-M14-37, `specs/07-escalation.md` §7.9 and
  * §7.1). The table is the `ticket_statuses` table of WP-M14-35: the name, the
- * colour, the position, the active switch, the terminal flag and the number of
- * tickets that carry the status. The form of WP-M14-37 creates and edits a
- * status, a delete only removes a status no ticket carries and never the last
+ * colour, the position, the active switch and the number of tickets that
+ * carry the status. The form of WP-M14-37 creates and edits a status, a delete only removes a status no ticket carries and never the last
  * active one — the API answers `409 status_in_use` and
  * `409 status_last_active` and the page names both (`specs/07-escalation.md`
  * §7.9). Without `settings.write` the editors stay read-only; the server
@@ -172,7 +171,6 @@ export function StatusPage() {
             <th>{t('admin.status.table.color')}</th>
             <th>{t('admin.status.table.position')}</th>
             <th>{t('admin.status.table.active')}</th>
-            <th>{t('admin.status.table.terminal')}</th>
             <th>{t('admin.status.table.tickets')}</th>
             {canWrite ? <th>{t('admin.status.table.actions')}</th> : null}
           </tr>
@@ -213,9 +211,6 @@ export function StatusPage() {
                 </td>
                 <td>{row.position}</td>
                 <td>{row.active ? t('admin.status.on') : t('admin.status.off')}</td>
-                <td>
-                  {row.isTerminal ? t('admin.status.terminalYes') : t('admin.status.terminalNo')}
-                </td>
                 <td>{row.ticketCount}</td>
                 {canWrite ? (
                   <td>

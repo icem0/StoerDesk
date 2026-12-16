@@ -232,7 +232,7 @@ export const ticketStatusSchema = z.enum(TICKET_STATUS_VALUES)
 
 /**
  * The key of a status of the administration (WP-M14-36): one of the seeded
- * keys or a status the office created, such as a final `DONE` (WP-M46-03).
+ * keys or a status the office created, such as `ON_HOLD`.
  */
 export const ticketStatusKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/)
 
@@ -751,8 +751,8 @@ export const ticketDetailResponseSchema = z.object({
     /** The state of the assignment: `offered`, `accepted` or `declined`. */
     assignmentStatus: z.enum(TICKET_ASSIGNMENT_STATUSES).nullable(),
     /**
-     * The status of the ticket is marked **Final** in the status
-     * administration (`is_terminal`, WP-M46-04): the workflow is over.
+     * The ticket is finished: its status is one of `CLOSED_TICKET_STATUSES`
+     * (WP-M67-02), the workflow is over.
      */
     statusFinal: z.boolean(),
   }),
@@ -813,8 +813,8 @@ export type TicketDetailResponse = z.infer<typeof ticketDetailResponseSchema>
  * WP-M14-35). The key is the machine-readable identity (e. g. `NEW`, `CLOSED`),
  * the names carry one label per locale (`de`, `en`), `color` is a Tailwind
  * color class for the status badge, `position` orders the status in lists,
- * `active` hides inactive statuses from the UI and `is_terminal` marks a
- * status after which a ticket leaves the workflow (`CLOSED`, `CANCELLED`).
+ * `active` hides inactive statuses from the UI. Whether a ticket is finished
+ * follows from its key (`CLOSED_TICKET_STATUSES` of the API, WP-M67-02).
  */
 export type DbTicketStatus = {
   key: string
@@ -822,7 +822,6 @@ export type DbTicketStatus = {
   color: string
   position: number
   active: boolean
-  isTerminal: boolean
 }
 
 /**
@@ -833,8 +832,7 @@ export type DbTicketStatus = {
  * identifier of up to 40 characters (the key-format CHECK of migration `0040`,
  * the form of the nine statuses of `PLAN.md` §7). `nameDe`/`nameEn` are the
  * user-facing labels stored as `names`, `color` the badge color, `position` the
- * order in lists, `active` the visibility switch and `isTerminal` the flag that
- * ends the workflow. The key of an existing status is immutable: the workflow,
+ * order in lists and `active` the visibility switch. The key of an existing status is immutable: the workflow,
  * the escalation stages and the tickets reference it.
  */
 
@@ -849,7 +847,6 @@ export const ticketStatusCreateRequestSchema = z.object({
     .default('#6b7280'),
   position: z.number().int().min(0).max(999).default(0),
   active: z.boolean().default(true),
-  isTerminal: z.boolean().default(false),
 })
 
 export type TicketStatusCreateRequest = z.infer<typeof ticketStatusCreateRequestSchema>
@@ -863,7 +860,6 @@ export const ticketStatusUpdateRequestSchema = z.object({
     .optional(),
   position: z.number().int().min(0).max(999).optional(),
   active: z.boolean().optional(),
-  isTerminal: z.boolean().optional(),
 })
 
 export type TicketStatusUpdateRequest = z.infer<typeof ticketStatusUpdateRequestSchema>
@@ -875,7 +871,6 @@ export const ticketStatusResponseSchema = z.object({
   color: z.string(),
   position: z.number().int(),
   active: z.boolean(),
-  isTerminal: z.boolean(),
   ticketCount: z.number().int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -901,7 +896,6 @@ export const ticketStatusDisplaySchema = z.object({
   color: z.string(),
   position: z.number().int(),
   active: z.boolean(),
-  isTerminal: z.boolean(),
 })
 
 export type TicketStatusDisplay = z.infer<typeof ticketStatusDisplaySchema>

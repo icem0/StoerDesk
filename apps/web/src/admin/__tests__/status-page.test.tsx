@@ -45,7 +45,6 @@ const statusList = {
       color: '#6b7280',
       position: 1,
       active: true,
-      isTerminal: false,
       ticketCount: 3,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -57,7 +56,6 @@ const statusList = {
       color: '#d97706',
       position: 2,
       active: true,
-      isTerminal: false,
       ticketCount: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -69,7 +67,6 @@ const statusList = {
       color: '#16a34a',
       position: 6,
       active: true,
-      isTerminal: true,
       ticketCount: 1,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -81,7 +78,6 @@ const statusList = {
       color: '#7c3aed',
       position: 7,
       active: false,
-      isTerminal: false,
       ticketCount: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -120,7 +116,8 @@ describe('StatusPage', () => {
 
     expect(await screen.findByText('Neu')).toBeTruthy()
     expect(screen.getByText('Statusverwaltung')).toBeTruthy()
-    expect(screen.getByText('final')).toBeTruthy()
+    // A status carries no „final“ flag any more (WP-M67-03).
+    expect(screen.queryByText('final')).toBeNull()
     expect(screen.getByText('inaktiv')).toBeTruthy()
     expect(screen.queryByText('Anlegen')).toBeNull()
   })
