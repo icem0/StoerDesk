@@ -775,6 +775,22 @@ export const ticketDetailResponseSchema = z.object({
       createdAt: z.iso.datetime(),
     }),
   ),
+  /**
+   * The files of the comments (WP-M73-01), each bound to the comment event
+   * that carried it: photos are shown as a preview, every other file as a
+   * download. The file of an internal comment is internal like its comment.
+   */
+  attachments: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        eventId: z.uuid(),
+        fileName: z.string(),
+        mimeType: z.string(),
+        sizeBytes: z.number(),
+      }),
+    )
+    .default([]),
   timeline: ticketTimelineSchema,
   pauses: z.array(ticketPauseSchema),
   /**

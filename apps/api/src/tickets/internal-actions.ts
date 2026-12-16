@@ -9,6 +9,7 @@ import {
   type TicketEvent,
 } from '../db/schema'
 import { userDisplayName } from '../notifications/outbox'
+import { removeAttachmentFiles, saveAttachments, type DecodedAttachment } from './attachments'
 import { notifyMentions, resolveMentions } from './mentions'
 import { TicketTransitionError, transitionTicket } from './workflow'
 
@@ -72,6 +73,11 @@ type ApplyInternalActionCtx = {
   payload?: Record<string, unknown>
   /** The users a comment mentions with `@` (ADR-0085) — only for the two comment kinds. */
   mentions?: readonly string[]
+  /**
+   * The checked files of a comment (WP-M73-01) and the uploads volume they go
+   * to — only for the two comment kinds. A replay writes no file again.
+   */
+  attachments?: { files: readonly DecodedAttachment[]; uploadDir: string }
 }
 
 export type ApplyInternalActionResult = {
@@ -98,122 +104,150 @@ export async function applyInternalAction(
     actorUserId,
     payload = {},
     mentions: wantedMentions = [],
+    attachments,
   } = ctx
+  // The files written in this call, removed again when the transaction fails.
+  const written: string[] = []
 
-  return await database.transaction(async (tx) => {
-    // Resolve the ticket by its public number.
-    const [ticket] = await tx
-      .select()
-      .from(tickets)
-      .where(eq(tickets.ticketNo, ticketNo))
-      .limit(1)
-
-    if (ticket === undefined) {
-      throw new InternalActionError(404, 'ticket_not_found', { ticketNo })
+  try {
+    return await runInternalAction()
+  } catch (error) {
+    if (attachments !== undefined && written.length > 0) {
+      await removeAttachmentFiles(attachments.uploadDir, written)
     }
+    throw error
+  }
 
-    // Look up an existing receipt for the idempotency key.
-    const [receipt] = await tx
-      .select()
-      .from(internalActionReceipts)
-      .where(eq(internalActionReceipts.clientUuid, clientUuid))
-      .limit(1)
-
-    if (receipt !== undefined) {
-      // Actor binding: the same client_uuid replayed by a different actor is
-      // a conflict, not a silent replay.
-      if (receipt.actorUserId !== actorUserId) {
-        throw new InternalActionError(403, 'action_actor_mismatch', {
-          clientUuid,
-          action: receipt.action,
-          ticketNo,
-        })
-      }
-
-      // Replay short-circuit: return the stored event and write nothing.
-      const [event] = await tx
+  async function runInternalAction(): Promise<ApplyInternalActionResult> {
+    return await database.transaction(async (tx) => {
+      // Resolve the ticket by its public number.
+      const [ticket] = await tx
         .select()
-        .from(ticketEvents)
-        .where(eq(ticketEvents.id, receipt.eventId))
+        .from(tickets)
+        .where(eq(tickets.ticketNo, ticketNo))
         .limit(1)
 
-      if (event === undefined) {
-        throw new InternalActionError(404, 'ticket_event_not_found', {
-          eventId: receipt.eventId,
-        })
+      if (ticket === undefined) {
+        throw new InternalActionError(404, 'ticket_not_found', { ticketNo })
       }
 
-      return { replayed: true, ticket, event }
-    }
+      // Look up an existing receipt for the idempotency key.
+      const [receipt] = await tx
+        .select()
+        .from(internalActionReceipts)
+        .where(eq(internalActionReceipts.clientUuid, clientUuid))
+        .limit(1)
 
-    // Execute the action inside the same transaction as the receipt insert.
-    let event: TicketEvent
+      if (receipt !== undefined) {
+        // Actor binding: the same client_uuid replayed by a different actor is
+        // a conflict, not a silent replay.
+        if (receipt.actorUserId !== actorUserId) {
+          throw new InternalActionError(403, 'action_actor_mismatch', {
+            clientUuid,
+            action: receipt.action,
+            ticketNo,
+          })
+        }
 
-    if (action === 'comment' || action === 'internal_comment') {
-      // The mentions that count (ADR-0085): readers of tickets, never the
-      // author. The event keeps who was mentioned, so the history shows it.
-      const mentions = await resolveMentions(tx as unknown as Db, actorUserId, wantedMentions)
-      const [inserted] = await tx
-        .insert(ticketEvents)
-        .values({
-          ticketId: ticket.id,
-          type: COMMENT_EVENT[action],
-          actorKind: 'user',
-          actorUserId,
-          payload: mentions.length === 0 ? payload : { ...payload, mentions },
-        })
-        .returning()
+        // Replay short-circuit: return the stored event and write nothing.
+        const [event] = await tx
+          .select()
+          .from(ticketEvents)
+          .where(eq(ticketEvents.id, receipt.eventId))
+          .limit(1)
 
-      if (inserted === undefined) {
-        throw new InternalActionError(500, 'comment_not_written', { ticketNo })
+        if (event === undefined) {
+          throw new InternalActionError(404, 'ticket_event_not_found', {
+            eventId: receipt.eventId,
+          })
+        }
+
+        return { replayed: true, ticket, event }
       }
 
-      if (mentions.length > 0) {
-        await notifyMentions(tx as unknown as Db, {
-          ticketId: ticket.id,
-          authorUserId: actorUserId,
-          authorName: (await userDisplayName(tx as unknown as Db, actorUserId)) ?? '',
-          text: typeof payload.text === 'string' ? payload.text : '',
-          mentions,
-          internal: action === 'internal_comment',
-        })
-      }
+      // Execute the action inside the same transaction as the receipt insert.
+      let event: TicketEvent
 
-      event = inserted
-    } else {
-      const eventName = ACTION_EVENT[action]
+      if (action === 'comment' || action === 'internal_comment') {
+        // The mentions that count (ADR-0085): readers of tickets, never the
+        // author. The event keeps who was mentioned, so the history shows it.
+        const mentions = await resolveMentions(tx as unknown as Db, actorUserId, wantedMentions)
+        const [inserted] = await tx
+          .insert(ticketEvents)
+          .values({
+            ticketId: ticket.id,
+            type: COMMENT_EVENT[action],
+            actorKind: 'user',
+            actorUserId,
+            payload: mentions.length === 0 ? payload : { ...payload, mentions },
+          })
+          .returning()
 
-      try {
-        const result = await transitionTicket({
-          database: tx as unknown as Db,
-          ticketId: ticket.id,
-          event: eventName,
-          actorUserId,
-          payload,
-        })
+        if (inserted === undefined) {
+          throw new InternalActionError(500, 'comment_not_written', { ticketNo })
+        }
 
-        event = result.event
-      } catch (error) {
-        // An invalid transition (409) must not write a receipt — rethrow as
-        // the conflict signal of WP-M5-04/WP-M5-07.
-        if (error instanceof TicketTransitionError) {
+        if (attachments !== undefined && attachments.files.length > 0) {
+          await saveAttachments(
+            tx as unknown as Db,
+            {
+              uploadDir: attachments.uploadDir,
+              ticketId: ticket.id,
+              eventId: inserted.id,
+              uploaderUserId: actorUserId,
+            },
+            attachments.files,
+            written,
+          )
+        }
+
+        if (mentions.length > 0) {
+          await notifyMentions(tx as unknown as Db, {
+            ticketId: ticket.id,
+            authorUserId: actorUserId,
+            authorName: (await userDisplayName(tx as unknown as Db, actorUserId)) ?? '',
+            text: typeof payload.text === 'string' ? payload.text : '',
+            mentions,
+            internal: action === 'internal_comment',
+          })
+        }
+
+        event = inserted
+      } else {
+        const eventName = ACTION_EVENT[action]
+
+        try {
+          const result = await transitionTicket({
+            database: tx as unknown as Db,
+            ticketId: ticket.id,
+            event: eventName,
+            actorUserId,
+            payload,
+          })
+
+          event = result.event
+        } catch (error) {
+          // An invalid transition (409) must not write a receipt — rethrow as
+          // the conflict signal of WP-M5-04/WP-M5-07.
+          if (error instanceof TicketTransitionError) {
+            throw error
+          }
           throw error
         }
-        throw error
       }
-    }
 
-    // Write the receipt only when the action executed; never for a conflict.
-    await tx.insert(internalActionReceipts).values({
-      clientUuid,
-      ticketId: ticket.id,
-      actorUserId,
-      action,
-      eventId: event.id,
+      // Write the receipt only when the action executed; never for a conflict.
+      await tx.insert(internalActionReceipts).values({
+        clientUuid,
+        ticketId: ticket.id,
+        actorUserId,
+        action,
+        eventId: event.id,
+      })
+
+      return { replayed: false, ticket, event }
     })
-
-    return { replayed: false, ticket, event }
-  })
+  }
 }
 
 export type ApplyInternalActionInput = ApplyInternalActionCtx

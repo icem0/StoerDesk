@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Photos and files on ticket comments (WP-M73-01).** A comment carries up to five photos or documents (JPEG, PNG, WebP, GIF, PDF, Word, Excel, PowerPoint, OpenDocument, text, CSV, at most 10 MB each). The camera and the gallery/file picker open with one tap on a phone. A file follows its comment: with „Interner Kommentar“ it is internal and stays in the house. The history shows photos as a preview and other files as a download.
+
 ### Security
 - **An unknown route answers the error envelope of the API.** `GET /api/v1/<anything>` used to answer the route pattern of Fastify with the request URI inside, which handed the internal route table of the API to any caller that walks the paths and let one request amplify its own answer. The answer is `404 { code: 'route_not_found', params: {} }` now, for every method, and the log line of it names the method and the machine code only.
 - **The ntfy topic stays out of the log.** Since WP-M14-72 the topic of a subscription is its only access secret, so the channel adapter logs the SHA-256 of the topic instead of the topic in every `info` and `warn` line — a log reader can no longer copy a subscription out of a log line and publish to a device.
