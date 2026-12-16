@@ -17,6 +17,7 @@ import {
 
 import { useMe, usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
+import { useStatusDisplay } from '../components/status-badge'
 import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
 import { languagesOf, localizedName } from '../lib/localized-name'
@@ -244,6 +245,7 @@ export function EscalationPage() {
   const channelsQuery = useChannelNames()
   const webhooksQuery = useWebhookIds()
   const statusesQuery = useStatuses()
+  const statusDisplay = useStatusDisplay()
   const poolsQuery = usePoolTargets()
   const groupsQuery = useGroupTargets()
   const usersQuery = useUserTargets()
@@ -404,12 +406,11 @@ export function EscalationPage() {
     .map((status) => status.key)
 
   /**
-   * The stages a `status_change` action can name (WP-M52-02): the active
-   * stages that a workflow event reaches — the event the action writes.
+   * The statuses a `status_change` action can name (WP-M67-01): the active
+   * statuses of the status administration, by their display name — statuses
+   * are defined only there.
    */
-  const stageTargets = config.stages
-    .filter((stage) => stage.active && (stage.reachedBy ?? []).length > 0)
-    .map((stage) => ({ key: stage.key, name: stageName(stage.key) }))
+  const statusTargets = statusKeys.map((key) => ({ key, name: statusDisplay.label(key) }))
 
   const poolTargets = (poolsQuery.data?.pools ?? [])
     .filter((pool) => pool.name.trim() !== '')
@@ -875,7 +876,7 @@ export function EscalationPage() {
                           endpointIds={(webhooksQuery.data?.webhooks ?? []).map(
                             (entry) => entry.id,
                           )}
-                          stages={stageTargets}
+                          statuses={statusTargets}
                           pools={poolTargets}
                           groups={groupTargets}
                           users={userTargets}
@@ -1214,7 +1215,7 @@ function RuleForm({
   canWrite,
   channels,
   endpointIds,
-  stages,
+  statuses,
   pools,
   groups,
   users,
@@ -1225,7 +1226,7 @@ function RuleForm({
   canWrite: boolean
   channels: string[]
   endpointIds: string[]
-  stages: { key: string; name: string }[]
+  statuses: { key: string; name: string }[]
   pools: { id: string; name: string }[]
   groups: { id: string; name: string }[]
   users: { id: string; name: string }[]
@@ -1293,7 +1294,7 @@ function RuleForm({
             initial={rule.actions}
             channels={channels}
             endpointIds={endpointIds}
-            stages={stages}
+            statuses={statuses}
             pools={pools}
             groups={groups}
             users={users}

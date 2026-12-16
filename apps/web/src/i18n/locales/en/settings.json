@@ -515,7 +515,7 @@
         "fieldNameDe": "Name of the field (German)",
         "fieldNameEn": "Name of the field (English)",
         "fieldRequired": "Required field",
-        "statusTarget": "Target stage",
+        "statusTarget": "Target status",
         "targetKind": "Target kind",
         "targetKinds": {
           "user": "User",
@@ -542,7 +542,7 @@
         "visibility": "Visibility",
         "visibilityNormal": "Normal (customer sees it)",
         "visibilityInternal": "Internal",
-        "stageTargetNone": "Choose a stage …"
+        "statusTargetNone": "Choose a status …"
       },
       "errors": {
         "session_invalid": "The sign-in has expired.",

@@ -515,7 +515,7 @@
         "fieldNameDe": "Name des Feldes (Deutsch)",
         "fieldNameEn": "Name des Feldes (Englisch)",
         "fieldRequired": "Pflichtfeld",
-        "statusTarget": "Ziel-Stufe",
+        "statusTarget": "Ziel-Status",
         "targetKind": "Ziel-Form",
         "targetKinds": {
           "user": "Benutzer",
@@ -542,7 +542,7 @@
         "visibility": "Sichtbarkeit",
         "visibilityNormal": "Normal (Kunde sieht sie)",
         "visibilityInternal": "Intern",
-        "stageTargetNone": "Stufe wählen …"
+        "statusTargetNone": "Status wählen …"
       },
       "errors": {
         "session_invalid": "Die Anmeldung ist abgelaufen.",

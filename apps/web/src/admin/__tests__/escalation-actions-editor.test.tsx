@@ -180,7 +180,6 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
             color: '#6b7280',
             position: 0,
             active: true,
-            isTerminal: false,
             ticketCount: 0,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
@@ -192,7 +191,6 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
             color: '#6b7280',
             position: 1,
             active: true,
-            isTerminal: false,
             ticketCount: 0,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
@@ -204,7 +202,6 @@ function renderPage(permissions: string[], config: unknown = CONFIG) {
             color: '#6b7280',
             position: 2,
             active: false,
-            isTerminal: false,
             ticketCount: 0,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
@@ -279,7 +276,7 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
-  it('changes an action to a status_change action and saves it with its target stage (WP-M52-02)', async () => {
+  it('changes an action to a status_change action and saves it with its target status (WP-M67-01)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 
     await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
@@ -298,12 +295,13 @@ describe('the action editor of the escalation page', () => {
       (option as { value: string }).value,
       option.textContent,
     ])
-    // The workflow stages that an event reaches — never the status keys.
+    // The active statuses of the status administration (WP-M67-01).
     expect(offered).toEqual([
-      ['', 'Stufe wählen …'],
-      ['review', 'Prüfung'],
+      ['', 'Status wählen …'],
+      ['NEW', 'Neu'],
+      ['IN_REVIEW', 'In Prüfung'],
     ])
-    fireEvent.change(targetSelect, { target: { value: 'review' } })
+    fireEvent.change(targetSelect, { target: { value: 'IN_REVIEW' } })
 
     saveDraft()
 
@@ -314,7 +312,7 @@ describe('the action editor of the escalation page', () => {
       {
         key: NOTIFY_ACTION.key,
         type: 'status_change',
-        toStage: 'review',
+        toStatus: 'IN_REVIEW',
         condition: { all: [] },
       },
     ])
