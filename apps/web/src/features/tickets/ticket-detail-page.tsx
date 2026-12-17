@@ -14,6 +14,7 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
+import { LocationRequestStatus, LocationSharePanel } from './location-share-panel'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
 import { HelpPopover } from '../../components/help-popover'
@@ -419,6 +420,19 @@ export function TicketDetailPage() {
   const pinnedFields = ticketQuery.data?.pinnedFields ?? []
   const events = ticketQuery.data?.events ?? []
   const photos = ticketQuery.data?.photos ?? []
+
+  /**
+   * The position of a colleague (`specs/20-location-sharing.md` §20.5–§20.7,
+   * ADR-0089): the ticket carries the request of the position with its state
+   * and — while the visibility lasts — the position of the colleague. The
+   * colleague the request names alone sees the panel with his answer; every
+   * other reader sees the state of the request.
+   */
+  const location = ticketQuery.data?.location ?? null
+  const myLocationRequest =
+    location?.requests.find(
+      (request) => request.userId === me.data?.user?.id && request.status === 'pending',
+    ) ?? null
   const timelineData = ticketQuery.data!.timeline
   const createdEvent = events.find((event) => event.type === 'created')
   const reportedMs = Date.parse(ticket.reportedAt)
@@ -1460,9 +1474,28 @@ export function TicketDetailPage() {
         </div>
       ) : null}
 
+      {/*
+        The position of a colleague (§20.5–§20.7, ADR-0089): the colleague the
+        request names sees the panel with his answer — the confirmation and the
+        reading of the position; every other reader sees the state of the
+        request.
+      */}
+      {location !== null && location.requests.length > 0 ? (
+        <DetailTile label={t('detail.location.title')} testId="ticket-location">
+          {myLocationRequest !== null ? (
+            <LocationSharePanel
+              request={myLocationRequest}
+              ticketNo={ticket.ticketNo}
+              onAnswered={() => void ticketQuery.refetch()}
+            />
+          ) : (
+            <LocationRequestStatus location={location} />
+          )}
+        </DetailTile>
+      ) : null}
+
       {stornoOpen && renderStornoDialog()}
       {commentConfirmOpen && renderCommentConfirmDialog()}
-
       {lastError !== null && (
         <div
           className="flex items-start gap-3 rounded-lg border border-rose-500/40 bg-rose-900/20 px-3 py-2.5 text-sm text-rose-200"

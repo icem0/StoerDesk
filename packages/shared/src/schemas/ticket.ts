@@ -4,6 +4,7 @@ import { objectNoSchema, qrTokenSchema } from './object.js'
 import { escalationTargetSchema } from './target.js'
 import { textTemplateKeySchema } from './text-template.js'
 import { calendarDateSchema } from './stats.js'
+import { ticketLocationSchema } from './location.js'
 
 /**
  * Public report form API schemas (`specs/06-report-form.md` §7.3, WP-M2-04b).
@@ -253,6 +254,11 @@ export const PUBLIC_TICKET_EVENT_TYPES = [
  * to the story of the customer. The list is the single place that names them:
  * the ticket view frames those entries and the prepared send view leaves them
  * out (WP-M18-01).
+ *
+ * The answer of a colleague about his position stays in the house as well
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089): the history names that he
+ * shared his position or that he refused — the sentence of the public page is
+ * its own thing, and the position itself never reaches the customer.
  */
 export const INTERNAL_TICKET_EVENT_TYPES = [
   'internal_comment',
@@ -261,6 +267,8 @@ export const INTERNAL_TICKET_EVENT_TYPES = [
   'escalation_note',
   'notification_sent',
   'notification_failed',
+  'location_shared',
+  'location_declined',
 ] as const
 
 export function isInternalTicketEvent(type: string): boolean {
@@ -819,6 +827,12 @@ export const ticketDetailResponseSchema = z.object({
       ),
     }),
   ),
+  /**
+   * The request for a position of a colleague and — while the visibility
+   * lasts — the position itself (`specs/20-location-sharing.md` §20.5, §20.7,
+   * ADR-0089). `null` when the ticket carries no request at all.
+   */
+  location: ticketLocationSchema.nullable(),
 })
 
 export type TicketDetailResponse = z.infer<typeof ticketDetailResponseSchema>

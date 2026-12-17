@@ -13,6 +13,8 @@ import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
 import { pinnedFieldsOf, readPinnedActions, visibleStages } from '../escalation/stage-entry'
+import { locationRoutes } from '../locations/routes'
+import { readTicketLocation } from '../locations/service'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -230,6 +232,11 @@ export async function getTicketDetail(
         .filter((event) => markerTypes.has(event.type))
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
+    // The request for a position of a colleague and — while the visibility
+    // lasts — the position itself (§20.5, §20.7, ADR-0089). The customer views
+    // read the same service and never show the position (the public view is
+    // WP-M71-05).
+    location: await readTicketLocation(database, ticketRow.id),
     // A stage button stands only where the display condition of the stage
     // holds (ADR-0073); the server re-checks the press. The buttons are the
     // buttons of the signed-in user (§20.3, ADR-0089): a stage whose condition
@@ -318,6 +325,11 @@ export type TicketDetailRouteOptions = {
 
 export const ticketDetailRoutes = fp<TicketDetailRouteOptions>(
   async (app, { database }) => {
+    // The routes of the position of a colleague (§20.5) live in their own
+    // module (`locations/routes.ts`); the ticket plugin registers them, so the
+    // server keeps one place where the routes of a ticket are registered.
+    await app.register(locationRoutes, { database })
+
     app.get<{ Params: { ticketNo: string } }>(
       '/api/v1/tickets/:ticketNo',
       { preHandler: requirePermission(database, PERMISSIONS.ticket.read) },

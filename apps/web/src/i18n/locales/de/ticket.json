@@ -337,7 +337,9 @@
       "paused": "Pausiert",
       "resumed": "Fortgesetzt",
       "notification_sent": "Benachrichtigung gesendet",
-      "notification_failed": "Benachrichtigung fehlgeschlagen"
+      "notification_failed": "Benachrichtigung fehlgeschlagen",
+      "location_shared": "Standort geteilt",
+      "location_declined": "Standort nicht freigegeben"
     },
     "errors": {
       "invalidToken": "Dieser Statuslink ist ungültig. Bitte den Link aus der Bestätigung erneut öffnen.",
@@ -474,7 +476,9 @@
       "ticket_delete_fk_violation": "Die Meldung kann nicht gelöscht werden, weil abhängige Datensätze existieren.",
       "ticket_delete_permission_denied": "Die Datenbank verweigert das Löschen (fehlende Berechtigung).",
       "ticket_delete_failed": "Die Meldung konnte nicht gelöscht werden (Datenbankfehler {{sqlState}}).",
-      "stage_not_available": "Diese Stufe ist für die Meldung gerade nicht verfügbar: Ihre Anzeigebedingung trifft nicht zu. Bitte die Ansicht neu laden."
+      "stage_not_available": "Diese Stufe ist für die Meldung gerade nicht verfügbar: Ihre Anzeigebedingung trifft nicht zu. Bitte die Ansicht neu laden.",
+      "location_request_not_found": "Für diese Meldung liegt keine Anfrage für Ihren Standort vor.",
+      "location_request_closed": "Die Anfrage für Ihren Standort ist bereits beantwortet oder abgelaufen."
     },
     "offlineQueued": "Nicht versendet – wird automatisch nachgesendet ({{count}} ausstehend).",
     "offlineTitle": "Nicht versendete Aktionen",
@@ -646,6 +650,39 @@
       "partially_fixed": "Teilweise behoben",
       "follow_up_required": "Nacharbeit erforderlich",
       "no_fault_found": "Kein Fehler gefunden"
+    },
+    "location": {
+      "title": "Standort",
+      "panelText": "{{name}} bittet Sie um Ihren Standort.",
+      "requestedAt": "Angefragt am {{time}}",
+      "note": "Ihr Standort wird einmal, jetzt, geteilt. Das Büro sieht ihn in der Meldung.",
+      "share": "Standort freigeben",
+      "decline": "Nicht freigeben",
+      "confirmTitle": "Standort freigeben?",
+      "confirmVisibility": "Der Standort ist {{minutes}} Minuten lang sichtbar.",
+      "confirmRecipients": "für alle, die das Ticket sehen dürfen — auch für die Betrachter über den QR-Code",
+      "confirmDeletion": "Der Standort wird spätestens {{months}} Monate nach dem Abschluss der Meldung gelöscht.",
+      "confirmSubmit": "Standort freigeben",
+      "confirmAbort": "Abbrechen",
+      "reading": "Standort wird ermittelt …",
+      "shared": "Standort geteilt um {{time}}",
+      "state": {
+        "pending": "wartet auf die Freigabe",
+        "accepted": "freigegeben um {{time}}",
+        "declined": "nicht freigegeben",
+        "none": "keine Antwort"
+      },
+      "deadline": "bis {{time}}",
+      "notVisible": "Standort geteilt (nicht mehr sichtbar)",
+      "visibleUntil": "sichtbar bis {{time}}",
+      "errors": {
+        "permissionDenied": "Der Browser hat den Standort nicht freigegeben. Es wurde nichts gesendet.",
+        "unavailable": "Der Standort konnte nicht ermittelt werden. Es wurde nichts gesendet.",
+        "timeout": "Der Standort wurde nicht rechtzeitig ermittelt. Es wurde nichts gesendet.",
+        "unsupported": "Dieser Browser kann keinen Standort ermitteln. Es wurde nichts gesendet.",
+        "shareFailed": "Der Standort konnte nicht gesendet werden. Bitte erneut versuchen.",
+        "declineFailed": "Die Antwort konnte nicht gesendet werden. Bitte erneut versuchen."
+      }
     }
   },
   "pdf": {

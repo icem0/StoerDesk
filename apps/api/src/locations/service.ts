@@ -1,10 +1,26 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 
-import type { EscalationLocationTarget } from '@stoerdesk/shared'
+import {
+  LOCATION_REQUEST_STATUS_VALUES,
+  LOCATION_VISIBILITY_MINUTES_DEFAULT,
+  type EscalationLocationTarget,
+  type LocationPosition,
+  type LocationRequestState,
+  type LocationRequestStatusValue,
+  type TicketLocation,
+} from '@stoerdesk/shared'
 
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import { locationRequests, objects, tickets, users } from '../db/schema'
+import {
+  escalationActions,
+  locationRequests,
+  locations,
+  objects,
+  ticketEvents,
+  tickets,
+  users,
+} from '../db/schema'
 import { resolveGroupMemberIds, resolvePoolMemberIds } from '../oncall/members'
 import { writeItems } from '../notifications/items'
 import { enqueuePersonalDeliveries } from '../notifications/outbox'
@@ -294,4 +310,418 @@ export async function requestLocation(
   await notifyColleagues(database, { ctx, colleagues })
 
   return written
+}
+
+/**
+ * The error of the answer of a colleague (`specs/20-location-sharing.md` §20.5):
+ * the route turns it into the `{ code, params }` envelope of the API — never
+ * translated text.
+ */
+export class LocationServiceError extends Error {
+  readonly statusCode: number
+  readonly code: string
+  readonly params: Record<string, unknown>
+
+  constructor(statusCode: number, code: string, params: Record<string, unknown> = {}) {
+    super(code)
+    this.name = 'LocationServiceError'
+    this.statusCode = statusCode
+    this.code = code
+    this.params = params
+  }
+}
+
+/** The name of a colleague — display data, never a contact value. */
+async function displayNames(database: Db, ids: readonly string[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((id) => id !== ''))]
+
+  if (wanted.length === 0) {
+    return new Map()
+  }
+
+  const rows = await database
+    .select({ id: users.id, givenName: users.givenName, familyName: users.familyName })
+    .from(users)
+    .where(inArray(users.id, wanted))
+
+  const names = new Map<string, string>()
+
+  for (const row of rows) {
+    const name = `${row.givenName ?? ''} ${row.familyName ?? ''}`.trim()
+
+    if (name !== '') {
+      names.set(row.id, name)
+    }
+  }
+
+  return names
+}
+
+/**
+ * The visibility of the position of a request (§20.2): the `minutes` of the
+ * action that asked. A request whose action is gone — or one that never named
+ * a visibility — keeps the default of 30 minutes.
+ */
+async function visibilityMinutesOf(database: Db, request: LocationRequestRow): Promise<number> {
+  const [action] = await database
+    .select({ config: escalationActions.config })
+    .from(escalationActions)
+    .where(
+      and(
+        eq(escalationActions.ruleKey, request.ruleKey),
+        eq(escalationActions.key, request.actionKey),
+        eq(escalationActions.type, 'request_location'),
+      ),
+    )
+    .limit(1)
+
+  const config =
+    typeof action?.config === 'object' && action.config !== null
+      ? (action.config as Record<string, unknown>)
+      : {}
+  const minutes = typeof config.minutes === 'number' ? Math.trunc(config.minutes) : 0
+
+  if (minutes <= 0 || minutes > 1440) {
+    return LOCATION_VISIBILITY_MINUTES_DEFAULT
+  }
+
+  return minutes
+}
+
+/** The state of a request as the database holds it (§20.4). */
+function asRequestStatus(value: string): LocationRequestStatusValue {
+  return LOCATION_REQUEST_STATUS_VALUES.includes(value as LocationRequestStatusValue)
+    ? (value as LocationRequestStatusValue)
+    : 'pending'
+}
+
+/**
+ * The requests of a ticket with their state (§20.5, §20.7). A request whose
+ * deadline is past is `expired`: the state is derived from the deadline and
+ * the write follows the derivation (§20.5).
+ */
+export async function readLocationRequests(
+  database: Db,
+  ticketId: string,
+  now = new Date(),
+): Promise<LocationRequestState[]> {
+  const rows = await database
+    .select({
+      id: locationRequests.id,
+      ticketId: locationRequests.ticketId,
+      userId: locationRequests.userId,
+      requestedByUserId: locationRequests.requestedByUserId,
+      status: locationRequests.status,
+      expiresAt: locationRequests.expiresAt,
+      answeredAt: locationRequests.answeredAt,
+      createdAt: locationRequests.createdAt,
+      ruleKey: locationRequests.ruleKey,
+      actionKey: locationRequests.actionKey,
+    })
+    .from(locationRequests)
+    .where(eq(locationRequests.ticketId, ticketId))
+    .orderBy(desc(locationRequests.createdAt))
+
+  for (const row of rows) {
+    if (row.status === 'pending' && row.expiresAt.getTime() <= now.getTime()) {
+      await database
+        .update(locationRequests)
+        .set({ status: 'expired' })
+        .where(eq(locationRequests.id, row.id))
+    }
+  }
+
+  const names = await displayNames(
+    database,
+    rows.flatMap((row) => [row.requestedByUserId ?? '', row.userId]),
+  )
+
+  const states: LocationRequestState[] = []
+
+  for (const row of rows) {
+    const expired = row.status === 'pending' && row.expiresAt.getTime() <= now.getTime()
+
+    states.push({
+      id: row.id,
+      ticketId: row.ticketId,
+      userId: row.userId,
+      requestedByUserId: row.requestedByUserId,
+      requestedByName:
+        row.requestedByUserId === null ? null : (names.get(row.requestedByUserId) ?? null),
+      status: expired ? 'expired' : asRequestStatus(row.status),
+      expiresAt: row.expiresAt.toISOString(),
+      answeredAt: row.answeredAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      visibilityMinutes: await visibilityMinutesOf(database, {
+        id: row.id,
+        ticketId: row.ticketId,
+        ruleKey: row.ruleKey,
+        actionKey: row.actionKey,
+        userId: row.userId,
+        requestedByUserId: row.requestedByUserId,
+        status: row.status,
+        expiresAt: row.expiresAt,
+        answeredAt: row.answeredAt,
+        createdAt: row.createdAt,
+      }),
+    })
+  }
+
+  return states
+}
+
+/**
+ * The newest position of the ticket — only while it is visible (§20.7). After
+ * the visibility the answer carries no position; the office still sees that the
+ * colleague shared one.
+ */
+async function readVisiblePosition(
+  database: Db,
+  ticketId: string,
+  now: Date,
+): Promise<LocationPosition | null> {
+  const rows = await database
+    .select({
+      userId: locations.userId,
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      accuracyM: locations.accuracyM,
+      visibleUntil: locations.visibleUntil,
+      capturedAt: locations.capturedAt,
+    })
+    .from(locations)
+    .where(eq(locations.ticketId, ticketId))
+    .orderBy(desc(locations.createdAt))
+
+  const row = rows.find((entry) => entry.visibleUntil.getTime() > now.getTime())
+
+  if (row === undefined) {
+    return null
+  }
+
+  const names = await displayNames(database, [row.userId])
+
+  return {
+    latitude: row.latitude,
+    longitude: row.longitude,
+    accuracyM: row.accuracyM,
+    visibleUntil: row.visibleUntil.toISOString(),
+    capturedAt: row.capturedAt.toISOString(),
+    userId: row.userId,
+    sharedByName: names.get(row.userId) ?? null,
+  }
+}
+
+/**
+ * The state of the position of a ticket (§20.5, §20.7): the requests of the
+ * ticket with their state and — while the visibility lasts — the position of
+ * the colleague. The customer views read the same service and never show the
+ * position (the public view is WP-M71-05).
+ */
+export async function readTicketLocation(
+  database: Db,
+  ticketId: string,
+  now = new Date(),
+): Promise<TicketLocation> {
+  const requests = await readLocationRequests(database, ticketId, now)
+  const position = await readVisiblePosition(database, ticketId, now)
+  const answered = requests.find((request) => request.status === 'accepted')
+
+  return {
+    requests,
+    position,
+    lastSharedAt: answered?.answeredAt ?? null,
+  }
+}
+
+/**
+ * The open request of the colleague (§20.5): the colleague must be the one the
+ * request names — another colleague gets `403 forbidden` — and the request
+ * must be open: a request that was answered or whose deadline is past gets
+ * `409 location_request_closed`. A ticket without a request at all gets
+ * `404 location_request_not_found`.
+ */
+async function openRequestOf(
+  database: Db,
+  ticketId: string,
+  userId: string,
+  now: Date,
+): Promise<LocationRequestRow> {
+  const rows = await database
+    .select({
+      id: locationRequests.id,
+      ticketId: locationRequests.ticketId,
+      ruleKey: locationRequests.ruleKey,
+      actionKey: locationRequests.actionKey,
+      userId: locationRequests.userId,
+      requestedByUserId: locationRequests.requestedByUserId,
+      status: locationRequests.status,
+      expiresAt: locationRequests.expiresAt,
+      answeredAt: locationRequests.answeredAt,
+      createdAt: locationRequests.createdAt,
+    })
+    .from(locationRequests)
+    .where(eq(locationRequests.ticketId, ticketId))
+    .orderBy(desc(locationRequests.createdAt))
+
+  if (rows.length === 0) {
+    throw new LocationServiceError(404, 'location_request_not_found', { ticketId })
+  }
+
+  const own = rows.filter((row) => row.userId === userId)
+  const open = own.find((row) => row.status === 'pending')
+
+  if (open === undefined) {
+    if (own.length === 0) {
+      // The request names another colleague — the colleague alone decides (§20.5).
+      throw new LocationServiceError(403, 'forbidden', { ticketId })
+    }
+
+    throw new LocationServiceError(409, 'location_request_closed', { ticketId })
+  }
+
+  if (open.expiresAt.getTime() <= now.getTime()) {
+    // The deadline is past: the request is expired — the write follows the
+    // derivation (§20.5).
+    await database
+      .update(locationRequests)
+      .set({ status: 'expired' })
+      .where(eq(locationRequests.id, open.id))
+
+    throw new LocationServiceError(409, 'location_request_closed', {
+      ticketId,
+      requestId: open.id,
+    })
+  }
+
+  return open
+}
+
+/** The answer of the colleague: the request, the time of the answer (§20.5). */
+export type LocationAnswer = {
+  /** The request the answer belongs to. */
+  requestId: string
+  /** The time of the answer. */
+  answeredAt: string
+  /** The time until the position is visible to the readers of the ticket (§20.4). */
+  visibleUntil: string | null
+}
+
+/**
+ * The share of the colleague (§20.5, §20.6): the position the browser read
+ * after his consent, the state of the request (`accepted`) and an **internal**
+ * entry in the history of the ticket (§20.7). The numbers never reach the
+ * history — the entry names the colleague and the time.
+ */
+export async function shareLocation(
+  database: Db,
+  ctx: {
+    ticketId: string
+    userId: string
+    latitude: number
+    longitude: number
+    accuracyM: number | null
+    capturedAt: Date
+    now?: Date
+  },
+): Promise<LocationAnswer> {
+  const now = ctx.now ?? new Date()
+  const request = await openRequestOf(database, ctx.ticketId, ctx.userId, now)
+  const minutes = await visibilityMinutesOf(database, request)
+  const visibleUntil = new Date(now.getTime() + minutes * 60_000)
+
+  return await database.transaction(async (tx) => {
+    // The answer closes the request: the first answer wins, a second one gets
+    // `409 location_request_closed` (§20.5).
+    const claimed = await tx
+      .update(locationRequests)
+      .set({ status: 'accepted', answeredAt: now })
+      .where(
+        and(eq(locationRequests.id, request.id), eq(locationRequests.status, 'pending')),
+      )
+      .returning({ id: locationRequests.id })
+
+    if (claimed.length === 0) {
+      throw new LocationServiceError(409, 'location_request_closed', {
+        ticketId: ctx.ticketId,
+        requestId: request.id,
+      })
+    }
+
+    await tx.insert(locations).values({
+      ticketId: ctx.ticketId,
+      requestId: request.id,
+      userId: ctx.userId,
+      latitude: ctx.latitude,
+      longitude: ctx.longitude,
+      accuracyM: ctx.accuracyM,
+      visibleUntil,
+      capturedAt: ctx.capturedAt,
+    })
+
+    // The entry of the history stays in the house (§20.7): the office sees that
+    // the colleague shared his position — the position itself never lands here.
+    await tx.insert(ticketEvents).values({
+      ticketId: ctx.ticketId,
+      type: 'location_shared',
+      actorKind: 'user',
+      actorUserId: ctx.userId,
+      payload: { requestId: request.id, visibilityMinutes: minutes },
+    })
+
+    return {
+      requestId: request.id,
+      answeredAt: now.toISOString(),
+      visibleUntil: visibleUntil.toISOString(),
+    }
+  })
+}
+
+/**
+ * The refusal of the colleague (§20.5, §20.6): the state of the request
+ * (`declined`) and an **internal** entry in the history of the ticket — the
+ * office sees that the colleague was asked and what he decided, without a
+ * position (§20.6).
+ */
+export async function declineLocation(
+  database: Db,
+  ctx: {
+    ticketId: string
+    userId: string
+    now?: Date
+  },
+): Promise<LocationAnswer> {
+  const now = ctx.now ?? new Date()
+  const request = await openRequestOf(database, ctx.ticketId, ctx.userId, now)
+
+  return await database.transaction(async (tx) => {
+    const claimed = await tx
+      .update(locationRequests)
+      .set({ status: 'declined', answeredAt: now })
+      .where(
+        and(eq(locationRequests.id, request.id), eq(locationRequests.status, 'pending')),
+      )
+      .returning({ id: locationRequests.id })
+
+    if (claimed.length === 0) {
+      throw new LocationServiceError(409, 'location_request_closed', {
+        ticketId: ctx.ticketId,
+        requestId: request.id,
+      })
+    }
+
+    await tx.insert(ticketEvents).values({
+      ticketId: ctx.ticketId,
+      type: 'location_declined',
+      actorKind: 'user',
+      actorUserId: ctx.userId,
+      payload: { requestId: request.id },
+    })
+
+    return {
+      requestId: request.id,
+      answeredAt: now.toISOString(),
+      visibleUntil: null,
+    }
+  })
 }

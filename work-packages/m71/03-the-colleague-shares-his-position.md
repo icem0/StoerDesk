@@ -1,7 +1,7 @@
 # WP-M71-03: the colleague shares his position
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M71-02
 phase: 71
 context-budget: 52k tokens
@@ -119,14 +119,34 @@ after it.
 
 ## Handoff
 
-- Files changed: the shared contract of the answer, the service, the routes,
-  the detail answer, the panel of the colleague, the ticket view, the texts of
-  `ticket` (de/en), the tests.
+- Files changed: the shared contract of the answer
+  (`packages/shared/src/schemas/location.ts`, registered in the barrel), the
+  event types `location_shared` and `location_declined` in the list of the
+  internal entries of the history (`packages/shared/src/schemas/ticket.ts`),
+  the service (`apps/api/src/locations/service.ts`), the routes
+  (`apps/api/src/locations/routes.ts`), the detail answer
+  (`apps/api/src/tickets/detail.ts`), the panel of the colleague
+  (`apps/web/src/features/tickets/location-share-panel.tsx`), the ticket view
+  (`apps/web/src/features/tickets/ticket-detail-page.tsx`), the texts of
+  `ticket` (de/en) and the two tests.
 - Interfaces added: the three routes of the location, the error codes
-  `location_request_not_found` and `location_request_closed`.
-- Verified: the commands of the acceptance.
+  `location_request_not_found` and `location_request_closed`, the shared
+  schemas `locationShareBodySchema`, `locationRequestStateSchema`,
+  `locationPositionSchema`, `ticketLocationResponseSchema` and
+  `ticketLocationSchema`, the service functions `readLocationRequests`,
+  `readTicketLocation`, `shareLocation` and `declineLocation`.
+- Verified: the commands of the acceptance — typecheck, lint, 2704 tests,
+  `i18n:check` (3235 keys in de and en) and `wp:check`. The two new test files
+  fail without the implementation (15 cases) and pass with it (9 API cases, 6
+  web cases).
 - Follow-up WP: WP-M71-04 (the map), WP-M71-05 (the public view), WP-M71-06
   (the deadline), WP-M71-07 (the position in the comment) — every file exists
   in this commit.
 - Open question: the deadline of the deletion is the setting of WP-M71-06; the
-  confirmation of this package names the default until then.
+  confirmation of this package names the default until then
+  (`LOCATION_RETENTION_MONTHS_DEFAULT`, three months).
+- Open question: the permission `ticket.location` is carried by the roles
+  `office` and `admin` (WP-M71-01) — a technician of the role `oncall` has to
+  get it granted by the administration before he can answer a request. The
+  matrix of the roles lives in `packages/shared/src/permissions.ts`, which this
+  package does not touch.

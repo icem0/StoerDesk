@@ -966,7 +966,7 @@ tile `DetailTile` carries the name of its content in the header row, and the
 title, the description, the reported faults, the photos, the information about
 an object without one and the history stand in it.
 
-**Phase 71 is running (WP-M71-01 … WP-M71-02 done, WP-M71-03 … WP-M71-07 planned,
+**Phase 71 is running (WP-M71-01 … WP-M71-03 done, WP-M71-04 … WP-M71-07 planned,
 ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
@@ -1027,6 +1027,34 @@ the reader as one option of its parameters, and the stages of the ticket view
 (`visibleStages`) and the press of a stage (`prepareStageEntry`,
 `withStageEntry`) take the id of the signed-in user. The administration offers
 the leaf like every other field of §7.4.
+
+**WP-M71-03 — the colleague shares his position.** The request of the workflow
+exists (WP-M71-01) and the button stands for the assigned technician
+(WP-M71-02); this package builds the **answer**. The three routes of the
+position are live: `GET /api/v1/tickets/:ticketNo/location` answers the
+request of the ticket with its state, the deadline, the time of the answer and
+— while the visibility lasts — the position (`ticket.read`);
+`POST /api/v1/tickets/:ticketNo/location/share` takes the answer of the
+colleague with the position and `POST /api/v1/tickets/:ticketNo/location/decline`
+his refusal (`ticket.location`). The colleague alone decides: another colleague
+gets `403 forbidden`, a request that was answered or whose deadline is past
+`409 location_request_closed`, a ticket without a request
+`404 location_request_not_found`. The share and the refusal write the state of
+the request and an **internal** entry into the history of the ticket („Standort
+geteilt von …“ / „Standort nicht freigegeben von …“) — the numbers never reach
+the history, and the share is an entry of the protocol of the instance as well.
+The ticket view carries the request of the position with its state: the
+colleague the request names sees the panel with „Standort freigeben“ and „Nicht
+freigeben“, the press of the first button opens the **confirmation** — the
+visibility, the deletion deadline and the circle of recipients („für alle, die
+das Ticket sehen dürfen — auch für die Betrachter über den QR-Code“) — and only
+after his consent does the app read the position with
+`navigator.geolocation.getCurrentPosition`; a refusal of the browser, a timeout
+and an error of the device lead to the refusal path, nothing is sent. Every
+other reader sees the state of the request: „wartet auf die Freigabe“ with the
+deadline, „freigegeben um …“, „nicht freigegeben“ und „keine Antwort“. The map
+(WP-M71-04), the public view (WP-M71-05), the deadline (WP-M71-06) and the
+position in a comment (WP-M71-07) follow.
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and
