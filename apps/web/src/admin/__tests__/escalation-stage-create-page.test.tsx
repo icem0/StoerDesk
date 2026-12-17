@@ -168,14 +168,14 @@ describe('EscalationStageCreatePage', () => {
     expect(await screen.findByText(adminMarker)).toBeTruthy()
   })
 
-  it('gives the new stage the action „Ablehnen“ of the workflow (WP-M65-01)', async () => {
+  it('creates the stage without a workflow action — actions come after creation', async () => {
     void i18n.changeLanguage('de')
     const writes = renderPage()
 
     const add = await screen.findByTestId('escalation-stage-add')
-    const action = within(add).getByLabelText('Workflow-Aktion') as HTMLSelectElement
 
-    expect(Array.from(action.options).map((option) => option.textContent)).toContain('Ablehnen')
+    expect(within(add).queryByLabelText('Workflow-Aktion')).toBeNull()
+    expect(within(add).queryByTestId('escalation-stage-event')).toBeNull()
 
     fireEvent.change(within(add).getByLabelText('Name (Deutsch)'), {
       target: { value: 'Ablehnen' },
@@ -183,7 +183,6 @@ describe('EscalationStageCreatePage', () => {
     fireEvent.change(within(add).getByLabelText('Name (Englisch)'), {
       target: { value: 'Decline' },
     })
-    fireEvent.change(action, { target: { value: 'declined' } })
     fireEvent.submit(add)
 
     await waitFor(() => expect(writes).toHaveLength(1))
@@ -193,6 +192,6 @@ describe('EscalationStageCreatePage', () => {
     ).stages.at(-1)
 
     expect(added?.key).toBe('ablehnen')
-    expect(added?.reachedBy).toEqual(['declined'])
+    expect(added?.reachedBy).toEqual([])
   })
 })
