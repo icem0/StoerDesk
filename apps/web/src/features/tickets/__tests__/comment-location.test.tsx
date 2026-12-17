@@ -191,6 +191,9 @@ describe('the attachment „Standort" of a comment', () => {
     // The effective window of the instance, not a constant (§20.9).
     await waitFor(() => expect(confirm.textContent).toContain('7 Monate'))
     expect(confirm.textContent).toContain('QR-Code')
+    // A fixed point, never a location history (WP-M71-08).
+    expect(confirm.textContent).toContain('fester Punkt')
+    expect(confirm.textContent).not.toContain('Minuten')
     // Nothing was read before the consent.
     expect(getCurrentPosition).not.toHaveBeenCalled()
   })

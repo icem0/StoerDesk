@@ -191,32 +191,26 @@ describe('the action „Standort teilen“ of the escalation page', () => {
     expect(options).toContain('Text erfassen')
   })
 
-  it('saves the target of the colleagues and the visibility of the position', async () => {
+  it('offers no target and saves a course with its minutes (WP-M71-08)', async () => {
     const saved = renderPage()
 
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
 
     fireEvent.change(typeSelect(), { target: { value: 'request_location' } })
 
-    const kindSelect = screen.getByTestId(
-      'escalation-location-target-kind',
-    ) as unknown as HTMLSelectElement
+    // The presser shares his own position — no target to choose.
+    expect(screen.queryByTestId('escalation-location-target-kind')).toBeNull()
+    expect(screen.queryByTestId('escalation-location-target')).toBeNull()
+
+    const modeSelect = screen.getByTestId('escalation-location-mode') as unknown as HTMLSelectElement
 
     expect(
-      Array.from(kindSelect.options).map((option) => (option as { value: string }).value),
-    ).toEqual(['assigned', 'user', 'pool', 'group'])
+      Array.from(modeSelect.options).map((option) => (option as { value: string }).value),
+    ).toEqual(['static', 'track'])
+    // The minutes belong to a course only.
+    expect(screen.queryByTestId('escalation-location-minutes')).toBeNull()
 
-    fireEvent.change(kindSelect, { target: { value: 'user' } })
-
-    const targetSelect = screen.getByTestId(
-      'escalation-location-target',
-    ) as unknown as HTMLSelectElement
-
-    expect(
-      Array.from(targetSelect.options).map((option) => (option as { value: string }).value),
-    ).toContain(USER_ID)
-
-    fireEvent.change(targetSelect, { target: { value: USER_ID } })
+    fireEvent.change(modeSelect, { target: { value: 'track' } })
 
     const minutes = screen.getByTestId('escalation-location-minutes') as HTMLInputElement
 
@@ -235,14 +229,14 @@ describe('the action „Standort teilen“ of the escalation page', () => {
       {
         key: 'notify_office',
         type: 'request_location',
-        target: { kind: 'user', id: USER_ID },
+        mode: 'track',
         minutes: 45,
         condition: { all: [] },
       },
     ])
   })
 
-  it('saves the technician of the ticket without a target of his own', async () => {
+  it('saves a fixed point by default', async () => {
     const saved = renderPage()
 
     await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
@@ -260,7 +254,7 @@ describe('the action „Standort teilen“ of the escalation page', () => {
       {
         key: 'notify_office',
         type: 'request_location',
-        target: { kind: 'assigned' },
+        mode: 'static',
         minutes: 30,
         condition: { all: [] },
       },

@@ -544,41 +544,54 @@ describe('the request for a position (§20.2, ADR-0089)', () => {
     expect(ESCALATION_ACTION_TYPES).toContain('request_location')
   })
 
-  it('names the colleague who is asked and the visibility of the position', () => {
+  it('shares a fixed point by default and names no target (WP-M71-08)', () => {
     const result = escalationActionConfigSchema.safeParse({
+      key: 'location#1#1',
+      type: 'request_location',
+      condition: { all: [] },
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.success && result.data.type === 'request_location' && result.data.mode).toBe(
+      'static',
+    )
+    // The length of a course is 30 minutes by default (§20.2).
+    expect(
+      result.success && result.data.type === 'request_location' && result.data.minutes,
+    ).toBe(30)
+  })
+
+  it('drops the target of a stored action — the presser shares his own position', () => {
+    const result = escalationActionConfigSchema.parse({
       key: 'location#1#1',
       type: 'request_location',
       target: userTarget,
       condition: { all: [] },
     })
 
-    expect(result.success).toBe(true)
-    // The visibility is 30 minutes by default (§20.2).
-    expect(
-      result.success && result.data.type === 'request_location' && result.data.minutes,
-    ).toBe(30)
-    expect(
-      result.success && result.data.type === 'request_location' && result.data.target,
-    ).toEqual(userTarget)
+    expect(result).not.toHaveProperty('target')
   })
 
-  it('accepts the technician of the ticket as its target', () => {
+  it('shares a course for the configured minutes', () => {
     const result = escalationActionConfigSchema.safeParse({
       key: 'location#1#1',
       type: 'request_location',
-      target: { kind: 'assigned' },
+      mode: 'track',
       minutes: 45,
       condition: { all: [] },
     })
 
-    expect(result.success).toBe(true)
+    expect(result.success && result.data.type === 'request_location' && result.data.mode).toBe(
+      'track',
+    )
   })
 
-  it('refuses an action without a target and a visibility above a day', () => {
+  it('refuses an unknown mode and a course above a day', () => {
     expect(
       escalationActionConfigSchema.safeParse({
         key: 'location#1#1',
         type: 'request_location',
+        mode: 'live',
         condition: { all: [] },
       }).success,
     ).toBe(false)
@@ -587,7 +600,7 @@ describe('the request for a position (§20.2, ADR-0089)', () => {
       escalationActionConfigSchema.safeParse({
         key: 'location#1#1',
         type: 'request_location',
-        target: userTarget,
+        mode: 'track',
         minutes: 1441,
         condition: { all: [] },
       }).success,
