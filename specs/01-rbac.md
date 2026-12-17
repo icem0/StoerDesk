@@ -71,7 +71,7 @@ permission.
 | `ticket.photo.read`       | x   | x   | x   | x   | x   |
 | `ticket.photo.write`      | x   | x   | x   |     | x   |
 | `ticket.customer.read`    |     |     |     |     | x   | x   |
-| `ticket.location`         |     | x   |     |     | x   |
+| `ticket.location`         |     | x   | x   |     | x   |
 | `object.read`             | x   | x   | x   | x   | x   |
 | `object.write`            |     | x   |     |     | x   |
 | `object.import`           |     | x   |     |     | x   |
@@ -103,7 +103,7 @@ permission.
 | `log.write`               |     |     |     |     | x   |
 | `system.update`           |     |     |     |     | x   |
 
-Totals: 47 keys — `ri` 8, `of` 20, `oc` 15, `mg` 12, `ad` 47, `cu` 2.
+Totals: 47 keys — `ri` 8, `of` 20, `oc` 16, `mg` 12, `ad` 47, `cu` 2.
 
 Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)**:
 
@@ -140,6 +140,13 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   `POST /api/v1/tickets/:ticketNo/comments/internal` answers `403 forbidden`
   without the key. The key guards the **write**; a colleague who may not write
   a note still reads the notes of the others.
+- `ticket.location` is the right to share **the own position**
+  (`specs/20-location-sharing.md` §20.5, ADR-0089): the roles of the house
+  carry it — `office`, `oncall` and `admin` — because the technician of the
+  readiness answers the request of the workflow with his own position; without
+  the right he could not answer it at all. The role `customer` never carries
+  it. The key guards the **answer** of the colleague; the readers of the ticket
+  see the position with `ticket.read`.
 - `oncall.delete_past` is the right to delete a **shift of the past** that
   keeps its place in the history (ADR-0066, `specs/04-oncall.md` §4a.3): a
   confirmed, swapped or published shift that started. The key belongs to no
@@ -157,7 +164,8 @@ the key (multi-word keys use `snake_case`, for example `object.regenerate_qr`):
 ticket.read, ticket.create, ticket.review, ticket.assign, ticket.offer,
 ticket.claim, ticket.accept, ticket.decline, ticket.acknowledge, ticket.close,
 ticket.reopen, ticket.cancel, ticket.delete, ticket.comment, ticket.photo.read,
-ticket.photo.write, ticket.comment.internal, ticket.customer.read
+ticket.photo.write, ticket.comment.internal, ticket.customer.read,
+ticket.location
 object.read, object.write, object.delete, object.regenerate_qr, object.import,
 object.customer.read, object.assign
 oncall.read, oncall.plan, oncall.confirm, oncall.swap, oncall.admin,

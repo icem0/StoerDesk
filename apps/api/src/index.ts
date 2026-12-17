@@ -47,6 +47,7 @@ import { contactRequestRoutes } from './objects/contact-requests'
 import { openApiPlugin } from './openapi'
 import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
+import { mapRoutes } from './maps/tiles'
 import { seedBaseUser } from './db/seed-base'
 import { seedRbac } from './db/seed-rbac'
 import { AUDIT_SNAPSHOT_HEADER, AUDIT_SNAPSHOT_TOKEN, auditPlugin } from './audit/recorder'
@@ -233,6 +234,9 @@ export async function buildServer() {
   await app.register(pauseRoutes, { database })
   await app.register(dashboardRoutes, { database })
   await app.register(statsRoutes, { database })
+  // The tiles of the map of the instance (§20.9, ADR-0089): the server fetches
+  // them from the configured source, so the CSP of the app stays untouched.
+  await app.register(mapRoutes, { database, env })
 
   // Guard probe of WP-M1-08: only in the test environment, never in development
   // or production (`specs/01-rbac.md` §3.7).

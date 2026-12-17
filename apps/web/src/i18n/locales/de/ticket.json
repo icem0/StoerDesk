@@ -478,7 +478,8 @@
       "ticket_delete_failed": "Die Meldung konnte nicht gelöscht werden (Datenbankfehler {{sqlState}}).",
       "stage_not_available": "Diese Stufe ist für die Meldung gerade nicht verfügbar: Ihre Anzeigebedingung trifft nicht zu. Bitte die Ansicht neu laden.",
       "location_request_not_found": "Für diese Meldung liegt keine Anfrage für Ihren Standort vor.",
-      "location_request_closed": "Die Anfrage für Ihren Standort ist bereits beantwortet oder abgelaufen."
+      "location_request_closed": "Die Anfrage für Ihren Standort ist bereits beantwortet oder abgelaufen.",
+      "map_disabled": "Für diese Installation ist keine Kartenquelle konfiguriert. Der Link öffnet die Karten-App des Geräts."
     },
     "offlineQueued": "Nicht versendet – wird automatisch nachgesendet ({{count}} ausstehend).",
     "offlineTitle": "Nicht versendete Aktionen",
@@ -682,6 +683,12 @@
         "unsupported": "Dieser Browser kann keinen Standort ermitteln. Es wurde nichts gesendet.",
         "shareFailed": "Der Standort konnte nicht gesendet werden. Bitte erneut versuchen.",
         "declineFailed": "Die Antwort konnte nicht gesendet werden. Bitte erneut versuchen."
+      },
+      "map": {
+        "attribution": "Quelle: {{attribution}}",
+        "open": "Karte öffnen",
+        "marker": "Standort des Technikers",
+        "tileFailed": "Die Kachel der Karte konnte nicht geladen werden. Der Link öffnet die Karten-App des Geräts."
       }
     }
   },

@@ -39,6 +39,7 @@ apps/
 │   │   ├── settings/            branding.ts (WP-M2-29), dashboard.ts TV token + thresholds (WP-M9-08), deadlines.ts per-priority hours (WP-M6-14b), text-templates.ts fault catalog (WP-M2-40b), privacy.ts retention windows (WP-M10-15), sticker-template.ts the sticker template (WP-M27-02)
 │   │   ├── jobs/                qr-cleanup.ts, bma-sync.ts, webhooks.ts, privacy-retention.ts — daily QR, BMA sync, per-minute webhook delivery and the daily 03:30 privacy retention run via pg-boss
 │   │   ├── locations/           service.ts — the request for a position of a colleague and the answer of the colleague (§20.2, §20.5, ADR-0089, WP-M71-01/03), routes.ts — the routes of the position (§20.5, WP-M71-03)
+│   │   ├── maps/                tiles.ts — the source of the tiles, the filling of the template, the cache of the process and the route `GET /api/v1/maps/tiles/:z/:x/:y.png` (§20.9, WP-M71-04)
 │   │   ├── integrations/        bmacloud/{client,sync,routes}.ts — read client, sync, admin API
 │   │   └── tickets/             report.ts, photos.ts, status.ts, spam.ts, altcha.ts, duplicates.ts, workflow.ts, workflow-routes.ts, delete.ts, delete-routes.ts, internal.ts, internal-actions.ts, detail.ts, list.ts, pauses.ts (WP-M2-04/19/77), external.ts external ticket create/work-order (WP-M10-08)
 │   ├── scripts/                 copy-migrations.mjs (ships .sql into dist)
@@ -80,8 +81,8 @@ The module table is split by area so an agent loads only the part it works in. A
 - [`docs/repo-map/api-oncall.md`](repo-map/api-oncall.md) — API: readiness (on-call) (18 modules)
 - [`docs/repo-map/api-stats.md`](repo-map/api-stats.md) — API: statistics and dashboard (12 modules)
 - [`docs/repo-map/api-objects.md`](repo-map/api-objects.md) — API: objects, customers and BMAcloud (17 modules)
-- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (49 modules)
-- [`docs/repo-map/web-features.md`](repo-map/web-features.md) — Web: features (50 modules)
+- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (50 modules)
+- [`docs/repo-map/web-features.md`](repo-map/web-features.md) — Web: features (51 modules)
 - [`docs/repo-map/web-admin.md`](repo-map/web-admin.md) — Web: administration (46 modules)
 - [`docs/repo-map/web.md`](repo-map/web.md) — Web: all other modules (35 modules)
 - [`docs/repo-map/shared.md`](repo-map/shared.md) — Shared package (23 modules)

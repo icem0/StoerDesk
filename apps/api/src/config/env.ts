@@ -48,6 +48,18 @@ const envSchema = z
     UPLOAD_DIR: z.string().default('/data/uploads'),
     UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(10485760),
 
+    // --- Map of the instance (specs/20-location-sharing.md §20.9, ADR-0089) ---
+    /**
+     * Template of the tile source with `{z}`, `{x}` and `{y}`. Empty means
+     * "no map": the route of the tiles answers `404 map_disabled` and the
+     * ticket view shows the link into the map app of the device only.
+     */
+    MAP_TILE_URL: z.string().default(''),
+    /** The attribution of the source — it stays visible in the map. */
+    MAP_TILE_ATTRIBUTION: z.string().default('© OpenStreetMap contributors'),
+    /** The name of the instance in the request of the server (the tile usage policy). */
+    MAP_TILE_USER_AGENT: z.string().default('StoerDesk'),
+
     // --- Seed data (bootstrap administrator, WP-M1-06) ---
     /** Empty means "no bootstrap account"; otherwise both values are required. */
     SEED_ADMIN_EMAIL: z.string().default(''),

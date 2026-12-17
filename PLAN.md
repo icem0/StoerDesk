@@ -1056,6 +1056,31 @@ deadline, „freigegeben um …“, „nicht freigegeben“ und „keine Antwort
 (WP-M71-04), the public view (WP-M71-05), the deadline (WP-M71-06) and the
 position in a comment (WP-M71-07) follow.
 
+**WP-M71-04 — the map of the instance.** The position of the colleague stands
+on a map — the map of the **instance**, not of a third party (ADR-0089). The
+tiles come from a **proxy of the API** (`GET /api/v1/maps/tiles/:z/:x/:y.png`):
+the server fetches them from the configured source (`MAP_TILE_URL` with `{z}`,
+`{x}` and `{y}`, `MAP_TILE_ATTRIBUTION`, `MAP_TILE_USER_AGENT`) and answers
+them as its own file. The CSP of the app therefore stays `default-src 'self'`
+— no `frame-src` and no `img-src` for a foreign host — and the source never
+sees the address of the reader. The route checks the three numbers (the zoom
+level 0…19, the column and the row in the range of the zoom level) and never
+proxies an arbitrary address: only the template of the source is filled. The
+tile stays in the memory of the process for ten minutes, and the answer
+carries the attribution of the source as a header. Without a source the route
+answers `404 map_disabled` and the ticket view shows the link „Karte öffnen“
+into the map app of the device only (Apple Maps on iOS/macOS, Google Maps
+otherwise — the way of WP-M62-01). The component of the map needs no library
+of its own: it computes the tile of the position (Web Mercator, zoom 16), draws
+the tiles as `<img>` elements of the same origin, the marker and the circle of
+the accuracy and places the attribution of the source; a broken tile leaves
+the attribution and the link. **The technician of the readiness carries the
+permission `ticket.location` now** — without the right to share his own
+position he could not answer the request of the workflow at all; the matrix of
+`specs/01-rbac.md` §3.3 and the count of the rights follow. The public view of
+the QR code (WP-M71-05), the deadline (WP-M71-06) and the position in a
+comment (WP-M71-07) follow.
+
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and
 derives the threshold of the firing log from it (WP-M45-01), the escalation

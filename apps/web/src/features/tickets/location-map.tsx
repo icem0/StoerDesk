@@ -1,0 +1,290 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { LocationPosition } from '@stoerdesk/shared'
+
+import { apiBaseUrl } from '../../lib/api'
+
+/**
+ * The map of the instance (`specs/20-location-sharing.md` §20.9, ADR-0089,
+ * WP-M71-04): the component draws the position of a colleague on the tiles of
+ * the configured source.
+ *
+ * The component needs no library of its own: the tiles are `<img>` elements of
+ * the same origin — the API proxies them from the source — so the CSP of the
+ * app stays `default-src 'self'` and the source never sees the address of the
+ * reader.
+ *
+ * The component answers nothing without a position, and a broken tile leaves
+ * the attribution of the source and the link into the map app of the device.
+ */
+
+/** The size of a tile in pixels — the standard of the sources. */
+const TILE_SIZE = 256
+
+/** The edge of the frame of the map in pixels. */
+const MAP_SIZE = 256
+
+/** The zoom level of the map: the street around the position. */
+const MAP_ZOOM = 16
+
+/** The latitude the Web Mercator may show — the poles are cut off. */
+const MERCATOR_LIMIT = 85.05112878
+
+/** The header that carries the attribution of the source (§20.9). */
+const ATTRIBUTION_HEADER = 'x-tile-attribution'
+
+/** The metres one pixel of the map holds at the equator and at the zoom 0. */
+const METRES_PER_PIXEL = 156543.03392804097
+
+type Point = { x: number; y: number }
+
+type Tile = Point & { left: number; top: number }
+
+/**
+ * The place of the position in the world of the tiles (Web Mercator). The
+ * latitude is cut off at the limit of the projection, so the numbers stay
+ * finite at the poles.
+ */
+function worldPixel(latitude: number, longitude: number, zoom: number): Point {
+  const clamped = Math.min(MERCATOR_LIMIT, Math.max(-MERCATOR_LIMIT, latitude))
+  const latRad = (clamped * Math.PI) / 180
+  const count = 2 ** zoom
+
+  return {
+    x: ((longitude + 180) / 360) * count * TILE_SIZE,
+    y:
+      ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) *
+      count *
+      TILE_SIZE,
+  }
+}
+
+/** The tile of the position at the zoom level of the map (§20.9). */
+function tileOf(latitude: number, longitude: number, zoom: number): Point {
+  const point = worldPixel(latitude, longitude, zoom)
+
+  return { x: Math.floor(point.x / TILE_SIZE), y: Math.floor(point.y / TILE_SIZE) }
+}
+
+/** The place of the position inside its tile, in pixels. */
+function pixelInTile(latitude: number, longitude: number, zoom: number): Point {
+  const point = worldPixel(latitude, longitude, zoom)
+  const tile = tileOf(latitude, longitude, zoom)
+
+  return { x: point.x - tile.x * TILE_SIZE, y: point.y - tile.y * TILE_SIZE }
+}
+
+/** The address of a tile of the instance — the route of the proxy (§20.9). */
+function tileUrl(x: number, y: number): string {
+  return `${apiBaseUrl}/v1/maps/tiles/${MAP_ZOOM}/${x}/${y}.png`
+}
+
+/**
+ * The tiles around the position: the tile of the position and its neighbours.
+ * The position stands in the middle of the frame, so a tile that lies outside
+ * of the world is left out.
+ */
+function tilesAround(latitude: number, longitude: number): Tile[] {
+  const count = 2 ** MAP_ZOOM
+  const center = tileOf(latitude, longitude, MAP_ZOOM)
+  const pixel = pixelInTile(latitude, longitude, MAP_ZOOM)
+  const tiles: Tile[] = []
+
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const x = center.x + dx
+      const y = center.y + dy
+
+      if (x < 0 || x >= count || y < 0 || y >= count) {
+        continue
+      }
+
+      tiles.push({
+        x,
+        y,
+        left: MAP_SIZE / 2 - pixel.x + dx * TILE_SIZE,
+        top: MAP_SIZE / 2 - pixel.y + dy * TILE_SIZE,
+      })
+    }
+  }
+
+  return tiles
+}
+
+/**
+ * The way into the map app of the device (the way of WP-M62-01): Apple Maps on
+ * an iPhone, an iPad or a Mac, Google Maps everywhere else. The link reaches
+ * the position even without a tile source.
+ */
+function positionMapHref(
+  latitude: number,
+  longitude: number,
+  userAgent: string = navigator.userAgent,
+): string {
+  const query = encodeURIComponent(`${latitude},${longitude}`)
+
+  return /iPhone|iPad|iPod|Macintosh/.test(userAgent)
+    ? `https://maps.apple.com/?ll=${latitude},${longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${query}`
+}
+
+/** The state of the source of the tiles (§20.9). */
+type MapState =
+  | { status: 'loading' }
+  | { status: 'ready'; attribution: string; failed: boolean }
+  | { status: 'unavailable'; code: string | null }
+
+interface LocationMapProps {
+  /** The position of the colleague — the component answers nothing without it. */
+  position: LocationPosition | null
+}
+
+export function LocationMap({ position }: LocationMapProps) {
+  const { t } = useTranslation('ticket')
+  const [state, setState] = useState<MapState>({ status: 'loading' })
+
+  const latitude = position?.latitude ?? null
+  const longitude = position?.longitude ?? null
+
+  useEffect(() => {
+    if (latitude === null || longitude === null) {
+      return
+    }
+
+    let active = true
+
+    const center = tileOf(latitude, longitude, MAP_ZOOM)
+
+    /**
+     * The source of the tiles (§20.9): the answer of the tile of the position
+     * carries the attribution of the source as a header, and the answer names
+     * the reason when the instance has no source (`map_disabled`).
+     */
+    async function readSource(): Promise<void> {
+      try {
+        const response = await fetch(tileUrl(center.x, center.y), { credentials: 'include' })
+
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as { code?: string } | null
+
+          if (active) {
+            setState({ status: 'unavailable', code: body?.code ?? null })
+          }
+
+          return
+        }
+
+        const attribution = response.headers.get(ATTRIBUTION_HEADER) ?? ''
+
+        // The tile of the frame is in the cache of the browser — the `<img>`
+        // of the map reads it from there.
+        await response.arrayBuffer()
+
+        if (active) {
+          setState({ status: 'ready', attribution, failed: false })
+        }
+      } catch {
+        if (active) {
+          setState({ status: 'unavailable', code: null })
+        }
+      }
+    }
+
+    void readSource()
+
+    return () => {
+      active = false
+    }
+  }, [latitude, longitude])
+
+  if (position === null) {
+    return null
+  }
+
+  const tiles = tilesAround(position.latitude, position.longitude)
+  const accuracy = position.accuracyM
+  const metresPerPixel =
+    (METRES_PER_PIXEL * Math.cos((position.latitude * Math.PI) / 180)) / 2 ** MAP_ZOOM
+  const accuracyRadius =
+    accuracy === null || accuracy <= 0 ? 0 : Math.min(accuracy / metresPerPixel, MAP_SIZE)
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="location-map">
+      {state.status === 'ready' ? (
+        <div
+          className="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900"
+          data-testid="location-map-frame"
+          style={{ height: MAP_SIZE, width: MAP_SIZE }}
+        >
+          {tiles.map((tile) => (
+            <img
+              key={`${tile.x}/${tile.y}`}
+              alt=""
+              className="absolute"
+              height={TILE_SIZE}
+              onError={() =>
+                setState((current) =>
+                  current.status === 'ready' ? { ...current, failed: true } : current,
+                )
+              }
+              src={tileUrl(tile.x, tile.y)}
+              width={TILE_SIZE}
+            />
+          ))}
+
+          {accuracyRadius > 0 ? (
+            <span
+              className="absolute block rounded-full bg-accent-600/20"
+              data-testid="location-map-accuracy"
+              style={{
+                height: accuracyRadius * 2,
+                left: MAP_SIZE / 2 - accuracyRadius,
+                top: MAP_SIZE / 2 - accuracyRadius,
+                width: accuracyRadius * 2,
+              }}
+            />
+          ) : null}
+
+          <span
+            aria-label={t('detail.location.map.marker')}
+            className="absolute block rounded-full border-2 border-white bg-accent-600"
+            data-testid="location-map-marker"
+            role="img"
+            style={{ height: 16, left: MAP_SIZE / 2 - 8, top: MAP_SIZE / 2 - 8, width: 16 }}
+          />
+        </div>
+      ) : null}
+
+      {state.status === 'unavailable' ? (
+        <p className="text-xs text-slate-400" data-testid="location-map-notice">
+          {state.code === 'map_disabled'
+            ? t('detail.errors.map_disabled')
+            : t('detail.location.map.tileFailed')}
+        </p>
+      ) : null}
+
+      {state.status === 'ready' && state.failed ? (
+        <p className="text-xs text-rose-300" data-testid="location-map-tile-failed">
+          {t('detail.location.map.tileFailed')}
+        </p>
+      ) : null}
+
+      {state.status === 'ready' && state.attribution !== '' ? (
+        <p className="text-xs text-slate-400" data-testid="location-map-attribution">
+          {t('detail.location.map.attribution', { attribution: state.attribution })}
+        </p>
+      ) : null}
+
+      <a
+        className="inline-flex min-h-11 w-fit items-center gap-1 rounded px-1 text-sm text-accent-300 underline hover:text-accent-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        data-testid="location-map-link"
+        href={positionMapHref(position.latitude, position.longitude)}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {t('detail.location.map.open')}
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  )
+}

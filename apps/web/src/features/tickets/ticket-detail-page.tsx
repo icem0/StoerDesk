@@ -15,6 +15,7 @@ import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
 import { LocationRequestStatus, LocationSharePanel } from './location-share-panel'
+import { LocationMap } from './location-map'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
 import { HelpPopover } from '../../components/help-popover'
@@ -1478,7 +1479,9 @@ export function TicketDetailPage() {
         The position of a colleague (§20.5–§20.7, ADR-0089): the colleague the
         request names sees the panel with his answer — the confirmation and the
         reading of the position; every other reader sees the state of the
-        request.
+        request. The map of the instance stands under the state — while the
+        visibility lasts; after it the view says „Standort geteilt (nicht mehr
+        sichtbar)“ and the map is gone (§20.7, §20.9, WP-M71-04).
       */}
       {location !== null && location.requests.length > 0 ? (
         <DetailTile label={t('detail.location.title')} testId="ticket-location">
@@ -1491,6 +1494,7 @@ export function TicketDetailPage() {
           ) : (
             <LocationRequestStatus location={location} />
           )}
+          <LocationMap position={location.position} />
         </DetailTile>
       ) : null}
 

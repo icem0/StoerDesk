@@ -478,7 +478,8 @@
       "ticket_delete_failed": "The report could not be deleted (database error {{sqlState}}).",
       "stage_not_available": "This stage is not available for the ticket right now: its display condition does not match. Please reload the view.",
       "location_request_not_found": "There is no request for your location for this ticket.",
-      "location_request_closed": "The request for your location has already been answered or has expired."
+      "location_request_closed": "The request for your location has already been answered or has expired.",
+      "map_disabled": "No tile source is configured for this installation. The link opens the map app of the device."
     },
     "offlineQueued": "Not sent – will be sent automatically when you are back online ({{count}} pending).",
     "offlineTitle": "Unsent actions",
@@ -682,6 +683,12 @@
         "unsupported": "This browser cannot determine a location. Nothing was sent.",
         "shareFailed": "The location could not be sent. Please try again.",
         "declineFailed": "The answer could not be sent. Please try again."
+      },
+      "map": {
+        "attribution": "Source: {{attribution}}",
+        "open": "Open map",
+        "marker": "Location of the technician",
+        "tileFailed": "The tile of the map could not be loaded. The link opens the map app of the device."
       }
     }
   },

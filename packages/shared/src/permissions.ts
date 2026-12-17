@@ -35,8 +35,8 @@ export const PERMISSIONS = {
     customerRead: 'ticket.customer.read',
     /**
      * The own position of a colleague (`specs/20-location-sharing.md` §20.5,
-     * ADR-0089): the right to share **his own** position. The roles `admin`
-     * and `office` carry it, the role `customer` never does.
+     * ADR-0089): the right to share **his own** position. The roles `admin`,
+     * `office` and `oncall` carry it, the role `customer` never does.
      */
     location: 'ticket.location',
   },
@@ -249,6 +249,12 @@ export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
     PERMISSIONS.ticket.comment,
     PERMISSIONS.ticket.photoRead,
     PERMISSIONS.ticket.photoWrite,
+    /**
+     * The technician of the readiness shares his own position too
+     * (`specs/20-location-sharing.md` §20.5, ADR-0089) — without the right he
+     * could not answer the request of the workflow at all.
+     */
+    PERMISSIONS.ticket.location,
     PERMISSIONS.object.read,
     PERMISSIONS.oncall.read,
     PERMISSIONS.oncall.confirm,
