@@ -4,6 +4,7 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  doublePrecision,
   index,
   inet,
   integer,
@@ -965,8 +966,15 @@ export const NOTIFICATION_EVENT_TYPES = [
   'ticket.assigned',
   /** The mention of a user in a comment of a ticket — normal or internal (ADR-0085). */
   'ticket.mentioned',
+  /** The answer of an assignment (ADR-0039, migration `0057`). */
+  'ticket.assignment_answered',
   'ticket.escalated',
   'ticket.resolved',
+  /**
+   * The request for a position of a colleague (`specs/20-location-sharing.md`
+   * §20.2, ADR-0089): the task of the colleague in his inbox.
+   */
+  'ticket.location_requested',
   'oncall.assigned',
   'oncall.swap_requested',
   'oncall.unconfirmed_reminder',
@@ -1787,7 +1795,7 @@ export const escalationActions = pgTable(
     index('escalation_actions_rule_key_idx').on(table.ruleKey),
     check(
       'escalation_actions_type_check',
-      sql`${table.type} IN ('notify','webhook','history','status_change','offer','assign','notify_reporter','readiness_note')`,
+      sql`${table.type} IN ('notify','webhook','history','status_change','offer','assign','notify_reporter','readiness_note','capture_text','request_location')`,
     ),
   ],
 )
@@ -1975,6 +1983,114 @@ export type NotificationAccount = typeof notificationAccounts.$inferSelect
 export type NewNotificationAccount = typeof notificationAccounts.$inferInsert
 export type TicketStatusRow = typeof ticketStatuses.$inferSelect
 export type NewTicketStatusRow = typeof ticketStatuses.$inferInsert
+
+/**
+ * The request for a position (`specs/20-location-sharing.md` §20.4, ADR-0089):
+ * the request of the workflow that asks a colleague for his position. The
+ * colleague decides — a row is a **request**, never a position; the position
+ * itself lives in `locations`.
+ *
+ * The states are `pending`, `accepted`, `declined` and `expired`. The deadline
+ * of the request is `expires_at`; an expired request is derived from it and
+ * written by the service that reads it (§20.5).
+ */
+export const LOCATION_REQUEST_STATUSES = ['pending', 'accepted', 'declined', 'expired'] as const
+
+export const locationRequests = pgTable(
+  'location_requests',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    /** The ticket of the request. */
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    /** The rule that asked (§20.2). */
+    ruleKey: text('rule_key').notNull(),
+    /** The action that asked (§20.2). */
+    actionKey: text('action_key').notNull(),
+    /** The colleague who is asked (§20.2). */
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /**
+     * The colleague of the office who pressed the stage — empty for the minute
+     * scan of the escalation, which knows no reader (§20.4).
+     */
+    requestedByUserId: uuid('requested_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    status: text('status').notNull().default('pending'),
+    /** The deadline of the request (§20.4). */
+    expiresAt: timestamp('expires_at', timestampOptions).notNull(),
+    /** The time of the answer — empty while the request waits. */
+    answeredAt: timestamp('answered_at', timestampOptions),
+    /** The time of the request. */
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    index('location_requests_ticket_id_idx').on(table.ticketId),
+    index('location_requests_user_id_idx').on(table.userId),
+    index('location_requests_status_idx').on(table.status),
+    // One **open** request per colleague and ticket: a rule that fires twice
+    // writes no second one (§20.2).
+    uniqueIndex('location_requests_open_ticket_user_key')
+      .on(table.ticketId, table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'location_requests_status_check',
+      sql`${table.status} IN (${checkList(LOCATION_REQUEST_STATUSES)})`,
+    ),
+  ],
+)
+
+/**
+ * The position of a colleague (`specs/20-location-sharing.md` §20.4, ADR-0089):
+ * the snapshot the colleague shared after his tap — never a track (§20.1).
+ *
+ * The rows are append-only: a second answer to the same request is a new row
+ * and the newest one is shown. The position belongs to the ticket and to
+ * nothing else — never to the exports, the statistics or the messages
+ * (§20.10).
+ */
+export const locations = pgTable(
+  'locations',
+  {
+    id: uuid('id').primaryKey().default(uuidDefault),
+    /** The ticket the position belongs to. */
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    /** The request the position answers — empty for a position of a comment (§20.4). */
+    requestId: uuid('request_id').references(() => locationRequests.id, {
+      onDelete: 'set null',
+    }),
+    /** The colleague who shared his position. */
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    /** The accuracy in metres the browser reported — empty when it reported none. */
+    accuracyM: doublePrecision('accuracy_m'),
+    /** The time until the position is shown to the readers of the ticket (§20.4). */
+    visibleUntil: timestamp('visible_until', timestampOptions).notNull(),
+    /** The time the browser read the position. */
+    capturedAt: timestamp('captured_at', timestampOptions).notNull(),
+    /** The time the server received the position. */
+    createdAt: timestamp('created_at', timestampOptions).notNull().defaultNow(),
+  },
+  (table) => [
+    index('locations_ticket_id_idx').on(table.ticketId),
+    index('locations_request_id_idx').on(table.requestId),
+    index('locations_user_id_idx').on(table.userId),
+  ],
+)
+
+export type LocationRequest = typeof locationRequests.$inferSelect
+export type NewLocationRequest = typeof locationRequests.$inferInsert
+export type Location = typeof locations.$inferSelect
+export type NewLocation = typeof locations.$inferInsert
+export type LocationRequestStatus = (typeof LOCATION_REQUEST_STATUSES)[number]
 
 /**
  * The reserved object standing in for tickets without an object (ADR-0042):

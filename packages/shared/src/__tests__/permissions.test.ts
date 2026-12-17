@@ -51,7 +51,7 @@ describe('default roles', () => {
   it('grants admin every permission and keeps the matrix sizes of specs/01 §3.3', () => {
     const sizes: Record<SystemRoleKey, number> = {
       reporter_internal: 8,
-      office: 19,
+      office: 20,
       oncall: 15,
       manager: 12,
       admin: PERMISSION_KEYS.length,
@@ -140,6 +140,19 @@ describe('default roles', () => {
       }
 
       expect(DEFAULT_ROLES[roleKey]).not.toContain(PERMISSIONS.ticket.internalComment)
+    }
+  })
+
+  it('grants the own position to the roles of the house, never to the customer (ADR-0089)', () => {
+    expect(DEFAULT_ROLES.admin).toContain(PERMISSIONS.ticket.location)
+    expect(DEFAULT_ROLES.office).toContain(PERMISSIONS.ticket.location)
+
+    for (const roleKey of SYSTEM_ROLE_KEYS) {
+      if (roleKey === 'admin' || roleKey === 'office') {
+        continue
+      }
+
+      expect(DEFAULT_ROLES[roleKey]).not.toContain(PERMISSIONS.ticket.location)
     }
   })
 })

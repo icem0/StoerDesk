@@ -537,6 +537,64 @@ describe('the text of a stage (ADR-0087)', () => {
   })
 })
 
+describe('the request for a position (§20.2, ADR-0089)', () => {
+  const userTarget = { kind: 'user', id: '2d7c5e18-3b4a-4f62-8c9d-1e0a7b6c5d44' }
+
+  it('is an action of the catalogue', () => {
+    expect(ESCALATION_ACTION_TYPES).toContain('request_location')
+  })
+
+  it('names the colleague who is asked and the visibility of the position', () => {
+    const result = escalationActionConfigSchema.safeParse({
+      key: 'location#1#1',
+      type: 'request_location',
+      target: userTarget,
+      condition: { all: [] },
+    })
+
+    expect(result.success).toBe(true)
+    // The visibility is 30 minutes by default (§20.2).
+    expect(
+      result.success && result.data.type === 'request_location' && result.data.minutes,
+    ).toBe(30)
+    expect(
+      result.success && result.data.type === 'request_location' && result.data.target,
+    ).toEqual(userTarget)
+  })
+
+  it('accepts the technician of the ticket as its target', () => {
+    const result = escalationActionConfigSchema.safeParse({
+      key: 'location#1#1',
+      type: 'request_location',
+      target: { kind: 'assigned' },
+      minutes: 45,
+      condition: { all: [] },
+    })
+
+    expect(result.success).toBe(true)
+  })
+
+  it('refuses an action without a target and a visibility above a day', () => {
+    expect(
+      escalationActionConfigSchema.safeParse({
+        key: 'location#1#1',
+        type: 'request_location',
+        condition: { all: [] },
+      }).success,
+    ).toBe(false)
+
+    expect(
+      escalationActionConfigSchema.safeParse({
+        key: 'location#1#1',
+        type: 'request_location',
+        target: userTarget,
+        minutes: 1441,
+        condition: { all: [] },
+      }).success,
+    ).toBe(false)
+  })
+})
+
 describe('the offer and assign actions', () => {
   const poolTarget = { kind: 'pool', id: '0f5b9a4c-6c1e-4a51-9c1b-2f9d3f7a4b21' }
   const groupTarget = { kind: 'group', id: '7c2b1d84-9a44-4e93-8b2a-1f6c5d0e9b33' }

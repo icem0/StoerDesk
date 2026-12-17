@@ -790,6 +790,10 @@ Requirements:
   set language only; the actions of the row sit behind one `…` button and the
   edit shows the key and every translation (ADR-0043),
 - all text through i18n,
+- every part of the ticket view stands in the **same tile**: the frame with the
+  name of its content in the header row and the content below it — the object
+  row, the row of the people of a report, the title, the description, the
+  reported faults, the photos and the history (WP-M72-01),
 - the menu of the settings is single-column: every entry carries a symbol and a
   short description, a search field filters name and description, the sections
   never fold away — every entry stands visible; work surfaces live in the header
@@ -941,13 +945,29 @@ explanation. Offline is a core feature and appears early.
 | **69** | The readiness answers first: the answer block with the offers and an empty list keeps its place, the own shifts stand above the calendar, every long list stays bounded and the weekly plan adds an overlapping shift by hand (WP-M69-01) | the offered or assigned shift is found and answered at the top of `/oncall` without a search, the plan stays reachable without a long scroll, and a second technician of the same hours can be planned in the same pool |
 | **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088) | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended` |
 | **71** | The position of a colleague: the action „Standort teilen“ asks a technician for his position in the rule of a stage, the colleague decides on his phone, the office and the QR-code reader of the ticket see the request and the answer, and the map of the instance draws the position (WP-M71-01 … WP-M71-07, ADR-0089) | the office configures the action in the rule of a stage, the colleague is asked over his channels, nothing is read without his tap, and the position stands in the ticket and on the map of the instance |
+| **72** | The ticket view speaks German and stands in tiles: the history names the event and the reason of the workflow in the language of the interface, and every part of the view — the title, the description, the reported faults, the photos and the history — stands in the same tile (WP-M72-01) | the history of a ticket shows no machine key of the workflow, and every part of the ticket view carries the frame with the name of its content |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
 
 ### Current state and open backlog
 
-**Phase 71 is planned (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for
+**Phase 72 is running (WP-M72-01).** The owner looked at the history of a
+ticket and read three lines where two should have been German: the event type
+`offer_escalated` — the offer of the readiness that ran out — and the reason
+`oncall_timeout` the workflow wrote into its payload. Both are machine keys
+that reached the office untranslated; the office reads the history of every
+ticket. The second part of the request was the look of the view: everything
+under the tickets stands in a tile, the description, the reported faults and
+the history did not. The package gives the history its texts (the name of the
+event type and the text of a machine reason — the free text of a colleague
+stays as it was written) and the view one frame for every part of it: the
+tile `DetailTile` carries the name of its content in the header row, and the
+title, the description, the reported faults, the photos, the information about
+an object without one and the history stand in it.
+
+**Phase 71 is running (WP-M71-01 done, WP-M71-02 … WP-M71-07 planned,
+ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
 OpenStreetMap in the ticket — „aber nur wenn er das aktiviert!“. The instance
@@ -978,6 +998,19 @@ technician (WP-M71-02), the answer of the colleague on his phone (WP-M71-03),
 the map of the instance (WP-M71-04), the public view of the QR code
 (WP-M71-05), the deadline (WP-M71-06) and the position in the comment
 (WP-M71-07).
+
+**WP-M71-01 — the request for a position is an action of the workflow.** The
+action `request_location` joins the catalogue of the actions (§7.5) and is
+offered in the rule of **every** stage: it names the target of the colleagues
+who are asked (a technician, a readiness pool, a user group or the technician
+of the ticket) and the visibility of the position in minutes (30 by default).
+The action writes a **request**, never a position: the tables
+`location_requests` and `locations` (migration `0104`) hold the request of the
+workflow and the position the colleague shares after his tap, the new
+permission `ticket.location` is the right to share **his own** position, and
+the dispatcher writes one request per colleague with the task in his inbox. The
+answer of the colleague, the map, the public view and the position in a comment
+are the packages WP-M71-03 … WP-M71-07.
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

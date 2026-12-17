@@ -498,7 +498,8 @@
           "assign": "Assign ticket",
           "notify_reporter": "Report to the reporter",
           "readiness_note": "Note the readiness",
-          "capture_text": "Capture text"
+          "capture_text": "Capture text",
+          "request_location": "Share location"
         },
         "number": "Action #{{number}}",
         "channels": "Channels",
@@ -541,6 +542,7 @@
         "add": "Add action",
         "remove": "Remove action #{{number}}",
         "visibility": "Visibility",
+        "locationMinutes": "Visibility (minutes)",
         "visibilityNormal": "Normal (customer sees it)",
         "visibilityInternal": "Internal",
         "statusTargetNone": "Choose a status …"
@@ -1286,6 +1288,7 @@
       "ticket_photo_read": "View photos",
       "ticket_photo_write": "Upload photos",
       "ticket_customer_read": "View the customer’s tickets",
+      "ticket_location": "Share own location",
       "object_read": "Read objects",
       "object_write": "Edit objects",
       "object_delete": "Delete objects",

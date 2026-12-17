@@ -33,6 +33,12 @@ export const PERMISSIONS = {
      * belongs to the role `customer` only.
      */
     customerRead: 'ticket.customer.read',
+    /**
+     * The own position of a colleague (`specs/20-location-sharing.md` §20.5,
+     * ADR-0089): the right to share **his own** position. The roles `admin`
+     * and `office` carry it, the role `customer` never does.
+     */
+    location: 'ticket.location',
   },
   object: {
     read: 'object.read',
@@ -132,6 +138,7 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.ticket.photoRead,
   PERMISSIONS.ticket.photoWrite,
   PERMISSIONS.ticket.customerRead,
+  PERMISSIONS.ticket.location,
   PERMISSIONS.object.read,
   PERMISSIONS.object.write,
   PERMISSIONS.object.delete,
@@ -226,6 +233,12 @@ export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
     PERMISSIONS.settings.read,
     PERMISSIONS.notification.read,
     PERMISSIONS.notification.write,
+    /**
+     * The office may share its own position too (`specs/20-location-sharing.md`
+     * §20.5, ADR-0089) — the right belongs to the roles of the house, never
+     * to the customer.
+     */
+    PERMISSIONS.ticket.location,
   ],
   oncall: [
     PERMISSIONS.ticket.read,

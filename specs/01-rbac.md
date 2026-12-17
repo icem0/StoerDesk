@@ -71,6 +71,7 @@ permission.
 | `ticket.photo.read`       | x   | x   | x   | x   | x   |
 | `ticket.photo.write`      | x   | x   | x   |     | x   |
 | `ticket.customer.read`    |     |     |     |     | x   | x   |
+| `ticket.location`         |     | x   |     |     | x   |
 | `object.read`             | x   | x   | x   | x   | x   |
 | `object.write`            |     | x   |     |     | x   |
 | `object.import`           |     | x   |     |     | x   |
@@ -102,7 +103,7 @@ permission.
 | `log.write`               |     |     |     |     | x   |
 | `system.update`           |     |     |     |     | x   |
 
-Totals: 46 keys — `ri` 8, `of` 19, `oc` 15, `mg` 12, `ad` 46, `cu` 2.
+Totals: 47 keys — `ri` 8, `of` 20, `oc` 15, `mg` 12, `ad` 47, `cu` 2.
 
 Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)**:
 

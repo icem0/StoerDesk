@@ -109,6 +109,18 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
       }
     case 'assign':
       return { target: { kind: action.target.kind, id: action.target.id } }
+    case 'request_location':
+      // „Standort teilen“ (ADR-0089, §20.2): the action names the colleague
+      // who is asked and the time his position is visible to the readers of
+      // the ticket. The target `assigned` names the technician of the ticket
+      // and carries no id — the dispatcher reads it when the rule fires.
+      return {
+        target:
+          action.target.kind === 'assigned'
+            ? { kind: action.target.kind }
+            : { kind: action.target.kind, id: action.target.id },
+        minutes: action.minutes,
+      }
     default:
       return {}
   }
@@ -641,6 +653,29 @@ async function writeEscalationConfigLocked(database: Db, body: unknown): Promise
         // The target of the assignment names a row of `oncall_pools` (kind
         // `pool`), of `groups` (kind `group`) or of `users` (kind `user`,
         // ADR-0057) — the rule of the target of the `status_change` action above.
+        const known =
+          action.target.kind === 'pool'
+            ? poolIds
+            : action.target.kind === 'user'
+              ? userIds
+              : groupIds
+
+        if (!known.has(action.target.id)) {
+          unknownTargetFields.push(`rules.${ruleIndex}.actions.${actionIndex}.target.id`)
+        }
+
+        continue
+      }
+
+      if (action.type === 'request_location') {
+        // The colleague who is asked for his position (§20.2): a readiness
+        // pool, a user group or one technician. The target `assigned` names
+        // the technician of the ticket and carries no id — the dispatcher
+        // reads it when the rule fires (§7.14, ADR-0033).
+        if (action.target.kind === 'assigned') {
+          continue
+        }
+
         const known =
           action.target.kind === 'pool'
             ? poolIds

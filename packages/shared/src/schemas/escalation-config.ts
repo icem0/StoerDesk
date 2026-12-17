@@ -87,6 +87,13 @@ export const ESCALATION_ACTION_TYPES = [
    * it where it is needed and removes it where it is not.
    */
   'capture_text',
+  /**
+   * The request for a position (§20.2, ADR-0089): the action asks a colleague
+   * for his position — it writes the **request**, never a position. The
+   * administration offers it in the rule of **every** stage like every other
+   * action; the colleague alone decides whether he shares his position.
+   */
+  'request_location',
 ] as const
 
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
@@ -120,6 +127,22 @@ export const escalationNotifyTargetSchema = z.discriminatedUnion('kind', [
 ])
 
 export type EscalationNotifyTarget = z.infer<typeof escalationNotifyTargetSchema>
+
+/**
+ * The target of a `request_location` action (§20.2, ADR-0089): the colleague
+ * who is asked for his position — one technician, a readiness pool, a user
+ * group or the technician of the ticket (`assigned`). The target `assigned`
+ * carries no id: the dispatcher reads it from the ticket when the rule fires
+ * (§7.14, ADR-0033).
+ */
+export const escalationLocationTargetSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('user'), id: z.uuid() }),
+  z.object({ kind: z.literal('pool'), id: z.uuid() }),
+  z.object({ kind: z.literal('group'), id: z.uuid() }),
+  z.object({ kind: z.literal('assigned') }),
+])
+
+export type EscalationLocationTarget = z.infer<typeof escalationLocationTargetSchema>
 
 /** The ntfy priority levels selectable for a `notify` action. */
 export const ESCALATION_NOTIFY_PRIORITIES = ['min', 'low', 'default', 'high', 'urgent'] as const
@@ -689,6 +712,22 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * The technician always has to accept (WP-M52-05).
      */
     target: escalationTargetSchema,
+    condition: escalationConditionSchema,
+  }),
+  z.object({
+    key: z.string().regex(escalationActionKeyPattern),
+    type: z.literal('request_location'),
+    /**
+     * The colleague who is asked for his position (§20.2, ADR-0089): one
+     * technician, a readiness pool, a user group or the technician of the
+     * ticket (`assigned`).
+     */
+    target: escalationLocationTargetSchema,
+    /**
+     * The time the position is visible to the readers of the ticket (§20.2):
+     * 30 minutes by default, at most a day.
+     */
+    minutes: z.number().int().min(1).max(1440).default(30),
     condition: escalationConditionSchema,
   }),
 ])

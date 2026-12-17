@@ -10,7 +10,7 @@ apps/
 │   ├── src/
 │   │   ├── admin/               UsersPage, UserCreatePage (`/admin/users/new`, WP-M14-158), RolesPage, GroupsPage, BmaSyncPage, EscalationPage (`/admin/workflow`, „Workflow“; `/admin/escalation` redirects, WP-M13-14), DeadlinesPage (`/admin/deadlines`), TextTemplatesPage, OncallPage (`/admin/oncall`, WP-M8-13), ApiKeysPage (`/admin/api-keys`, WP-M10-04), WebhooksPage (`/admin/webhooks`, WP-M10-11), StatusPage (`/admin/statuses`, WP-M14-37), DeliveryPage (`/admin/delivery`, WP-M14-161b) — the guarded admin screens
 │   │   ├── auth/                LoginForm, LogoutButton, RequireSession, PasswordChangeForm (WP-M14-148e), usePermission
-│   │   ├── components/          Shell, AppVersion, NotFoundPage, RouteErrorPage — layout shell with centred header menu (mobile tab strip), version badge, not found page
+│   │   ├── components/          Shell, AppVersion, NotFoundPage, RouteErrorPage, DetailTile (WP-M72-01) — layout shell with centred header menu (mobile tab strip), version badge, not found page
 │   │   ├── features/            customer/portal-auth-page.tsx, customer/portal-activate-page.tsx, customer/portal-tickets-page.tsx (WP-M31-06…08); dashboard/display.tsx, dashboard/recent-tickets.tsx, dashboard/tv-page.tsx (WP-M9-16/31/36); objects/sticker-page.tsx (WP-M2-03), objects/sticker-sheet.tsx (WP-M27-04a), objects/object-import-page.tsx (WP-M10-14); tickets/report-form-page.tsx, image-compress.ts, photo-upload.tsx (WP-M2-05/05b), status-page.tsx (WP-M2-06b), ticket-detail-page.tsx (WP-M2-18b/19d/M4-05/M4-06/91/07/M12-06/M14-153), ticket-send-page.tsx (WP-M14-22), offline-action-banner.tsx, use-internal-actions.ts (WP-M5-05/06), ticket-timeline.tsx (WP-M6-11); settings/NtfySubscription.tsx (WP-M7-03), settings/sticker-template-page.tsx (WP-M27-03); oncall/my-shifts-page.tsx (WP-M8-14, WP-M10-34), oncall/use-shift-actions.ts (WP-M8-15), oncall/readiness-calendar.tsx (WP-M10-33, WP-M10-41, WP-M14-87/132/151/156), oncall/planning-section.tsx, oncall/shift-admin-actions.tsx (WP-M23-06), oncall/open-shifts-section.tsx (WP-M23-07), oncall/shift-detail-dialog.tsx (WP-M14-154b), stats/stats-page.tsx (WP-M9-15)
 │   │   ├── i18n/                i18next setup + locales/{de,en}/<ns>.json
 │   │   ├── lib/                 apiFetch client (credentials, ApiError), build version, service-worker route predicates (sw-routes.ts) and the precache/background-sync/stale-while-revalidate routes (sw.ts), the optional alarm tone of the inbox (alarm-tone.ts)
@@ -38,6 +38,7 @@ apps/
 │   │   ├── objects/             assignments.ts the trained people of an object (WP-M31-05); service.ts CRUD + external.ts PUT upsert/bulk (WP-M10-07) + import.ts CSV parse/preview/commit (WP-M10-12) + import-routes.ts CSV import routes (WP-M10-13) + qr.ts token/regenerate/resolve (WP-M2-01/02)
 │   │   ├── settings/            branding.ts (WP-M2-29), dashboard.ts TV token + thresholds (WP-M9-08), deadlines.ts per-priority hours (WP-M6-14b), text-templates.ts fault catalog (WP-M2-40b), privacy.ts retention windows (WP-M10-15), sticker-template.ts the sticker template (WP-M27-02)
 │   │   ├── jobs/                qr-cleanup.ts, bma-sync.ts, webhooks.ts, privacy-retention.ts — daily QR, BMA sync, per-minute webhook delivery and the daily 03:30 privacy retention run via pg-boss
+│   │   ├── locations/           service.ts — the request for a position of a colleague (§20.2, ADR-0089, WP-M71-01)
 │   │   ├── integrations/        bmacloud/{client,sync,routes}.ts — read client, sync, admin API
 │   │   └── tickets/             report.ts, photos.ts, status.ts, spam.ts, altcha.ts, duplicates.ts, workflow.ts, workflow-routes.ts, delete.ts, delete-routes.ts, internal.ts, internal-actions.ts, detail.ts, list.ts, pauses.ts (WP-M2-04/19/77), external.ts external ticket create/work-order (WP-M10-08)
 │   ├── scripts/                 copy-migrations.mjs (ships .sql into dist)
@@ -79,11 +80,11 @@ The module table is split by area so an agent loads only the part it works in. A
 - [`docs/repo-map/api-oncall.md`](repo-map/api-oncall.md) — API: readiness (on-call) (18 modules)
 - [`docs/repo-map/api-stats.md`](repo-map/api-stats.md) — API: statistics and dashboard (12 modules)
 - [`docs/repo-map/api-objects.md`](repo-map/api-objects.md) — API: objects, customers and BMAcloud (17 modules)
-- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (48 modules)
+- [`docs/repo-map/api.md`](repo-map/api.md) — API: all other modules (49 modules)
 - [`docs/repo-map/web-features.md`](repo-map/web-features.md) — Web: features (50 modules)
 - [`docs/repo-map/web-admin.md`](repo-map/web-admin.md) — Web: administration (46 modules)
 - [`docs/repo-map/web.md`](repo-map/web.md) — Web: all other modules (35 modules)
-- [`docs/repo-map/shared.md`](repo-map/shared.md) — Shared package (22 modules)
+- [`docs/repo-map/shared.md`](repo-map/shared.md) — Shared package (23 modules)
 - [`docs/repo-map/repo.md`](repo-map/repo.md) — Repository: scripts, CI, Docker, docs (25 modules)
 
 ## Conventions (short form, details in `specs/00-conventions.md` and `PLAN.md` §3/§4.1)

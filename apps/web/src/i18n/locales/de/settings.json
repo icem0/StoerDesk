@@ -498,7 +498,8 @@
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder",
           "readiness_note": "Bereitschaftslage notieren",
-          "capture_text": "Text erfassen"
+          "capture_text": "Text erfassen",
+          "request_location": "Standort teilen"
         },
         "number": "Aktion #{{number}}",
         "channels": "Kanäle",
@@ -541,6 +542,7 @@
         "add": "Aktion hinzufügen",
         "remove": "Aktion #{{number}} entfernen",
         "visibility": "Sichtbarkeit",
+        "locationMinutes": "Sichtbarkeit (Minuten)",
         "visibilityNormal": "Normal (Kunde sieht sie)",
         "visibilityInternal": "Intern",
         "statusTargetNone": "Status wählen …"
@@ -1286,6 +1288,7 @@
       "ticket_photo_read": "Fotos ansehen",
       "ticket_photo_write": "Fotos hochladen",
       "ticket_customer_read": "Tickets des Kunden sehen",
+      "ticket_location": "Eigenen Standort teilen",
       "object_read": "Objekte lesen",
       "object_write": "Objekte bearbeiten",
       "object_delete": "Objekte löschen",
