@@ -1,55 +1,39 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull } from 'drizzle-orm'
 
 import {
   LOCATION_REQUEST_STATUS_VALUES,
   LOCATION_VISIBILITY_MINUTES_DEFAULT,
-  type EscalationLocationTarget,
   type LocationPosition,
   type LocationRequestState,
   type LocationRequestStatusValue,
+  type LocationShareMode,
+  type LocationTrailPoint,
   type TicketCommentLocation,
   type TicketLocation,
 } from '@stoerdesk/shared'
 
-import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import {
-  escalationActions,
-  locationRequests,
-  locations,
-  objects,
-  ticketEvents,
-  tickets,
-  users,
-} from '../db/schema'
-import { resolveGroupMemberIds, resolvePoolMemberIds } from '../oncall/members'
-import { writeItems } from '../notifications/items'
-import { enqueuePersonalDeliveries } from '../notifications/outbox'
-import { personalRecipients } from '../notifications/receivers'
+import { locationRequests, locations, ticketEvents, users } from '../db/schema'
 
 /**
- * The request for a position (`specs/20-location-sharing.md` §20.2, ADR-0089):
- * the action `request_location` asks a colleague for his position — it writes
- * the **request** and the task of the colleague in his inbox, never a position.
- * The colleague alone decides whether he shares his position (§20.6).
+ * The share of a position (`specs/20-location-sharing.md` §20.2, ADR-0089,
+ * WP-M71-08): the action `request_location` opens the share for the colleague
+ * who **pressed** the stage — his own position, nobody else's. It writes the
+ * **request**, never a position: the colleague still confirms, and the
+ * browser asks for the permission before anything is read (§20.6).
  *
- * The request waits in the inbox of the colleague until its deadline; the
- * visibility of the position he may share is the `minutes` of the action
- * (§20.2), the answer of the colleague is WP-M71-03.
+ * The request carries the way of the share: `static` — one fixed point that
+ * stays in the ticket — or `track` — the course of the position for the
+ * configured minutes while the app of the colleague stays open.
  */
 
 type Db = Database['database']
 
 /**
- * The window a colleague has to answer the request (§20.2): the request waits
- * in his inbox until its deadline. The chapter names no setting for it — the
- * visibility of the position is the `minutes` of the action, the answer window
- * is the hour below.
+ * The window the colleague has to confirm the share (§20.2): he pressed the
+ * stage himself, so the request waits only a short time for his confirmation.
  */
-export const LOCATION_REQUEST_MINUTES = 60
-
-/** The event type of the task of the colleague in his inbox (§20.2). */
-export const LOCATION_REQUEST_EVENT = 'ticket.location_requested'
+export const LOCATION_REQUEST_MINUTES = 15
 
 /** A request of the workflow as the service writes it (§20.4). */
 export type LocationRequestRow = {
@@ -60,100 +44,65 @@ export type LocationRequestRow = {
   userId: string
   requestedByUserId: string | null
   status: string
+  mode: string
+  minutes: number | null
   expiresAt: Date
   answeredAt: Date | null
   createdAt: Date
 }
 
-/** The context of a request: the ticket, the rule, the action and the target (§20.2). */
+const requestColumns = {
+  id: locationRequests.id,
+  ticketId: locationRequests.ticketId,
+  ruleKey: locationRequests.ruleKey,
+  actionKey: locationRequests.actionKey,
+  userId: locationRequests.userId,
+  requestedByUserId: locationRequests.requestedByUserId,
+  status: locationRequests.status,
+  mode: locationRequests.mode,
+  minutes: locationRequests.minutes,
+  expiresAt: locationRequests.expiresAt,
+  answeredAt: locationRequests.answeredAt,
+  createdAt: locationRequests.createdAt,
+}
+
+/** The context of a request: the ticket, the rule, the action and the presser (§20.2). */
 export type LocationRequestContext = {
   /** The ticket of the request. */
   ticketId: string
   /** The rule that asked. */
   ruleKey: string
-  /** The stage of the rule — empty for a rule without a stage. */
-  stageKey: string | null
   /** The action that asked. */
   actionKey: string
-  /** The colleague who is asked: the target of the action (§20.2). */
-  target: EscalationLocationTarget
-  /** The colleague of the office who pressed the stage — empty for the minute scan. */
-  requestedByUserId: string | null
-  /**
-   * The environment of the installation — the fallback of a colleague without a
-   * channel of his own (§11.7, ADR-0045).
-   */
-  env?: Env
+  /** The colleague who pressed the stage — he shares his own position. */
+  userId: string
+  /** The way of the share (§20.2). */
+  mode: LocationShareMode
+  /** The length of the course in minutes — only for `track`. */
+  minutes: number
 }
 
 /**
- * The colleagues of the target of the action (§20.2): one technician, a
- * readiness pool, a user group or the technician of the ticket (`assigned`).
- * The target is resolved like the target of a `notify` action
- * (`escalation/distribution.ts`); a deactivated account is nobody.
- */
-async function colleaguesOf(
-  database: Db,
-  target: EscalationLocationTarget,
-  ticketId: string,
-): Promise<string[]> {
-  if (target.kind === 'user') {
-    const rows = await database
-      .select({ id: users.id })
-      .from(users)
-      .where(and(eq(users.id, target.id), eq(users.active, true)))
-
-    return rows.map((row) => row.id)
-  }
-
-  if (target.kind === 'pool') {
-    return resolvePoolMemberIds(database, target.id)
-  }
-
-  if (target.kind === 'group') {
-    return resolveGroupMemberIds(database, target.id)
-  }
-
-  // The technician of the ticket (§7.14, ADR-0033): a ticket without a
-  // technician asks nobody.
-  const rows = await database
-    .select({ assignedUserId: tickets.assignedUserId })
-    .from(tickets)
-    .where(eq(tickets.id, ticketId))
-    .limit(1)
-
-  const assigned = rows[0]?.assignedUserId
-
-  return assigned === null || assigned === undefined ? [] : [assigned]
-}
-
-/**
- * Writes the request of one colleague — or nothing, when his request is still
- * open (§20.2): a rule that fires twice (the minute scan) writes one request
- * per colleague and per ticket, and the deadline of the open request stays.
+ * Opens the share for the colleague who pressed the stage (§20.2): one request
+ * with the mode of the action. An open request of the colleague on the same
+ * ticket is not written again — a second press while he still confirms
+ * changes nothing. A request whose deadline is past is `expired` (§20.5) and
+ * the new request replaces it.
  *
- * A request whose deadline is past is `expired` (§20.5); the new request
- * replaces it.
+ * No message is sent: the colleague stands in the ticket view he just pressed.
  */
-async function writeRequest(
+export async function requestLocation(
   database: Db,
-  input: {
-    ctx: LocationRequestContext
-    userId: string
-    now: Date
-    expiresAt: Date
-  },
+  ctx: LocationRequestContext,
 ): Promise<LocationRequestRow | null> {
+  const now = new Date()
   const open = await database
-    .select({
-      id: locationRequests.id,
-      expiresAt: locationRequests.expiresAt,
-    })
+    .select({ id: locationRequests.id, expiresAt: locationRequests.expiresAt })
     .from(locationRequests)
     .where(
       and(
-        eq(locationRequests.ticketId, input.ctx.ticketId),
-        eq(locationRequests.userId, input.userId),
+        eq(locationRequests.ticketId, ctx.ticketId),
+        eq(locationRequests.userId, ctx.userId),
         eq(locationRequests.status, 'pending'),
       ),
     )
@@ -162,8 +111,7 @@ async function writeRequest(
   const existing = open[0]
 
   if (existing !== undefined) {
-    if (existing.expiresAt.getTime() > input.now.getTime()) {
-      // The request is open: the deadline stays, no second request is written.
+    if (existing.expiresAt.getTime() > now.getTime()) {
       return null
     }
 
@@ -176,141 +124,20 @@ async function writeRequest(
   const inserted = await database
     .insert(locationRequests)
     .values({
-      ticketId: input.ctx.ticketId,
-      ruleKey: input.ctx.ruleKey,
-      actionKey: input.ctx.actionKey,
-      userId: input.userId,
-      requestedByUserId: input.ctx.requestedByUserId,
+      ticketId: ctx.ticketId,
+      ruleKey: ctx.ruleKey,
+      actionKey: ctx.actionKey,
+      userId: ctx.userId,
+      requestedByUserId: ctx.userId,
       status: 'pending',
-      expiresAt: input.expiresAt,
+      mode: ctx.mode,
+      minutes: ctx.mode === 'track' ? ctx.minutes : null,
+      expiresAt: new Date(now.getTime() + LOCATION_REQUEST_MINUTES * 60_000),
     })
     .onConflictDoNothing()
-    .returning({
-      id: locationRequests.id,
-      ticketId: locationRequests.ticketId,
-      ruleKey: locationRequests.ruleKey,
-      actionKey: locationRequests.actionKey,
-      userId: locationRequests.userId,
-      requestedByUserId: locationRequests.requestedByUserId,
-      status: locationRequests.status,
-      expiresAt: locationRequests.expiresAt,
-      answeredAt: locationRequests.answeredAt,
-      createdAt: locationRequests.createdAt,
-    })
+    .returning(requestColumns)
 
   return inserted[0] ?? null
-}
-
-/**
- * The task of the colleague in his inbox (§20.2): one task per colleague and
- * ticket, with the deep link into the ticket. The message over the channels he
- * chose rides with it (ADR-0037, ADR-0052) — a colleague without a channel of
- * his own still finds the task under `/notifications`.
- */
-async function notifyColleagues(
-  database: Db,
-  input: {
-    ctx: LocationRequestContext
-    colleagues: readonly string[]
-  },
-): Promise<void> {
-  const rows = await database
-    .select({
-      ticketNo: tickets.ticketNo,
-      priority: tickets.priority,
-      objectName: objects.name,
-    })
-    .from(tickets)
-    .innerJoin(objects, eq(objects.id, tickets.objectId))
-    .where(eq(tickets.id, input.ctx.ticketId))
-    .limit(1)
-
-  const ticket = rows[0]
-
-  if (ticket === undefined) {
-    return
-  }
-
-  const target = {
-    ticketNo: ticket.ticketNo,
-    priority: ticket.priority,
-    objectName: ticket.objectName,
-    escalationRule: input.ctx.ruleKey,
-    escalationStage: input.ctx.stageKey,
-    requestedBy: input.ctx.requestedByUserId,
-  }
-
-  const recipients = await personalRecipients(database, input.colleagues, input.ctx.env)
-
-  await enqueuePersonalDeliveries(
-    database,
-    recipients.map((recipient) => ({
-      userId: recipient.userId,
-      channel: recipient.channel,
-      eventType: LOCATION_REQUEST_EVENT,
-      title: ticket.ticketNo,
-      body: [ticket.priority, ticket.objectName, input.ctx.ruleKey, input.ctx.stageKey]
-        .filter((value) => value !== '' && value !== null && value !== undefined)
-        .join(' · '),
-      ticketId: input.ctx.ticketId,
-      target: {
-        ...target,
-        ...(recipient.target === '' ? {} : { recipientTarget: recipient.target }),
-        ...(recipient.channel === 'ntfy' && recipient.target !== ''
-          ? { ntfyTopic: recipient.target }
-          : {}),
-      },
-    })),
-  )
-
-  // The task of a colleague without a channel of his own (§11.18): the message
-  // never vanishes because no way carries it.
-  const reached = new Set(recipients.map((recipient) => recipient.userId))
-  const unreached = input.colleagues.filter((userId) => !reached.has(userId))
-
-  await writeItems(
-    database,
-    unreached.map((userId) => ({
-      userId,
-      eventType: LOCATION_REQUEST_EVENT,
-      target,
-    })),
-  )
-}
-
-/**
- * Asks the colleagues of the target for their position (§20.2): one request per
- * colleague and the task of the colleague in his inbox. An open request of a
- * colleague is not written again — the deadline stays (§20.2).
- *
- * The service writes the **request**, never a position: the colleague alone
- * decides whether he shares his position (ADR-0089).
- */
-export async function requestLocation(
-  database: Db,
-  ctx: LocationRequestContext,
-): Promise<LocationRequestRow[]> {
-  const colleagues = await colleaguesOf(database, ctx.target, ctx.ticketId)
-
-  if (colleagues.length === 0) {
-    return []
-  }
-
-  const now = new Date()
-  const expiresAt = new Date(now.getTime() + LOCATION_REQUEST_MINUTES * 60_000)
-  const written: LocationRequestRow[] = []
-
-  for (const userId of colleagues) {
-    const request = await writeRequest(database, { ctx, userId, now, expiresAt })
-
-    if (request !== null) {
-      written.push(request)
-    }
-  }
-
-  await notifyColleagues(database, { ctx, colleagues })
-
-  return written
 }
 
 /**
@@ -358,42 +185,23 @@ async function displayNames(database: Db, ids: readonly string[]): Promise<Map<s
   return names
 }
 
-/**
- * The visibility of the position of a request (§20.2): the `minutes` of the
- * action that asked. A request whose action is gone — or one that never named
- * a visibility — keeps the default of 30 minutes.
- */
-async function visibilityMinutesOf(database: Db, request: LocationRequestRow): Promise<number> {
-  const [action] = await database
-    .select({ config: escalationActions.config })
-    .from(escalationActions)
-    .where(
-      and(
-        eq(escalationActions.ruleKey, request.ruleKey),
-        eq(escalationActions.key, request.actionKey),
-        eq(escalationActions.type, 'request_location'),
-      ),
-    )
-    .limit(1)
-
-  const config =
-    typeof action?.config === 'object' && action.config !== null
-      ? (action.config as Record<string, unknown>)
-      : {}
-  const minutes = typeof config.minutes === 'number' ? Math.trunc(config.minutes) : 0
-
-  if (minutes <= 0 || minutes > 1440) {
-    return LOCATION_VISIBILITY_MINUTES_DEFAULT
-  }
-
-  return minutes
-}
-
 /** The state of a request as the database holds it (§20.4). */
 function asRequestStatus(value: string): LocationRequestStatusValue {
   return LOCATION_REQUEST_STATUS_VALUES.includes(value as LocationRequestStatusValue)
     ? (value as LocationRequestStatusValue)
     : 'pending'
+}
+
+/** The mode of a request as the database holds it (§20.2). */
+function asMode(value: string): LocationShareMode {
+  return value === 'track' ? 'track' : 'static'
+}
+
+/** The length of the course of a request — the default for a row without one. */
+function minutesOf(request: Pick<LocationRequestRow, 'minutes'>): number {
+  const minutes = request.minutes ?? 0
+
+  return minutes > 0 && minutes <= 1440 ? minutes : LOCATION_VISIBILITY_MINUTES_DEFAULT
 }
 
 /**
@@ -407,29 +215,20 @@ export async function readLocationRequests(
   now = new Date(),
 ): Promise<LocationRequestState[]> {
   const rows = await database
-    .select({
-      id: locationRequests.id,
-      ticketId: locationRequests.ticketId,
-      userId: locationRequests.userId,
-      requestedByUserId: locationRequests.requestedByUserId,
-      status: locationRequests.status,
-      expiresAt: locationRequests.expiresAt,
-      answeredAt: locationRequests.answeredAt,
-      createdAt: locationRequests.createdAt,
-      ruleKey: locationRequests.ruleKey,
-      actionKey: locationRequests.actionKey,
-    })
+    .select(requestColumns)
     .from(locationRequests)
     .where(eq(locationRequests.ticketId, ticketId))
     .orderBy(desc(locationRequests.createdAt))
 
-  for (const row of rows) {
-    if (row.status === 'pending' && row.expiresAt.getTime() <= now.getTime()) {
-      await database
-        .update(locationRequests)
-        .set({ status: 'expired' })
-        .where(eq(locationRequests.id, row.id))
-    }
+  const stale = rows
+    .filter((row) => row.status === 'pending' && row.expiresAt.getTime() <= now.getTime())
+    .map((row) => row.id)
+
+  if (stale.length > 0) {
+    await database
+      .update(locationRequests)
+      .set({ status: 'expired' })
+      .where(and(inArray(locationRequests.id, stale), eq(locationRequests.status, 'pending')))
   }
 
   const names = await displayNames(
@@ -437,52 +236,42 @@ export async function readLocationRequests(
     rows.flatMap((row) => [row.requestedByUserId ?? '', row.userId]),
   )
 
-  const states: LocationRequestState[] = []
+  return rows.map((row) => {
+    const mode = asMode(row.mode)
 
-  for (const row of rows) {
-    const expired = row.status === 'pending' && row.expiresAt.getTime() <= now.getTime()
-
-    states.push({
+    return {
       id: row.id,
       ticketId: row.ticketId,
       userId: row.userId,
       requestedByUserId: row.requestedByUserId,
       requestedByName:
         row.requestedByUserId === null ? null : (names.get(row.requestedByUserId) ?? null),
-      status: expired ? 'expired' : asRequestStatus(row.status),
+      status: stale.includes(row.id) ? 'expired' : asRequestStatus(row.status),
       expiresAt: row.expiresAt.toISOString(),
       answeredAt: row.answeredAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
-      visibilityMinutes: await visibilityMinutesOf(database, {
-        id: row.id,
-        ticketId: row.ticketId,
-        ruleKey: row.ruleKey,
-        actionKey: row.actionKey,
-        userId: row.userId,
-        requestedByUserId: row.requestedByUserId,
-        status: row.status,
-        expiresAt: row.expiresAt,
-        answeredAt: row.answeredAt,
-        createdAt: row.createdAt,
-      }),
-    })
-  }
-
-  return states
+      mode,
+      visibilityMinutes: mode === 'track' ? minutesOf(row) : null,
+    }
+  })
 }
 
 /**
- * The newest position of the ticket — only while it is visible (§20.7). After
- * the visibility the answer carries no position; the office still sees that the
- * colleague shared one.
+ * The current position of the ticket (§20.7, WP-M71-08): the newest position
+ * a colleague shared through the workflow. A fixed point (`visible_until`
+ * empty) stays visible; a course is visible while it runs, and after its end
+ * the ticket shows no position — an older fixed point does not come back.
+ * The positions of the comments ride with their comments and are never the
+ * position of the ticket (§20.8).
  */
 async function readVisiblePosition(
   database: Db,
   ticketId: string,
   now: Date,
-): Promise<LocationPosition | null> {
-  const rows = await database
+): Promise<{ position: LocationPosition; trail: LocationTrailPoint[] } | null> {
+  const [row] = await database
     .select({
+      requestId: locations.requestId,
       userId: locations.userId,
       latitude: locations.latitude,
       longitude: locations.longitude,
@@ -491,33 +280,59 @@ async function readVisiblePosition(
       capturedAt: locations.capturedAt,
     })
     .from(locations)
-    .where(eq(locations.ticketId, ticketId))
+    .where(and(eq(locations.ticketId, ticketId), isNotNull(locations.requestId)))
     .orderBy(desc(locations.createdAt))
-
-  const row = rows.find((entry) => entry.visibleUntil.getTime() > now.getTime())
+    .limit(1)
 
   if (row === undefined) {
     return null
   }
 
+  if (row.visibleUntil !== null && row.visibleUntil.getTime() <= now.getTime()) {
+    return null
+  }
+
   const names = await displayNames(database, [row.userId])
+  const mode: LocationShareMode = row.visibleUntil === null ? 'static' : 'track'
+
+  // The trail of a running course: every point of the same request, oldest
+  // first (§20.2). A fixed point has no trail.
+  const trail =
+    mode === 'track' && row.requestId !== null
+      ? await database
+          .select({
+            latitude: locations.latitude,
+            longitude: locations.longitude,
+            capturedAt: locations.capturedAt,
+          })
+          .from(locations)
+          .where(eq(locations.requestId, row.requestId))
+          .orderBy(locations.capturedAt)
+      : []
 
   return {
-    latitude: row.latitude,
-    longitude: row.longitude,
-    accuracyM: row.accuracyM,
-    visibleUntil: row.visibleUntil.toISOString(),
-    capturedAt: row.capturedAt.toISOString(),
-    userId: row.userId,
-    sharedByName: names.get(row.userId) ?? null,
+    position: {
+      latitude: row.latitude,
+      longitude: row.longitude,
+      accuracyM: row.accuracyM,
+      visibleUntil: row.visibleUntil?.toISOString() ?? null,
+      capturedAt: row.capturedAt.toISOString(),
+      mode,
+      userId: row.userId,
+      sharedByName: names.get(row.userId) ?? null,
+    },
+    trail: trail.map((point) => ({
+      latitude: point.latitude,
+      longitude: point.longitude,
+      capturedAt: point.capturedAt.toISOString(),
+    })),
   }
 }
 
 /**
  * The state of the position of a ticket (§20.5, §20.7): the requests of the
- * ticket with their state and — while the visibility lasts — the position of
- * the colleague. The customer views read the same service and never show the
- * position (the public view is WP-M71-05).
+ * ticket with their state and — while it is visible — the position of the
+ * colleague with the trail of a running course.
  */
 export async function readTicketLocation(
   database: Db,
@@ -525,12 +340,13 @@ export async function readTicketLocation(
   now = new Date(),
 ): Promise<TicketLocation> {
   const requests = await readLocationRequests(database, ticketId, now)
-  const position = await readVisiblePosition(database, ticketId, now)
+  const visible = await readVisiblePosition(database, ticketId, now)
   const answered = requests.find((request) => request.status === 'accepted')
 
   return {
     requests,
-    position,
+    position: visible?.position ?? null,
+    trail: visible?.trail ?? [],
     lastSharedAt: answered?.answeredAt ?? null,
   }
 }
@@ -549,18 +365,7 @@ async function openRequestOf(
   now: Date,
 ): Promise<LocationRequestRow> {
   const rows = await database
-    .select({
-      id: locationRequests.id,
-      ticketId: locationRequests.ticketId,
-      ruleKey: locationRequests.ruleKey,
-      actionKey: locationRequests.actionKey,
-      userId: locationRequests.userId,
-      requestedByUserId: locationRequests.requestedByUserId,
-      status: locationRequests.status,
-      expiresAt: locationRequests.expiresAt,
-      answeredAt: locationRequests.answeredAt,
-      createdAt: locationRequests.createdAt,
-    })
+    .select(requestColumns)
     .from(locationRequests)
     .where(eq(locationRequests.ticketId, ticketId))
     .orderBy(desc(locationRequests.createdAt))
@@ -604,15 +409,19 @@ export type LocationAnswer = {
   requestId: string
   /** The time of the answer. */
   answeredAt: string
-  /** The time until the position is visible to the readers of the ticket (§20.4). */
+  /** The way of the share (§20.2). */
+  mode: LocationShareMode
+  /** The end of the course — empty for a fixed point and for a refusal. */
   visibleUntil: string | null
 }
 
 /**
  * The share of the colleague (§20.5, §20.6): the position the browser read
  * after his consent, the state of the request (`accepted`) and an **internal**
- * entry in the history of the ticket (§20.7). The numbers never reach the
- * history — the entry names the colleague and the time.
+ * entry in the history of the ticket (§20.7). A fixed point has no end of its
+ * visibility; a course ends after the minutes of the request and the app adds
+ * its further points with `trackLocation`. The numbers never reach the history
+ * — the entry names the colleague and the time.
  */
 export async function shareLocation(
   database: Db,
@@ -628,8 +437,9 @@ export async function shareLocation(
 ): Promise<LocationAnswer> {
   const now = ctx.now ?? new Date()
   const request = await openRequestOf(database, ctx.ticketId, ctx.userId, now)
-  const minutes = await visibilityMinutesOf(database, request)
-  const visibleUntil = new Date(now.getTime() + minutes * 60_000)
+  const mode = asMode(request.mode)
+  const minutes = mode === 'track' ? minutesOf(request) : null
+  const visibleUntil = minutes === null ? null : new Date(now.getTime() + minutes * 60_000)
 
   return await database.transaction(async (tx) => {
     // The answer closes the request: the first answer wins, a second one gets
@@ -667,15 +477,113 @@ export async function shareLocation(
       type: 'location_shared',
       actorKind: 'user',
       actorUserId: ctx.userId,
-      payload: { requestId: request.id, visibilityMinutes: minutes },
+      payload: {
+        requestId: request.id,
+        mode,
+        ...(minutes === null ? {} : { visibilityMinutes: minutes }),
+      },
     })
 
     return {
       requestId: request.id,
       answeredAt: now.toISOString(),
-      visibleUntil: visibleUntil.toISOString(),
+      mode,
+      visibleUntil: visibleUntil?.toISOString() ?? null,
     }
   })
+}
+
+/**
+ * The running course of the colleague on the ticket (§20.2, WP-M71-08): his
+ * newest position whose end lies ahead. `null` when he runs no course.
+ */
+async function runningCourseOf(
+  database: Db,
+  ticketId: string,
+  userId: string,
+  now: Date,
+): Promise<{ requestId: string; visibleUntil: Date } | null> {
+  const [row] = await database
+    .select({ requestId: locations.requestId, visibleUntil: locations.visibleUntil })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.ticketId, ticketId),
+        eq(locations.userId, userId),
+        isNotNull(locations.requestId),
+        gt(locations.visibleUntil, now),
+      ),
+    )
+    .orderBy(desc(locations.createdAt))
+    .limit(1)
+
+  if (row === undefined || row.requestId === null || row.visibleUntil === null) {
+    return null
+  }
+
+  return { requestId: row.requestId, visibleUntil: row.visibleUntil }
+}
+
+/**
+ * One further point of the running course (§20.2, WP-M71-08): the app of the
+ * colleague sends it while it stays open. The point ends with the course —
+ * the end never moves. Without a running course of the colleague the route
+ * answers `409 location_track_closed`.
+ */
+export async function trackLocation(
+  database: Db,
+  ctx: {
+    ticketId: string
+    userId: string
+    latitude: number
+    longitude: number
+    accuracyM: number | null
+    capturedAt: Date
+    now?: Date
+  },
+): Promise<{ requestId: string; visibleUntil: string }> {
+  const now = ctx.now ?? new Date()
+  const course = await runningCourseOf(database, ctx.ticketId, ctx.userId, now)
+
+  if (course === null) {
+    throw new LocationServiceError(409, 'location_track_closed', { ticketId: ctx.ticketId })
+  }
+
+  await database.insert(locations).values({
+    ticketId: ctx.ticketId,
+    requestId: course.requestId,
+    userId: ctx.userId,
+    latitude: ctx.latitude,
+    longitude: ctx.longitude,
+    accuracyM: ctx.accuracyM,
+    visibleUntil: course.visibleUntil,
+    capturedAt: ctx.capturedAt,
+  })
+
+  return { requestId: course.requestId, visibleUntil: course.visibleUntil.toISOString() }
+}
+
+/**
+ * The colleague ends his course early (§20.2, WP-M71-08): every point of the
+ * course ends now, so the ticket and the public page stop showing it at once.
+ */
+export async function stopLocationTrack(
+  database: Db,
+  ctx: { ticketId: string; userId: string; now?: Date },
+): Promise<{ requestId: string }> {
+  const now = ctx.now ?? new Date()
+  const course = await runningCourseOf(database, ctx.ticketId, ctx.userId, now)
+
+  if (course === null) {
+    throw new LocationServiceError(409, 'location_track_closed', { ticketId: ctx.ticketId })
+  }
+
+  await database
+    .update(locations)
+    .set({ visibleUntil: now })
+    .where(eq(locations.requestId, course.requestId))
+
+  return { requestId: course.requestId }
 }
 
 /**
@@ -722,6 +630,7 @@ export async function declineLocation(
     return {
       requestId: request.id,
       answeredAt: now.toISOString(),
+      mode: asMode(request.mode),
       visibleUntil: null,
     }
   })
@@ -733,12 +642,12 @@ export async function declineLocation(
  * request of the workflow. The row belongs to the ticket and to nothing else,
  * and the retention job deletes it with the deadline of the positions (§20.9).
  *
- * The switch „nur intern" (ADR-0034) applies to **everything** the comment
- * carries: the position of an internal comment stays in the house. It is
- * therefore not the current position of the ticket — it rides with the comment
- * and reaches the colleagues of the house only. The position of a normal
- * comment reaches everybody who may see the ticket — the reporter of the fault
- * over the QR code included — like the text of the comment does (§20.8).
+ * The position of a comment is a **fixed point** (§20.8, WP-M71-08): a
+ * snapshot that rides with the comment — never a course and never the current
+ * position of the ticket. The switch „nur intern" (ADR-0034) applies to it like
+ * to the text: the position of an internal comment stays in the house, the
+ * position of a normal comment reaches everybody who may see the ticket — the
+ * reporter of the fault over the QR code included.
  */
 export async function writeCommentLocation(
   database: Db,
@@ -749,21 +658,8 @@ export async function writeCommentLocation(
     longitude: number
     accuracyM: number | null
     capturedAt: Date
-    /** `true` — the comment is internal: the position stays in the house (§20.8). */
-    internal: boolean
-    now?: Date
   },
-): Promise<{ id: string; visibleUntil: Date }> {
-  const now = input.now ?? new Date()
-
-  // The position of a normal comment is the current position of the ticket for
-  // the visibility window of a position of a colleague (§20.2, §20.7). The
-  // position of an internal comment is not one: it never reaches the customer
-  // (§20.8, ADR-0034) — it rides with the comment.
-  const visibleUntil = input.internal
-    ? now
-    : new Date(now.getTime() + LOCATION_VISIBILITY_MINUTES_DEFAULT * 60_000)
-
+): Promise<{ id: string }> {
   const [inserted] = await database
     .insert(locations)
     .values({
@@ -775,7 +671,8 @@ export async function writeCommentLocation(
       latitude: input.latitude,
       longitude: input.longitude,
       accuracyM: input.accuracyM,
-      visibleUntil,
+      // A fixed point: no end of a course (§20.4).
+      visibleUntil: null,
       capturedAt: input.capturedAt,
     })
     .returning({ id: locations.id })
@@ -784,7 +681,7 @@ export async function writeCommentLocation(
     throw new LocationServiceError(500, 'comment_location_not_written', { ticketId: input.ticketId })
   }
 
-  return { id: inserted.id, visibleUntil }
+  return { id: inserted.id }
 }
 
 /**

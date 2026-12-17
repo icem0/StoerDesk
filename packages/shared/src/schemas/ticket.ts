@@ -311,8 +311,13 @@ export const publicTicketLocationSchema = z.object({
   longitude: z.number().min(-180).max(180),
   /** The accuracy in metres the browser reported — empty when it reported none. */
   accuracyM: z.number().nullable(),
-  /** The time until the position is visible to the readers of the ticket (§20.4). */
-  visibleUntil: z.iso.datetime(),
+  /**
+   * The end of the course (§20.4, WP-M71-08) — empty for a fixed point, which
+   * stays visible until the deadline of the deletion.
+   */
+  visibleUntil: z.iso.datetime().nullable(),
+  /** The time the browser read the position. */
+  capturedAt: z.iso.datetime().optional(),
 })
 
 export type PublicTicketLocation = z.infer<typeof publicTicketLocationSchema>
@@ -473,6 +478,15 @@ export const publicObjectTicketSchema = z.object({
       at: z.iso.datetime(),
       text: z.string(),
       faultTemplateKeys: z.array(faultTemplateKeySchema),
+      /**
+       * The fixed position the comment carries (§20.8, WP-M71-08) — a
+       * snapshot, never a course. Empty for a comment without one and for a
+       * position the deadline already deleted.
+       */
+      location: z
+        .object({ latitude: z.number(), longitude: z.number() })
+        .nullable()
+        .optional(),
     }),
   ),
 })
@@ -1000,7 +1014,8 @@ export const ticketDetailResponseSchema = z.object({
     z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
-      event: z.string(),
+      /** `null`: no workflow event reaches the stage, it has its own button. */
+      event: z.string().nullable(),
       /** The symbol of the stage: a Lucide icon name, `null` is none. */
       icon: z.string().nullable().optional(),
       /**

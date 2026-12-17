@@ -12,7 +12,8 @@ import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
-import { tileCapabilityFor } from '../maps/tiles'
+import { commentLocationId, readCommentLocations } from '../locations/service'
+import { capabilityDeadline, tileCapabilityFor } from '../maps/tiles'
 import { isReportSuspicious, recordReportAttempt } from './spam'
 import { readPublicLocation } from './status'
 import { isClosedTicketStatus } from './status-service'
@@ -140,6 +141,7 @@ export async function readObjectTicket(
     .orderBy(asc(ticketEvents.createdAt), asc(ticketEvents.id))
 
   const location = await readPublicLocation(database, ticket.id)
+  const commentPositions = await readCommentLocations(database, comments)
 
   return publicObjectTicketSchema.parse({
     ticketNo: ticket.ticketNo,
@@ -159,14 +161,27 @@ export async function readObjectTicket(
     tileCapability:
       location === null
         ? null
-        : tileCapabilityFor(ticket.id, new Date(location.visibleUntil), secret),
+        : tileCapabilityFor(
+            ticket.id,
+            capabilityDeadline(location.visibleUntil === null ? null : new Date(location.visibleUntil)),
+            secret,
+          ),
     comments: comments.map((comment) => {
       const content = commentText(comment.payload)
+      // The fixed position a public comment carries (§20.8, WP-M71-08): it
+      // reaches the reporter like the text — the coordinates only, never the
+      // colleague. A position the deadline deleted is gone.
+      const locationId = commentLocationId(comment.payload)
+      const position = locationId === null ? undefined : commentPositions.get(locationId)
 
       return {
         at: comment.createdAt.toISOString(),
         text: content.text,
         faultTemplateKeys: content.faultTemplateKeys,
+        location:
+          position === undefined
+            ? null
+            : { latitude: position.latitude, longitude: position.longitude },
       }
     }),
   })

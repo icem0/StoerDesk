@@ -1,6 +1,21 @@
 import { z } from 'zod'
 
 /**
+ * The way a `request_location` action shares the position (§20.2, WP-M71-08):
+ * `static` shares the position once — a fixed point that stays in the ticket —
+ * and `track` shares the course of the position for the configured minutes
+ * while the app of the colleague stays open.
+ *
+ * The action names no target: the colleague who presses the stage shares
+ * **his own** position, nobody else's (§20.2).
+ */
+export const LOCATION_SHARE_MODES = ['static', 'track'] as const
+
+export const locationShareModeSchema = z.enum(LOCATION_SHARE_MODES)
+
+export type LocationShareMode = z.infer<typeof locationShareModeSchema>
+
+/**
  * The position of a colleague (`specs/20-location-sharing.md` §20.4–§20.5,
  * ADR-0089, WP-M71-03): the contract of the **answer** of the colleague.
  *
@@ -27,9 +42,9 @@ export const LOCATION_REQUEST_STATUS_VALUES = [
 export type LocationRequestStatusValue = (typeof LOCATION_REQUEST_STATUS_VALUES)[number]
 
 /**
- * The visibility of a position in minutes — the default of the action
- * `request_location` (§20.2). The action may configure another value; the
- * request carries the value that was configured.
+ * The length of a course in minutes — the default of the action
+ * `request_location` in the mode `track` (§20.2). The action may configure
+ * another value; the request carries the value that was configured.
  */
 export const LOCATION_VISIBILITY_MINUTES_DEFAULT = 30
 
@@ -80,8 +95,13 @@ export const locationRequestStateSchema = z.object({
   answeredAt: z.iso.datetime().nullable(),
   /** The time of the request. */
   createdAt: z.iso.datetime(),
-  /** The visibility of the position in minutes (§20.2). */
-  visibilityMinutes: z.number().int().positive(),
+  /**
+   * The way the position is shared (§20.2, WP-M71-08): `static` once as a
+   * fixed point, `track` as a course for `visibilityMinutes`.
+   */
+  mode: locationShareModeSchema,
+  /** The length of the course in minutes — empty for a fixed point (§20.2). */
+  visibilityMinutes: z.number().int().positive().nullable(),
 })
 
 export type LocationRequestState = z.infer<typeof locationRequestStateSchema>
@@ -95,10 +115,15 @@ export const locationPositionSchema = z.object({
   longitude: z.number(),
   /** The accuracy in metres the browser reported — empty when it reported none. */
   accuracyM: z.number().nullable(),
-  /** The time until the position is visible to the readers of the ticket (§20.4). */
-  visibleUntil: z.iso.datetime(),
+  /**
+   * The end of the course (§20.4, WP-M71-08) — empty for a fixed point, which
+   * stays visible until the deadline of the deletion.
+   */
+  visibleUntil: z.iso.datetime().nullable(),
   /** The time the browser read the position. */
   capturedAt: z.iso.datetime(),
+  /** `static` — a fixed point; `track` — the newest point of a course (§20.2). */
+  mode: locationShareModeSchema,
   /** The colleague who shared his position. */
   userId: z.uuid(),
   /** The name of the colleague — display data, no contact. */
@@ -106,6 +131,15 @@ export const locationPositionSchema = z.object({
 })
 
 export type LocationPosition = z.infer<typeof locationPositionSchema>
+
+/** One point of a course (§20.2, WP-M71-08) — the trail on the map. */
+export const locationTrailPointSchema = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  capturedAt: z.iso.datetime(),
+})
+
+export type LocationTrailPoint = z.infer<typeof locationTrailPointSchema>
 
 /**
  * The answer of `GET /api/v1/tickets/:ticketNo/location` (§20.5): the requests
@@ -117,6 +151,8 @@ export const ticketLocationResponseSchema = z.object({
   requests: z.array(locationRequestStateSchema),
   /** The newest position of the ticket — only while it is visible (§20.7). */
   position: locationPositionSchema.nullable(),
+  /** The points of the running course, oldest first — empty for a fixed point. */
+  trail: z.array(locationTrailPointSchema).default([]),
   /** The time of the last answer of a colleague (§20.7). */
   lastSharedAt: z.iso.datetime().nullable(),
 })
@@ -130,6 +166,7 @@ export type TicketLocationResponse = z.infer<typeof ticketLocationResponseSchema
 export const ticketLocationSchema = z.object({
   requests: z.array(locationRequestStateSchema),
   position: locationPositionSchema.nullable(),
+  trail: z.array(locationTrailPointSchema).default([]),
   lastSharedAt: z.iso.datetime().nullable(),
 })
 

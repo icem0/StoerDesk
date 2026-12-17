@@ -141,8 +141,26 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         payload: { requestId: randomUUID(), visibilityMinutes: 30 },
       })
 
+      // A position of the workflow answers a request (§20.4, WP-M71-08): a
+      // course of 30 minutes.
+      const [request] = await db
+        .insert(schema.locationRequests)
+        .values({
+          ticketId,
+          ruleKey: 'location',
+          actionKey: 'action_1',
+          userId: colleagueId,
+          requestedByUserId: colleagueId,
+          status: 'accepted',
+          mode: 'track',
+          minutes: 30,
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        })
+        .returning({ id: schema.locationRequests.id })
+
       await db.insert(locations).values({
         ticketId,
+        requestId: request?.id ?? null,
         userId: colleagueId,
         latitude: LATITUDE,
         longitude: LONGITUDE,

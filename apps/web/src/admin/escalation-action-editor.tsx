@@ -48,9 +48,11 @@ type ActionShape = {
   /** `true` — „Anpinnen“: the value stands at the top of the ticket view. */
   pinned?: boolean
   /**
-   * The time the position is visible to the readers of the ticket (§20.2,
-   * ADR-0089) — a `request_location` action.
+   * The way the position is shared (§20.2, WP-M71-08) — a `request_location`
+   * action: `static` once as a fixed point, `track` as a course.
    */
+  mode?: 'static' | 'track'
+  /** The length of the course in minutes — a `request_location` action in the mode `track`. */
   minutes?: number
   condition: unknown
 }
@@ -103,9 +105,7 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         ? action.target.kind
         : action.type === 'notify'
           ? 'user'
-          : action.type === 'request_location'
-            ? 'assigned'
-            : 'pool',
+          : 'pool',
     targetId:
       'target' in action && action.target !== undefined && 'id' in action.target
         ? action.target.id
@@ -117,7 +117,9 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         : { de: '', en: '' },
     required: 'required' in action ? action.required !== false : true,
     pinned: 'pinned' in action ? action.pinned === true : false,
-    // The visibility of the position (ADR-0089): 30 minutes by default.
+    // The way of the share (WP-M71-08): a fixed point by default; a course
+    // lasts 30 minutes by default.
+    mode: 'mode' in action && action.mode === 'track' ? 'track' : 'static',
     minutes: 'minutes' in action && action.minutes !== undefined ? action.minutes : 30,
     condition: action.condition,
   }
@@ -198,16 +200,13 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
   }
 
   if (shape.type === 'request_location') {
-    // „Standort teilen“ (ADR-0089, §20.2): the action names the colleague who
-    // is asked for his position and the time his position is visible to the
-    // readers of the ticket. The target `assigned` names the technician of the
-    // ticket and carries no id — the dispatcher reads it when the rule fires.
-    const kind = shape.targetKind ?? 'assigned'
-
+    // „Standort teilen“ (ADR-0089, §20.2, WP-M71-08): the colleague who presses
+    // the stage shares his own position — the action names no target, only the
+    // way of the share and, for a course, its length.
     return {
       key: shape.key,
       type: shape.type,
-      target: kind === 'assigned' ? { kind } : { kind, id: shape.targetId ?? '' },
+      mode: shape.mode ?? 'static',
       minutes: shape.minutes ?? 30,
       condition,
     } as unknown as EscalationActionConfig
@@ -344,12 +343,7 @@ export function EscalationActionEditor({
                                     : entry.key === ''
                                       ? freeActionKey(actions)
                                       : entry.key,
-                                targetKind:
-                                  type === 'notify'
-                                    ? 'user'
-                                    : type === 'request_location'
-                                      ? 'assigned'
-                                      : 'pool',
+                                targetKind: type === 'notify' ? 'user' : 'pool',
                                 targetId: '',
                               }
                             : entry,
@@ -801,101 +795,60 @@ export function EscalationActionEditor({
 
               {action.type === 'request_location' ? (
                 <>
-                  {/* „Standort teilen“ (ADR-0089, §20.2): the action asks the
-                      colleagues of its target for their position — the
-                      colleague alone decides. The visibility is the time his
-                      position is shown to the readers of the ticket. */}
+                  {/* „Standort teilen“ (ADR-0089, §20.2, WP-M71-08): the
+                      colleague who presses the stage shares his own position —
+                      no target. The office chooses a fixed point or a course
+                      for some minutes. */}
                   <label className="text-xs text-slate-400">
-                    {t('admin.escalation.action.targetKind')}
+                    {t('admin.escalation.action.locationMode')}
                     <select
-                      data-testid="escalation-location-target-kind"
-                      className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      data-testid="escalation-location-mode"
+                      className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
                       disabled={!canWrite}
-                      value={action.targetKind ?? 'assigned'}
+                      value={action.mode ?? 'static'}
                       onChange={(event) => {
-                        const kind =
-                          event.target.value === 'group'
-                            ? 'group'
-                            : event.target.value === 'user'
-                              ? 'user'
-                              : event.target.value === 'assigned'
-                                ? 'assigned'
-                                : 'pool'
+                        const mode = event.target.value === 'track' ? 'track' : 'static'
 
                         publish(
                           actions.map((entry, position) =>
-                            position === index
-                              ? { ...entry, targetKind: kind, targetId: '' }
-                              : entry,
+                            position === index ? { ...entry, mode } : entry,
                           ),
                         )
                       }}
                     >
-                      <option value="assigned">
-                        {t('admin.escalation.action.targetKinds.assigned')}
+                      <option value="static">
+                        {t('admin.escalation.action.locationModes.static')}
                       </option>
-                      <option value="user">{t('admin.escalation.action.targetKinds.user')}</option>
-                      <option value="pool">{t('admin.escalation.action.targetKinds.pool')}</option>
-                      <option value="group">
-                        {t('admin.escalation.action.targetKinds.group')}
+                      <option value="track">
+                        {t('admin.escalation.action.locationModes.track')}
                       </option>
                     </select>
                   </label>
 
-                  {action.targetKind === 'assigned' ? (
-                    <p className="text-xs text-slate-500">
-                      {t('admin.escalation.action.targetAssigned')}
-                    </p>
-                  ) : (
+                  {action.mode === 'track' ? (
                     <label className="text-xs text-slate-400">
-                      {t('admin.escalation.action.target')}
-                      <select
-                        data-testid="escalation-location-target"
-                        className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      {t('admin.escalation.action.locationMinutes')}
+                      <input
+                        className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                        data-testid="escalation-location-minutes"
                         disabled={!canWrite}
-                        value={action.targetId ?? ''}
-                        onChange={(event) => {
-                          const targetId = event.target.value
-
+                        max={1440}
+                        min={1}
+                        step={1}
+                        type="number"
+                        value={action.minutes ?? 30}
+                        onChange={(event) =>
                           publish(
                             actions.map((entry, position) =>
-                              position === index ? { ...entry, targetId } : entry,
+                              position === index
+                                ? { ...entry, minutes: Number(event.target.value) }
+                                : entry,
                             ),
                           )
-                        }}
-                      >
-                        <option value="">{t('admin.escalation.action.targetEmpty')}</option>
-                        {targetsOf(action).map((target) => (
-                          <option key={target.id} value={target.id}>
-                            {target.name}
-                          </option>
-                        ))}
-                      </select>
+                        }
+                      />
                     </label>
-                  )}
-
-                  <label className="text-xs text-slate-400">
-                    {t('admin.escalation.action.locationMinutes')}
-                    <input
-                      className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
-                      data-testid="escalation-location-minutes"
-                      disabled={!canWrite}
-                      max={1440}
-                      min={1}
-                      step={1}
-                      type="number"
-                      value={action.minutes ?? 30}
-                      onChange={(event) =>
-                        publish(
-                          actions.map((entry, position) =>
-                            position === index
-                              ? { ...entry, minutes: Number(event.target.value) }
-                              : entry,
-                          ),
-                        )
-                      }
-                    />
-                  </label>
+                  ) : null}
 
                   <HelpPopover
                     className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"

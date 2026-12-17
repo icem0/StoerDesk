@@ -1,5 +1,15 @@
 # Security-Audit — Procedure & Coverage
 
+Location-share follow-up: 2026-12-17 (WP-M71-08 … 08d). Two routes join the table behind
+`ticket.location`: `POST /api/v1/tickets/:ticketNo/location/track` and
+`POST /api/v1/tickets/:ticketNo/location/stop`. Both act only on the **own** running location
+history of the signed-in user (the service selects by ticket **and** user), answer
+`409 location_track_closed` otherwise and carry the same body checks as the share route. The action
+`request_location` no longer names a target: the request is written for the presser only, so no
+colleague can be asked or notified by somebody else. The capability of the public tiles of a fixed
+point lives one hour and is signed fresh on every load. No coordinate enters a log line or the
+protocol (the protocol names the start and the end of a history). No new finding.
+
 Position-sharing pass: 2026-12-17, diff `ebf09cb5..3378c322` (phase 71, WP-M71-01 … WP-M71-07 —
 the action `request_location`, the condition `assignedToMe`, the answer of the colleague, the map of
 the instance, the public view, the deadline and the position in a comment) — areas A and B

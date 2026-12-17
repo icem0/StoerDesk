@@ -96,13 +96,14 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     /** The object with its QR code and the ticket with its status token. */
     async function createTicket() {
+      const qrToken = generateQrToken()
       const inserted = await db
         .insert(objects)
         .values({
           objectNo: `CMT-LOC-${randomUUID().slice(0, 6)}`,
           name: 'Melde-Objekt',
           city: 'Musterstadt',
-          qrToken: generateQrToken(),
+          qrToken,
           active: true,
         })
         .returning({ id: objects.id })
@@ -121,7 +122,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         })
         .returning({ id: tickets.id, ticketNo: tickets.ticketNo })
 
-      return { ticket: onlyRow(ticketRows, 'ticket'), statusToken }
+      return { ticket: onlyRow(ticketRows, 'ticket'), statusToken, qrToken }
     }
 
     async function postComment(
@@ -200,12 +201,13 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(payload.text).toBe('Ich bin unterwegs')
       expect(payload.locationId).toBe(rows[0]?.id)
 
-      // The share of a position is an entry of the history (§20.7): a comment
-      // that is not internal announces the position to everybody who may see
-      // the ticket (§20.8).
+      // The position of a comment is a fixed point (§20.8, WP-M71-08): no
+      // course, no end of its visibility and no share of the workflow.
+      expect(rows[0]?.visibleUntil).toBeNull()
+
       const shared = (await eventsOf(ticket.id)).find((event) => event.type === 'location_shared')
 
-      expect(shared).toBeDefined()
+      expect(shared).toBeUndefined()
     })
 
     it('accepts a comment with a position and without a text', async () => {
@@ -233,8 +235,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(await positionsOf(ticket.id)).toHaveLength(0)
     })
 
-    it('shows the position of a normal comment to the reporter over the QR code', async () => {
-      const { ticket, statusToken } = await createTicket()
+    it('shows the fixed position of a normal comment to the reporter with the comment', async () => {
+      const { ticket, statusToken, qrToken } = await createTicket()
 
       await postComment(ticket.ticketNo, 'comments', {
         clientUuid: randomUUID(),
@@ -242,18 +244,31 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         location: POSITION,
       })
 
-      const response = await app.inject({
+      // The position rides with the comment (§20.8, WP-M71-08) — it is not the
+      // current position of the ticket.
+      const status = await app.inject({
         method: 'GET',
         url: `/api/v1/public/tickets/${statusToken}/status`,
       })
 
-      expect(response.statusCode).toBe(200)
+      expect(status.statusCode).toBe(200)
+      expect(status.json<AnswerBody>().location).toBeNull()
 
-      const body = response.json<AnswerBody>()
+      const view = await app.inject({
+        method: 'GET',
+        url: `/api/v1/public/objects/${qrToken}/tickets/${ticket.ticketNo}`,
+      })
 
-      expect(body.location?.latitude).toBe(POSITION.latitude)
-      expect(body.location?.longitude).toBe(POSITION.longitude)
-      expect(body.events?.map((event) => event.type)).toContain('location_shared')
+      expect(view.statusCode).toBe(200)
+
+      const body = view.json<{
+        comments: { text: string; location?: { latitude: number; longitude: number } | null }[]
+      }>()
+
+      expect(body.comments[0]?.location).toEqual({
+        latitude: POSITION.latitude,
+        longitude: POSITION.longitude,
+      })
     })
 
     it('keeps the position of an internal comment in the house', async () => {

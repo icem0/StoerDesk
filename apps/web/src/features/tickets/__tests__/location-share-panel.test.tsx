@@ -11,9 +11,9 @@ import { TicketDetailPage } from '../ticket-detail-page'
 
 /**
  * The panel of the colleague (`specs/20-location-sharing.md` §20.6, ADR-0089,
- * WP-M71-03): the colleague alone decides. The press of „Standort freigeben“
- * opens the confirmation, and only after his consent does the app read the
- * position with `navigator.geolocation.getCurrentPosition`.
+ * WP-M71-03, WP-M71-08): he pressed „Standort teilen“ himself; the panel is
+ * the confirmation, and only his tap on „Standort teilen“ reads the position
+ * with `navigator.geolocation.getCurrentPosition`.
  */
 
 const TICKET_NO = 'ST-2026-0042'
@@ -46,7 +46,7 @@ function stubGeolocation(stub: GeolocationStub) {
   )
 
   Object.defineProperty(navigator, 'geolocation', {
-    value: { getCurrentPosition },
+    value: { getCurrentPosition, watchPosition: vi.fn(() => 1), clearWatch: vi.fn() },
     configurable: true,
     writable: true,
   })
@@ -100,7 +100,7 @@ function fixture(location: unknown) {
   }
 }
 
-function pendingRequest(userId: string) {
+function pendingRequest(userId: string, mode: 'static' | 'track' = 'static') {
   return {
     id: '22222222-2222-4222-8222-222222222222',
     ticketId: '11111111-1111-4111-8111-111111111142',
@@ -111,11 +111,39 @@ function pendingRequest(userId: string) {
     expiresAt: '2026-11-10T09:00:00.000Z',
     answeredAt: null,
     createdAt: '2026-11-10T08:00:00.000Z',
-    visibilityMinutes: 30,
+    mode,
+    visibilityMinutes: mode === 'track' ? 30 : null,
   }
 }
 
-function renderPage(meId: string): {
+const RUNNING_TRACK = {
+  requests: [{ ...pendingRequest(COLLEAGUE_ID, 'track'), status: 'accepted' }],
+  position: {
+    latitude: 52.52,
+    longitude: 13.4,
+    accuracyM: 10,
+    visibleUntil: '2099-01-01T10:00:00.000Z',
+    capturedAt: '2026-11-10T08:30:00.000Z',
+    mode: 'track',
+    userId: COLLEAGUE_ID,
+    sharedByName: 'Tara Techniker',
+  },
+  trail: [
+    { latitude: 52.519, longitude: 13.399, capturedAt: '2026-11-10T08:29:00.000Z' },
+    { latitude: 52.52, longitude: 13.4, capturedAt: '2026-11-10T08:30:00.000Z' },
+  ],
+  lastSharedAt: '2026-11-10T08:30:00.000Z',
+}
+
+function renderPage(
+  meId: string,
+  location: unknown = {
+    requests: [pendingRequest(COLLEAGUE_ID)],
+    position: null,
+    trail: [],
+    lastSharedAt: null,
+  },
+): {
   writes: string[]
   bodies: Record<string, unknown>[]
 } {
@@ -156,13 +184,7 @@ function renderPage(meId: string): {
       return Response.json({ requestId: 'request', answeredAt: '2026-11-10T08:30:00.000Z' })
     }
 
-    return Response.json(
-      fixture({
-        requests: [pendingRequest(COLLEAGUE_ID)],
-        position: null,
-        lastSharedAt: null,
-      }),
-    )
+    return Response.json(fixture(location))
   })
 
   vi.stubGlobal('fetch', fetchMock)
@@ -199,38 +221,47 @@ describe('the panel of the colleague', () => {
     expect(screen.getByTestId('location-decline-button')).toBeTruthy()
   })
 
-  it('names the visibility and the circle of recipients before the consent', async () => {
+  it('names a fixed point and the circle of recipients before the consent', async () => {
     stubGeolocation({ granted: true })
     renderPage(COLLEAGUE_ID)
 
-    await waitFor(() => expect(screen.getByTestId('location-share-button')).toBeTruthy())
-    fireEvent.click(screen.getByTestId('location-share-button'))
+    const panel = await waitFor(() => screen.getByTestId('location-share-panel'))
 
-    const confirm = await waitFor(() => screen.getByTestId('location-confirm'))
+    expect(screen.getByTestId('location-confirm-mode').textContent).toContain('fester Punkt')
+    expect(panel.textContent).not.toContain('Minuten')
+    expect(panel.textContent).toContain('QR-Code')
+  })
 
-    expect(confirm.textContent).toContain('30 Minuten')
-    expect(confirm.textContent).toContain('QR-Code')
+  it('names the minutes of a location history', async () => {
+    stubGeolocation({ granted: true })
+    renderPage(COLLEAGUE_ID, {
+      requests: [pendingRequest(COLLEAGUE_ID, 'track')],
+      position: null,
+      trail: [],
+      lastSharedAt: null,
+    })
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location-confirm-mode').textContent).toContain('30 Minuten'),
+    )
   })
 
   it('names the effective window of the positions, not a constant', async () => {
     stubGeolocation({ granted: true })
     renderPage(COLLEAGUE_ID)
 
-    await waitFor(() => expect(screen.getByTestId('location-share-button')).toBeTruthy())
-    fireEvent.click(screen.getByTestId('location-share-button'))
+    const panel = await waitFor(() => screen.getByTestId('location-share-panel'))
 
-    const confirm = await waitFor(() => screen.getByTestId('location-confirm'))
-
-    await waitFor(() => expect(confirm.textContent).toContain('7 Monate'))
+    await waitFor(() => expect(panel.textContent).toContain('7 Monate'))
   })
 
-  it('reads the position after the consent and sends it', async () => {
+  it('reads the position after the tap and sends it', async () => {
     const getCurrentPosition = stubGeolocation({ granted: true })
     const { writes, bodies } = renderPage(COLLEAGUE_ID)
 
     await waitFor(() => expect(screen.getByTestId('location-share-button')).toBeTruthy())
+    expect(getCurrentPosition).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('location-share-button'))
-    fireEvent.click(await waitFor(() => screen.getByTestId('location-confirm-submit')))
 
     await waitFor(() => expect(writes).toHaveLength(1))
 
@@ -249,10 +280,32 @@ describe('the panel of the colleague', () => {
 
     await waitFor(() => expect(screen.getByTestId('location-share-button')).toBeTruthy())
     fireEvent.click(screen.getByTestId('location-share-button'))
-    fireEvent.click(await waitFor(() => screen.getByTestId('location-confirm-submit')))
 
     await waitFor(() => expect(screen.getByTestId('location-error')).toBeTruthy())
     expect(writes).toHaveLength(0)
+  })
+
+  it('runs the own location history and ends it on request', async () => {
+    stubGeolocation({ granted: true })
+    const { writes } = renderPage(COLLEAGUE_ID, RUNNING_TRACK)
+
+    await waitFor(() => expect(screen.getByTestId('location-track-runner')).toBeTruthy())
+    expect(navigator.geolocation.watchPosition).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTestId('location-track-stop'))
+
+    await waitFor(() => expect(writes).toContain('location/stop'))
+  })
+
+  it('shows another reader the running history', async () => {
+    stubGeolocation({ granted: true })
+    renderPage(OFFICE_USER_ID, RUNNING_TRACK)
+
+    await waitFor(() => expect(screen.getByTestId('location-visible-until')).toBeTruthy())
+    expect(screen.queryByTestId('location-track-runner')).toBeNull()
+    expect(screen.getByTestId('location-visible-until').textContent).toContain(
+      'Standortverlauf läuft',
+    )
   })
 
   it('sends the refusal of the colleague', async () => {
@@ -273,7 +326,7 @@ describe('the panel of the colleague', () => {
     await waitFor(() => expect(screen.getByTestId('location-request-status')).toBeTruthy())
     expect(screen.queryByTestId('location-share-panel')).toBeNull()
     expect(screen.getByTestId('location-state-pending').textContent).toContain(
-      'wartet auf die Freigabe',
+      'wartet auf die Bestätigung',
     )
   })
 })

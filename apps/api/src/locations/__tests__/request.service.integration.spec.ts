@@ -12,11 +12,11 @@ import { seedEscalation } from '../../db/seed-escalation'
 import { dispatchEscalationActions } from '../../escalation/actions'
 
 /**
- * The request for a position (`specs/20-location-sharing.md` §20.2, ADR-0089,
- * WP-M71-01): the action `request_location` asks the colleagues of its target
- * for their position. The dispatcher writes **one request per colleague** and
- * the task of the colleague in his inbox — a rule that fires twice writes no
- * second request.
+ * The share of a position (`specs/20-location-sharing.md` §20.2, ADR-0089,
+ * WP-M71-08): the action `request_location` opens the share for the colleague
+ * who **pressed** the stage — his own position, nobody else's. The request
+ * carries the mode of the action; no message is sent, and the minute scan
+ * (no presser) opens nothing.
  */
 
 const testDatabase = await openTestDatabase()
@@ -26,21 +26,18 @@ if (testDatabase.status === 'unavailable') {
 }
 
 const { objects, tickets, ticketEvents, escalationActions, locationRequests } = schema
-const { notificationItems, users, groups, userGroups } = schema
+const { notificationItems, users } = schema
 
 describe.skipIf(testDatabase.status === 'unavailable')(
-  'the request for a position (integration)',
+  'the share of a position by the presser (integration)',
   () => {
     const url = testDatabase.status === 'available' ? testDatabase.url : ''
     const client = postgres(url, { max: 2 })
     const db = drizzle(client, { schema })
 
     let objectId = ''
-    let ticketId = ''
-    let assignedTicketId = ''
-    let pressEventId = ''
-    let groupId = ''
-    const colleagueIds: string[] = []
+    let presserId = ''
+    let otherId = ''
 
     async function colleague(givenName: string, familyName: string): Promise<string> {
       const [user] = await db
@@ -56,8 +53,6 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       if (user === undefined) {
         throw new Error('user insert failed')
       }
-
-      colleagueIds.push(user.id)
 
       return user.id
     }
@@ -78,6 +73,21 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       return ticket?.id ?? ''
     }
 
+    /** The press of the stage — or the minute scan when `userId` is empty. */
+    async function pressEvent(ticketId: string, userId: string | null): Promise<string> {
+      const [event] = await db
+        .insert(ticketEvents)
+        .values({
+          ticketId,
+          type: 'review_started',
+          actorKind: userId === null ? 'system' : 'user',
+          actorUserId: userId,
+        })
+        .returning({ id: ticketEvents.id })
+
+      return event?.id ?? ''
+    }
+
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
       await seedEscalation(db)
@@ -88,38 +98,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         .returning({ id: objects.id })
 
       objectId = object?.id ?? ''
-
-      const [group] = await db
-        .insert(groups)
-        .values({ name: `Location group ${randomUUID().slice(0, 6)}` })
-        .returning({ id: groups.id })
-
-      groupId = group?.id ?? ''
-
-      const first = await colleague('Nora', 'Location')
-      const second = await colleague('Tara', 'Position')
-
-      await db.insert(userGroups).values([
-        { groupId, userId: first },
-        { groupId, userId: second },
-      ])
-
-      ticketId = await newTicket()
-      assignedTicketId = await newTicket()
-
-      // The press of the stage: the office member who asked for the position
-      // (§20.4).
-      const [event] = await db
-        .insert(ticketEvents)
-        .values({
-          ticketId,
-          type: 'review_started',
-          actorKind: 'user',
-          actorUserId: first,
-        })
-        .returning({ id: ticketEvents.id })
-
-      pressEventId = event?.id ?? ''
+      presserId = await colleague('Nora', 'Location')
+      otherId = await colleague('Tara', 'Position')
     })
 
     afterAll(async () => {
@@ -132,10 +112,10 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     async function fire(
       ticket: string,
-      target: Record<string, unknown>,
+      eventId: string,
+      config: Record<string, unknown>,
     ): Promise<number> {
-      // Every case runs its own rule: the actions of a rule run together, and
-      // the cases would otherwise ask each other.
+      // Every case runs its own rule: the actions of a rule run together.
       const suffix = randomUUID().slice(0, 8)
       const ruleKey = `location_rule_${suffix}`
 
@@ -151,7 +131,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         key: `location_${suffix}`,
         ruleKey,
         type: 'request_location',
-        config: { target, minutes: 30 },
+        config,
         condition: { all: [] },
         position: 0,
         active: true,
@@ -159,7 +139,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       const result = await dispatchEscalationActions(
         db,
-        { ticketId: ticket, ruleKey, stageKey: null, eventId: pressEventId },
+        { ticketId: ticket, ruleKey, stageKey: null, eventId },
         { priority: 'normal' } as never,
         new Date(),
       )
@@ -167,107 +147,76 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       return result.locationRequests
     }
 
-    it('writes one request per colleague and one task per colleague', async () => {
-      const written = await fire(ticketId, {
-        kind: 'group',
-        id: groupId,
+    it('opens the share for the presser only and sends no message', async () => {
+      const ticketId = await newTicket()
+      const written = await fire(ticketId, await pressEvent(ticketId, presserId), {
+        mode: 'static',
       })
-
-      expect(written).toBe(2)
-
-      const requests = await db
-        .select()
-        .from(locationRequests)
-        .where(eq(locationRequests.ticketId, ticketId))
-
-      expect(requests).toHaveLength(2)
-      expect(requests.map((row) => row.userId).sort()).toEqual([...colleagueIds].sort())
-
-      for (const request of requests) {
-        expect(request.status).toBe('pending')
-        expect(request.ruleKey).toMatch(/^location_rule_/)
-        expect(request.actionKey).toMatch(/^location_/)
-        // The colleague of the office who pressed the stage (§20.4).
-        expect(request.requestedByUserId).toBe(colleagueIds[0])
-        expect(request.expiresAt.getTime()).toBeGreaterThan(Date.now())
-      }
-
-      const items = await db
-        .select()
-        .from(notificationItems)
-        .where(inArray(notificationItems.userId, colleagueIds))
-
-      expect(items).toHaveLength(2)
-
-      for (const item of items) {
-        expect(item.eventType).toBe('ticket.location_requested')
-        // The deep link of the task opens the ticket of the request.
-        expect(item.ticketNo).not.toBeNull()
-        expect(item.subjectKey).toBe(`ticket:${item.ticketNo}`)
-      }
-    })
-
-    it('writes no second request when the rule fires again', async () => {
-      const before = await db
-        .select()
-        .from(locationRequests)
-        .where(eq(locationRequests.ticketId, ticketId))
-
-      const written = await fire(ticketId, {
-        kind: 'group',
-        id: groupId,
-      })
-
-      expect(written).toBe(0)
-
-      const after = await db
-        .select()
-        .from(locationRequests)
-        .where(eq(locationRequests.ticketId, ticketId))
-
-      expect(after).toHaveLength(before.length)
-      // The deadline of the open request stays.
-      expect(after.map((row) => row.expiresAt.getTime())).toEqual(
-        before.map((row) => row.expiresAt.getTime()),
-      )
-
-      const items = await db
-        .select()
-        .from(notificationItems)
-        .where(inArray(notificationItems.userId, colleagueIds))
-
-      // One task per colleague and ticket — the second firing updates it.
-      expect(items).toHaveLength(2)
-    })
-
-    it('asks the technician of the ticket with the target assigned', async () => {
-      const technician = colleagueIds[0] ?? ''
-
-      await db
-        .update(tickets)
-        .set({ assignedUserId: technician })
-        .where(eq(tickets.id, assignedTicketId))
-
-      const written = await fire(assignedTicketId, { kind: 'assigned' })
 
       expect(written).toBe(1)
 
       const requests = await db
         .select()
         .from(locationRequests)
-        .where(eq(locationRequests.ticketId, assignedTicketId))
+        .where(eq(locationRequests.ticketId, ticketId))
 
       expect(requests).toHaveLength(1)
-      expect(requests[0]?.userId).toBe(technician)
+      expect(requests[0]?.userId).toBe(presserId)
+      expect(requests[0]?.requestedByUserId).toBe(presserId)
+      expect(requests[0]?.mode).toBe('static')
+      expect(requests[0]?.minutes).toBeNull()
+      expect(requests[0]?.status).toBe('pending')
+
+      const items = await db
+        .select()
+        .from(notificationItems)
+        .where(inArray(notificationItems.userId, [presserId, otherId]))
+
+      expect(items).toHaveLength(0)
     })
 
-    it('asks nobody when the ticket has no technician', async () => {
-      await db
-        .update(tickets)
-        .set({ assignedUserId: null })
-        .where(eq(tickets.id, assignedTicketId))
+    it('ignores the target of a stored action of the former shape', async () => {
+      const ticketId = await newTicket()
+      const written = await fire(ticketId, await pressEvent(ticketId, presserId), {
+        target: { kind: 'user', id: otherId },
+        minutes: 30,
+      })
 
-      const written = await fire(assignedTicketId, { kind: 'assigned' })
+      expect(written).toBe(1)
+
+      const requests = await db
+        .select()
+        .from(locationRequests)
+        .where(eq(locationRequests.ticketId, ticketId))
+
+      expect(requests.map((row) => row.userId)).toEqual([presserId])
+    })
+
+    it('carries the mode and the minutes of a course', async () => {
+      const ticketId = await newTicket()
+
+      await fire(ticketId, await pressEvent(ticketId, presserId), { mode: 'track', minutes: 25 })
+
+      const [request] = await db
+        .select()
+        .from(locationRequests)
+        .where(eq(locationRequests.ticketId, ticketId))
+
+      expect(request?.mode).toBe('track')
+      expect(request?.minutes).toBe(25)
+    })
+
+    it('writes no second request while the first one waits', async () => {
+      const ticketId = await newTicket()
+      const eventId = await pressEvent(ticketId, presserId)
+
+      expect(await fire(ticketId, eventId, { mode: 'static' })).toBe(1)
+      expect(await fire(ticketId, eventId, { mode: 'static' })).toBe(0)
+    })
+
+    it('opens nothing for the minute scan, which knows no presser', async () => {
+      const ticketId = await newTicket()
+      const written = await fire(ticketId, await pressEvent(ticketId, null), { mode: 'static' })
 
       expect(written).toBe(0)
     })
