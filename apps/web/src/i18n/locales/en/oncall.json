@@ -130,7 +130,7 @@
       "deleteNotifies": "The technician is told that the duty is gone.",
       "deleteCancel": "Cancel",
       "pattern": "{{weekdays}}, daily {{start}}–{{end}}",
-      "bookedElsewhere": "Already on duty in {{pool}}",
+      "parallelDuty": "Also on duty in pool “{{pool}}”",
       "pastShift": "The shift lies in the past."
     },
     "warnings": {

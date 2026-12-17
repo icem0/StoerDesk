@@ -645,6 +645,9 @@ of cooperation (phase 53).
 - The weekly plan creates the parallel shift by hand (WP-M69-01): „Schicht
   hinzufügen“ takes start and end in `Europe/Berlin`, `POST
   /api/v1/oncall/shifts` numbers the next free slot, and the assignment follows
-  from the technician choice of the row. The double-booking hint of the plan
-  names an overlap of the same technician across pools, but it never blocks the
-  save — overlapping duties are allowed.
+  from the technician choice of the row. A technician who holds an overlapping
+  duty in another pool is a normal plan (ADR-0078: the administration, the
+  security technology and the electrical emergency service of the same hours
+  work together): the choice of the technician offers him without a marker and
+  the row names the parallel pool as a fact — the server never refuses such an
+  assignment.
