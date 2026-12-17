@@ -1047,7 +1047,9 @@ export function suggestStageKey(name: string): string {
 }
 
 /**
- * The form of a new stage (WP-M14-65, WP-M52-03): an ID and the names. The
+ * The form of a new stage (WP-M14-65, WP-M52-03): an ID and the names. A new
+ * stage starts without a workflow action and without rules: both are defined
+ * on the stage after it is created, never in this form. The
  * stages have no hierarchy — the new stage is placed at the end of the view
  * and hangs at the start stage; the order is changed by dragging on the page.
  */
@@ -1064,7 +1066,6 @@ export function AddStageForm({
   const [nameDe, setNameDe] = useState('')
   const [nameEn, setNameEn] = useState('')
   const [active, setActive] = useState(true)
-  const [stageEvent, setStageEvent] = useState('')
   const [stageIcon, setStageIcon] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
 
@@ -1090,7 +1091,7 @@ export function AddStageForm({
       position: Math.min(20, Math.max(0, ...stages.map((stage) => stage.position)) + 1),
       active,
       predecessor: firstStageKey,
-      reachedBy: stageEvent === '' ? [] : [stageEvent],
+      reachedBy: [],
       icon: stageIcon,
     })
     setKey('')
@@ -1098,7 +1099,6 @@ export function AddStageForm({
     setNameDe('')
     setNameEn('')
     setActive(true)
-    setStageEvent('')
     setStageIcon(null)
   }
 
@@ -1159,7 +1159,6 @@ export function AddStageForm({
           />
           {t('admin.escalation.stage.active')}
         </label>
-        <StageEventSelect value={stageEvent} onChange={setStageEvent} />
         <StageIconPicker value={stageIcon} onChange={setStageIcon} />
         <button
           className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
