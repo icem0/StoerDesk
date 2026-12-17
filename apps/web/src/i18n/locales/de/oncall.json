@@ -11,6 +11,10 @@
     "pageTitle": "Bereitschaft",
     "pageHint": "Der Kalender zeigt, wer die Bereitschaft hat. Darunter stehen deine eigenen Schichten.",
     "pageHintWithoutNames": "Der Kalender zeigt die Schichten der Bereitschaft. Darunter stehen deine eigenen Schichten.",
+    "manage": {
+      "title": "Verwaltung der Bereitschaft",
+      "hint": "Nur für Planer und Administratoren: offene Schichten, Wochenplan und Einstellungen. Deine eigenen Schichten stehen darüber."
+    },
     "adminSettings": "Einstellungen der Bereitschaft",
     "share": "Kalender-URL teilen",
     "copied": "Kalender-URL kopiert",
