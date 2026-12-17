@@ -79,7 +79,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m69](m69/) | Phase 69: the readiness answers first — the answer block keeps its place, the own shifts stand above the calendar, the long lists stay bounded and the weekly plan creates an overlapping shift by hand (WP-M69-01) | 1 |
 | [m73](m73/) | Phase 73: photos and files on ticket comments (WP-M73-01) | 1 |
 | [m70](m70/) | Phase 70: the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group again and a member takes it (WP-M70-01, ADR-0088); the confirmation and the swap of a running week follow (WP-M70-02) | 2 |
-| [m74](m74/) | Phase 74: the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (WP-M74-01, ADR-0078) | 1 |
+| [m74](m74/) | Phase 74: the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (WP-M74-01, ADR-0078); the version of the shell reads the repository of its own directory, never an inherited `GIT_DIR` (WP-M74-02) | 2 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -188,6 +188,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M71-01 | a swap is accepted in the interface — `GET /api/v1/oncall/inbox`, „Übernehmen“ of a swap request in the answer block, the own open request with „Zurückziehen“ after a reload (source: PR #127) | done | yes |
 | WP-M71-02 | the header counts the open answers — the badge beside „Bereitschaft“ (source: PR #127) | done | yes |
 | WP-M74-01 | the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (ADR-0078) | done | yes |
+| WP-M74-02 | the version reads the repository of its own directory — the git calls of the version and of its test run without an inherited `GIT_DIR`, so a git hook can never change which repository they answer | done | yes |
 
 ## Validation
 

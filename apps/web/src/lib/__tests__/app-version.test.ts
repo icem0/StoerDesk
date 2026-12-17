@@ -15,7 +15,16 @@ import {
 /** A throwaway repository with a version tag and a moving pointer tag. */
 function repositoryWithPointerTag(): string {
   const dir = mkdtempSync(join(tmpdir(), 'stoerdesk-app-version-git-'))
-  const git = (args: string[]) => execFileSync('git', args, { cwd: dir })
+  // The repository of the test is its own: a git hook (the pre-push hook of
+  // the repository) exports `GIT_DIR`, and an inherited `GIT_DIR` would make
+  // every call below act on the repository of the developer instead of the
+  // throwaway one — `git init` would even set `core.bare` in the shared
+  // configuration and break the worktree of the developer.
+  const git = (args: string[]) =>
+    execFileSync('git', args, {
+      cwd: dir,
+      env: { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined },
+    })
 
   git(['init', '--quiet'])
   git(['config', 'user.email', 'test@example.org'])
