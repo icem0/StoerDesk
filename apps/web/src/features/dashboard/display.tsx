@@ -18,7 +18,7 @@ import { RecentTickets } from './recent-tickets'
  * 60 minutes on (`specs/12-stats.md` §12.2).
  */
 
-const TILE_CLASS = 'block rounded-xl border border-slate-700 bg-slate-900/60 p-4'
+const TILE_CLASS = 'panel block p-4'
 
 function TileValue(props: { label: string; value: string; tone: string }) {
   return (

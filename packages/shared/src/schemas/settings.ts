@@ -2,6 +2,12 @@ import { z } from 'zod'
 
 import { notificationChannelKindSchema } from './notification.js'
 
+/** The default rounding of the corners of the tiles in px (WP-M75-01). */
+export const DEFAULT_CORNER_RADIUS = 12
+
+/** The roundest corner of a tile in px (WP-M75-01). */
+export const MAX_CORNER_RADIUS = 24
+
 /**
  * Public branding of the GUI (`PLAN.md` §14, WP-M2-29). One jsonb row under the
  * key `branding` of the existing `settings` table: `{ companyName }`.
@@ -50,6 +56,8 @@ export const brandingResponseSchema = z.object({
   gradientAngle: z.number().int().min(0).max(359),
   /** The colour of the frames of the pages and sections (WP-M55-01); `''` keeps the neutral frame. */
   panelColor: z.string(),
+  /** The rounding of the corners of every tile in px, 0–24 (WP-M75-01); default 12. */
+  cornerRadius: z.number().int().min(0).max(MAX_CORNER_RADIUS),
   /** The app icon (WP-M54-03): a square PNG data URL for the tab and the home screen; `''` keeps the product icon. */
   icon: z.string(),
 })
@@ -117,6 +125,8 @@ export const updateBrandingRequestSchema = z.object({
   gradientAngle: z.number().int().min(0).max(359).optional(),
   /** The colour of the frames (WP-M55-01); `''` removes it, a body without it keeps it. */
   panelColor: z.union([hexColorSchema, z.literal('')]).optional(),
+  /** The rounding of the tiles in px (WP-M75-01); a body without it keeps it. */
+  cornerRadius: z.number().int().min(0).max(MAX_CORNER_RADIUS).optional(),
   /** The app icon as a PNG data URL; `''` removes it, a body without it keeps it. */
   icon: z.string().optional(),
 })

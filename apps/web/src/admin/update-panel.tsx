@@ -110,7 +110,7 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
   const notComparable = data !== undefined && !data.updateAvailable && data.commitsBehind === null
 
   return (
-    <div className="absolute right-0 top-full z-40 mt-2 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+    <div className="absolute right-0 top-full z-40 mt-2 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden tile-radius border border-slate-700 bg-slate-900 shadow-2xl">
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold">{t('admin.update.title')}</p>

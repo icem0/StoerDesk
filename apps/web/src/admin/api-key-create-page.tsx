@@ -25,7 +25,7 @@ function TokenPanel(props: { token: string; name: string; onClose: () => void })
   const [copied, setCopied] = useState(false)
 
   return (
-    <section className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
+    <section className="tile-radius border border-emerald-700 bg-emerald-950/40 p-4">
       <h2 className="text-lg font-semibold text-emerald-200">{t('apiKeys.tokenTitle')}</h2>
       <p className="mt-1 text-sm text-emerald-100/80">
         {t('apiKeys.tokenHint', { name: props.name })}

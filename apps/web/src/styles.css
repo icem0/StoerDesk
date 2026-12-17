@@ -106,7 +106,7 @@
 .panel {
   border-style: solid;
   border-width: 1px;
-  border-radius: 0.75rem;
+  border-radius: var(--tile-radius);
   border-color: color-mix(
     in oklab,
     var(--brand-panel, #000) var(--panel-border-tint, 0%),
@@ -127,6 +127,41 @@
  * shadow, and the heading of a section sits inside the top of its tile instead
  * of on its border line. The class `page-panel` stays as the hook of the page.
  */
+/*
+ * One corner and one distance for every tile (WP-M75-01): the corner comes from
+ * „Darstellung“ (`cornerRadius`, the shell writes `--tile-radius`), the gap
+ * between two tiles is one step wider on a wide screen. A tile, a dialog and
+ * the frame of a ticket section all read these two values, so no tile is round
+ * beside a square one.
+ */
+:root {
+  --tile-radius: 0.75rem;
+  --tile-gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --tile-gap: 1.5rem;
+  }
+}
+
+/* A column of tiles: the page, a form, the ticket view. */
+.tile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tile-gap);
+}
+
+/* The rounding of a surface that stands on a tile (a dialog, a menu). */
+.tile-radius {
+  border-radius: var(--tile-radius);
+}
+
+/* The rounding of a block inside a tile: one step smaller, never below 0. */
+.tile-inner-radius {
+  border-radius: max(0px, calc(var(--tile-radius) - 0.25rem));
+}
+
 .shell-bg {
   --card-bg: #0f172a;
   --card-border: #1e293b;
@@ -516,4 +551,14 @@ summary {
   .sticker-label {
     height: calc(var(--sticker-label-height) - 0.5mm);
   }
+}
+
+/*
+ * Two tiles that stand one below the other keep the distance of the tiles
+ * (WP-M75-01), whatever gap the page wrote for its column: the pages grew one
+ * by one with `gap-3`, `gap-4` or `gap-6`, so the distance changed from page to
+ * page.
+ */
+.flex-col:has(> .panel ~ .panel) {
+  gap: var(--tile-gap);
 }

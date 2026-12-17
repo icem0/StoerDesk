@@ -15,6 +15,8 @@ import type {
 } from '@stoerdesk/shared'
 import {
   DEFAULT_ACCENT_COLOR,
+  DEFAULT_CORNER_RADIUS,
+  MAX_CORNER_RADIUS,
   DEFAULT_GRADIENT_ANGLE,
   DEFAULT_HISTORY_SORT_DIRECTION,
 } from '@stoerdesk/shared'
@@ -215,6 +217,7 @@ export function BrandingPage() {
   const [gradientColor, setGradientColor] = useState<string | null>(null)
   const [gradientAngle, setGradientAngle] = useState<number | null>(null)
   const [panel, setPanel] = useState<string | null>(null)
+  const [cornerRadius, setCornerRadius] = useState<number | null>(null)
   const [colorErrors, setColorErrors] = useState<Record<string, string>>({})
   const [historySortDirection, setHistorySortDirection] = useState<HistorySortDirection | null>(null)
 
@@ -234,6 +237,7 @@ export function BrandingPage() {
   const currentGradientColor = gradientColor ?? data?.gradientColor ?? ''
   const currentGradientAngle = gradientAngle ?? data?.gradientAngle ?? DEFAULT_GRADIENT_ANGLE
   const currentPanel = panel ?? data?.panelColor ?? ''
+  const currentCornerRadius = cornerRadius ?? data?.cornerRadius ?? DEFAULT_CORNER_RADIUS
   const currentHistorySortDirection =
     historySortDirection ?? data?.historySortDirection ?? DEFAULT_HISTORY_SORT_DIRECTION
   const shownLogo = logoDataUrl ?? currentLogo
@@ -260,6 +264,7 @@ export function BrandingPage() {
       setGradientColor(null)
       setGradientAngle(null)
       setPanel(null)
+      setCornerRadius(null)
       setColorErrors({})
       setHistorySortDirection(null)
     },
@@ -283,6 +288,7 @@ export function BrandingPage() {
     ...(HEX_COLOR.test(currentBackground) ? { '--brand-bg': currentBackground } : {}),
     ...(HEX_COLOR.test(currentGradientColor) ? { '--brand-gradient': currentGradientColor } : {}),
     '--brand-gradient-angle': `${currentGradientAngle}deg`,
+    '--tile-radius': `${currentCornerRadius}px`,
     ...(HEX_COLOR.test(currentPanel)
       ? { '--brand-panel': currentPanel, '--panel-tint': '14%', '--panel-border-tint': '55%' }
       : {}),
@@ -347,6 +353,7 @@ export function BrandingPage() {
             gradientColor: currentGradientColor,
             panelColor: currentPanel,
             gradientAngle: currentGradientAngle,
+            cornerRadius: currentCornerRadius,
           })
         }}
       >
@@ -508,12 +515,41 @@ export function BrandingPage() {
             resetLabel={t('branding.reset')}
           />
 
+          {/* The rounding of every tile (WP-M75-01): 0 px is square, 24 px round. */}
+          <div className="flex items-end gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+              <span className="flex items-center justify-between gap-2">
+                {t('branding.field.cornerRadius')}
+                <span className="tabular-nums text-slate-400" data-testid="branding-corner-value">
+                  {`${currentCornerRadius} px`}
+                </span>
+              </span>
+              <input
+                type="range"
+                name="cornerRadius"
+                min={0}
+                max={MAX_CORNER_RADIUS}
+                step={2}
+                value={currentCornerRadius}
+                disabled={!mayWrite}
+                className="h-11 w-full cursor-pointer"
+                style={{ accentColor: 'var(--brand-accent)' }}
+                onChange={(event) => setCornerRadius(Number(event.target.value))}
+              />
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('branding.field.cornerRadius')}
+              text={t('branding.hintCornerRadius')}
+            />
+          </div>
+
           <p className="text-sm text-slate-300">{t('branding.preview')}</p>
           <div className="grid grid-cols-2 gap-2" data-testid="branding-preview">
             {(['dark', 'light'] as const).map((theme) => (
               <div
                 key={theme}
-                className={`theme-${theme} shell-bg shell-gradient-${currentGradient} flex h-24 flex-col justify-between rounded-lg border border-slate-700 p-2 text-slate-100`}
+                className={`theme-${theme} shell-bg shell-gradient-${currentGradient} tile-radius flex h-24 flex-col justify-between border border-slate-700 p-2 text-slate-100`}
                 style={previewStyle}
               >
                 <span className="text-xs">{t(`branding.previewTheme.${theme}`)}</span>

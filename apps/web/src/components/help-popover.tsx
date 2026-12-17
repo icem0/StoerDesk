@@ -265,7 +265,7 @@ export function HelpDropdown({
         ? createPortal(
             <div
               aria-labelledby={triggerId}
-              className="fixed z-50 overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-sm leading-relaxed shadow-2xl"
+              className="fixed z-50 overflow-y-auto tile-radius border border-slate-600 bg-slate-900 px-4 py-3 text-sm leading-relaxed shadow-2xl"
               id={panelId}
               ref={panel}
               role="note"

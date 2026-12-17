@@ -93,7 +93,8 @@
       "backgroundColor": "Hintergrundfarbe",
       "backgroundGradient": "Farbverlauf im Hintergrund",
       "icon": "App-Symbol",
-      "panelColor": "Rahmenfarbe"
+      "panelColor": "Rahmenfarbe",
+      "cornerRadius": "Eckenrundung der Kacheln"
     },
     "hintLogo": "Ein beliebiges Bild (PNG, JPEG, WebP, SVG …). Ist es größer als 1 MB oder kein PNG/JPEG, verkleinert StörDesk es beim Auswählen selbst (höchstens 1024 px an der langen Seite) und speichert es als PNG bzw. JPEG. Ersetzt das StörDesk-Logo im Kopf der Seite und erscheint in PDFs und E-Mails.",
     "hintInternalCommentColor": "Der Hintergrund des Feldes und des Eintrags im Verlauf der Ticketansicht. Ein Hex-Wert wie #7f1d1d; Standard ist ein dunkles Rot.",
@@ -139,6 +140,7 @@
       "dark": "Dunkel",
       "light": "Hell"
     },
+    "hintCornerRadius": "Wie rund die Ecken aller Kacheln, Dialoge und Menüs sind: 0 px ist eckig, 24 px deutlich rund. Standard: 12 px.",
     "hintPanelColor": "Tönt die Rahmen um alle Seiten. Leer lassen für das neutrale Grau.",
     "gradientPicker": {
       "color": "Farbe",
