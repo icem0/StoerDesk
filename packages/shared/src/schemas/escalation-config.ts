@@ -9,6 +9,7 @@ import {
 } from '../escalation.js'
 import { TICKET_STATUS_VALUES, ticketStatusKeySchema } from './ticket.js'
 import { escalationTargetSchema } from './target.js'
+import { locationShareModeSchema } from './location.js'
 
 /**
  * Contracts of the escalation configuration (`specs/07-escalation.md`
@@ -128,21 +129,6 @@ export const escalationNotifyTargetSchema = z.discriminatedUnion('kind', [
 
 export type EscalationNotifyTarget = z.infer<typeof escalationNotifyTargetSchema>
 
-/**
- * The target of a `request_location` action (§20.2, ADR-0089): the colleague
- * who is asked for his position — one technician, a readiness pool, a user
- * group or the technician of the ticket (`assigned`). The target `assigned`
- * carries no id: the dispatcher reads it from the ticket when the rule fires
- * (§7.14, ADR-0033).
- */
-export const escalationLocationTargetSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('user'), id: z.uuid() }),
-  z.object({ kind: z.literal('pool'), id: z.uuid() }),
-  z.object({ kind: z.literal('group'), id: z.uuid() }),
-  z.object({ kind: z.literal('assigned') }),
-])
-
-export type EscalationLocationTarget = z.infer<typeof escalationLocationTargetSchema>
 
 /** The ntfy priority levels selectable for a `notify` action. */
 export const ESCALATION_NOTIFY_PRIORITIES = ['min', 'low', 'default', 'high', 'urgent'] as const
@@ -734,13 +720,13 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     key: z.string().regex(escalationActionKeyPattern),
     type: z.literal('request_location'),
     /**
-     * The colleague who is asked for his position (§20.2, ADR-0089): one
-     * technician, a readiness pool, a user group or the technician of the
-     * ticket (`assigned`).
+     * The way the position is shared (§20.2, WP-M71-08): `static` once, as a
+     * fixed point; `track` as a course for `minutes`. The colleague who
+     * presses the stage shares his own position — the action names no target.
      */
-    target: escalationLocationTargetSchema,
+    mode: locationShareModeSchema.default('static'),
     /**
-     * The time the position is visible to the readers of the ticket (§20.2):
+     * The length of the course in minutes (§20.2): only for `track`,
      * 30 minutes by default, at most a day.
      */
     minutes: z.number().int().min(1).max(1440).default(30),

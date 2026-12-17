@@ -7,6 +7,7 @@ import { publicAcknowledgedAt, qrTokenSchema, type PublicObjectComment, type Pub
 import { ApiError, apiFetch } from '../../lib/api'
 import { StatusBadge } from '../../components/status-badge'
 import { LocationMap } from './location-map'
+import { mapHref } from './ticket-detail-helpers'
 
 /**
  * The public view of an open ticket of an object (`specs/06-report-form.md`
@@ -192,9 +193,13 @@ export function ObjectTicketPage() {
                         </p>
                       )}
                       <p className="text-xs text-slate-400">
-                        {t('status.location.visibleUntil', {
-                          time: format(location.visibleUntil),
-                        })}
+                        {location.visibleUntil === null
+                          ? location.capturedAt === undefined
+                            ? null
+                            : t('status.location.sharedAt', { time: format(location.capturedAt) })
+                          : t('status.location.visibleUntil', {
+                              time: format(location.visibleUntil),
+                            })}
                       </p>
                     </>
                   )}
@@ -209,7 +214,18 @@ export function ObjectTicketPage() {
                   <ul className="flex flex-col gap-2">
                     {data.comments.map((entry, index) => (
                       <li className="flex flex-col gap-0.5 text-sm" key={`${entry.at}-${index}`}>
-                        <span>{entry.text}</span>
+                        {entry.text === '' ? null : <span>{entry.text}</span>}
+                        {entry.location === null || entry.location === undefined ? null : (
+                          <a
+                            className="w-fit text-sm text-accent-300 underline"
+                            data-testid="public-comment-location"
+                            href={mapHref(`${entry.location.latitude}, ${entry.location.longitude}`)}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            {t('report.object.commentLocation')}
+                          </a>
+                        )}
                         <time className="text-xs text-slate-400" dateTime={entry.at}>
                           {format(entry.at)}
                         </time>

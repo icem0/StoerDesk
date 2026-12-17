@@ -91,6 +91,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ticketNo: string,
       userId: string,
       minutes = 60,
+      share: { mode: 'static' | 'track'; minutes?: number } = { mode: 'static' },
     ): Promise<string> {
       const [row] = await db
         .select({ id: tickets.id })
@@ -107,6 +108,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           userId,
           requestedByUserId: officeUserId,
           status: 'pending',
+          mode: share.mode,
+          minutes: share.mode === 'track' ? (share.minutes ?? 30) : null,
           expiresAt: new Date(Date.now() + minutes * 60 * 1000),
         })
         .returning({ id: locationRequests.id })
@@ -143,7 +146,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         ruleKey: 'review#1',
         key: 'ask-location',
         type: 'request_location',
-        config: { target: { kind: 'assigned' }, minutes: 45 },
+        config: { mode: 'track', minutes: 45 },
         position: 9,
       })
 
@@ -170,7 +173,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
     it('answers the request of the ticket with its state', async () => {
       const ticketNo = await newTicket()
-      await newRequest(ticketNo, colleagueId)
+      await newRequest(ticketNo, colleagueId, 60, { mode: 'track', minutes: 45 })
 
       const response = await app.inject({
         method: 'GET',
@@ -181,7 +184,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.statusCode).toBe(200)
 
       const body = response.json() as {
-        requests: { status: string; userId: string; visibilityMinutes: number }[]
+        requests: { status: string; userId: string; mode: string; visibilityMinutes: number }[]
         position: unknown
         lastSharedAt: string | null
       }
@@ -189,7 +192,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(body.requests).toHaveLength(1)
       expect(body.requests[0]?.status).toBe('pending')
       expect(body.requests[0]?.userId).toBe(colleagueId)
-      // The visibility of the action that asked (§20.2).
+      // The mode and the length of the course the request carries (§20.2).
+      expect(body.requests[0]?.mode).toBe('track')
       expect(body.requests[0]?.visibilityMinutes).toBe(45)
       expect(body.position).toBeNull()
       expect(body.lastSharedAt).toBeNull()
@@ -431,6 +435,121 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(response.statusCode).toBe(400)
       expect((response.json() as { code: string }).code).toBe('invalid_request')
+    })
+
+    const point = (latitude: number) => ({
+      latitude,
+      longitude: 13.404954,
+      accuracy: 8,
+      capturedAt: new Date().toISOString(),
+    })
+
+    it('shares a fixed point that stays visible (WP-M71-08)', async () => {
+      const ticketNo = await newTicket()
+      await newRequest(ticketNo, colleagueId)
+
+      const shared = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/share`,
+        headers: { cookie: colleagueCookie },
+        payload: point(52.5),
+      })
+
+      expect(shared.statusCode).toBe(200)
+      expect(shared.json()).toMatchObject({ mode: 'static', visibleUntil: null })
+
+      const read = await app.inject({
+        method: 'GET',
+        url: `/api/v1/tickets/${ticketNo}/location`,
+        headers: { cookie: officeCookie },
+      })
+      const body = read.json() as {
+        position: { mode: string; visibleUntil: string | null } | null
+        trail: unknown[]
+      }
+
+      expect(body.position?.mode).toBe('static')
+      expect(body.position?.visibleUntil).toBeNull()
+      expect(body.trail).toEqual([])
+
+      // A fixed point runs no course: a further point is refused.
+      const tracked = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/track`,
+        headers: { cookie: colleagueCookie },
+        payload: point(52.6),
+      })
+
+      expect(tracked.statusCode).toBe(409)
+      expect((tracked.json() as { code: string }).code).toBe('location_track_closed')
+    })
+
+    it('adds the points of a course and ends it early (WP-M71-08)', async () => {
+      const ticketNo = await newTicket()
+      await newRequest(ticketNo, colleagueId, 60, { mode: 'track', minutes: 20 })
+
+      const shared = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/share`,
+        headers: { cookie: colleagueCookie },
+        payload: point(52.5),
+      })
+
+      expect(shared.statusCode).toBe(200)
+      expect((shared.json() as { mode: string }).mode).toBe('track')
+
+      // Another colleague runs no course on the ticket.
+      const foreign = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/track`,
+        headers: { cookie: foreignCookie },
+        payload: point(52.7),
+      })
+
+      expect(foreign.statusCode).toBe(409)
+
+      const tracked = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/track`,
+        headers: { cookie: colleagueCookie },
+        payload: point(52.51),
+      })
+
+      expect(tracked.statusCode).toBe(200)
+      // The end of the course never moves.
+      expect((tracked.json() as { visibleUntil: string }).visibleUntil).toBe(
+        (shared.json() as { visibleUntil: string }).visibleUntil,
+      )
+
+      const read = await app.inject({
+        method: 'GET',
+        url: `/api/v1/tickets/${ticketNo}/location`,
+        headers: { cookie: officeCookie },
+      })
+      const body = read.json() as {
+        position: { latitude: number; mode: string } | null
+        trail: { latitude: number }[]
+      }
+
+      expect(body.position?.mode).toBe('track')
+      expect(body.position?.latitude).toBeCloseTo(52.51)
+      expect(body.trail.map((entry) => entry.latitude)).toEqual([52.5, 52.51])
+
+      const stopped = await app.inject({
+        method: 'POST',
+        url: `/api/v1/tickets/${ticketNo}/location/stop`,
+        headers: { cookie: colleagueCookie },
+      })
+
+      expect(stopped.statusCode).toBe(200)
+
+      const after = await app.inject({
+        method: 'GET',
+        url: `/api/v1/tickets/${ticketNo}/location`,
+        headers: { cookie: officeCookie },
+      })
+
+      expect((after.json() as { position: unknown }).position).toBeNull()
     })
   },
 )

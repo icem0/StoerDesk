@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { and, desc, eq, gt } from 'drizzle-orm'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 
@@ -294,14 +294,33 @@ export type VisiblePosition = {
   longitude: number
   /** The accuracy in metres the browser reported — empty when it reported none. */
   accuracyM: number | null
-  /** The time until the position is visible to the readers of the ticket. */
-  visibleUntil: Date
+  /** The end of the course — empty for a fixed point (WP-M71-08). */
+  visibleUntil: Date | null
+  /** The time the browser read the position. */
+  capturedAt: Date
 }
 
 /**
- * The position of a colleague that is visible right now (§20.7): the newest
- * answer of the ticket whose visibility lies ahead. `null` when the ticket
- * carries no visible position.
+ * The window of a capability for a fixed point (§20.9, WP-M71-08): a fixed
+ * point has no end of its visibility, so the capability of the public page
+ * lives one hour and every load of the page signs a fresh one.
+ */
+export const FIXED_POINT_CAPABILITY_MS = 60 * 60_000
+
+/**
+ * The deadline of the capability for a position: the end of a course, or one
+ * hour from now for a fixed point.
+ */
+export function capabilityDeadline(visibleUntil: Date | null, now: Date = new Date()): Date {
+  return visibleUntil ?? new Date(now.getTime() + FIXED_POINT_CAPABILITY_MS)
+}
+
+/**
+ * The position of a colleague that is visible right now (§20.7, WP-M71-08):
+ * the newest position a colleague shared through the workflow. A fixed point
+ * stays visible; a course is visible while it runs, and after its end the
+ * ticket shows no position. The positions of the comments ride with their
+ * comments and are never the position of the ticket (§20.8).
  *
  * The read lives in the map module: the public tile route needs the position
  * of the ticket of a capability, and the public answer of a ticket needs the
@@ -318,9 +337,10 @@ export async function readVisiblePosition(
       longitude: locations.longitude,
       accuracyM: locations.accuracyM,
       visibleUntil: locations.visibleUntil,
+      capturedAt: locations.capturedAt,
     })
     .from(locations)
-    .where(and(eq(locations.ticketId, ticketId), gt(locations.visibleUntil, now)))
+    .where(and(eq(locations.ticketId, ticketId), isNotNull(locations.requestId)))
     .orderBy(desc(locations.createdAt))
     .limit(1)
 
@@ -330,11 +350,16 @@ export async function readVisiblePosition(
     return null
   }
 
+  if (row.visibleUntil !== null && row.visibleUntil.getTime() <= now.getTime()) {
+    return null
+  }
+
   return {
     latitude: row.latitude,
     longitude: row.longitude,
     accuracyM: row.accuracyM,
     visibleUntil: row.visibleUntil,
+    capturedAt: row.capturedAt,
   }
 }
 

@@ -2080,6 +2080,13 @@ export const locationRequests = pgTable(
       onDelete: 'set null',
     }),
     status: text('status').notNull().default('pending'),
+    /**
+     * The way the position is shared (§20.2, WP-M71-08): `static` once as a
+     * fixed point, `track` as a course for `minutes`.
+     */
+    mode: text('mode').notNull().default('static'),
+    /** The length of the course in minutes — empty for a fixed point (§20.2). */
+    minutes: integer('minutes'),
     /** The deadline of the request (§20.4). */
     expiresAt: timestamp('expires_at', timestampOptions).notNull(),
     /** The time of the answer — empty while the request waits. */
@@ -2100,6 +2107,7 @@ export const locationRequests = pgTable(
       'location_requests_status_check',
       sql`${table.status} IN (${checkList(LOCATION_REQUEST_STATUSES)})`,
     ),
+    check('location_requests_mode_check', sql`${table.mode} IN ('static', 'track')`),
   ],
 )
 
@@ -2132,8 +2140,11 @@ export const locations = pgTable(
     longitude: doublePrecision('longitude').notNull(),
     /** The accuracy in metres the browser reported — empty when it reported none. */
     accuracyM: doublePrecision('accuracy_m'),
-    /** The time until the position is shown to the readers of the ticket (§20.4). */
-    visibleUntil: timestamp('visible_until', timestampOptions).notNull(),
+    /**
+     * The end of the course (§20.4, WP-M71-08) — empty for a fixed point, which
+     * stays visible until the deadline of the deletion.
+     */
+    visibleUntil: timestamp('visible_until', timestampOptions),
     /** The time the browser read the position. */
     capturedAt: timestamp('captured_at', timestampOptions).notNull(),
     /** The time the server received the position. */

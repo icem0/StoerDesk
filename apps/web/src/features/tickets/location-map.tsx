@@ -180,12 +180,18 @@ interface LocationMapProps {
    * with the link into the map app of the device and asks for no tile.
    */
   tileCapability?: string | null
+  /**
+   * The points of a running course, oldest first (§20.2, WP-M71-08): the map
+   * draws them as a trail up to the marker. Empty for a fixed point.
+   */
+  trail?: readonly { latitude: number; longitude: number }[]
 }
 
 export function LocationMap({
   position,
   withSession = true,
   tileCapability = null,
+  trail = [],
 }: LocationMapProps) {
   const { t } = useTranslation('ticket')
   const [state, setState] = useState<MapState>({ status: 'loading' })
@@ -259,6 +265,19 @@ export function LocationMap({
   const accuracy = position.accuracyM
   const metresPerPixel =
     (METRES_PER_PIXEL * Math.cos((position.latitude * Math.PI) / 180)) / 2 ** MAP_ZOOM
+  // The trail of a running course (WP-M71-08): every point relative to the
+  // marker in the centre of the frame; points outside the frame are clipped.
+  const centre = worldPixel(position.latitude, position.longitude, MAP_ZOOM)
+  const trailPoints =
+    trail.length < 2
+      ? ''
+      : trail
+          .map((point) => {
+            const pixel = worldPixel(point.latitude, point.longitude, MAP_ZOOM)
+
+            return `${(MAP_SIZE / 2 + pixel.x - centre.x).toFixed(1)},${(MAP_SIZE / 2 + pixel.y - centre.y).toFixed(1)}`
+          })
+          .join(' ')
   const accuracyRadius =
     accuracy === null || accuracy <= 0 ? 0 : Math.min(accuracy / metresPerPixel, MAP_SIZE)
 
@@ -287,6 +306,26 @@ export function LocationMap({
               width={TILE_SIZE}
             />
           ))}
+
+          {trailPoints !== '' ? (
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              data-testid="location-map-trail"
+              height={MAP_SIZE}
+              width={MAP_SIZE}
+            >
+              <polyline
+                fill="none"
+                points={trailPoints}
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={3}
+                className="text-accent-500"
+              />
+            </svg>
+          ) : null}
 
           {accuracyRadius > 0 ? (
             <span

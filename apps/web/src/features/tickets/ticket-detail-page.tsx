@@ -14,7 +14,12 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
-import { CommentLocationAttachment, LocationRequestStatus, LocationSharePanel } from './location-share-panel'
+import {
+  CommentLocationAttachment,
+  LocationRequestStatus,
+  LocationSharePanel,
+  LocationTrackRunner,
+} from './location-share-panel'
 import { LocationMap } from './location-map'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
@@ -456,6 +461,17 @@ export function TicketDetailPage() {
     location?.requests.find(
       (request) => request.userId === me.data?.user?.id && request.status === 'pending',
     ) ?? null
+  /**
+   * The running course of the signed-in colleague (§20.2, WP-M71-08): his
+   * device sends the further points while this view stays open.
+   */
+  const myRunningTrack =
+    location?.position !== null &&
+    location?.position !== undefined &&
+    location.position.mode === 'track' &&
+    location.position.userId === me.data?.user?.id
+      ? location.position
+      : null
 
   /** The files of the comments, grouped by the comment that carried them (WP-M73-01). */
   const attachmentsByEvent = new Map<string, NonNullable<typeof ticketQuery.data>['attachments']>()
@@ -1548,10 +1564,16 @@ export function TicketDetailPage() {
               ticketNo={ticket.ticketNo}
               onAnswered={() => void ticketQuery.refetch()}
             />
+          ) : myRunningTrack !== null ? (
+            <LocationTrackRunner
+              position={myRunningTrack}
+              ticketNo={ticket.ticketNo}
+              onChanged={() => void ticketQuery.refetch()}
+            />
           ) : (
             <LocationRequestStatus location={location} />
           )}
-          <LocationMap position={location.position} />
+          <LocationMap position={location.position} trail={location.trail} />
         </DetailTile>
       ) : null}
 

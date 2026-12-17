@@ -550,7 +550,12 @@
         "add": "Aktion hinzufügen",
         "remove": "Aktion #{{number}} entfernen",
         "visibility": "Sichtbarkeit",
-        "locationMinutes": "Sichtbarkeit (Minuten)",
+        "locationMode": "Art der Freigabe",
+        "locationModes": {
+          "static": "Standort teilen (einmalig, ohne Verlauf)",
+          "track": "Standortverlauf für vorgegebene Minuten"
+        },
+        "locationMinutes": "Dauer des Verlaufs (Minuten)",
         "visibilityNormal": "Normal (Kunde sieht sie)",
         "visibilityInternal": "Intern",
         "statusTargetNone": "Status wählen …"

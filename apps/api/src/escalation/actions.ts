@@ -3,7 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import {
   ESCALATION_NOTIFY_PRIORITIES,
   evaluateEscalationCondition,
-  escalationLocationTargetSchema,
+  LOCATION_VISIBILITY_MINUTES_DEFAULT,
   escalationNotifyTargetSchema,
   NTFY_PRIORITY_NUMBERS,
   stageFieldName,
@@ -616,32 +616,30 @@ export async function dispatchEscalationActions(
     }
 
     if (row.type === 'request_location') {
-      // „Standort teilen“ (ADR-0089, §20.2): the action asks the colleagues of
-      // its target for their position — it writes the **request** and the task
-      // of the colleague in his inbox, never a position. The colleague alone
-      // decides whether he shares it.
-      const locationTarget = escalationLocationTargetSchema.safeParse(config.target)
+      // „Standort teilen“ (ADR-0089, §20.2, WP-M71-08): the colleague who
+      // pressed the stage shares **his own** position — the action names no
+      // target. It writes the **request**, never a position: he confirms and
+      // the browser asks for the permission before anything is read. The
+      // minute scan of the escalation knows no presser and opens nothing.
+      press ??= await readPress(database, firing.eventId)
 
-      if (!locationTarget.success) {
-        // A firing without a target asks nobody.
+      if (press.actorKind !== 'user' || press.actorUserId === null) {
         continue
       }
 
-      // The press of the stage names the colleague of the office who asked
-      // (§20.4); the minute scan of the escalation knows no reader.
-      press ??= await readPress(database, firing.eventId)
-
-      const requests = await requestLocation(database, {
+      const request = await requestLocation(database, {
         ticketId: firing.ticketId,
         ruleKey: firing.ruleKey,
-        stageKey: firing.stageKey,
         actionKey: row.key,
-        target: locationTarget.data,
-        requestedByUserId: press.actorKind === 'user' ? press.actorUserId : null,
-        env: installation,
+        userId: press.actorUserId,
+        mode: config.mode === 'track' ? 'track' : 'static',
+        minutes:
+          typeof config.minutes === 'number' && config.minutes >= 1 && config.minutes <= 1440
+            ? Math.trunc(config.minutes)
+            : LOCATION_VISIBILITY_MINUTES_DEFAULT,
       })
 
-      result.locationRequests += requests.length
+      result.locationRequests += request === null ? 0 : 1
       continue
     }
 
