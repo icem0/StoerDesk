@@ -110,17 +110,12 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
     case 'assign':
       return { target: { kind: action.target.kind, id: action.target.id } }
     case 'request_location':
-      // „Standort teilen“ (ADR-0089, §20.2): the action names the colleague
-      // who is asked and the time his position is visible to the readers of
-      // the ticket. The target `assigned` names the technician of the ticket
-      // and carries no id — the dispatcher reads it when the rule fires.
-      return {
-        target:
-          action.target.kind === 'assigned'
-            ? { kind: action.target.kind }
-            : { kind: action.target.kind, id: action.target.id },
-        minutes: action.minutes,
-      }
+      // „Standort teilen“ (ADR-0089, §20.2, WP-M71-08): the presser shares his
+      // own position — the action names the way of the share and, for a
+      // course, its length. It names no target.
+      return action.mode === 'track'
+        ? { mode: action.mode, minutes: action.minutes }
+        : { mode: action.mode }
     default:
       return {}
   }
@@ -672,28 +667,6 @@ async function writeEscalationConfigLocked(database: Db, body: unknown): Promise
         continue
       }
 
-      if (action.type === 'request_location') {
-        // The colleague who is asked for his position (§20.2): a readiness
-        // pool, a user group or one technician. The target `assigned` names
-        // the technician of the ticket and carries no id — the dispatcher
-        // reads it when the rule fires (§7.14, ADR-0033).
-        if (action.target.kind === 'assigned') {
-          continue
-        }
-
-        const known =
-          action.target.kind === 'pool'
-            ? poolIds
-            : action.target.kind === 'user'
-              ? userIds
-              : groupIds
-
-        if (!known.has(action.target.id)) {
-          unknownTargetFields.push(`rules.${ruleIndex}.actions.${actionIndex}.target.id`)
-        }
-
-        continue
-      }
     }
   }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -6,6 +6,7 @@ import {
   LOCATION_RETENTION_MONTHS_DEFAULT,
   LOCATION_VISIBILITY_MINUTES_DEFAULT,
   type CommentLocation,
+  type LocationPosition,
   type LegalRetention,
   type LocationRequestState,
   type TicketLocation,
@@ -16,15 +17,13 @@ import { formatEventDateTime } from './ticket-detail-helpers'
 
 /**
  * The panel of the colleague (`specs/20-location-sharing.md` §20.6, ADR-0089,
- * WP-M71-03): the open request of the ticket with the buttons „Standort
- * freigeben“ and „Nicht freigeben“.
- *
- * The colleague alone decides: the press of „Standort freigeben“ opens the
- * **confirmation** — the visibility, the deletion deadline and the circle of
- * recipients — and only after his consent does the app read the position with
- * `navigator.geolocation.getCurrentPosition`. A refusal of the browser, a
- * timeout and an error of the device lead to the refusal path: nothing is
- * sent.
+ * WP-M71-03, WP-M71-08): he pressed the stage „Standort teilen“ himself, and
+ * the panel is the **confirmation** — the way of the share (a fixed point or a
+ * course for some minutes), the circle of recipients and the deletion
+ * deadline. Only his tap on „Standort teilen“ reads the position with
+ * `navigator.geolocation`; „Abbrechen“ closes the request without a position.
+ * A refusal of the browser, a timeout and an error of the device send
+ * nothing.
  */
 
 /** The timeout of the reading of the position (§20.6): 30 seconds. */
@@ -109,9 +108,20 @@ interface LocationSharePanelProps {
   onAnswered: () => void
 }
 
+/** The body of a point the browser read (§20.5). */
+function pointBody(position: GeolocationPosition): string {
+  return JSON.stringify({
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+    ...(Number.isFinite(position.coords.accuracy) && position.coords.accuracy <= 10_000
+      ? { accuracy: position.coords.accuracy }
+      : {}),
+    capturedAt: new Date(position.timestamp).toISOString(),
+  })
+}
+
 export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSharePanelProps) {
   const { t } = useTranslation('ticket')
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -127,11 +137,6 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
     retry: false,
   })
 
-  /**
-   * The reading of the position (§20.6): the browser asks for the permission,
-   * the app reads once and the promise settles — a refusal, a timeout and an
-   * error are the same answer: nothing is sent.
-   */
   function messageOf(failure: unknown): string {
     if (failure instanceof ApiError) {
       return t(`detail.errors.${failure.code ?? 'unknown'}`, {
@@ -141,6 +146,8 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
 
     return geolocationMessage(failure, t)
   }
+
+  const minutes = request.visibilityMinutes ?? LOCATION_VISIBILITY_MINUTES_DEFAULT
 
   /** The share: the position of the browser goes to the share route (§20.6). */
   async function share(): Promise<void> {
@@ -153,15 +160,9 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
       await apiFetch(`/v1/tickets/${ticketNo}/location/share`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          capturedAt: new Date(position.timestamp).toISOString(),
-        }),
+        body: pointBody(position),
       })
 
-      setConfirmOpen(false)
       onAnswered()
     } catch (failure) {
       // Nothing was sent: the request waits for the colleague (§20.6).
@@ -171,7 +172,7 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
     }
   }
 
-  /** The refusal: the request is closed and the history names it (§20.6). */
+  /** „Abbrechen“: the request is closed without a position (§20.6). */
   async function decline(): Promise<void> {
     setBusy(true)
     setError(null)
@@ -187,17 +188,29 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
   }
 
   return (
-    <div className="flex flex-col gap-3" data-testid="location-share-panel">
-      <div>
-        <p className="text-sm text-slate-200">
-          {t('detail.location.panelText', { name: request.requestedByName ?? t('detail.field.unknown') })}
-        </p>
-        <p className="text-xs text-slate-400">
-          {t('detail.location.requestedAt', { time: formatEventDateTime(request.createdAt) })}
-        </p>
-      </div>
-
-      <p className="text-xs text-slate-400">{t('detail.location.note')}</p>
+    <div
+      className="flex flex-col gap-2"
+      data-testid="location-share-panel"
+      role="group"
+      aria-label={t('detail.location.confirmTitle')}
+    >
+      <p className="text-sm font-medium text-slate-100" data-testid="location-confirm">
+        {t('detail.location.confirmTitle')}
+      </p>
+      <p className="text-xs text-slate-400">
+        {t('detail.location.requestedAt', { time: formatEventDateTime(request.createdAt) })}
+      </p>
+      <p className="text-sm text-slate-300" data-testid="location-confirm-mode">
+        {request.mode === 'track'
+          ? t('detail.location.confirmTrack', { minutes })
+          : t('detail.location.confirmStatic')}
+      </p>
+      <p className="text-sm text-slate-300">{t('detail.location.confirmRecipients')}</p>
+      <p className="text-sm text-slate-300">
+        {t('detail.location.confirmDeletion', {
+          months: retention.data?.locationMonths ?? LOCATION_RETENTION_MONTHS_DEFAULT,
+        })}
+      </p>
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -205,12 +218,9 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
           className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-slate-200 bg-accent-600 hover:bg-accent-700 disabled:opacity-50"
           type="button"
           disabled={busy}
-          onClick={() => {
-            setError(null)
-            setConfirmOpen(true)
-          }}
+          onClick={() => void share()}
         >
-          {t('detail.location.share')}
+          {busy ? t('detail.location.reading') : t('detail.location.share')}
         </button>
         <button
           data-testid="location-decline-button"
@@ -223,53 +233,159 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
         </button>
       </div>
 
-      {confirmOpen ? (
-        <div
-          className="flex flex-col gap-2 rounded-lg border border-slate-700 bg-slate-950/40 p-3"
-          data-testid="location-confirm"
-          role="group"
-          aria-label={t('detail.location.confirmTitle')}
-        >
-          <p className="text-sm font-medium text-slate-100">{t('detail.location.confirmTitle')}</p>
-          <p className="text-sm text-slate-300">
-            {t('detail.location.confirmVisibility', { minutes: request.visibilityMinutes })}
-          </p>
-          <p className="text-sm text-slate-300">{t('detail.location.confirmRecipients')}</p>
-          <p className="text-sm text-slate-300">
-            {t('detail.location.confirmDeletion', {
-              months: retention.data?.locationMonths ?? LOCATION_RETENTION_MONTHS_DEFAULT,
-            })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              data-testid="location-confirm-submit"
-              className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-slate-200 bg-accent-600 hover:bg-accent-700 disabled:opacity-50"
-              type="button"
-              disabled={busy}
-              onClick={() => void share()}
-            >
-              {busy ? t('detail.location.reading') : t('detail.location.confirmSubmit')}
-            </button>
-            <button
-              data-testid="location-confirm-abort"
-              className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-slate-200 bg-slate-600 hover:bg-slate-500"
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setConfirmOpen(false)
-                setError(null)
-              }}
-            >
-              {t('detail.location.confirmAbort')}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {busy && !confirmOpen ? <p className="text-xs text-slate-400">{t('detail.location.reading')}</p> : null}
-
       {error !== null ? (
         <p className="text-xs text-rose-300" role="alert" data-testid="location-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** The least time between two points of a course (§20.2): 30 seconds. */
+const TRACK_INTERVAL_MS = 30_000
+
+/** The distance that sends a point before the interval is over: 50 metres. */
+const TRACK_DISTANCE_M = 50
+
+/** The distance of two points in metres (haversine). */
+function distanceMetres(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const radius = 6_371_000
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180
+  const dLat = toRad(b.latitude - a.latitude)
+  const dLon = toRad(b.longitude - a.longitude)
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2
+
+  return 2 * radius * Math.asin(Math.sqrt(h))
+}
+
+/**
+ * The running course of the colleague on his own device (§20.2, WP-M71-08):
+ * while this view stays open the browser reports the position and the app
+ * sends a point every 30 seconds — sooner when he moved 50 metres. A PWA
+ * cannot report in the background: a closed page or a locked phone sends
+ * nothing until the page is open again. „Verlauf beenden“ ends the course
+ * for every reader at once.
+ */
+export function LocationTrackRunner({
+  position,
+  ticketNo,
+  onChanged,
+}: {
+  /** The newest point of the course of the colleague. */
+  position: LocationPosition
+  ticketNo: string
+  /** Called when the course ended — the ticket view reads the ticket again. */
+  onChanged: () => void
+}) {
+  const { t } = useTranslation('ticket')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  // The newest point the server knows — the next one is due 30 seconds after it.
+  const last = useRef({
+    at: Date.parse(position.capturedAt),
+    latitude: position.latitude,
+    longitude: position.longitude,
+  })
+  const onChangedRef = useRef(onChanged)
+
+  useEffect(() => {
+    onChangedRef.current = onChanged
+  }, [onChanged])
+  const visibleUntil = position.visibleUntil
+
+  useEffect(() => {
+    if (visibleUntil === null) {
+      return
+    }
+
+    const end = Date.parse(visibleUntil)
+    const timer = setTimeout(() => onChangedRef.current(), Math.max(0, end - Date.now()) + 1_000)
+
+    if (typeof navigator === 'undefined' || navigator.geolocation === undefined) {
+      return () => clearTimeout(timer)
+    }
+
+    let sending = false
+
+    const watch = navigator.geolocation.watchPosition(
+      (reading) => {
+        const point = { latitude: reading.coords.latitude, longitude: reading.coords.longitude }
+        const due =
+          Date.now() - last.current.at >= TRACK_INTERVAL_MS ||
+          distanceMetres(last.current, point) >= TRACK_DISTANCE_M
+
+        if (!due || sending || Date.now() >= end) {
+          return
+        }
+
+        sending = true
+        last.current = { at: Date.now(), ...point }
+
+        apiFetch(`/v1/tickets/${ticketNo}/location/track`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: pointBody(reading),
+        })
+          .then(() => setError(null))
+          .catch((failure: unknown) => {
+            if (failure instanceof ApiError && failure.code === 'location_track_closed') {
+              onChangedRef.current()
+              return
+            }
+
+            setError(t('detail.location.trackFailed'))
+          })
+          .finally(() => {
+            sending = false
+          })
+      },
+      () => setError(t('detail.location.trackFailed')),
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: GEOLOCATION_TIMEOUT_MS },
+    )
+
+    return () => {
+      clearTimeout(timer)
+      navigator.geolocation.clearWatch(watch)
+    }
+  }, [ticketNo, visibleUntil, t])
+
+  async function stop(): Promise<void> {
+    setBusy(true)
+
+    try {
+      await apiFetch(`/v1/tickets/${ticketNo}/location/stop`, { method: 'POST' })
+    } catch {
+      // A course that already ended needs no stop.
+    } finally {
+      setBusy(false)
+      onChanged()
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="location-track-runner">
+      <p className="text-sm text-slate-200">
+        {t('detail.location.trackOwn', {
+          time: formatEventDateTime(visibleUntil ?? position.capturedAt),
+        })}
+      </p>
+      <button
+        data-testid="location-track-stop"
+        className="min-h-11 w-fit rounded-lg px-4 py-2 text-sm font-medium text-slate-200 bg-slate-600 hover:bg-slate-500 disabled:opacity-50"
+        type="button"
+        disabled={busy}
+        onClick={() => void stop()}
+      >
+        {t('detail.location.trackStop')}
+      </button>
+      {error !== null ? (
+        <p className="text-xs text-rose-300" role="alert" data-testid="location-track-error">
           {error}
         </p>
       ) : null}
@@ -316,17 +432,25 @@ export function LocationRequestStatus({ location }: { location: TicketLocation }
         <p data-testid="location-state-expired">{t('detail.location.state.none')}</p>
       ) : null}
 
-      {location.position !== null ? (
+      {location.position === null ? (
+        location.lastSharedAt !== null ? (
+          <p className="text-xs text-slate-400" data-testid="location-not-visible">
+            {t('detail.location.notVisible')}
+          </p>
+        ) : null
+      ) : location.position.visibleUntil === null ? (
+        <p className="text-xs text-slate-400" data-testid="location-static-at">
+          {t('detail.location.staticAt', {
+            time: formatEventDateTime(location.position.capturedAt),
+          })}
+        </p>
+      ) : (
         <p className="text-xs text-slate-400" data-testid="location-visible-until">
-          {t('detail.location.visibleUntil', {
+          {t('detail.location.trackRunning', {
             time: formatEventDateTime(location.position.visibleUntil),
           })}
         </p>
-      ) : location.lastSharedAt !== null ? (
-        <p className="text-xs text-slate-400" data-testid="location-not-visible">
-          {t('detail.location.notVisible')}
-        </p>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -336,9 +460,10 @@ export function LocationRequestStatus({ location }: { location: TicketLocation }
  * §20.8, ADR-0089, WP-M71-07): the comment carries text, a photo or a
  * position — one of them or all three.
  *
- * The colleague alone decides: the press of the attachment opens the
- * **confirmation** — the visibility, the storage time and the circle of
- * recipients — and only after his consent does the app read the position with
+ * The position of a comment is a **fixed point** (WP-M71-08): the current
+ * position, once — never a course. The colleague alone decides: the press of
+ * the attachment opens the **confirmation** — the fixed point, the storage
+ * time and the circle of recipients — and only after his consent does the app read the position with
  * `navigator.geolocation.getCurrentPosition`. A refusal of the browser, a
  * timeout and an error of the device attach nothing (§20.6, §20.8).
  */
@@ -380,10 +505,14 @@ export function CommentLocationAttachment({
     try {
       const position = await readBrowserPosition()
 
+      // A coarse reading above 10 km has no accuracy the API accepts: the
+      // position goes without it instead of failing the comment.
       onChange({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
+        ...(Number.isFinite(position.coords.accuracy) && position.coords.accuracy <= 10_000
+          ? { accuracy: position.coords.accuracy }
+          : {}),
         capturedAt: new Date(position.timestamp).toISOString(),
       })
 
@@ -436,18 +565,15 @@ export function CommentLocationAttachment({
             {t('detail.comment.locationConfirmTitle')}
           </p>
 
-          {internal ? (
-            <p className="text-sm text-slate-300">{t('detail.comment.locationConsentInternal')}</p>
-          ) : (
-            <>
-              <p className="text-sm text-slate-300">
-                {t('detail.comment.locationConfirmVisibility', {
-                  minutes: LOCATION_VISIBILITY_MINUTES_DEFAULT,
-                })}
-              </p>
-              <p className="text-sm text-slate-300">{t('detail.comment.locationConsentPublic')}</p>
-            </>
-          )}
+          <p className="text-sm text-slate-300" data-testid="comment-location-static">
+            {t('detail.comment.locationConfirmStatic')}
+          </p>
+
+          <p className="text-sm text-slate-300">
+            {internal
+              ? t('detail.comment.locationConsentInternal')
+              : t('detail.comment.locationConsentPublic')}
+          </p>
 
           <p className="text-sm text-slate-300">
             {t('detail.comment.locationConfirmStorage', {

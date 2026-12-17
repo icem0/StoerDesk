@@ -9,7 +9,7 @@ import {
   type TicketEvent,
 } from '../db/schema'
 import { userDisplayName } from '../notifications/outbox'
-import { LOCATION_VISIBILITY_MINUTES_DEFAULT, type CommentLocation } from '@stoerdesk/shared'
+import type { CommentLocation } from '@stoerdesk/shared'
 
 import { writeCommentLocation } from '../locations/service'
 import { removeAttachmentFiles, saveAttachments, type DecodedAttachment } from './attachments'
@@ -186,7 +186,6 @@ export async function applyInternalAction(
         // with the comment — without a request of the workflow. The row and the
         // comment are written in the same transaction: a comment never stands
         // without its position and a position never stands without its comment.
-        const internal = action === 'internal_comment'
         const position =
           location === undefined
             ? null
@@ -197,7 +196,6 @@ export async function applyInternalAction(
                 longitude: location.longitude,
                 accuracyM: location.accuracy ?? null,
                 capturedAt: new Date(location.capturedAt),
-                internal,
               })
 
         const [inserted] = await tx
@@ -218,24 +216,6 @@ export async function applyInternalAction(
 
         if (inserted === undefined) {
           throw new InternalActionError(500, 'comment_not_written', { ticketNo })
-        }
-
-        // The share of a position is an entry of the history (§20.7): a comment
-        // that is not internal announces the position to everybody who may see
-        // the ticket — the reporter of the fault over the QR code included
-        // (§20.8). The position of an internal comment stays in the house: no
-        // public event, no position for the customer (ADR-0034).
-        if (position !== null && !internal) {
-          await tx.insert(ticketEvents).values({
-            ticketId: ticket.id,
-            type: 'location_shared',
-            actorKind: 'user',
-            actorUserId,
-            payload: {
-              source: 'comment',
-              visibilityMinutes: LOCATION_VISIBILITY_MINUTES_DEFAULT,
-            },
-          })
         }
 
         if (attachments !== undefined && attachments.files.length > 0) {

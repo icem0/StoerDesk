@@ -11,7 +11,7 @@ import {
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { ticketEvents, tickets } from '../db/schema'
-import { readVisiblePosition, tileCapabilityFor } from '../maps/tiles'
+import { readVisiblePosition, capabilityDeadline, tileCapabilityFor } from '../maps/tiles'
 
 /**
  * Public status endpoint (`specs/06-report-form.md` §7.3.4/§7.7, WP-M2-06).
@@ -70,7 +70,8 @@ export async function readPublicLocation(
     latitude: position.latitude,
     longitude: position.longitude,
     accuracyM: position.accuracyM,
-    visibleUntil: position.visibleUntil.toISOString(),
+    visibleUntil: position.visibleUntil?.toISOString() ?? null,
+    capturedAt: position.capturedAt.toISOString(),
   }
 }
 
@@ -132,7 +133,11 @@ export async function getPublicTicketStatus(
     tileCapability:
       location === null
         ? null
-        : tileCapabilityFor(ticket.id, new Date(location.visibleUntil), secret),
+        : tileCapabilityFor(
+            ticket.id,
+            capabilityDeadline(location.visibleUntil === null ? null : new Date(location.visibleUntil)),
+            secret,
+          ),
   })
 }
 

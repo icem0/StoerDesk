@@ -550,7 +550,12 @@
         "add": "Add action",
         "remove": "Remove action #{{number}}",
         "visibility": "Visibility",
-        "locationMinutes": "Visibility (minutes)",
+        "locationMode": "Kind of share",
+        "locationModes": {
+          "static": "Share location (once, no history)",
+          "track": "Location history for set minutes"
+        },
+        "locationMinutes": "Length of the history (minutes)",
         "visibilityNormal": "Normal (customer sees it)",
         "visibilityInternal": "Internal",
         "statusTargetNone": "Choose a status …"

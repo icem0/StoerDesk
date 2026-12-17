@@ -17,6 +17,10 @@ export function useTicket(ticketNo: string | undefined) {
     queryFn: () => apiFetch<TicketDetailResponse>(`/v1/tickets/${ticketNo ?? ''}`),
     enabled: ticketNo !== undefined,
     retry: false,
+    // A running location history (§20.2, WP-M71-08) moves: the readers see the
+    // new points every 30 seconds while it runs.
+    refetchInterval: (query) =>
+      query.state.data?.location?.position?.mode === 'track' ? 30_000 : false,
   })
 }
 

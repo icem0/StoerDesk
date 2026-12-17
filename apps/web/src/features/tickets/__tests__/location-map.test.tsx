@@ -85,6 +85,37 @@ describe('the map of the instance', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('draws the trail of a running location history (WP-M71-08)', async () => {
+    mockFetch(() => tileResponse())
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LocationMap
+          position={POSITION}
+          trail={[
+            { latitude: 52.5195, longitude: 13.4045 },
+            { latitude: 52.520008, longitude: 13.404954 },
+          ]}
+        />
+      </I18nextProvider>,
+    )
+
+    const trail = await waitFor(() => screen.getByTestId('location-map-trail'))
+    const points = trail.querySelector('polyline')?.getAttribute('points') ?? ''
+
+    // The newest point is the marker in the centre of the frame.
+    expect(points.split(' ')).toHaveLength(2)
+    expect(points.endsWith('128.0,128.0')).toBe(true)
+  })
+
+  it('draws no trail for a fixed point', async () => {
+    mockFetch(() => tileResponse())
+    renderMap(POSITION)
+
+    await waitFor(() => expect(screen.getByTestId('location-map-frame')).toBeTruthy())
+    expect(screen.queryByTestId('location-map-trail')).toBeNull()
+  })
+
   it('links into the map app of the device', async () => {
     mockFetch(() => tileResponse())
 

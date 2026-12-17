@@ -117,7 +117,11 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
                 </p>
               )}
               <p className="text-xs text-slate-400">
-                {t('status.location.visibleUntil', { time: format(location.visibleUntil) })}
+                {location.visibleUntil === null
+                  ? location.capturedAt === undefined
+                    ? null
+                    : t('status.location.sharedAt', { time: format(location.capturedAt) })
+                  : t('status.location.visibleUntil', { time: format(location.visibleUntil) })}
               </p>
             </>
           )}
