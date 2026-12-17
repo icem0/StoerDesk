@@ -930,7 +930,7 @@ export function EscalationPage() {
 
         {canWrite && (dirty || saveDraft.isPending || justSaved || saveDraft.isError) ? (
           <div
-            className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/95 p-3 shadow-lg"
+            className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 tile-radius border border-slate-700 bg-slate-900/95 p-3 shadow-lg"
             data-testid="escalation-save-bar"
           >
             {dirty || saveDraft.isPending ? (

@@ -81,8 +81,8 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m70](m70/) | Phase 70: the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group again and a member takes it (WP-M70-01, ADR-0088); the confirmation and the swap of a running week follow (WP-M70-02) | 2 |
 | [m71](m71/) | Phase 71: the position of a colleague — the action „Standort teilen“ asks a technician for his position in the rule of a stage (WP-M71-01, ADR-0089); the condition „Zugewiesener Techniker = angemeldeter Benutzer“ decides who sees the button (WP-M71-02); the colleague decides on his phone (WP-M71-03); the map of the instance draws the position (WP-M71-04); the QR-code reader sees it too (WP-M71-05); the deadline is set under „Rechtliches“ (WP-M71-06); a comment can carry a position as well (WP-M71-07) | 7 |
 | [m72](m72/) | Phase 72: the ticket view speaks German and stands in tiles — the history names the event and the reason of the workflow in the language of the interface, and every part of the view carries the frame with the name of its content (WP-M72-01) | 1 |
+| [m75](m75/) | Phase 75: one corner and one distance for every tile — the ticket view splits „Eskalation & Aktionen“ and „Kommentar erfassen“, every tile reads `--tile-radius` and `--tile-gap`, the corner is set under „Darstellung“ (WP-M75-01) | 1 |
 | [m74](m74/) | Phase 74: the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (WP-M74-01, ADR-0078); the version of the shell reads the repository of its own directory, never an inherited `GIT_DIR` (WP-M74-02) | 2 |
->>>>>>> origin/main
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -200,6 +200,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M71-01 | a swap is accepted in the interface — `GET /api/v1/oncall/inbox`, „Übernehmen“ of a swap request in the answer block, the own open request with „Zurückziehen“ after a reload (source: PR #127) | done | yes |
 | WP-M71-02 | the header counts the open answers — the badge beside „Bereitschaft“ (source: PR #127) | done | yes |
 | WP-M74-01 | the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (ADR-0078) | done | yes |
+| WP-M75-01 | one corner and one distance for every tile — two tiles for the actions and the comment, `--tile-radius`/`--tile-gap`, „Eckenrundung der Kacheln“ under „Darstellung“ | done | yes |
 | WP-M74-02 | the version reads the repository of its own directory — the git calls of the version and of its test run without an inherited `GIT_DIR`, so a git hook can never change which repository they answer | done | yes |
 
 ## Validation

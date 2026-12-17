@@ -202,6 +202,22 @@ export function Shell() {
     look['--panel-tint'] = '14%'
     look['--panel-border-tint'] = '55%'
   }
+  // The rounding of the tiles (WP-M75-01): `styles.css` reads `--tile-radius`
+  // for every tile, dialog and menu. A dialog hangs in the body of the
+  // document, outside the shell root, so the value goes onto the document too.
+  const cornerRadius = typeof branding?.cornerRadius === 'number' ? `${branding.cornerRadius}px` : null
+  if (cornerRadius !== null) {
+    look['--tile-radius'] = cornerRadius
+  }
+  useEffect(() => {
+    if (cornerRadius === null) {
+      return
+    }
+    document.documentElement.style.setProperty('--tile-radius', cornerRadius)
+    return () => {
+      document.documentElement.style.removeProperty('--tile-radius')
+    }
+  }, [cornerRadius])
   const gradient = branding?.backgroundGradient ?? 'none'
   const logo = branding?.logo ? branding.logo : '/logo.png'
   useAppIcon(branding?.icon ?? '')

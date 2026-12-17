@@ -362,7 +362,7 @@ export function ObjectImportPage() {
       )}
 
       {applied === null ? null : (
-        <section className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
+        <section className="tile-radius border border-emerald-700 bg-emerald-950/40 p-4">
           <h2 className="text-lg font-semibold text-emerald-200">{t('import.appliedTitle')}</h2>
           <ul className="mt-2 grid gap-2 sm:grid-cols-4">
             {(

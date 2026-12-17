@@ -69,7 +69,7 @@ export function LoginForm() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4">
       <form
-        className="max-w-sm w-full flex flex-col gap-4 p-6 rounded-lg border border-slate-700 bg-slate-900/50 shadow-lg"
+        className="panel max-w-sm w-full flex flex-col gap-4 p-6"
         onSubmit={(event) => {
           event.preventDefault()
           // Client-side parse only produces the field hint; the server normalizes and

@@ -177,14 +177,14 @@ describe('the tiles of the ticket view', () => {
 
     expect(tile).not.toBeNull()
     // The name of the content stands in the header of the tile.
-    expect(tile?.querySelector('span')?.textContent).toBe('Beschreibung')
+    expect(tile?.querySelector('h2')?.textContent).toBe('Beschreibung')
 
     const faults = screen.getByText('Tür klemmt')
-    expect(faults.closest('section')?.querySelector('span')?.textContent).toBe(
+    expect(faults.closest('section')?.querySelector('h2')?.textContent).toBe(
       'Gemeldete Störungsart',
     )
 
     const history = screen.getByTestId('ticket-history')
-    expect(history.closest('section')?.querySelector('span')?.textContent).toBe('Verlauf')
+    expect(history.closest('section')?.querySelector('h2')?.textContent).toBe('Verlauf')
   })
 })

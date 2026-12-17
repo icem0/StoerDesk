@@ -20,7 +20,7 @@ function SecretPanel(props: { secret: string; url: string; onClose: () => void }
   const [copied, setCopied] = useState(false)
 
   return (
-    <section className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
+    <section className="tile-radius border border-emerald-700 bg-emerald-950/40 p-4">
       <h2 className="text-lg font-semibold text-emerald-200">{t('webhooks.secretTitle')}</h2>
       <p className="mt-1 text-sm text-emerald-100/80">
         {t('webhooks.secretHint', { url: props.url })}

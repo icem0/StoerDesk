@@ -93,7 +93,8 @@
       "backgroundColor": "Background colour",
       "backgroundGradient": "Background gradient",
       "icon": "App icon",
-      "panelColor": "Frame colour"
+      "panelColor": "Frame colour",
+      "cornerRadius": "Corner rounding of the tiles"
     },
     "hintLogo": "Any picture (PNG, JPEG, WebP, SVG …). If it is larger than 1 MB or not a PNG/JPEG, StörDesk shrinks it itself when you pick it (at most 1024 px on the long side) and stores it as PNG or JPEG. Replaces the StörDesk logo in the page header and appears in PDFs and e-mails.",
     "hintInternalCommentColor": "The background of the field and of the entry in the history of the ticket view. A hex value like #7f1d1d; the default is a dark red.",
@@ -139,6 +140,7 @@
       "dark": "Dark",
       "light": "Light"
     },
+    "hintCornerRadius": "How round the corners of every tile, dialog and menu are: 0 px is square, 24 px clearly round. Default: 12 px.",
     "hintPanelColor": "Tints the frames around all pages. Leave empty for the neutral grey.",
     "gradientPicker": {
       "color": "Colour",

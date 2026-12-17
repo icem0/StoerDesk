@@ -68,7 +68,7 @@ export function PasswordChangeForm() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <form
-        className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-slate-700 bg-slate-900/50 p-6 shadow-lg"
+        className="panel flex w-full max-w-sm flex-col gap-4 p-6"
         onSubmit={(event) => {
           event.preventDefault()
 
