@@ -3,7 +3,13 @@ import fp from 'fastify-plugin'
 
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import { loadSession, loadUserRoleKeys, SESSION_COOKIE_NAME } from './session'
+import {
+  loadSessionWithMeta,
+  loadUserRoleKeys,
+  renewSession,
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from './session'
 
 /**
  * Session plugin of `specs/01-rbac.md` §3.6.
@@ -51,18 +57,33 @@ declare module 'fastify' {
 }
 
 export const sessionPlugin = fp<AuthPluginOptions>(
-  async (app, { database }) => {
-    app.addHook('onRequest', async (request) => {
+  async (app, { database, env }) => {
+    app.addHook('onRequest', async (request, reply) => {
       const token = request.cookies[SESSION_COOKIE_NAME]
 
       if (token === undefined || token === '') {
         return
       }
 
-      const user = await loadSession(database, token)
+      const loaded = await loadSessionWithMeta(database, token)
 
-      if (user === undefined) {
+      if (loaded === undefined) {
         return
+      }
+
+      const user = loaded.user
+
+      // Sliding session: using the app keeps the login (and the cookie) alive.
+      const renewed = await renewSession(
+        database,
+        token,
+        loaded,
+        env.SESSION_TTL_HOURS,
+        env.SESSION_MAX_AGE_DAYS,
+      )
+
+      if (renewed !== undefined) {
+        reply.setCookie(SESSION_COOKIE_NAME, token, sessionCookieOptions(env, renewed))
       }
 
       request.user = { ...user, roles: await loadUserRoleKeys(database, user.id) }

@@ -88,6 +88,20 @@ export async function loadSession(
   database: SessionDatabase,
   token: string,
 ): Promise<SessionUser | undefined> {
+  return (await loadSessionWithMeta(database, token))?.user
+}
+
+export type LoadedSession = {
+  user: SessionUser
+  expiresAt: Date
+  createdAt: Date
+}
+
+/** Like `loadSession`, plus the timestamps the sliding renewal needs. */
+export async function loadSessionWithMeta(
+  database: SessionDatabase,
+  token: string,
+): Promise<LoadedSession | undefined> {
   if (token === '') {
     return undefined
   }
@@ -106,6 +120,7 @@ export async function loadSession(
       active: users.active,
       mustChangePassword: users.mustChangePassword,
       expiresAt: sessions.expiresAt,
+      createdAt: sessions.createdAt,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -124,14 +139,57 @@ export async function loadSession(
   }
 
   return {
-    id: current.id,
-    email: current.email,
-    givenName: current.givenName,
-    familyName: current.familyName,
-    locale: current.locale,
-    theme: current.theme,
-    mustChangePassword: current.mustChangePassword,
+    expiresAt: current.expiresAt,
+    createdAt: current.createdAt,
+    user: {
+      id: current.id,
+      email: current.email,
+      givenName: current.givenName,
+      familyName: current.familyName,
+      locale: current.locale,
+      theme: current.theme,
+      mustChangePassword: current.mustChangePassword,
+    },
   }
+}
+
+/**
+ * Sliding renewal: a session that is used stays valid. The idle lifetime
+ * (`ttlHours`) restarts on use, but never beyond the absolute maximum age
+ * (`maxAgeDays` after login), so a stolen cookie cannot live forever. The row
+ * is written only once less than half of the idle lifetime is left, which
+ * keeps the write load at about one update per session per half lifetime.
+ * Returns the new expiry when the session was extended.
+ */
+export async function renewSession(
+  database: SessionDatabase,
+  token: string,
+  loaded: Pick<LoadedSession, 'expiresAt' | 'createdAt'>,
+  ttlHours: number,
+  maxAgeDays: number,
+): Promise<Date | undefined> {
+  const now = Date.now()
+  const ttlMs = ttlHours * 60 * 60 * 1000
+
+  if (loaded.expiresAt.getTime() - now > ttlMs / 2) {
+    return undefined
+  }
+
+  const hardLimit = loaded.createdAt.getTime() + maxAgeDays * 24 * 60 * 60 * 1000
+  const next = Math.min(now + ttlMs, hardLimit)
+
+  if (next <= loaded.expiresAt.getTime()) {
+    return undefined
+  }
+
+  const expiresAt = new Date(next)
+
+  await database
+    .update(sessions)
+    .set({ expiresAt })
+    .where(eq(sessions.tokenHash, hashSessionToken(token)))
+
+  return expiresAt
 }
 
 /** Logout: the row is gone, an unknown token is not an error. */

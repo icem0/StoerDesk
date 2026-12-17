@@ -32,7 +32,10 @@ const envSchema = z
     // SEC-016: SESSION_SECRET is the HMAC key of the iCal capability token (and the
     // session cookie sign); a too-short operator value makes that HMAC brute-forceable.
     SESSION_SECRET: z.string().min(32).default(developmentSecret),
-    SESSION_TTL_HOURS: z.coerce.number().int().positive().default(72),
+    // Idle lifetime: restarts on every use (sliding session), 30 days by default.
+    SESSION_TTL_HOURS: z.coerce.number().int().positive().default(720),
+    // Absolute maximum age of a login, however active: 1 year, then a new login.
+    SESSION_MAX_AGE_DAYS: z.coerce.number().int().positive().default(365),
     COOKIE_SECURE: booleanValue(false),
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
