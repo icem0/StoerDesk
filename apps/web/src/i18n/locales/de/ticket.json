@@ -639,7 +639,20 @@
       "confirmAbort": "Abbrechen",
       "notifies": "Benachrichtigt:",
       "mentionHint": "Mit @ erwähnst du Kolleginnen und Kollegen – sie bekommen eine Benachrichtigung.",
-      "spellcheck": "Die Rechtschreibprüfung des Browsers prüft dieses Feld."
+      "spellcheck": "Die Rechtschreibprüfung des Browsers prüft dieses Feld.",
+      "locationAttach": "Standort anhängen",
+      "locationAttached": "Standort angehängt",
+      "locationRemove": "Standort entfernen",
+      "locationConfirmTitle": "Standort an den Kommentar hängen?",
+      "locationConfirmVisibility": "Der Standort ist {{minutes}} Minuten lang auf der Karte sichtbar.",
+      "locationConfirmStorage": "Der Standort wird spätestens {{months}} Monate nach dem Abschluss der Meldung gelöscht.",
+      "locationConsentPublic": "Mit dem Anhängen stimmen Sie zu, dass alle, die die Meldung sehen dürfen, Ihren Standort sehen — auch die Betrachter über den QR-Code.",
+      "locationConsentInternal": "Der Standort bleibt im Haus: nur die Kollegen, die die Meldung sehen dürfen, sehen ihn.",
+      "locationConfirmSubmit": "Standort anhängen",
+      "locationConfirmAbort": "Abbrechen",
+      "locationReading": "Standort wird ermittelt …",
+      "locationNeedsNetwork": "Ein Kommentar mit Standort braucht das Netz: der Standort wird nicht offline gesendet.",
+      "locationInHistory": "Standort: {{coordinates}}"
     },
     "prompt": {
       "declineReason": "Ablehnungsgrund (mind. 5 Zeichen):",

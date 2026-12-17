@@ -966,8 +966,7 @@ tile `DetailTile` carries the name of its content in the header row, and the
 title, the description, the reported faults, the photos, the information about
 an object without one and the history stand in it.
 
-**Phase 71 is running (WP-M71-01 … WP-M71-06 done, WP-M71-07 planned,
-ADR-0089).** The owner asked for
+**Phase 71 is done (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
 OpenStreetMap in the ticket — „aber nur wenn er das aktiviert!“. The instance
@@ -1135,7 +1134,27 @@ line), an open ticket keeps its position. The generated privacy notice names the
 window in its retention section, and the confirmation of the colleague on his
 phone names the **effective** value of the instance — the route
 `GET /api/v1/settings/location-retention` answers it — and not the constant of
-the contract. The position in a comment (WP-M71-07) follows.
+the contract.
+
+**WP-M71-07 — the position as an attachment of a comment.** The comment of a
+ticket carries text, a photo or a position — one of them or all three (§20.8,
+ADR-0089 decision 9). The body of a comment takes the optional field
+`location` (the coordinates, the accuracy and the time the browser read the
+position), and a comment with a position and **without a text** is a valid
+comment. The service writes the position into `locations` — without a request
+of the workflow — and the comment into the history, in one transaction; the
+comment names the position it carries (`locationId` in the payload), and the
+detail answer of the ticket hands the position to the readers of the comment.
+The switch „nur intern“ (ADR-0034) applies to **everything** the comment
+carries: the position of an internal comment stays in the house — it is no
+public event and no position for the customer — while the position of a normal
+comment reaches everybody who may see the ticket, the reporter over the QR code
+included. The comment area carries the attachment „Standort“ next to the text:
+the press opens the **confirmation** — the visibility, the storage time (the
+effective window of the instance) and the consent of the colleague — and only
+after it does the app read the position with the browser; a refusal of the
+browser, a timeout and an error of the device attach nothing. A comment with a
+position needs the network: it is never queued offline (ADR-0089 decision 10).
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

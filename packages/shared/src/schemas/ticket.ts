@@ -789,6 +789,77 @@ export type TicketListResponse = z.infer<typeof ticketListResponseSchema>
 export type TicketListItem = z.infer<typeof ticketListItemSchema>
 
 /**
+ * The position of a colleague as an attachment of a comment
+ * (`specs/20-location-sharing.md` §20.8, ADR-0089, WP-M71-07): the numbers the
+ * browser read after the consent of the colleague.
+ *
+ * The comment carries text, a photo or a position — one of them or all three
+ * (§20.8). The numbers are the same the answer of the colleague carries
+ * (`locationShareBodySchema`); the browser reads them only after the
+ * confirmation of the colleague.
+ */
+export const commentLocationSchema = z.object({
+  /** The latitude of the position — a double precision number (§20.4). */
+  latitude: z.number().min(-90).max(90),
+  /** The longitude of the position — a double precision number (§20.4). */
+  longitude: z.number().min(-180).max(180),
+  /** The accuracy in metres the browser reported (§20.4). */
+  accuracy: z.number().min(0).max(10_000).optional(),
+  /** The time the browser read the position (§20.4). */
+  capturedAt: z.iso.datetime(),
+})
+
+export type CommentLocation = z.infer<typeof commentLocationSchema>
+
+/**
+ * The body of a comment of the ticket view (`specs/20-location-sharing.md`
+ * §20.8, ADR-0089, WP-M71-07): the text, the mentions and — optionally — the
+ * position of the colleague.
+ *
+ * A comment carries text, a photo or a position — one of them or all three
+ * (§20.8): a comment with a position and without a text is a valid comment, so
+ * at least one of the text and the position has to be there.
+ */
+export const commentBodySchema = z
+  .object({
+    /** The idempotency key of the write — the offline queue replays with it. */
+    clientUuid: z.uuid(),
+    /** The text of the comment — empty when the comment carries a position only. */
+    text: z
+      .string()
+      .trim()
+      .max(2000)
+      .optional()
+      .transform((value) => (value === '' ? undefined : value)),
+    /** The users the comment mentions with `@` (ADR-0085). */
+    mentions: z.array(z.uuid()).max(20).optional(),
+    /** The position of the colleague (§20.8) — read after his consent. */
+    location: commentLocationSchema.optional(),
+  })
+  .refine((body) => body.text !== undefined || body.location !== undefined, {
+    message: 'a comment carries a text or a position',
+    path: ['text'],
+  })
+
+export type CommentBody = z.infer<typeof commentBodySchema>
+
+/**
+ * The position of a comment as the readers of the ticket see it
+ * (`specs/20-location-sharing.md` §20.8, ADR-0089, WP-M71-07): the attachment
+ * of a comment rides with the comment.
+ */
+export const ticketCommentLocationSchema = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  /** The accuracy in metres the browser reported — empty when it reported none. */
+  accuracyM: z.number().nullable(),
+  /** The time the browser read the position. */
+  capturedAt: z.iso.datetime(),
+})
+
+export type TicketCommentLocation = z.infer<typeof ticketCommentLocationSchema>
+
+/**
  * Ticket detail API (`PLAN.md` §6/§7, WP-M2-18a).
  *
  * Authenticated `GET /api/v1/tickets/:ticketNo` for staff. Returns the ticket
@@ -853,6 +924,13 @@ export const ticketDetailResponseSchema = z.object({
       actorKind: z.string(),
       actorName: z.string().nullable(),
       payload: z.record(z.string(), z.unknown()).default({}),
+      /**
+       * The position the comment carries (`specs/20-location-sharing.md` §20.8,
+       * ADR-0089, WP-M71-07): the attachment rides with the comment — the
+       * office sees it next to the comment. `null` when the comment carries no
+       * position (or when the position was deleted with the deadline, §20.9).
+       */
+      location: ticketCommentLocationSchema.nullable().optional(),
       createdAt: z.iso.datetime(),
     }),
   ),

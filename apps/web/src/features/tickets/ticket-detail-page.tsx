@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
-import type { DisplaySettingsResponse } from '@stoerdesk/shared'
+import type { CommentLocation, DisplaySettingsResponse } from '@stoerdesk/shared'
 import type { StandardTextLocale } from '@stoerdesk/shared'
 import { isInternalTicketEvent } from '@stoerdesk/shared'
 import type { MeResponse } from '@stoerdesk/shared'
@@ -14,7 +14,7 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
-import { LocationRequestStatus, LocationSharePanel } from './location-share-panel'
+import { CommentLocationAttachment, LocationRequestStatus, LocationSharePanel } from './location-share-panel'
 import { LocationMap } from './location-map'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
@@ -91,6 +91,11 @@ export function TicketDetailPage() {
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
   const [commentConfirmOpen, setCommentConfirmOpen] = useState(false)
   const [internalComment, setInternalComment] = useState(false)
+  /**
+   * The position of the colleague the comment carries (`specs/20-location-sharing.md`
+   * §20.8, ADR-0089, WP-M71-07): `null` — the comment carries no position.
+   */
+  const [commentLocation, setCommentLocation] = useState<CommentLocation | null>(null)
   const [showInternalOverride, setShowInternalOverride] = useState<boolean | null>(null)
   // The colleagues the comment text mentions with `@` (ADR-0085).
   const [mentionIds, setMentionIds] = useState<string[]>([])
@@ -285,6 +290,13 @@ export function TicketDetailPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         setLastError(actionErrorMessage(error.code, error.params))
+        return false
+      }
+      // A comment with a position needs the network (ADR-0089 decision 10): a
+      // position that is minutes old is of no use, so it is never queued
+      // offline — the colleague reads it again when the network is back.
+      if (body?.location !== undefined) {
+        setLastError(t('detail.comment.locationNeedsNetwork'))
         return false
       }
       // Network error (no ApiError): queue the write offline and show the
@@ -646,7 +658,9 @@ export function TicketDetailPage() {
 
   async function submitComment() {
     const text = req('commentText')
-    if (text === '') {
+    // A comment carries text, a photo or a position — one of them or all three
+    // (§20.8): a comment with a position and without a text is a valid comment.
+    if (text === '' && commentLocation === null) {
       setLastError(t('detail.errors.fieldRequired'))
       return
     }
@@ -663,9 +677,18 @@ export function TicketDetailPage() {
     // colleagues never reaches the customer.
     const event = internalComment ? 'internal_commented' : 'commented'
 
-    if (await handleAction(event, { text, ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}) })) {
+    const body = {
+      text,
+      ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}),
+      // The position of the colleague rides with the comment (§20.8).
+      ...(commentLocation === null ? {} : { location: commentLocation }),
+    }
+
+    if (await handleAction(event, body)) {
       setNotice(t(internalComment ? 'detail.comment.internalSaved' : 'detail.comment.saved'))
       setInternalComment(false)
+      // The position belongs to the comment that was written (§20.8).
+      setCommentLocation(null)
     }
   }
 
@@ -1902,6 +1925,15 @@ export function TicketDetailPage() {
               onSubmitShortcut={() => void saveComment()}
             />
             <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
+            {/* The attachment „Standort" (§20.8): the comment carries text, a
+                photo or a position — one of them or all three. */}
+            <div className="mt-3">
+              <CommentLocationAttachment
+                internal={internalComment}
+                attached={commentLocation !== null}
+                onChange={setCommentLocation}
+              />
+            </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
                 {req('commentText').length > 0
@@ -1915,7 +1947,7 @@ export function TicketDetailPage() {
                 data-testid="ticket-escalation-submit"
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent-600 shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                 type="button"
-                disabled={req('commentText') === ''}
+                disabled={req('commentText') === '' && commentLocation === null}
                 onClick={() => void submitComment()}
               >
                 <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2053,8 +2085,14 @@ export function TicketDetailPage() {
                         ? notificationDetails(event.payload)
                         : null
                     const hasText = text !== null && text.trim() !== ''
+                    /**
+                     * The position the comment carries (`specs/20-location-sharing.md`
+                     * §20.8, ADR-0089, WP-M71-07): the attachment rides with the
+                     * comment — the office sees it next to the comment.
+                     */
+                    const position = event.location ?? null
 
-                    if (!hasText && stage === null && details === null) {
+                    if (!hasText && stage === null && details === null && position === null) {
                       return null
                     }
 
@@ -2096,6 +2134,20 @@ export function TicketDetailPage() {
                             )}
                           </p>
                         )}
+                        {position !== null ? (
+                          <p className="mt-1 text-xs text-slate-400" data-testid="history-comment-location">
+                            <a
+                              className="underline decoration-dotted underline-offset-2"
+                              href={mapHref(`${position.latitude}, ${position.longitude}`)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {t('detail.comment.locationInHistory', {
+                                coordinates: `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
+                              })}
+                            </a>
+                          </p>
+                        ) : null}
                       </>
                     )
                   })()}

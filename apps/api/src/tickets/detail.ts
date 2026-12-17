@@ -14,7 +14,7 @@ import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
 import { pinnedFieldsOf, readPinnedActions, visibleStages } from '../escalation/stage-entry'
 import { locationRoutes } from '../locations/routes'
-import { readTicketLocation } from '../locations/service'
+import { commentLocationId, readCommentLocations, readTicketLocation } from '../locations/service'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -136,6 +136,15 @@ export async function getTicketDetail(
     .from(ticketPhotos)
     .where(eq(ticketPhotos.ticketId, ticketRow.id))
     .orderBy(asc(ticketPhotos.createdAt))
+
+  /**
+   * The positions the comments of the ticket carry (`specs/20-location-sharing.md`
+   * §20.8, ADR-0089, WP-M71-07): the attachment rides with the comment, so the
+   * office sees it next to the comment in the history. A position that the
+   * retention job deleted with the deadline (§20.9) is gone — the comment
+   * stays.
+   */
+  const commentLocations = await readCommentLocations(database, events)
 
   // The technician of the assignment (§7.14, ADR-0039): one person handles the
   // ticket — id and name only, never a contact value.
@@ -297,18 +306,25 @@ export async function getTicketDetail(
       assignmentStatus: (ticketRow.assignmentStatus as TicketAssignmentStatus | null) ?? null,
       statusFinal: terminal,
     },
-    events: events.map((e) => ({
-      id: e.id,
-      type: e.type,
-      actorKind: e.actorKind,
-      actorName: e.actorKind === 'public'
-        ? (ticketRow.reporterName ?? null)
-        : e.actorUserId !== null && e.actorUserId !== undefined
-          ? (actorNames.get(e.actorUserId) ?? null)
-          : null,
-      payload: e.payload as Record<string, unknown>,
-      createdAt: e.createdAt.toISOString(),
-    })),
+    events: events.map((e) => {
+      const locationId = commentLocationId(e.payload)
+
+      return {
+        id: e.id,
+        type: e.type,
+        actorKind: e.actorKind,
+        actorName: e.actorKind === 'public'
+          ? (ticketRow.reporterName ?? null)
+          : e.actorUserId !== null && e.actorUserId !== undefined
+            ? (actorNames.get(e.actorUserId) ?? null)
+            : null,
+        payload: e.payload as Record<string, unknown>,
+        // The position the comment carries (§20.8) — empty when the comment
+        // carries none.
+        location: locationId === null ? null : (commentLocations.get(locationId) ?? null),
+        createdAt: e.createdAt.toISOString(),
+      }
+    }),
     photos: photos.map((p) => ({
       id: p.id,
       filePath: p.filePath,

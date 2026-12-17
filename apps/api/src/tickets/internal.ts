@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
+  commentBodySchema,
   externalTicketCreateRequestSchema,
   internalCreateTicketRequestSchema,
   internalCreateTicketResponseSchema,
@@ -373,12 +374,13 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
       async () => ({ users: await listTicketMentionable(database) }),
     )
 
-    const COMMENT_BODY = z.object({
-      clientUuid: z.string().uuid(),
-      text: z.string().trim().min(1).max(2000),
-      /** The users the comment mentions with `@` (ADR-0085). */
-      mentions: z.array(z.string().uuid()).max(20).optional(),
-    })
+    /**
+     * The body of a comment (`specs/20-location-sharing.md` §20.8, ADR-0089,
+     * WP-M71-07): the text, the mentions and — optionally — the position of the
+     * colleague. The contract lives in the shared package: the comment carries
+     * text, a photo or a position — one of them or all three.
+     */
+    const COMMENT_BODY = commentBodySchema
 
     app.post<{ Params: { ticketNo: string } }>(
       '/api/v1/tickets/:ticketNo/comments',
@@ -409,8 +411,11 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
             clientUuid: parsed.data.clientUuid,
             action: 'comment',
             actorUserId: user.id,
-            payload: { text: parsed.data.text },
+            payload: { text: parsed.data.text ?? '' },
             mentions: parsed.data.mentions ?? [],
+            // The position the comment carries (§20.8) — the browser read it
+            // after the consent of the colleague.
+            location: parsed.data.location,
           })
 
           const body = {
@@ -469,8 +474,11 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
             clientUuid: parsed.data.clientUuid,
             action: 'internal_comment',
             actorUserId: user.id,
-            payload: { text: parsed.data.text },
+            payload: { text: parsed.data.text ?? '' },
             mentions: parsed.data.mentions ?? [],
+            // The position the comment carries (§20.8) — it stays in the house
+            // with the comment.
+            location: parsed.data.location,
           })
 
           const body = {

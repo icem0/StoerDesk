@@ -639,7 +639,20 @@
       "confirmAbort": "Cancel",
       "notifies": "Notifies:",
       "mentionHint": "Type @ to mention a colleague – they receive a notification.",
-      "spellcheck": "The browser spell check checks this field."
+      "spellcheck": "The browser spell check checks this field.",
+      "locationAttach": "Attach the position",
+      "locationAttached": "Position attached",
+      "locationRemove": "Remove the position",
+      "locationConfirmTitle": "Attach the position to the comment?",
+      "locationConfirmVisibility": "The position is visible on the map for {{minutes}} minutes.",
+      "locationConfirmStorage": "The position is deleted at the latest {{months}} months after the ticket is closed.",
+      "locationConsentPublic": "By attaching it you agree that everyone who may see the ticket sees your position — the viewers via the QR code included.",
+      "locationConsentInternal": "The position stays in the house: only the colleagues who may see the ticket see it.",
+      "locationConfirmSubmit": "Attach the position",
+      "locationConfirmAbort": "Cancel",
+      "locationReading": "Reading the position …",
+      "locationNeedsNetwork": "A comment with a position needs the network: the position is not sent offline.",
+      "locationInHistory": "Position: {{coordinates}}"
     },
     "prompt": {
       "declineReason": "Decline reason (min. 5 chars):",

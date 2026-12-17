@@ -7,6 +7,7 @@ import {
   type LocationPosition,
   type LocationRequestState,
   type LocationRequestStatusValue,
+  type TicketCommentLocation,
   type TicketLocation,
 } from '@stoerdesk/shared'
 
@@ -724,4 +725,129 @@ export async function declineLocation(
       visibleUntil: null,
     }
   })
+}
+
+/**
+ * The position of a comment (`specs/20-location-sharing.md` §20.8, ADR-0089,
+ * WP-M71-07): the colleague shares his position **with a comment** — without a
+ * request of the workflow. The row belongs to the ticket and to nothing else,
+ * and the retention job deletes it with the deadline of the positions (§20.9).
+ *
+ * The switch „nur intern" (ADR-0034) applies to **everything** the comment
+ * carries: the position of an internal comment stays in the house. It is
+ * therefore not the current position of the ticket — it rides with the comment
+ * and reaches the colleagues of the house only. The position of a normal
+ * comment reaches everybody who may see the ticket — the reporter of the fault
+ * over the QR code included — like the text of the comment does (§20.8).
+ */
+export async function writeCommentLocation(
+  database: Db,
+  input: {
+    ticketId: string
+    userId: string
+    latitude: number
+    longitude: number
+    accuracyM: number | null
+    capturedAt: Date
+    /** `true` — the comment is internal: the position stays in the house (§20.8). */
+    internal: boolean
+    now?: Date
+  },
+): Promise<{ id: string; visibleUntil: Date }> {
+  const now = input.now ?? new Date()
+
+  // The position of a normal comment is the current position of the ticket for
+  // the visibility window of a position of a colleague (§20.2, §20.7). The
+  // position of an internal comment is not one: it never reaches the customer
+  // (§20.8, ADR-0034) — it rides with the comment.
+  const visibleUntil = input.internal
+    ? now
+    : new Date(now.getTime() + LOCATION_VISIBILITY_MINUTES_DEFAULT * 60_000)
+
+  const [inserted] = await database
+    .insert(locations)
+    .values({
+      ticketId: input.ticketId,
+      // The position answers no request of the workflow (§20.4): the colleague
+      // shares it with the comment.
+      requestId: null,
+      userId: input.userId,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      accuracyM: input.accuracyM,
+      visibleUntil,
+      capturedAt: input.capturedAt,
+    })
+    .returning({ id: locations.id })
+
+  if (inserted === undefined) {
+    throw new LocationServiceError(500, 'comment_location_not_written', { ticketId: input.ticketId })
+  }
+
+  return { id: inserted.id, visibleUntil }
+}
+
+/**
+ * The id of the position a comment carries (§20.8): the comment event names
+ * the position in its payload — the position itself lives in `locations` and
+ * the retention job deletes it with the deadline (§20.9). A comment without a
+ * position has no id.
+ */
+export function commentLocationId(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) {
+    return null
+  }
+
+  const id = (payload as { locationId?: unknown }).locationId
+
+  return typeof id === 'string' && id !== '' ? id : null
+}
+
+/**
+ * The positions of the comments of a ticket (§20.8): the attachment rides with
+ * the comment. The map from the id of the position to the position itself — a
+ * comment without a position has no entry, and a position that the retention
+ * job deleted with the deadline (§20.9) has none either: the comment stays,
+ * the position is gone (§20.8).
+ */
+export async function readCommentLocations(
+  database: Db,
+  events: readonly { payload: unknown }[],
+): Promise<Map<string, TicketCommentLocation>> {
+  const ids = new Set<string>()
+
+  for (const event of events) {
+    const id = commentLocationId(event.payload)
+
+    if (id !== null) {
+      ids.add(id)
+    }
+  }
+
+  if (ids.size === 0) {
+    return new Map()
+  }
+
+  const rows = await database
+    .select({
+      id: locations.id,
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      accuracyM: locations.accuracyM,
+      capturedAt: locations.capturedAt,
+    })
+    .from(locations)
+    .where(inArray(locations.id, [...ids]))
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        latitude: row.latitude,
+        longitude: row.longitude,
+        accuracyM: row.accuracyM,
+        capturedAt: row.capturedAt.toISOString(),
+      },
+    ]),
+  )
 }
