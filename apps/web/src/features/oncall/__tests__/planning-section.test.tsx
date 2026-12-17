@@ -445,7 +445,7 @@ describe('PlanningSection — the handling of the planning (WP-M46-11)', () => {
   })
 })
 
-describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
+describe('PlanningSection — pattern and the parallel duty (WP-M46-12, WP-M74-01)', () => {
   const technicianId = '44444444-4444-4444-8444-444444444444'
   const otherPoolId = '88888888-8888-4888-8888-888888888888'
 
@@ -539,7 +539,7 @@ describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
     vi.useRealTimers()
   })
 
-  it('shows the pattern of a block shift and warns about an overlapping duty elsewhere', async () => {
+  it('shows the pattern of a block shift and names the parallel duty as a fact', async () => {
     stubWith({
       ...block,
       id: '99999999-9999-4999-8999-999999999999',
@@ -552,12 +552,18 @@ describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
     expect((await screen.findByTestId('planning-pattern')).textContent).toBe(
       'Mo–Do, täglich 07:00–17:00',
     )
-    expect((await screen.findByTestId('planning-double-booking')).textContent).toBe(
-      'Bereits eingeteilt in Elektro',
+    expect((await screen.findByTestId('planning-parallel-duty')).textContent).toBe(
+      'Zusätzlich im Pool „Elektro“ im Dienst',
+    )
+    // The choice of the technician offers the colleague without a marker: the
+    // parallel duty is no fault (ADR-0078, WP-M74-01).
+    const choices = screen.getAllByRole('option') as HTMLOptionElement[]
+    expect(choices.some((choice) => choice.textContent?.includes('Bereits eingeteilt'))).toBe(
+      false,
     )
   })
 
-  it('does not warn when the daily windows of the two shifts never meet', async () => {
+  it('does not name a parallel duty when the daily windows of the two shifts never meet', async () => {
     stubWith({
       ...block,
       id: '99999999-9999-4999-8999-999999999999',
@@ -577,6 +583,6 @@ describe('PlanningSection — pattern and double booking (WP-M46-12)', () => {
       ).toHaveLength(2),
     )
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(screen.queryByTestId('planning-double-booking')).toBeNull()
+    expect(screen.queryByTestId('planning-parallel-duty')).toBeNull()
   })
 })

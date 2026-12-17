@@ -342,7 +342,8 @@ export function PlanningSection({
   const weekStartWeekday = settings.data?.weekStartWeekday ?? 1
   const poolId = chosenPoolId ?? defaultPoolId ?? settings.data?.defaultPoolId ?? pools[0]?.id ?? ''
   const shifts = useShifts(poolId, weekStart)
-  // The shifts of every pool of the week, for the double-booking hint (WP-M46-12).
+  // The shifts of every pool of the week, for the parallel duty of a
+  // technician (WP-M46-12, WP-M74-01).
   const allShifts = useShifts('', weekStart)
   const members = useMembers(poolId)
 
@@ -539,8 +540,15 @@ export function PlanningSection({
     }
   }
 
-  /** The pool of another shift that already holds `userId` during `shift`. */
-  const bookedElsewhere = (shift: OnCallShift, userId: string | null): string | null => {
+  /**
+   * The pool of another shift that holds `userId` during `shift` (ADR-0078:
+   * the administration, the security technology and the electrical emergency
+   * service of the same hours work together). The overlapping duty of a
+   * technician is a normal plan — the office staffs the pools of a period
+   * side by side — so the plan names the parallel pool as a fact and never
+   * refuses the assignment.
+   */
+  const parallelDutyPool = (shift: OnCallShift, userId: string | null): string | null => {
     if (userId === null) {
       return null
     }
@@ -854,19 +862,11 @@ export function PlanningSection({
                               ? t('admin.grid.releaseUnassigned')
                               : t('admin.grid.unassigned')}
                           </option>
-                          {candidates.map((member) => {
-                            const elsewhere = bookedElsewhere(shift, member.id)
-
-                            return (
-                              <option key={member.id} value={member.id}>
-                                {elsewhere === null
-                                  ? displayName(member)
-                                  : `${displayName(member)} — ${t('admin.grid.bookedElsewhere', {
-                                      pool: elsewhere,
-                                    })}`}
-                              </option>
-                            )
-                          })}
+                          {candidates.map((member) => (
+                            <option key={member.id} value={member.id}>
+                              {displayName(member)}
+                            </option>
+                          ))}
                           {shift.userId !== null && !inMembers ? (
                             <option value={shift.userId}>{technicianName(shift)}</option>
                           ) : null}
@@ -885,13 +885,13 @@ export function PlanningSection({
                             </optgroup>
                           ) : null}
                         </select>
-                        {bookedElsewhere(shift, shift.userId) !== null ? (
+                        {parallelDutyPool(shift, shift.userId) !== null ? (
                           <p
-                            className="mt-1 text-xs text-amber-300"
-                            data-testid="planning-double-booking"
+                            className="mt-1 text-xs text-slate-400"
+                            data-testid="planning-parallel-duty"
                           >
-                            {t('admin.grid.bookedElsewhere', {
-                              pool: bookedElsewhere(shift, shift.userId),
+                            {t('admin.grid.parallelDuty', {
+                              pool: parallelDutyPool(shift, shift.userId),
                             })}
                           </p>
                         ) : null}

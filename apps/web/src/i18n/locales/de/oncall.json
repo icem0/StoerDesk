@@ -130,7 +130,7 @@
       "deleteNotifies": "Der Techniker wird benachrichtigt, dass seine Bereitschaft entfällt.",
       "deleteCancel": "Abbrechen",
       "pattern": "{{weekdays}}, täglich {{start}}–{{end}}",
-      "bookedElsewhere": "Bereits eingeteilt in {{pool}}",
+      "parallelDuty": "Zusätzlich im Pool „{{pool}}“ im Dienst",
       "pastShift": "Die Schicht liegt in der Vergangenheit."
     },
     "warnings": {

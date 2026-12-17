@@ -51,6 +51,10 @@ export function gitVersion(cwd = process.cwd()) {
         cwd,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
+        // The repository of `cwd` is the one that answers: a git hook exports
+        // `GIT_DIR` and an inherited `GIT_DIR` would describe the repository of
+        // the hook instead of the one in `cwd`.
+        env: { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined },
       }),
     )
   } catch {
