@@ -66,7 +66,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(second).toEqual(first)
     })
 
-    it('never offers a stage with an empty reached_by', async () => {
+    it('never offers the first stage of the chain, it has no event', async () => {
       await db.insert(schema.escalationStages).values({
         key: 'no_event',
         names: { de: 'Ohne Ereignis', en: 'No event' },

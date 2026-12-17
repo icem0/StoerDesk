@@ -43,6 +43,9 @@ import {
   textOnColor,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
+
+/** The press of a stage that no workflow event reaches (`stages/:key/enter`). */
+const STAGE_ENTERED = 'stage_entered'
 import { DetailField, DetailTile } from '../../components/detail-tile'
 import { StageIcon } from '../../components/stage-icons/stage-icon'
 import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
@@ -258,7 +261,11 @@ export function TicketDetailPage() {
   async function handleAction(event: string, body?: Record<string, unknown>): Promise<boolean> {
     if (ticketNo === undefined) return false
 
-    const segment = ACTION_SEGMENTS[event]
+    // A stage no workflow event reaches is entered through its own route.
+    const segment =
+      event === STAGE_ENTERED && selectedStageKey !== null
+        ? `stages/${encodeURIComponent(selectedStageKey)}/enter`
+        : ACTION_SEGMENTS[event]
 
     if (segment === undefined) return false
 
@@ -312,6 +319,11 @@ export function TicketDetailPage() {
       // offline — the colleague reads it again when the network is back.
       if (body?.location !== undefined) {
         setLastError(t('detail.comment.locationNeedsNetwork'))
+        return false
+      }
+      // The press of a stage without a workflow event needs the network.
+      if (event === STAGE_ENTERED) {
+        setLastError(t('detail.escalation.needsNetwork'))
         return false
       }
       // Network error (no ApiError): queue the write offline and show the
@@ -1242,7 +1254,12 @@ export function TicketDetailPage() {
         )
       }
       default: {
-        const segment = selectedAction === null ? undefined : ACTION_SEGMENTS[selectedAction]
+        const segment =
+          selectedAction === null
+            ? undefined
+            : selectedAction === STAGE_ENTERED
+              ? 'stage'
+              : ACTION_SEGMENTS[selectedAction]
 
         if (segment === undefined) {
           return null
@@ -1838,9 +1855,9 @@ export function TicketDetailPage() {
                 {stageButtons.map((button) => (
                   <button
                     key={button.key}
-                    data-testid={`ticket-stage-${button.event}`}
+                    data-testid={`ticket-stage-${button.event ?? button.key}`}
                     className="tile-inner-radius inline-flex min-h-11 items-center gap-2 border border-slate-600 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                    onClick={() => void handleOption(button.event, button.key)}
+                    onClick={() => void handleOption(button.event ?? STAGE_ENTERED, button.key)}
                     type="button"
                   >
                     <StageIcon name={button.icon} />

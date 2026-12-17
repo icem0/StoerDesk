@@ -20,7 +20,7 @@ import { offerTicket } from '../oncall/coupling'
 import { answerAssignment, assignTicket, readAssignTargets, targetExists } from './assignment'
 import { transitionTicket } from './workflow'
 import { applyInternalAction } from './internal-actions'
-import { withStageEntry } from '../escalation/stage-entry'
+import { enterStage, withStageEntry } from '../escalation/stage-entry'
 
 /**
  * Workflow API routes (`PLAN.md` §7, WP-M2-19c).
@@ -248,6 +248,58 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
           )
 
           return reply.code(200).send(result.ticket)
+        } catch (error) {
+          const err = error as { statusCode?: number; code?: string; params?: Record<string, unknown> }
+          if (err.statusCode !== undefined) {
+            return reply.code(err.statusCode).send({ code: err.code, params: err.params })
+          }
+          throw error
+        }
+      },
+    )
+
+    // The button of a stage that no workflow event reaches: the actions of its
+    // matching rules run, the status stays as it is. The conditions are read for
+    // the signed-in user (§20.3, ADR-0089).
+    app.post<{ Params: { ticketNo: string; stageKey: string } }>(
+      '/api/v1/tickets/:ticketNo/stages/:stageKey/enter',
+      { preHandler: requirePermission(database, PERM(PERMISSIONS.ticket.read)) },
+      async (request, reply) => {
+        const actor = request.user
+
+        if (actor === undefined) {
+          return reply.code(401).send({ code: 'session_invalid', params: {} })
+        }
+
+        if (!ticketNoSchema.safeParse(request.params.ticketNo).success) {
+          return reply.code(400).send({ code: 'invalid_request', params: { fields: ['ticketNo'] } })
+        }
+
+        const parsed = stageFieldsBodySchema.safeParse(request.body ?? {})
+        if (!parsed.success) {
+          return reply.code(400).send({ code: 'invalid_request', params: { fields: fieldPaths(parsed.error) } })
+        }
+
+        const [row] = await database
+          .select({ id: tickets.id })
+          .from(tickets)
+          .where(eq(tickets.ticketNo, request.params.ticketNo))
+          .limit(1)
+
+        if (row === undefined) {
+          return reply.code(404).send({ code: 'ticket_not_found', params: { ticketNo: request.params.ticketNo } })
+        }
+
+        try {
+          const fired = await enterStage(
+            database,
+            row.id,
+            request.params.stageKey,
+            parsed.data.fields ?? [],
+            actor.id,
+          )
+
+          return reply.code(200).send({ fired })
         } catch (error) {
           const err = error as { statusCode?: number; code?: string; params?: Record<string, unknown> }
           if (err.statusCode !== undefined) {

@@ -160,12 +160,14 @@ function readTransitionEventKeys(): string[] {
 /**
  * The stages with the events that reach them. The ticket view offers them instead
  * of one button per workflow step (`specs/07-escalation.md` §7.10). There is no
- * status condition: a stage is reachable by its events, the history documents the
- * change (ADR-0027).
+ * status condition: a stage is reachable by its events (or by its own button when
+ * it has none), the history documents the change (ADR-0027).
  */
 export async function readReachableStages(
   database: Db,
-): Promise<{ key: string; names: Record<string, string>; event: string; icon: string | null }[]> {
+): Promise<
+  { key: string; names: Record<string, string>; event: string | null; icon: string | null }[]
+> {
   const stages = await readEscalationStages(database)
 
   return stages.flatMap((stage) => {
@@ -175,9 +177,13 @@ export async function readReachableStages(
 
     const event = stage.reachedBy.find((type) => type in WORKFLOW_EVENT_STATUS)
 
-    return event === undefined
-      ? []
-      : [{ key: stage.key, names: stage.names, event, icon: stage.icon }]
+    // A stage no workflow event reaches has its own button — except the first
+    // stage of the chain, the arrival of the ticket.
+    if (event === undefined && (stage.reachedBy.length > 0 || stage.predecessor === null)) {
+      return []
+    }
+
+    return [{ key: stage.key, names: stage.names, event: event ?? null, icon: stage.icon }]
   })
 }
 
