@@ -33,6 +33,11 @@ import { dispatchEscalationActions } from './actions'
  * and the server refuses the press otherwise (`stage_not_available`). After the
  * press the actions of every matching rule run at once — a status change, a
  * notification, any action of the catalogue, several or none.
+ *
+ * The conditions are read for the **reader** — the signed-in user who opens
+ * the ticket view and presses the button (§20.3, ADR-0089): the leaf
+ * `assignedToMe` stands for the technician of the ticket alone, and the press
+ * of everybody else is refused.
  */
 
 type Db = Database['database']
@@ -156,11 +161,16 @@ async function readRuleFields(database: Db, ruleKeys: readonly string[]) {
   return fields
 }
 
-/** The facts of one ticket as it stands now — the facts of the escalation scan. */
+/**
+ * The facts of one ticket as it stands now — the facts of the escalation scan.
+ * The reader is the signed-in user the press belongs to (§20.3, ADR-0089):
+ * without him the leaf `assignedToMe` never matches.
+ */
 async function readFacts(
   database: Db,
   ticketId: string,
   now: Date,
+  userId: string | null = null,
 ): Promise<EscalationFacts | null> {
   const [ticket] = await database.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1)
 
@@ -180,15 +190,16 @@ async function readFacts(
     resolveReachablePoolIds(database, now),
   ])
 
-  return factsFor(
+  return factsFor({
     ticket,
     events,
     pauses,
     stages,
-    objectRows[0]?.externalType ?? null,
-    now.getTime(),
+    externalType: objectRows[0]?.externalType ?? null,
+    now: now.getTime(),
     staffedPools,
-  )
+    userId,
+  })
 }
 
 function matching(rules: readonly StageRule[], facts: EscalationFacts): StageRule[] {
@@ -200,11 +211,16 @@ function matching(rules: readonly StageRule[], facts: EscalationFacts): StageRul
  * they ask (ADR-0087): a stage without a rule always, a stage with rules when
  * one of them matches. The fields are the actions `capture_text` of the
  * matching rules — the office fills them when it enters the stage.
+ *
+ * The buttons are the buttons of the reader (§20.3, ADR-0089): the conditions
+ * are read for the signed-in user, so a stage whose condition names him stands
+ * for him alone.
  */
 export async function visibleStages(
   database: Db,
   ticketId: string,
   now: Date = new Date(),
+  userId: string | null = null,
 ): Promise<Map<string, StageField[]>> {
   const stages = buttonStages(await readEscalationStageChain(database))
   const [rules, facts] = await Promise.all([
@@ -212,7 +228,7 @@ export async function visibleStages(
       database,
       stages.map((stage) => stage.key),
     ),
-    readFacts(database, ticketId, now),
+    readFacts(database, ticketId, now, userId),
   ])
   const fields = await readRuleFields(
     database,
@@ -242,13 +258,15 @@ export async function visibleStages(
 /**
  * The keys of the stages whose button stands in the ticket view of a ticket:
  * a stage without a rule always, a stage with rules when one of them matches.
+ * The buttons are the buttons of the reader (§20.3).
  */
 export async function visibleStageKeys(
   database: Db,
   ticketId: string,
   now: Date = new Date(),
+  userId: string | null = null,
 ): Promise<Set<string>> {
-  return new Set((await visibleStages(database, ticketId, now)).keys())
+  return new Set((await visibleStages(database, ticketId, now, userId)).keys())
 }
 
 /**
@@ -256,6 +274,10 @@ export async function visibleStageKeys(
  * events enter, each with its matching rules — empty when the events enter no
  * stage. Throws `stage_not_available` (409) when every entered stage has rules
  * and none of them matches: no button of the press stands in the ticket view.
+ *
+ * The check belongs to the reader (§20.3, ADR-0089): the conditions are read
+ * for the signed-in user, so the press of everybody but the technician of the
+ * ticket is refused.
  *
  * A field of the stage that is required and empty refuses the press
  * (`400 field_required`, ADR-0087): the office has to fill the field before the
@@ -267,6 +289,7 @@ export async function prepareStageEntry(
   events: readonly string[],
   now: Date = new Date(),
   values: readonly StageFieldValue[] = [],
+  userId: string | null = null,
 ): Promise<StageEntry[]> {
   const stages = buttonStages(await readEscalationStageChain(database)).filter((stage) =>
     stage.reachedBy.some((type) => events.includes(type)),
@@ -281,7 +304,7 @@ export async function prepareStageEntry(
       database,
       stages.map((stage) => stage.key),
     ),
-    readFacts(database, ticketId, now),
+    readFacts(database, ticketId, now, userId),
   ])
   const entries: StageEntry[] = []
 
@@ -322,12 +345,16 @@ export async function prepareStageEntry(
  * Runs the actions of the rules of an entered stage. The workflow event of the
  * press is the reference of the firing: one firing per press and rule, so a
  * second entry of the same stage later runs the actions again.
+ *
+ * The reader is the signed-in user who pressed the button (§20.3): the
+ * conditions of the actions are read for him.
  */
 export async function fireStageEntry(
   database: Db,
   ticketId: string,
   entry: StageEntry,
   now: Date = new Date(),
+  userId: string | null = null,
 ): Promise<string[]> {
   if (entry.rules.length === 0) {
     return []
@@ -352,7 +379,7 @@ export async function fireStageEntry(
   }
 
   // The facts after the press: a notification names the status the press set.
-  const facts = await readFacts(database, ticketId, now)
+  const facts = await readFacts(database, ticketId, now, userId)
 
   if (facts === null) {
     return []
@@ -395,7 +422,8 @@ export async function fireStageEntry(
  *
  * The values of the fields of the stage (ADR-0087) travel with the press: they
  * are checked before the write and they reach the dispatcher in the payload of
- * the workflow event.
+ * the workflow event. The reader of the press (§20.3, ADR-0089) travels with
+ * them: the conditions of the stage and of its actions are read for him.
  */
 export async function withStageEntry<T>(
   database: Db,
@@ -403,12 +431,13 @@ export async function withStageEntry<T>(
   events: readonly string[],
   write: () => Promise<T>,
   values: readonly StageFieldValue[] = [],
+  userId: string | null = null,
 ): Promise<T> {
-  const entries = await prepareStageEntry(database, ticketId, events, new Date(), values)
+  const entries = await prepareStageEntry(database, ticketId, events, new Date(), values, userId)
   const result = await write()
 
   for (const entry of entries) {
-    await fireStageEntry(database, ticketId, entry)
+    await fireStageEntry(database, ticketId, entry, new Date(), userId)
   }
 
   return result

@@ -47,6 +47,11 @@ type ActionShape = {
   required?: boolean
   /** `true` — „Anpinnen“: the value stands at the top of the ticket view. */
   pinned?: boolean
+  /**
+   * The time the position is visible to the readers of the ticket (§20.2,
+   * ADR-0089) — a `request_location` action.
+   */
+  minutes?: number
   condition: unknown
 }
 
@@ -98,7 +103,9 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         ? action.target.kind
         : action.type === 'notify'
           ? 'user'
-          : 'pool',
+          : action.type === 'request_location'
+            ? 'assigned'
+            : 'pool',
     targetId:
       'target' in action && action.target !== undefined && 'id' in action.target
         ? action.target.id
@@ -110,6 +117,8 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
         : { de: '', en: '' },
     required: 'required' in action ? action.required !== false : true,
     pinned: 'pinned' in action ? action.pinned === true : false,
+    // The visibility of the position (ADR-0089): 30 minutes by default.
+    minutes: 'minutes' in action && action.minutes !== undefined ? action.minutes : 30,
     condition: action.condition,
   }
 }
@@ -184,6 +193,22 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
       key: shape.key,
       type: shape.type,
       target: { kind: shape.targetKind ?? 'pool', id: shape.targetId ?? '' },
+      condition,
+    } as unknown as EscalationActionConfig
+  }
+
+  if (shape.type === 'request_location') {
+    // „Standort teilen“ (ADR-0089, §20.2): the action names the colleague who
+    // is asked for his position and the time his position is visible to the
+    // readers of the ticket. The target `assigned` names the technician of the
+    // ticket and carries no id — the dispatcher reads it when the rule fires.
+    const kind = shape.targetKind ?? 'assigned'
+
+    return {
+      key: shape.key,
+      type: shape.type,
+      target: kind === 'assigned' ? { kind } : { kind, id: shape.targetId ?? '' },
+      minutes: shape.minutes ?? 30,
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -319,7 +344,12 @@ export function EscalationActionEditor({
                                     : entry.key === ''
                                       ? freeActionKey(actions)
                                       : entry.key,
-                                targetKind: type === 'notify' ? 'user' : 'pool',
+                                targetKind:
+                                  type === 'notify'
+                                    ? 'user'
+                                    : type === 'request_location'
+                                      ? 'assigned'
+                                      : 'pool',
                                 targetId: '',
                               }
                             : entry,
@@ -766,6 +796,112 @@ export function EscalationActionEditor({
                       ))}
                     </select>
                   </label>
+                </>
+              ) : null}
+
+              {action.type === 'request_location' ? (
+                <>
+                  {/* „Standort teilen“ (ADR-0089, §20.2): the action asks the
+                      colleagues of its target for their position — the
+                      colleague alone decides. The visibility is the time his
+                      position is shown to the readers of the ticket. */}
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.targetKind')}
+                    <select
+                      data-testid="escalation-location-target-kind"
+                      className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      disabled={!canWrite}
+                      value={action.targetKind ?? 'assigned'}
+                      onChange={(event) => {
+                        const kind =
+                          event.target.value === 'group'
+                            ? 'group'
+                            : event.target.value === 'user'
+                              ? 'user'
+                              : event.target.value === 'assigned'
+                                ? 'assigned'
+                                : 'pool'
+
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, targetKind: kind, targetId: '' }
+                              : entry,
+                          ),
+                        )
+                      }}
+                    >
+                      <option value="assigned">
+                        {t('admin.escalation.action.targetKinds.assigned')}
+                      </option>
+                      <option value="user">{t('admin.escalation.action.targetKinds.user')}</option>
+                      <option value="pool">{t('admin.escalation.action.targetKinds.pool')}</option>
+                      <option value="group">
+                        {t('admin.escalation.action.targetKinds.group')}
+                      </option>
+                    </select>
+                  </label>
+
+                  {action.targetKind === 'assigned' ? (
+                    <p className="text-xs text-slate-500">
+                      {t('admin.escalation.action.targetAssigned')}
+                    </p>
+                  ) : (
+                    <label className="text-xs text-slate-400">
+                      {t('admin.escalation.action.target')}
+                      <select
+                        data-testid="escalation-location-target"
+                        className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                        disabled={!canWrite}
+                        value={action.targetId ?? ''}
+                        onChange={(event) => {
+                          const targetId = event.target.value
+
+                          publish(
+                            actions.map((entry, position) =>
+                              position === index ? { ...entry, targetId } : entry,
+                            ),
+                          )
+                        }}
+                      >
+                        <option value="">{t('admin.escalation.action.targetEmpty')}</option>
+                        {targetsOf(action).map((target) => (
+                          <option key={target.id} value={target.id}>
+                            {target.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <label className="text-xs text-slate-400">
+                    {t('admin.escalation.action.locationMinutes')}
+                    <input
+                      className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
+                      data-testid="escalation-location-minutes"
+                      disabled={!canWrite}
+                      max={1440}
+                      min={1}
+                      step={1}
+                      type="number"
+                      value={action.minutes ?? 30}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, minutes: Number(event.target.value) }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+
+                  <HelpPopover
+                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    topic={t('admin.escalation.action.types.request_location')}
+                    text={t('help:escalation.locationRequest')}
+                  />
                 </>
               ) : null}
 

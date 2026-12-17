@@ -146,4 +146,48 @@ describe.skipIf(testDatabase.status === 'unavailable')('legal API (integration)'
     expect(de.imprint.sections).toHaveLength(1)
     expect(de.imprint.sections[0].paragraphs).toEqual(['Eigener Text', 'Zweiter Absatz'])
   })
+
+  it('answers the effective window of the positions', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/settings/location-retention',
+      headers: { cookie: cookies.office },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ locationMonths: 3 })
+  })
+
+  it('stores the window of the positions and names it in the notice', async () => {
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/admin/legal',
+      headers: { cookie: cookies.admin },
+      payload: { ...complete, retention: { locationMonths: 6 } },
+    })
+    expect(put.statusCode).toBe(200)
+
+    const effective = await app.inject({
+      method: 'GET',
+      url: '/api/v1/settings/location-retention',
+      headers: { cookie: cookies.admin },
+    })
+    expect(effective.json()).toEqual({ locationMonths: 6 })
+
+    const de = (await app.inject({ method: 'GET', url: '/api/v1/public/legal?lang=de' })).json()
+    expect(JSON.stringify(de.privacy)).toContain('Standorte von Kollegen werden 6 Monate')
+
+    // The legal data itself is untouched by the window.
+    expect(de.complete).toBe(true)
+  })
+
+  it('rejects a malformed window', async () => {
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/admin/legal',
+      headers: { cookie: cookies.admin },
+      payload: { ...complete, retention: { locationMonths: 0 } },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().code).toBe('invalid_request')
+  })
 })

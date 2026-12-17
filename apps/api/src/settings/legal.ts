@@ -5,11 +5,13 @@ import {
   DEFAULT_LEGAL_DATA,
   LOG_RETENTION_DAYS,
   PERMISSIONS,
-  legalAdminResponseSchema,
+  legalAdminResponseWithRetentionSchema,
+  legalAdminUpdateSchema,
   legalCompleteness,
   legalDataSchema,
   legalPublicQuerySchema,
   legalPublicResponseSchema,
+  legalRetentionSchema,
   renderImprint,
   renderPrivacy,
   type LegalData,
@@ -23,7 +25,7 @@ import { settings } from '../db/schema'
 import { THROTTLE_RETENTION_DAYS } from '../jobs/privacy-retention'
 import { readChannelConfiguration } from '../notifications/config'
 import { readConsent } from './consent'
-import { readPrivacyRetentionSettings } from './privacy'
+import { readPrivacyRetentionSettings, storePrivacyRetentionSettings } from './privacy'
 
 /**
  * The legal data of the instance (ADR-0081, WP-M56-01).
@@ -94,6 +96,7 @@ export async function readLegalLive(database: Db, env: Env): Promise<LegalLive> 
   return {
     contactRetentionMonths: retention.contactRetentionMonths,
     photoRetentionMonths: retention.photoRetentionMonths,
+    locationRetentionMonths: retention.locationRetentionMonths,
     logRetentionDays: LOG_RETENTION_DAYS,
     auditRetentionDays: AUDIT_RETENTION_DAYS,
     throttleRetentionDays: THROTTLE_RETENTION_DAYS,
@@ -105,12 +108,29 @@ export async function readLegalLive(database: Db, env: Env): Promise<LegalLive> 
 export const settingsLegalRoutes = fp<{ database: Db; env: Env }>(async (app, { database, env }) => {
   const adminAnswer = async (stored: StoredLegal) => {
     const live = await readLegalLive(database, env)
-    return legalAdminResponseSchema.parse({
+    return legalAdminResponseWithRetentionSchema.parse({
       ...stored,
       ...legalCompleteness(stored.data),
       publicNtfy: live.channels.some((c) => c.kind === 'ntfy' && c.host === 'ntfy.sh'),
+      retention: { locationMonths: live.locationRetentionMonths },
     })
   }
+
+  /**
+   * The effective window of the positions (`specs/20-location-sharing.md`
+   * §20.9): the administration sets it under `/admin/legal`, the colleague
+   * reads it before he agrees (§20.6). The right is the one of the own
+   * position — the colleague and the office carry it, the customer never.
+   */
+  app.get(
+    '/api/v1/settings/location-retention',
+    { preHandler: requirePermission(database, PERMISSIONS.ticket.location) },
+    async () => {
+      const live = await readLegalLive(database, env)
+
+      return legalRetentionSchema.parse({ locationMonths: live.locationRetentionMonths })
+    },
+  )
 
   app.get(
     '/api/v1/admin/legal',
@@ -122,16 +142,17 @@ export const settingsLegalRoutes = fp<{ database: Db; env: Env }>(async (app, { 
     '/api/v1/admin/legal',
     { preHandler: requirePermission(database, PERMISSIONS.settings.write) },
     async (request, reply) => {
-      const parsed = legalDataSchema.safeParse(request.body)
+      const parsed = legalAdminUpdateSchema.safeParse(request.body)
       if (!parsed.success) {
         return reply.code(400).send({
           code: 'invalid_request',
           params: { fields: [...new Set(parsed.error.issues.map((i) => i.path.join('.')))] },
         })
       }
+      const { retention, ...data } = parsed.data
       const current = await readLegal(database)
       const value: StoredLegal = {
-        data: parsed.data,
+        data,
         version: current.version + 1,
         updatedAt: new Date().toISOString(),
       }
@@ -139,6 +160,15 @@ export const settingsLegalRoutes = fp<{ database: Db; env: Env }>(async (app, { 
         .insert(settings)
         .values({ key: LEGAL_KEY, value })
         .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } })
+
+      // The window of the positions travels with the legal data (§20.9): the
+      // administration sets it under `/admin/legal`.
+      if (retention !== undefined) {
+        await storePrivacyRetentionSettings(database, {
+          locationRetentionMonths: retention.locationMonths,
+        })
+      }
+
       return adminAnswer(value)
     },
   )

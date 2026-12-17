@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
-import type { DisplaySettingsResponse } from '@stoerdesk/shared'
+import type { CommentLocation, DisplaySettingsResponse } from '@stoerdesk/shared'
 import type { StandardTextLocale } from '@stoerdesk/shared'
 import { isInternalTicketEvent } from '@stoerdesk/shared'
 import type { MeResponse } from '@stoerdesk/shared'
@@ -14,6 +14,8 @@ import { useMe, usePermission } from '../../auth/usePermission'
 import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
 import { OfflineActionBanner } from './offline-action-banner'
+import { CommentLocationAttachment, LocationRequestStatus, LocationSharePanel } from './location-share-panel'
+import { LocationMap } from './location-map'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
 import {
@@ -30,11 +32,13 @@ import {
   ACKNOWLEDGE_RESULTS,
   parseAssignTarget,
   formatObjectAddress,
+  isHistoryReasonKey,
   mapHref,
   DEFAULT_INTERNAL_COMMENT_COLOR,
   textOnColor,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
+import { DetailTile } from '../../components/detail-tile'
 import { StageIcon } from '../../components/stage-icons/stage-icon'
 import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
@@ -50,6 +54,10 @@ import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
  * - Object row: object name + object number side by side, labels above.
  * - Three fields side by side: Erfasser, Meldender, Quelle with labels above.
  * - Description, photos, history follow below.
+ * - Every part of the view stands in the same tile (WP-M72-01): the frame with
+ *   the name of its content in the header row and the content below it — the
+ *   title, the description, the reported faults, the photos and the history
+ *   carry the tile as well, so the page reads as one row of tiles.
  * - The escalation section carries the stages the ticket can still reach as
  *   buttons next to each other (WP-M14-153): the selection was a pulldown, which
  *   a touch screen cannot use well. A click runs the workflow transition of that
@@ -93,6 +101,11 @@ export function TicketDetailPage() {
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
   const [commentConfirmOpen, setCommentConfirmOpen] = useState(false)
   const [internalComment, setInternalComment] = useState(false)
+  /**
+   * The position of the colleague the comment carries (`specs/20-location-sharing.md`
+   * §20.8, ADR-0089, WP-M71-07): `null` — the comment carries no position.
+   */
+  const [commentLocation, setCommentLocation] = useState<CommentLocation | null>(null)
   const [showInternalOverride, setShowInternalOverride] = useState<boolean | null>(null)
   // The colleagues the comment text mentions with `@` (ADR-0085).
   const [mentionIds, setMentionIds] = useState<string[]>([])
@@ -289,6 +302,13 @@ export function TicketDetailPage() {
         setLastError(actionErrorMessage(error.code, error.params))
         return false
       }
+      // A comment with a position needs the network (ADR-0089 decision 10): a
+      // position that is minutes old is of no use, so it is never queued
+      // offline — the colleague reads it again when the network is back.
+      if (body?.location !== undefined) {
+        setLastError(t('detail.comment.locationNeedsNetwork'))
+        return false
+      }
       // Network error (no ApiError): queue the write offline and show the
       // queued notice instead of an error (WP-M5-05). The internal comment
       // keeps its own kind — a queued normal comment would be printed with the
@@ -423,6 +443,20 @@ export function TicketDetailPage() {
   const pinnedFields = ticketQuery.data?.pinnedFields ?? []
   const events = ticketQuery.data?.events ?? []
   const photos = ticketQuery.data?.photos ?? []
+
+  /**
+   * The position of a colleague (`specs/20-location-sharing.md` §20.5–§20.7,
+   * ADR-0089): the ticket carries the request of the position with its state
+   * and — while the visibility lasts — the position of the colleague. The
+   * colleague the request names alone sees the panel with his answer; every
+   * other reader sees the state of the request.
+   */
+  const location = ticketQuery.data?.location ?? null
+  const myLocationRequest =
+    location?.requests.find(
+      (request) => request.userId === me.data?.user?.id && request.status === 'pending',
+    ) ?? null
+
   /** The files of the comments, grouped by the comment that carried them (WP-M73-01). */
   const attachmentsByEvent = new Map<string, NonNullable<typeof ticketQuery.data>['attachments']>()
   for (const attachment of ticketQuery.data?.attachments ?? []) {
@@ -644,8 +678,10 @@ export function TicketDetailPage() {
 
   async function submitComment() {
     const text = req('commentText')
-    // A comment needs a text or at least one file (WP-M73-01).
-    if (text === '' && commentFiles.length === 0) {
+    // A comment carries text, a file or a position — one of them or all of
+    // them (§20.8, WP-M73-01): a comment with a position and without a text is
+    // a valid comment.
+    if (text === '' && commentFiles.length === 0 && commentLocation === null) {
       setLastError(t('detail.errors.fieldRequired'))
       return
     }
@@ -666,15 +702,19 @@ export function TicketDetailPage() {
     // internal as the text (WP-M73-01).
     const attachments = commentFiles.map((file) => ({ name: file.name, dataUrl: file.dataUrl }))
 
-    if (
-      await handleAction(event, {
-        text,
-        ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}),
-        ...(attachments.length > 0 ? { attachments } : {}),
-      })
-    ) {
+    const body = {
+      text,
+      ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}),
+      // The position of the colleague rides with the comment (§20.8).
+      ...(commentLocation === null ? {} : { location: commentLocation }),
+      ...(attachments.length > 0 ? { attachments } : {}),
+    }
+
+    if (await handleAction(event, body)) {
       setNotice(t(internalComment ? 'detail.comment.internalSaved' : 'detail.comment.saved'))
       setInternalComment(false)
+      // The position belongs to the comment that was written (§20.8).
+      setCommentLocation(null)
       setCommentFiles([])
     }
   }
@@ -1490,9 +1530,31 @@ export function TicketDetailPage() {
         </div>
       ) : null}
 
+      {/*
+        The position of a colleague (§20.5–§20.7, ADR-0089): the colleague the
+        request names sees the panel with his answer — the confirmation and the
+        reading of the position; every other reader sees the state of the
+        request. The map of the instance stands under the state — while the
+        visibility lasts; after it the view says „Standort geteilt (nicht mehr
+        sichtbar)“ and the map is gone (§20.7, §20.9, WP-M71-04).
+      */}
+      {location !== null && location.requests.length > 0 ? (
+        <DetailTile label={t('detail.location.title')} testId="ticket-location">
+          {myLocationRequest !== null ? (
+            <LocationSharePanel
+              request={myLocationRequest}
+              ticketNo={ticket.ticketNo}
+              onAnswered={() => void ticketQuery.refetch()}
+            />
+          ) : (
+            <LocationRequestStatus location={location} />
+          )}
+          <LocationMap position={location.position} />
+        </DetailTile>
+      ) : null}
+
       {stornoOpen && renderStornoDialog()}
       {commentConfirmOpen && renderCommentConfirmDialog()}
-
       {lastError !== null && (
         <div
           className="flex items-start gap-3 rounded-lg border border-rose-500/40 bg-rose-900/20 px-3 py-2.5 text-sm text-rose-200"
@@ -1602,23 +1664,9 @@ export function TicketDetailPage() {
 
       {/* Angaben zum Objekt einer Meldung ohne Objekt (ADR-0042) */}
       {ticket.objectInfoText ? (
-        <table className="w-full border-collapse mt-2 rounded-lg border border-slate-700 bg-slate-900/50">
-          <tbody>
-            <tr>
-              <th
-                className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-                scope="col"
-              >
-                {t('detail.field.objectInfo')}
-              </th>
-            </tr>
-            <tr>
-              <td className="text-left text-sm text-slate-200 px-3 py-2">
-                {ticket.objectInfoText}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <DetailTile label={t('detail.field.objectInfo')}>
+          <p className="text-sm text-slate-200">{ticket.objectInfoText}</p>
+        </DetailTile>
       ) : null}
 
       {/* Erfasser / Meldender / Quelle: 3 Spalten × 2 Zeilen (Labelzeile + Wertzeile) */}
@@ -1695,30 +1743,21 @@ export function TicketDetailPage() {
 
       {/* Title */}
       {ticket.title !== null && (
-        <div className="col-span-full">
-          <label className="text-xs text-slate-500 uppercase tracking-wider">
-            {t('detail.field.title')}
-          </label>
+        <DetailTile label={t('detail.field.title')}>
           <p className="text-sm text-slate-200 whitespace-pre-wrap">{ticket.title}</p>
-        </div>
+        </DetailTile>
       )}
 
       {/* Description */}
       {ticket.description !== null && (
-        <div className="col-span-full">
-          <label className="text-xs text-slate-500 uppercase tracking-wider">
-            {t('detail.field.description')}
-          </label>
+        <DetailTile label={t('detail.field.description')}>
           <p className="text-sm text-slate-200 whitespace-pre-wrap">{ticket.description}</p>
-        </div>
+        </DetailTile>
       )}
 
       {/* Faults */}
       {ticket.faultTemplateKeys.length > 0 && (
-        <div className="col-span-full">
-          <label className="text-xs text-slate-500 uppercase tracking-wider">
-            {t('detail.field.faults')}
-          </label>
+        <DetailTile label={t('detail.field.faults')}>
           <div className="flex flex-wrap gap-2">
             {ticket.faultTemplateKeys.map((key) => (
               <span key={key} className="rounded bg-slate-700 px-2 py-1 text-xs text-slate-200">
@@ -1726,15 +1765,12 @@ export function TicketDetailPage() {
               </span>
             ))}
           </div>
-        </div>
+        </DetailTile>
       )}
 
       {/* Photos: image gallery with click-to-enlarge overlay */}
       {photos.length > 0 && (
-        <div className="col-span-full">
-          <label className="text-xs text-slate-500 uppercase tracking-wider mb-2">
-            {t('detail.photos.title')}
-          </label>
+        <DetailTile label={t('detail.photos.title')}>
           <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {photos.map((photo, index) => {
               const url = `${apiBaseUrl}/v1/tickets/${ticketNo}/photos/${photo.id}`
@@ -1771,7 +1807,7 @@ export function TicketDetailPage() {
               )
             })}
           </div>
-        </div>
+        </DetailTile>
       )}
 
       {/* Lightbox: enlarged photo with download link (JS overlay, no new route) */}
@@ -1926,6 +1962,15 @@ export function TicketDetailPage() {
             />
             <CommentAttachmentPicker files={commentFiles} onChange={setCommentFiles} />
             <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
+            {/* The attachment „Standort" (§20.8): the comment carries text, a
+                photo or a position — one of them or all three. */}
+            <div className="mt-3">
+              <CommentLocationAttachment
+                internal={internalComment}
+                attached={commentLocation !== null}
+                onChange={setCommentLocation}
+              />
+            </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
                 {req('commentText').length > 0
@@ -1939,7 +1984,11 @@ export function TicketDetailPage() {
                 data-testid="ticket-escalation-submit"
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent-600 shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                 type="button"
-                disabled={req('commentText') === '' && commentFiles.length === 0}
+                disabled={
+                  req('commentText') === '' &&
+                  commentFiles.length === 0 &&
+                  commentLocation === null
+                }
                 onClick={() => void submitComment()}
               >
                 <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1953,32 +2002,32 @@ export function TicketDetailPage() {
       </div>
 
       {/* History / Verlauf */}
-      <div className="col-span-full">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <label className="text-xs text-slate-500 uppercase tracking-wider">
-            {t('detail.history')}
-          </label>
-          {hasInternalEvents ? (
-            <label className="flex items-center gap-2 text-xs text-slate-400">
-              <input
-                type="checkbox"
-                role="switch"
-                data-testid="history-internal-toggle"
-                checked={showInternal}
-                onChange={(event) => toggleShowInternal(event.target.checked)}
+      <DetailTile
+        label={t('detail.history')}
+        bodyClassName="p-0"
+        actions={
+          hasInternalEvents ? (
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-xs text-slate-400">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  data-testid="history-internal-toggle"
+                  checked={showInternal}
+                  onChange={(event) => toggleShowInternal(event.target.checked)}
+                />
+                <span>{t('detail.historyInternalToggle')}</span>
+              </label>
+              <HelpPopover
+                className={helpTriggerClass}
+                topic={t('detail.historyInternalToggle')}
+                text={t('detail.historyInternalHint')}
               />
-              <span>{t('detail.historyInternalToggle')}</span>
-            </label>
-          ) : null}
-          {hasInternalEvents ? (
-            <HelpPopover
-              className={helpTriggerClass}
-              topic={t('detail.historyInternalToggle')}
-              text={t('detail.historyInternalHint')}
-            />
-          ) : null}
-        </div>
-        <div data-testid="ticket-history" className="border border-slate-700 rounded divide-y divide-slate-700">
+            </div>
+          ) : null
+        }
+      >
+        <div data-testid="ticket-history" className="divide-y divide-slate-700">
           {historyRows.length === 0 ? (
             <p className="p-3 text-slate-400">{t('detail.historyEmpty')}</p>
           ) : (
@@ -2034,7 +2083,7 @@ export function TicketDetailPage() {
                 </div>
                 <div className="flex-1">
                   <div className="text-sm font-medium text-slate-200">
-                    {t(`status.events.${event.type}`) ?? event.type}
+                    {t(`status.events.${event.type}`, { defaultValue: event.type })}
                   </div>
                   <div className="text-xs text-slate-400">
                     {event.actorKind === 'user'
@@ -2053,20 +2102,38 @@ export function TicketDetailPage() {
                         : typeof event.payload.stageName === 'string'
                           ? event.payload.stageName
                           : chainName(stageKey)
-                    const text =
+                    const rawText =
                       typeof event.payload.text === 'string'
                         ? event.payload.text
                         : typeof event.payload.reason === 'string'
                           ? event.payload.reason
                           : null
+                    /**
+                     * A machine key of the workflow gets the text of the interface
+                     * (WP-M72-01) — the offer of the readiness that ran out is
+                     * written as `oncall_timeout`. The free text of a colleague
+                     * stays as it was written.
+                     */
+                    const text =
+                      rawText === null
+                        ? null
+                        : isHistoryReasonKey(rawText)
+                          ? t(`detail.reasons.${rawText}`)
+                          : rawText
                     const details =
                       event.type === 'notification_sent' ||
                       event.type === 'notification_failed'
                         ? notificationDetails(event.payload)
                         : null
                     const hasText = text !== null && text.trim() !== ''
+                    /**
+                     * The position the comment carries (`specs/20-location-sharing.md`
+                     * §20.8, ADR-0089, WP-M71-07): the attachment rides with the
+                     * comment — the office sees it next to the comment.
+                     */
+                    const position = event.location ?? null
 
-                    if (!hasText && stage === null && details === null) {
+                    if (!hasText && stage === null && details === null && position === null) {
                       return null
                     }
 
@@ -2108,6 +2175,20 @@ export function TicketDetailPage() {
                             )}
                           </p>
                         )}
+                        {position !== null ? (
+                          <p className="mt-1 text-xs text-slate-400" data-testid="history-comment-location">
+                            <a
+                              className="underline decoration-dotted underline-offset-2"
+                              href={mapHref(`${position.latitude}, ${position.longitude}`)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {t('detail.comment.locationInHistory', {
+                                coordinates: `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
+                              })}
+                            </a>
+                          </p>
+                        ) : null}
                       </>
                     )
                   })()}
@@ -2125,7 +2206,7 @@ export function TicketDetailPage() {
             </>
           )}
         </div>
-      </div>
+      </DetailTile>
 
       <OfflineActionBanner
         rows={rows}

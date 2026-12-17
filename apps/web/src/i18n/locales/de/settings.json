@@ -411,6 +411,7 @@
           "systemType": "Anlagentyp",
           "objectExternalType": "Externer Objekttyp",
           "assigned": "Zugewiesen",
+          "assignedToMe": "Zugewiesener Techniker = angemeldeter Benutzer",
           "paused": "Pausiert",
           "deadlinePercent": "Frist in %",
           "elapsedMinutes": "Verstrichene Minuten",
@@ -505,7 +506,8 @@
           "assign": "Ticket zuweisen",
           "notify_reporter": "Meldung an den Melder",
           "readiness_note": "Bereitschaftslage notieren",
-          "capture_text": "Text erfassen"
+          "capture_text": "Text erfassen",
+          "request_location": "Standort teilen"
         },
         "number": "Aktion #{{number}}",
         "channels": "Kanäle",
@@ -548,6 +550,7 @@
         "add": "Aktion hinzufügen",
         "remove": "Aktion #{{number}} entfernen",
         "visibility": "Sichtbarkeit",
+        "locationMinutes": "Sichtbarkeit (Minuten)",
         "visibilityNormal": "Normal (Kunde sieht sie)",
         "visibilityInternal": "Intern",
         "statusTargetNone": "Status wählen …"
@@ -1198,6 +1201,7 @@
         "controller": "Verantwortlicher (Datenschutz)",
         "dpo": "Datenschutzbeauftragter",
         "authority": "Aufsichtsbehörde (Beschwerderecht)",
+        "retention": "Speicherdauer",
         "extra": "Weitere Zeilen im Impressum"
       },
       "fields": {
@@ -1236,6 +1240,9 @@
         "authority": {
           "name": "Aufsichtsbehörde für den Datenschutz",
           "url": "Website der Behörde"
+        },
+        "retention": {
+          "locationMonths": "Positionen von Kollegen (Monate nach Abschluss der Meldung)"
         }
       },
       "sameAsProvider": "Der Verantwortliche ist der Anbieter",
@@ -1255,6 +1262,7 @@
       "readOnly": "Nur lesen: Ändern braucht das Recht, Einstellungen zu schreiben.",
       "errors": {
         "invalid_request": "Eine Angabe ist ungültig (E-Mail oder Adresse prüfen).",
+        "invalidRetention": "Die Speicherdauer der Positionen muss eine ganze Zahl von mindestens einem Monat sein.",
         "unknown": "Speichern fehlgeschlagen."
       },
       "preview": "Vorschau",
@@ -1293,6 +1301,7 @@
       "ticket_photo_read": "Fotos ansehen",
       "ticket_photo_write": "Fotos hochladen",
       "ticket_customer_read": "Tickets des Kunden sehen",
+      "ticket_location": "Eigenen Standort teilen",
       "object_read": "Objekte lesen",
       "object_write": "Objekte bearbeiten",
       "object_delete": "Objekte löschen",

@@ -51,8 +51,8 @@ describe('default roles', () => {
   it('grants admin every permission and keeps the matrix sizes of specs/01 §3.3', () => {
     const sizes: Record<SystemRoleKey, number> = {
       reporter_internal: 8,
-      office: 19,
-      oncall: 15,
+      office: 20,
+      oncall: 16,
       manager: 12,
       admin: PERMISSION_KEYS.length,
       customer: 2,
@@ -140,6 +140,22 @@ describe('default roles', () => {
       }
 
       expect(DEFAULT_ROLES[roleKey]).not.toContain(PERMISSIONS.ticket.internalComment)
+    }
+  })
+
+  it('grants the own position to the roles of the house, never to the customer (ADR-0089)', () => {
+    expect(DEFAULT_ROLES.admin).toContain(PERMISSIONS.ticket.location)
+    expect(DEFAULT_ROLES.office).toContain(PERMISSIONS.ticket.location)
+    // The technician of the readiness answers the request of the workflow —
+    // without the right he could not answer it at all (WP-M71-04).
+    expect(DEFAULT_ROLES.oncall).toContain(PERMISSIONS.ticket.location)
+
+    for (const roleKey of SYSTEM_ROLE_KEYS) {
+      if (roleKey === 'admin' || roleKey === 'office' || roleKey === 'oncall') {
+        continue
+      }
+
+      expect(DEFAULT_ROLES[roleKey]).not.toContain(PERMISSIONS.ticket.location)
     }
   })
 })

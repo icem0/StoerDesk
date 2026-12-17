@@ -9,9 +9,12 @@ import {
 } from '@stoerdesk/shared'
 import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 
+import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
+import { tileCapabilityFor } from '../maps/tiles'
 import { isReportSuspicious, recordReportAttempt } from './spam'
+import { readPublicLocation } from './status'
 import { isClosedTicketStatus } from './status-service'
 
 /**
@@ -25,6 +28,11 @@ import { isClosedTicketStatus } from './status-service'
  * reporter) and a **comment** on such a ticket. The comment is an append-only
  * event like every comment; the office sees its source (`object_qr`), the
  * public view shows its text without the contact of the author.
+ *
+ * Since WP-M71-05 the view carries the position of a colleague as well — only
+ * while the visibility lasts (`specs/20-location-sharing.md` §20.7, ADR-0089):
+ * the sentence of the public page („Der Techniker ist unterwegs“) and the
+ * marker. The answer of a capability token never enters a shared cache.
  *
  * SEC-004 keeps its force for the path of §7.8.2: the `status_token` of a
  * foreign ticket is still the only way to a ticket of another object.
@@ -102,10 +110,15 @@ function commentText(payload: unknown): { text: string; faultTemplateKeys: strin
 
 /**
  * The public view of an open ticket of the object (§7.10.3).
+ *
+ * The answer carries the **capability of the public tile route** (§20.9,
+ * WP-M71-05b) while the position is visible: the page has no session, so it
+ * needs the capability to ask for the tiles of the map.
  */
 export async function readObjectTicket(
   database: Db,
   input: { qrToken: string; ticketNo: string },
+  secret: string,
 ): Promise<PublicObjectTicket> {
   const { ticket } = await resolveOpenTicket(database, input.qrToken, input.ticketNo)
 
@@ -126,6 +139,8 @@ export async function readObjectTicket(
     .where(and(eq(ticketEvents.ticketId, ticket.id), eq(ticketEvents.type, 'comment')))
     .orderBy(asc(ticketEvents.createdAt), asc(ticketEvents.id))
 
+  const location = await readPublicLocation(database, ticket.id)
+
   return publicObjectTicketSchema.parse({
     ticketNo: ticket.ticketNo,
     status: ticket.status,
@@ -135,6 +150,16 @@ export async function readObjectTicket(
       type: event.type,
       at: event.createdAt.toISOString(),
     })),
+    // The position rides with the answer — only while the visibility lasts
+    // (§20.7, WP-M71-05).
+    location,
+    // The capability of the public tile route rides with it: the page asks
+    // for the tiles of the map only while the position is visible (§20.9,
+    // WP-M71-05b).
+    tileCapability:
+      location === null
+        ? null
+        : tileCapabilityFor(ticket.id, new Date(location.visibleUntil), secret),
     comments: comments.map((comment) => {
       const content = commentText(comment.payload)
 
@@ -231,10 +256,11 @@ export async function addObjectComment(
 
 export type ObjectTicketRouteOptions = {
   database: Db
+  env: Env
 }
 
 export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
-  async (app, { database }) => {
+  async (app, { database, env }) => {
     app.get<{ Params: { token: string; ticketNo: string } }>(
       '/api/v1/public/objects/:token/tickets/:ticketNo',
       async (request, reply) => {
@@ -247,12 +273,19 @@ export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
           })
         }
 
-        const ticket = await readObjectTicket(database, {
-          qrToken: request.params.token,
-          ticketNo: ticketNo.data,
-        })
+        const ticket = await readObjectTicket(
+          database,
+          {
+            qrToken: request.params.token,
+            ticketNo: ticketNo.data,
+          },
+          env.SESSION_SECRET,
+        )
 
-        return reply.code(200).send(ticket)
+        // The answer is addressed by a capability token and carries the
+        // position of a colleague (§20.7) — no shared cache (the CDN in front
+        // of the stack) may store a copy of it.
+        return reply.code(200).header('cache-control', 'no-store').send(ticket)
       },
     )
 

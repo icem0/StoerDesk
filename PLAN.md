@@ -790,6 +790,10 @@ Requirements:
   set language only; the actions of the row sit behind one `…` button and the
   edit shows the key and every translation (ADR-0043),
 - all text through i18n,
+- every part of the ticket view stands in the **same tile**: the frame with the
+  name of its content in the header row and the content below it — the object
+  row, the row of the people of a report, the title, the description, the
+  reported faults, the photos and the history (WP-M72-01),
 - the menu of the settings is single-column: every entry carries a symbol and a
   short description, a search field filters name and description, the sections
   never fold away — every entry stands visible; work surfaces live in the header
@@ -936,6 +940,18 @@ explanation. Offline is a core feature and appears early.
 | **43** | The customer portal is switched on: the administration decides in `/admin/customers` whether the instance has a customer portal and whether a customer may register himself — both are off by default, and the registration stays locked while the mailbox of the instance is not cleanly set up (ADR-0062, WP-M43-01 … WP-M43-04)                                                                                                                                                                                                                                                                                                                                                                                       | the portal of the customer is off until the office switches it on, a customer may sign in only then, and the registration of a customer works only with a cleanly set up mailbox — a mailbox without host, sender or password keeps the registration locked                                                                                                                                      |
 | **44** | The explanations of the escalation administration stand behind the ⓘ of their place: the always-visible paragraphs of `/admin/escalation` move into the panels of the mechanism of ADR-0060, the intro into the panel of the page-level ⓘ (WP-M44-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | no explanation paragraph of the escalation page is always visible; every one opens with a tap, a mouse and a keyboard beside the thing it explains, in a text one step bigger than the meta text of the page                                                                                                                                                                                     |
 | **45** | The waiting clock of an escalation rule is a condition (ADR-0064): the leaf `timer_expired` names a start value and a delay per priority (or a percent of the timeline); the rule fields `reference`/`minutes`/`percent` and the frame „Zeitliche Abfolge“ are gone, installed rules are migrated with `0069` and the administration offers the timer in the condition builder (WP-M45-00 … WP-M45-04)                                                                                                                                                                                                                                                                                                                   | a stage rule shows its condition and its actions only — the timer, when the rule has one, sits in the condition with its start value and its delay per priority; once the timer expired the rule fires exactly once and the actions run; a rule without a timer waits with zero delay from its predecessor                                                                                       |
+| **46** | The escalation administration saves a draft (specs/13-ui.md §14.14): no field of the stage tab sends a request on its own, „Speichern“ validates the draft and saves stages and rules one after the other, and the two writers of the configuration serialize on one advisory lock (WP-M46-01); the channel settings save what was typed (WP-M46-02), „open“ follows the final flag of the status (WP-M46-03, WP-M46-04), the German locale is German (WP-M46-05) and the public entry asks once (WP-M46-06); the readiness planning keeps its free days, its range and its technician (WP-M46-08 … WP-M46-12)                                                                                                                                                                                                             | typing in the stage tab sends no request, an invalid draft sends nothing and marks its field, and concurrent writes of the configuration answer `200` only                                                                                                                                                                                                                                       |
+| **62** | The ticket view names the contact and the way to the object: the detail answer carries the address of the object, the view shows the phone (`tel:`) and the e-mail (`mailto:`) of the reporter as one tap and links the address into the map app of the device — Apple Maps on iOS/macOS, Google Maps otherwise (WP-M62-01)                                                                                                                                                                                                                                                                                                                             | the contact of the reporter is a working `tel:` and `mailto:` link, the address opens the map app of the device in a new tab, and an object without an address shows no dead link                                                                                                                                                                                                                |
+| **63** | The workflow stage asks what the administration configured: the action „Text erfassen“ names a field per language, the button of the stage asks it and the history carries the value; the hardcoded input of the work order is gone and the stage of the work order names the action (WP-M63-01 … WP-M63-03)                                                                                                                                                                                                                            | the office fills the fields of the stage it enters and the value stands in the history as „Auftragsnummer: 0815“; the input of the work order is gone and every stage asks what its rule defines                                                                                                                                                                                                                                    |
+| **64** | The size of the photo stays in its tile: the bar with the size of a photo lies over the image of the ticket and never over the page (WP-M64-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | the size bar of a photo of the ticket detail page lies over its image and not as a black band over the page                                                                                                                                                                                                                                                            |
+| **65** | The refusal is a stage of the workflow: the default chain carries the stage „Ablehnen“ reached by `declined`, the administration chooses the workflow action of a stage, the ticket view shows only the stages of the workflow (WP-M65-01) | the section „Eskalation & Aktionen“ carries no hard-coded button; „Ablehnen“ stands while the ticket is offered or assigned and only while its stage is active |
+| **66** | The status text and colour everywhere: every status has a fixed keyword, a name per language and a colour in the administration, every page draws the status as one badge from it, the colour of a workflow stage is gone (WP-M66-01 … WP-M66-05) | the list, the ticket view, the wall display and the public pages show a status in the name and colour of `/admin/statuses`; a change there shows on every page; the workflow administration offers no stage colour |
+| **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02) | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere |
+| **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04) | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open |
+| **69** | The readiness answers first: the answer block with the offers and an empty list keeps its place, the own shifts stand above the calendar, every long list stays bounded and the weekly plan adds an overlapping shift by hand (WP-M69-01) | the offered or assigned shift is found and answered at the top of `/oncall` without a search, the plan stays reachable without a long scroll, and a second technician of the same hours can be planned in the same pool |
+| **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088) | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended` |
+| **71** | The position of a colleague: the action „Standort teilen“ asks a technician for his position in the rule of a stage, the colleague decides on his phone, the office and the QR-code reader of the ticket see the request and the answer, and the map of the instance draws the position (WP-M71-01 … WP-M71-07, ADR-0089) | the office configures the action in the rule of a stage, the colleague is asked over his channels, nothing is read without his tap, and the position stands in the ticket and on the map of the instance |
+| **72** | The ticket view speaks German and stands in tiles: the history names the event and the reason of the workflow in the language of the interface, and every part of the view — the title, the description, the reported faults, the photos and the history — stands in the same tile (WP-M72-01) | the history of a ticket shows no machine key of the workflow, and every part of the ticket view carries the frame with the name of its content |
 | **46** | The escalation administration saves a draft (specs/13-ui.md §14.14): no field of the stage tab sends a request on its own, „Speichern“ validates the draft and saves stages and rules one after the other, and the two writers of the configuration serialize on one advisory lock (WP-M46-01); the channel settings save what was typed (WP-M46-02), „open“ follows the final flag of the status (WP-M46-03, WP-M46-04), the German locale is German (WP-M46-05) and the public entry asks once (WP-M46-06); the readiness planning keeps its free days, its range and its technician (WP-M46-08 … WP-M46-12)                                                                                                           | typing in the stage tab sends no request, an invalid draft sends nothing and marks its field, and concurrent writes of the configuration answer `200` only                                                                                                                                                                                                                                       |
 | **62** | The ticket view names the contact and the way to the object: the detail answer carries the address of the object, the view shows the phone (`tel:`) and the e-mail (`mailto:`) of the reporter as one tap and links the address into the map app of the device — Apple Maps on iOS/macOS, Google Maps otherwise (WP-M62-01)                                                                                                                                                                                                                                                                                                                                                                                              | the contact of the reporter is a working `tel:` and `mailto:` link, the address opens the map app of the device in a new tab, and an object without an address shows no dead link                                                                                                                                                                                                                |
 | **63** | The workflow stage asks what the administration configured: the action „Text erfassen“ names a field per language, the button of the stage asks it and the history carries the value; the hardcoded input of the work order is gone and the stage of the work order names the action (WP-M63-01 … WP-M63-03)                                                                                                                                                                                                                                                                                                                                                                                                             | the office fills the fields of the stage it enters and the value stands in the history as „Auftragsnummer: 0815“; the input of the work order is gone and every stage asks what its rule defines                                                                                                                                                                                                 |
@@ -953,6 +969,222 @@ Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
 
 ### Current state and open backlog
+
+**Phase 72 is running (WP-M72-01).** The owner looked at the history of a
+ticket and read three lines where two should have been German: the event type
+`offer_escalated` — the offer of the readiness that ran out — and the reason
+`oncall_timeout` the workflow wrote into its payload. Both are machine keys
+that reached the office untranslated; the office reads the history of every
+ticket. The second part of the request was the look of the view: everything
+under the tickets stands in a tile, the description, the reported faults and
+the history did not. The package gives the history its texts (the name of the
+event type and the text of a machine reason — the free text of a colleague
+stays as it was written) and the view one frame for every part of it: the
+tile `DetailTile` carries the name of its content in the header row, and the
+title, the description, the reported faults, the photos, the information about
+an object without one and the history stand in it.
+
+**Phase 71 is closed (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for a
+position of a colleague in the ticket: an action under „Workflow“ named
+„Standort teilen“, a stage named „Standort freigeben“, a map of OpenStreetMap in
+the ticket — „aber nur wenn er das aktiviert!“. The instance knew none of the
+three: the catalogue of the actions had no action that asks a person for
+something, the ticket stored no position (`objectLocation` is the address of the
+object, not a position of a person) and the app answered with
+`default-src 'self'`, so an embedded OpenStreetMap frame or a tile from
+`tile.openstreetmap.org` was blocked by the policy of the app. **ADR-0089**
+decided and the phase built it:
+
+- the request for a position is the action `request_location` of the catalogue
+  (§7.5), offered in the rule of every stage like `capture_text` (ADR-0087); the
+  stage „Standort freigeben“ is a stage like every other one and the office
+  adds it to the chain,
+- **who sees the button is a condition**: the new leaf `assignedToMe`
+  („Zugewiesener Techniker = angemeldeter Benutzer“) lets only the technician of
+  the ticket press the stage, and the minute scan of the escalation fires
+  nothing,
+- the colleague decides — a confirmation names the visibility (30 minutes), the
+  deadline and the circle of recipients, the browser asks for the permission,
+  and nothing is read without his tap; a position is a snapshot and never a
+  track (a PWA cannot track in the background, native apps are out of scope per
+  §1),
+- the map is served by the instance (a proxy of the API fills the tiles of a
+  configured source), so the tile server never sees the browser of the reader
+  and the CSP of the app stays untouched; the public page carries a short-lived
+  capability of the ticket and asks only the tiles around the visible position,
+- **everybody who may see the ticket sees the position while it is visible —
+  the reporter over the QR code included**, and the confirmation names this
+  circle,
+- there is **one** deadline for the deletion: it is set under `/admin/legal` and
+  counts from the closing of the ticket,
+- a comment can carry a position as well — text, photo or position, and the
+  switch „nur intern“ applies to all of them.
+
+The phase was split into eight packages: the action and the request
+(WP-M71-01), the condition that names the technician (WP-M71-02), the answer of
+the colleague on his phone (WP-M71-03), the map of the instance (WP-M71-04), the
+public view of the QR code (WP-M71-05), the map of the public page
+(WP-M71-05b), the deadline (WP-M71-06) and the position in the comment
+(WP-M71-07). The security audit of the phase stands in `docs/SECURITY-PLAN.md`
+— no new finding.
+
+**WP-M71-01 — the request for a position is an action of the workflow.** The
+action `request_location` joins the catalogue of the actions (§7.5) and is
+offered in the rule of **every** stage: it names the target of the colleagues
+who are asked (a technician, a readiness pool, a user group or the technician
+of the ticket) and the visibility of the position in minutes (30 by default).
+The action writes a **request**, never a position: the tables
+`location_requests` and `locations` (migration `0104`) hold the request of the
+workflow and the position the colleague shares after his tap, the new
+permission `ticket.location` is the right to share **his own** position, and
+the dispatcher writes one request per colleague with the task in his inbox. The
+answer of the colleague, the map, the public view and the position in a comment
+are the packages WP-M71-03 … WP-M71-07.
+
+**WP-M71-02 — the condition names the technician of the ticket.** The action
+of WP-M71-01 is free to configure for everybody; **who sees the button is a
+condition**. The new leaf `assignedToMe` („Zugewiesener Techniker = angemeldeter
+Benutzer“) matches when the signed-in user is the technician of the ticket
+(`tickets.assigned_user_id`): the button of the stage stands for him alone, and
+the server refuses the press of everybody else with `409 stage_not_available`
+(ADR-0073). The leaf needs the fact `assignedUserId` of the facts of the
+escalation — the press of a stage knows the signed-in user, the minute scan
+does not: without the fact the leaf never matches, so a rule with the leaf
+fires through the press of the assigned technician and through nothing else.
+The facts of the escalation carry the ticket, not the reader: `factsFor` takes
+the reader as one option of its parameters, and the stages of the ticket view
+(`visibleStages`) and the press of a stage (`prepareStageEntry`,
+`withStageEntry`) take the id of the signed-in user. The administration offers
+the leaf like every other field of §7.4.
+
+**WP-M71-03 — the colleague shares his position.** The request of the workflow
+exists (WP-M71-01) and the button stands for the assigned technician
+(WP-M71-02); this package builds the **answer**. The three routes of the
+position are live: `GET /api/v1/tickets/:ticketNo/location` answers the
+request of the ticket with its state, the deadline, the time of the answer and
+— while the visibility lasts — the position (`ticket.read`);
+`POST /api/v1/tickets/:ticketNo/location/share` takes the answer of the
+colleague with the position and `POST /api/v1/tickets/:ticketNo/location/decline`
+his refusal (`ticket.location`). The colleague alone decides: another colleague
+gets `403 forbidden`, a request that was answered or whose deadline is past
+`409 location_request_closed`, a ticket without a request
+`404 location_request_not_found`. The share and the refusal write the state of
+the request and an **internal** entry into the history of the ticket („Standort
+geteilt von …“ / „Standort nicht freigegeben von …“) — the numbers never reach
+the history, and the share is an entry of the protocol of the instance as well.
+The ticket view carries the request of the position with its state: the
+colleague the request names sees the panel with „Standort freigeben“ and „Nicht
+freigeben“, the press of the first button opens the **confirmation** — the
+visibility, the deletion deadline and the circle of recipients („für alle, die
+das Ticket sehen dürfen — auch für die Betrachter über den QR-Code“) — and only
+after his consent does the app read the position with
+`navigator.geolocation.getCurrentPosition`; a refusal of the browser, a timeout
+and an error of the device lead to the refusal path, nothing is sent. Every
+other reader sees the state of the request: „wartet auf die Freigabe“ with the
+deadline, „freigegeben um …“, „nicht freigegeben“ und „keine Antwort“. The map
+(WP-M71-04), the public view (WP-M71-05), the deadline (WP-M71-06) and the
+position in a comment (WP-M71-07) follow.
+
+**WP-M71-04 — the map of the instance.** The position of the colleague stands
+on a map — the map of the **instance**, not of a third party (ADR-0089). The
+tiles come from a **proxy of the API** (`GET /api/v1/maps/tiles/:z/:x/:y.png`):
+the server fetches them from the configured source (`MAP_TILE_URL` with `{z}`,
+`{x}` and `{y}`, `MAP_TILE_ATTRIBUTION`, `MAP_TILE_USER_AGENT`) and answers
+them as its own file. The CSP of the app therefore stays `default-src 'self'`
+— no `frame-src` and no `img-src` for a foreign host — and the source never
+sees the address of the reader. The route checks the three numbers (the zoom
+level 0…19, the column and the row in the range of the zoom level) and never
+proxies an arbitrary address: only the template of the source is filled. The
+tile stays in the memory of the process for ten minutes, and the answer
+carries the attribution of the source as a header. Without a source the route
+answers `404 map_disabled` and the ticket view shows the link „Karte öffnen“
+into the map app of the device only (Apple Maps on iOS/macOS, Google Maps
+otherwise — the way of WP-M62-01). The component of the map needs no library
+of its own: it computes the tile of the position (Web Mercator, zoom 16), draws
+the tiles as `<img>` elements of the same origin, the marker and the circle of
+the accuracy and places the attribution of the source; a broken tile leaves
+the attribution and the link. **The technician of the readiness carries the
+permission `ticket.location` now** — without the right to share his own
+position he could not answer the request of the workflow at all; the matrix of
+`specs/01-rbac.md` §3.3 and the count of the rights follow. The public view of
+the QR code (WP-M71-05), the deadline (WP-M71-06) and the position in a
+comment (WP-M71-07) follow.
+
+**WP-M71-05 — the QR-code user sees the position too.** The circle of
+recipients of a position is every reader of the ticket — the reporter of the
+fault over the QR code included (ADR-0089 decision 7, §20.7). The public
+answer of a ticket therefore carries the position as the field `location`: the
+coordinates, the accuracy of the browser and the time until the position is
+visible (`publicTicketLocationSchema`). The public route delivers it **only**
+while `visible_until` lies ahead: after it the answer keeps the sentence of the
+public page and loses the coordinates — not even in the history of the public
+page. The event type `location_shared` joins `PUBLIC_TICKET_EVENT_TYPES` and
+keeps its internal framing in the house (`INTERNAL_TICKET_EVENT_TYPES`): the
+entry of the history names the colleague, the public answer is the sentence
+„Der Techniker ist unterwegs“. The name of the colleague and the request of
+the workflow never reach the public answer, and the answers of the capability
+tokens stay out of the shared cache (`cache-control: no-store` — the narrow
+ticket view of an object gets the header now as well). The public pages have
+no session, and the route of the tiles needs `ticket.read`: they show the
+marker of the position with the link into the map app of the device. The
+position in a comment (WP-M71-07) follows.
+
+**WP-M71-05b — the public page shows the map too.** The public pages have no
+session, and the route of the tiles needs the permission `ticket.read`: they
+showed the marker of the position with the link into the map app of the device
+and no map. The public answers now carry the field `tileCapability` — a
+**short-lived capability** of the ticket: an HMAC over the ticket and the
+deadline of the visibility of its position, signed with the secret of the
+instance (the pattern of the iCal token) and compared with `timingSafeEqual`.
+The new route `GET /api/v1/public/map-tiles/:capability/:z/:x/:y.png` serves
+**only the tiles around the visible position** — a window of a few tiles per
+zoom level: a capability is no open tile proxy for the internet. The tile
+comes from the same source and the same cache as the internal route, and the
+answer carries the attribution of the source and `cache-control: no-store`.
+The capability stands in the answer **only while the position is visible**:
+after the deadline the page keeps the marker and the link and asks for no
+tile. Every failure of the route answers the same `404
+tile_capability_invalid` — a malformed, a forged and an expired capability, a
+ticket without a visible position and a tile outside the window — so the route
+tells a caller neither whether a ticket exists nor where the position of the
+colleague lies. The capability never enters a log line: the framework writes
+no request line for the route, and the protocol of the instance records the
+route pattern and never the URL. The position in a comment (WP-M71-07)
+follows.
+
+**WP-M71-06 — the deadline of the positions.** There is **one** deadline for the
+positions of the colleagues (§20.9, ADR-0089 decision 8): the administration
+sets it under `/admin/legal` — the group „Speicherdauer“ with the field
+„Positionen von Kollegen (Monate nach Abschluss der Meldung)“ writes the
+setting `privacy.location_retention_months` (default 3 months). The window
+counts from the **closing of the ticket**, the start the other windows of the
+instance use: the daily retention run deletes the positions and the requests of
+the workflow of a closed ticket after the window (`locationsDeleted` in the log
+line), an open ticket keeps its position. The generated privacy notice names the
+window in its retention section, and the confirmation of the colleague on his
+phone names the **effective** value of the instance — the route
+`GET /api/v1/settings/location-retention` answers it — and not the constant of
+the contract.
+
+**WP-M71-07 — the position as an attachment of a comment.** The comment of a
+ticket carries text, a photo or a position — one of them or all three (§20.8,
+ADR-0089 decision 9). The body of a comment takes the optional field
+`location` (the coordinates, the accuracy and the time the browser read the
+position), and a comment with a position and **without a text** is a valid
+comment. The service writes the position into `locations` — without a request
+of the workflow — and the comment into the history, in one transaction; the
+comment names the position it carries (`locationId` in the payload), and the
+detail answer of the ticket hands the position to the readers of the comment.
+The switch „nur intern“ (ADR-0034) applies to **everything** the comment
+carries: the position of an internal comment stays in the house — it is no
+public event and no position for the customer — while the position of a normal
+comment reaches everybody who may see the ticket, the reporter over the QR code
+included. The comment area carries the attachment „Standort“ next to the text:
+the press opens the **confirmation** — the visibility, the storage time (the
+effective window of the instance) and the consent of the colleague — and only
+after it does the app read the position with the browser; a refusal of the
+browser, a timeout and an error of the device attach nothing. A comment with a
+position needs the network: it is never queued offline (ADR-0089 decision 10).
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

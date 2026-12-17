@@ -97,7 +97,7 @@ export function conditionValue(field: string, operator: string, raw: string | st
     return entries.map((entry) => entry.trim()).filter((entry) => entry !== '')
   }
 
-  if (field === 'assigned' || field === 'paused') {
+  if (field === 'assigned' || field === 'paused' || field === 'assignedToMe') {
     return String(raw).trim().toLowerCase() === 'true'
   }
 
@@ -184,7 +184,7 @@ export function EscalationConditionBuilder({
 
   /** The selectable values of a closed field, translated for the interface language. */
   function valueOptions(field: string): { key: string; label: string }[] | undefined {
-    if (field === 'assigned' || field === 'paused') {
+    if (field === 'assigned' || field === 'paused' || field === 'assignedToMe') {
       return [
         { key: 'true', label: t('admin.escalation.condition.boolean.true') },
         { key: 'false', label: t('admin.escalation.condition.boolean.false') },

@@ -116,3 +116,44 @@ describe('the timer of the condition builder', () => {
     expect((screen.getByLabelText('Operator') as HTMLSelectElement).disabled).toBe(true)
   })
 })
+
+/**
+ * The leaf that names the technician of the ticket (§20.3, ADR-0089): the
+ * button of the stage stands for the signed-in user when he is the technician
+ * of the ticket. The administration offers the leaf like every other field.
+ */
+describe('the leaf that names the technician of the ticket', () => {
+  it('knows the leaf and its operators from the shared contract', () => {
+    expect(conditionFields()).toContainEqual({
+      field: 'assignedToMe',
+      operators: ['eq', 'ne'],
+    })
+  })
+
+  it('offers the leaf with its name in the language of the interface', () => {
+    renderBuilder({ all: [{ field: 'priority', operator: 'eq', value: 'normal' }] })
+
+    const fields = screen.getByLabelText('Feld') as HTMLSelectElement
+    const option = within(fields).getByRole('option', {
+      name: 'Zugewiesener Techniker = angemeldeter Benutzer',
+    })
+
+    expect((option as HTMLOptionElement).value).toBe('assignedToMe')
+  })
+
+  it('edits the value of the leaf as a boolean', () => {
+    const onCondition = renderBuilder({
+      all: [{ field: 'assignedToMe', operator: 'eq', value: true }],
+    })
+
+    const value = screen.getByLabelText('Wert') as HTMLSelectElement
+
+    expect((value as HTMLSelectElement).value).toBe('true')
+
+    fireEvent.change(value, { target: { value: 'false' } })
+
+    expect(onCondition).toHaveBeenLastCalledWith({
+      all: [{ field: 'assignedToMe', operator: 'eq', value: false }],
+    })
+  })
+})

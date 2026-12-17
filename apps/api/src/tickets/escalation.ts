@@ -297,16 +297,46 @@ function sinceEvent(
   return elapsed
 }
 
-/** The facts of a ticket that the conditions of the rules are evaluated against. */
-export function factsFor(
+/**
+ * The facts of a ticket that the conditions of the rules are evaluated against.
+ *
+ * The reader is part of the input, not of the facts (§20.3, ADR-0089): the
+ * facts carry the ticket, the press of a stage knows the signed-in user and
+ * the minute scan does not. `userId` is therefore `null` (or absent) where no
+ * reader is known — the leaf `assignedToMe` never matches there.
+ */
+export type EscalationFactsInput = {
+  ticket: TicketRow
+  events: readonly EventRow[]
+  pauses: readonly PauseRow[]
+  stages: readonly StageRow[]
+  externalType: string | null
+  now: number
+  staffedPools: readonly string[]
+  /** The signed-in reader of the facts; `null` means that no reader is known. */
+  userId?: string | null
+}
+
+/**
+ * The technician of the ticket as the reader sees it (§20.3, ADR-0089): the
+ * id of the user the ticket is assigned to — but only where the reader is that
+ * user. `null` means that a reader is known and is another user, `undefined`
+ * means that no reader is known at all (the minute scan of the escalation).
+ */
+function assignedUserIdOf(
   ticket: TicketRow,
-  events: readonly EventRow[],
-  pauses: readonly PauseRow[],
-  stages: readonly StageRow[],
-  externalType: string | null,
-  now: number,
-  staffedPools: readonly string[],
-): EscalationFacts {
+  userId: string | null | undefined,
+): string | null | undefined {
+  if (userId === null || userId === undefined) {
+    return undefined
+  }
+
+  return ticket.assignedUserId === userId ? ticket.assignedUserId : null
+}
+
+/** The facts of a ticket that the conditions of the rules are evaluated against. */
+export function factsFor(input: EscalationFactsInput): EscalationFacts {
+  const { ticket, events, pauses, stages, externalType, now, staffedPools, userId } = input
   const timeline = computeTicketTimeline({
     reportedAt: ticket.reportedAt,
     deadlineAt: ticket.deadlineAt,
@@ -323,6 +353,7 @@ export function factsFor(
     systemType: externalTypeCategory(externalType),
     objectExternalType: externalType,
     assigned: ticket.assignedUserId !== null,
+    assignedUserId: assignedUserIdOf(ticket, userId),
     deadlinePercent: timeline.percent,
     elapsedMinutes: Math.max(0, Math.round((now - reported) / 60000)),
     paused: pauses.some((pause) => pause.endedAt === null),
@@ -349,7 +380,18 @@ async function evaluateOne(
   staffedPools: readonly string[],
 ): Promise<EscalationFired[]> {
   const fired: EscalationFired[] = []
-  const facts = factsFor(ticket, events, pauses, stages, externalType, now, staffedPools)
+  // The scan knows no reader (§20.3): the leaf `assignedToMe` never matches
+  // here, so a rule with the leaf fires through the press of the technician
+  // and through nothing else.
+  const facts = factsFor({
+    ticket,
+    events,
+    pauses,
+    stages,
+    externalType,
+    now,
+    staffedPools,
+  })
 
   for (const rule of rules) {
     const decision = decisionFor(ticket, rule, events, pauses, stages, now)

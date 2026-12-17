@@ -319,6 +319,7 @@
       "review_started": "Set in review",
       "assigned": "Assigned",
       "offered": "Offered",
+      "offer_escalated": "Offer escalated",
       "claimed": "Claimed",
       "accepted": "Work order accepted",
       "declined": "Declined",
@@ -336,7 +337,16 @@
       "paused": "Paused",
       "resumed": "Resumed",
       "notification_sent": "Notification sent",
-      "notification_failed": "Notification failed"
+      "notification_failed": "Notification failed",
+      "location_shared": "Location shared",
+      "location_declined": "Location not shared"
+    },
+    "location": {
+      "onTheWay": "The technician is on the way",
+      "title": "Position of the technician",
+      "accuracy": "Accuracy: about {{metres}} m",
+      "visibleUntil": "visible until {{time}}",
+      "notVisible": "The location is no longer visible."
     },
     "errors": {
       "invalidToken": "This status link is invalid. Please open the link from the confirmation again.",
@@ -473,7 +483,11 @@
       "ticket_delete_fk_violation": "The report cannot be deleted because dependent records exist.",
       "ticket_delete_permission_denied": "The database refuses deletion (insufficient privilege).",
       "ticket_delete_failed": "The report could not be deleted (database error {{sqlState}}).",
-      "stage_not_available": "This stage is not available for the ticket right now: its display condition does not match. Please reload the view."
+      "stage_not_available": "This stage is not available for the ticket right now: its display condition does not match. Please reload the view.",
+      "location_request_not_found": "There is no request for your location for this ticket.",
+      "location_request_closed": "The request for your location has already been answered or has expired.",
+      "map_disabled": "No tile source is configured for this installation. The link opens the map app of the device.",
+      "tile_capability_invalid": "The map is not available any more — the visibility of the location has expired. The link opens the map app of the device."
     },
     "offlineQueued": "Not sent – will be sent automatically when you are back online ({{count}} pending).",
     "offlineTitle": "Unsent actions",
@@ -535,6 +549,9 @@
     "historyEmpty": "No events.",
     "historyInternalToggle": "Internal",
     "historyInternalHint": "Shows or hides the internal entries of the history. The choice is stored in your own profile and applies on every device.",
+    "reasons": {
+      "oncall_timeout": "On-call timeout"
+    },
     "actor": {
       "external": "External: {{name}}"
     },
@@ -640,7 +657,20 @@
       "confirmAbort": "Cancel",
       "notifies": "Notifies:",
       "mentionHint": "Type @ to mention a colleague – they receive a notification.",
-      "spellcheck": "The browser spell check checks this field."
+      "spellcheck": "The browser spell check checks this field.",
+      "locationAttach": "Attach the position",
+      "locationAttached": "Position attached",
+      "locationRemove": "Remove the position",
+      "locationConfirmTitle": "Attach the position to the comment?",
+      "locationConfirmVisibility": "The position is visible on the map for {{minutes}} minutes.",
+      "locationConfirmStorage": "The position is deleted at the latest {{months}} months after the ticket is closed.",
+      "locationConsentPublic": "By attaching it you agree that everyone who may see the ticket sees your position — the viewers via the QR code included.",
+      "locationConsentInternal": "The position stays in the house: only the colleagues who may see the ticket see it.",
+      "locationConfirmSubmit": "Attach the position",
+      "locationConfirmAbort": "Cancel",
+      "locationReading": "Reading the position …",
+      "locationNeedsNetwork": "A comment with a position needs the network: the position is not sent offline.",
+      "locationInHistory": "Position: {{coordinates}}"
     },
     "prompt": {
       "declineReason": "Decline reason (min. 5 chars):",
@@ -660,6 +690,45 @@
       "partially_fixed": "Partially fixed",
       "follow_up_required": "Follow-up required",
       "no_fault_found": "No fault found"
+    },
+    "location": {
+      "title": "Location",
+      "panelText": "{{name}} asks for your location.",
+      "requestedAt": "Requested at {{time}}",
+      "note": "Your location is shared once, right now. The office sees it in the ticket.",
+      "share": "Share location",
+      "decline": "Do not share",
+      "confirmTitle": "Share your location?",
+      "confirmVisibility": "The location is visible for {{minutes}} minutes.",
+      "confirmRecipients": "for everyone who may see the ticket — including the viewers of the QR code",
+      "confirmDeletion": "The location is deleted at the latest {{months}} months after the ticket is closed.",
+      "confirmSubmit": "Share location",
+      "confirmAbort": "Cancel",
+      "reading": "The location is being determined …",
+      "shared": "Location shared at {{time}}",
+      "state": {
+        "pending": "waits for the consent",
+        "accepted": "shared at {{time}}",
+        "declined": "not shared",
+        "none": "no answer"
+      },
+      "deadline": "until {{time}}",
+      "notVisible": "Location shared (no longer visible)",
+      "visibleUntil": "visible until {{time}}",
+      "errors": {
+        "permissionDenied": "The browser did not release the location. Nothing was sent.",
+        "unavailable": "The location could not be determined. Nothing was sent.",
+        "timeout": "The location was not determined in time. Nothing was sent.",
+        "unsupported": "This browser cannot determine a location. Nothing was sent.",
+        "shareFailed": "The location could not be sent. Please try again.",
+        "declineFailed": "The answer could not be sent. Please try again."
+      },
+      "map": {
+        "attribution": "Source: {{attribution}}",
+        "open": "Open map",
+        "marker": "Location of the technician",
+        "tileFailed": "The tile of the map could not be loaded. The link opens the map app of the device."
+      }
     }
   },
   "pdf": {

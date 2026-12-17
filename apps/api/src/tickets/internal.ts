@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import { z } from 'zod'
 import {
+  commentBodySchema,
   externalTicketCreateRequestSchema,
   internalCreateTicketRequestSchema,
   internalCreateTicketResponseSchema,
@@ -375,26 +376,14 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
       async () => ({ users: await listTicketMentionable(database) }),
     )
 
-    const COMMENT_BODY = z
-      .object({
-        clientUuid: z.string().uuid(),
-        /** The text may stay empty when the comment carries files (WP-M73-01). */
-        text: z.string().trim().max(2000).default(''),
-        /** The users the comment mentions with `@` (ADR-0085). */
-        mentions: z.array(z.string().uuid()).max(20).optional(),
-        /**
-         * Photos and documents of the comment (WP-M73-01) as base64 data URLs.
-         * Structural bound 10; the limit of 5 and the type check live in
-         * `decodeAttachments`.
-         */
-        attachments: z
-          .array(z.object({ name: z.string().max(255), dataUrl: z.string().min(1) }))
-          .max(10)
-          .optional(),
-      })
-      .refine((body) => body.text !== '' || (body.attachments?.length ?? 0) > 0, {
-        path: ['text'],
-      })
+    /**
+     * The body of a comment (`specs/20-location-sharing.md` §20.8, ADR-0089,
+     * WP-M71-07): the text, the mentions, the files (WP-M73-01) and — optionally
+     * — the position of the colleague. The contract lives in the shared
+     * package: the comment carries text, a photo or a position — one of them or
+     * all three.
+     */
+    const COMMENT_BODY = commentBodySchema
 
     // Five files of `UPLOAD_MAX_BYTES` plus base64 headroom and the text in one body.
     const commentBodyLimit = Math.ceil(MAX_COMMENT_ATTACHMENTS * maxPhotoBytes * 1.4) + 64 * 1024
@@ -436,8 +425,11 @@ export const internalTicketRoutes = fp<InternalTicketRouteOptions>(
             clientUuid: parsed.data.clientUuid,
             action,
             actorUserId: user.id,
-            payload: { text: parsed.data.text },
+            payload: { text: parsed.data.text ?? '' },
             mentions: parsed.data.mentions ?? [],
+            // The position the comment carries (§20.8) — the browser read it
+            // after the consent of the colleague.
+            location: parsed.data.location,
             ...(files.length > 0 ? { attachments: { files, uploadDir } } : {}),
           })
 

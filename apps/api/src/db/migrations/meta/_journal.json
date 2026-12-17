@@ -743,6 +743,13 @@
       "when": 1797148800011,
       "tag": "0105_ticket_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797148800012,
+      "tag": "0106_location_requests",
+      "breakpoints": true
     }
   ]
 }

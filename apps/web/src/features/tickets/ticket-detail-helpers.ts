@@ -143,6 +143,23 @@ export type AssignTargetsResponse = {
 export const DEFAULT_INTERNAL_COMMENT_COLOR = '#7f1d1d'
 
 /**
+ * The reasons of the history that are machine keys (WP-M72-01): the workflow
+ * writes them into the payload of an event — the offer of the readiness that
+ * ran out is the one today — and the office reads the text of the interface
+ * instead of the key. Every other reason is the free text of a colleague and
+ * stays as it was written.
+ */
+export const HISTORY_REASON_KEYS = ['oncall_timeout'] as const
+
+/**
+ * Whether the reason of a history entry is a machine key of the workflow
+ * (WP-M72-01) — such a reason gets its localized text.
+ */
+export function isHistoryReasonKey(reason: string): boolean {
+  return (HISTORY_REASON_KEYS as readonly string[]).includes(reason)
+}
+
+/**
  * The text colour that stays readable on the configured background — the
  * contrast rule of `PLAN.md` §14. A dark colour takes a light text, a light
  * colour a dark one.

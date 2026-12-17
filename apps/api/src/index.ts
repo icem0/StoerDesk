@@ -2,7 +2,7 @@ import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
-import Fastify from 'fastify'
+import Fastify, { LogController } from 'fastify'
 
 import { adminApiKeyRoutes } from './admin/api-keys'
 import { adminGroupsRoutes } from './admin/groups'
@@ -47,6 +47,7 @@ import { contactRequestRoutes } from './objects/contact-requests'
 import { openApiPlugin } from './openapi'
 import { oncallPoolsRoutes } from './oncall/pools'
 import { oncallRoutes } from './oncall/routes'
+import { mapRoutes, PUBLIC_MAP_TILE_PATH } from './maps/tiles'
 import { seedBaseUser } from './db/seed-base'
 import { seedRbac } from './db/seed-rbac'
 import { AUDIT_SNAPSHOT_HEADER, AUDIT_SNAPSHOT_TOKEN, auditPlugin } from './audit/recorder'
@@ -105,6 +106,15 @@ export async function buildServer() {
       level: 'trace',
       stream: capture.stream,
     },
+    // The capability of the public tile route is a secret in the path
+    // (`specs/20-location-sharing.md` §20.9, ADR-0089, WP-M71-05b): the
+    // request line of the framework would write it into the log of the
+    // instance. The tile requests are therefore not logged by the framework —
+    // the protocol of the instance records the route pattern of the request
+    // (never the URL), so the request stays visible without the capability.
+    logController: new LogController({
+      disableRequestLogging: (request) => request.url.startsWith(PUBLIC_MAP_TILE_PATH),
+    }),
     trustProxy: env.TRUST_PROXY,
   })
 
@@ -215,9 +225,9 @@ export async function buildServer() {
     secret: env.ALTCHA_SECRET,
     maxNumber: env.ALTCHA_MAX_NUMBER,
   })
-  await app.register(publicStatusRoutes, { database })
+  await app.register(publicStatusRoutes, { database, env })
   await app.register(publicDuplicateRoutes, { database })
-  await app.register(publicObjectTicketRoutes, { database })
+  await app.register(publicObjectTicketRoutes, { database, env })
   await app.register(tvRoutes, { database })
   await app.register(internalTicketRoutes, {
     database,
@@ -235,6 +245,9 @@ export async function buildServer() {
   await app.register(pauseRoutes, { database })
   await app.register(dashboardRoutes, { database })
   await app.register(statsRoutes, { database })
+  // The tiles of the map of the instance (§20.9, ADR-0089): the server fetches
+  // them from the configured source, so the CSP of the app stays untouched.
+  await app.register(mapRoutes, { database, env })
 
   // Guard probe of WP-M1-08: only in the test environment, never in development
   // or production (`specs/01-rbac.md` §3.7).

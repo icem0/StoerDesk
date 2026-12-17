@@ -13,6 +13,8 @@ import { requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { readReachableStages } from '../escalation/config'
 import { pinnedFieldsOf, readPinnedActions, visibleStages } from '../escalation/stage-entry'
+import { locationRoutes } from '../locations/routes'
+import { commentLocationId, readCommentLocations, readTicketLocation } from '../locations/service'
 import { readTitleEnabled } from '../settings/branding-state'
 import {
   objects,
@@ -49,9 +51,16 @@ class TicketDetailRouteError extends Error {
   }
 }
 
+/**
+ * The detail of a ticket as the reader sees it (§20.3, ADR-0089): the stages
+ * of the ticket view are the buttons of the signed-in user — a stage whose
+ * display condition names him stands for him alone. `userId` is `null` when no
+ * reader is known.
+ */
 export async function getTicketDetail(
   database: Db,
   ticketNo: string,
+  userId: string | null = null,
 ): Promise<TicketDetailResponse> {
   const [ticketRow] = await database
     .select({
@@ -128,6 +137,15 @@ export async function getTicketDetail(
     .from(ticketPhotos)
     .where(eq(ticketPhotos.ticketId, ticketRow.id))
     .orderBy(asc(ticketPhotos.createdAt))
+
+  /**
+   * The positions the comments of the ticket carry (`specs/20-location-sharing.md`
+   * §20.8, ADR-0089, WP-M71-07): the attachment rides with the comment, so the
+   * office sees it next to the comment in the history. A position that the
+   * retention job deleted with the deadline (§20.9) is gone — the comment
+   * stays.
+   */
+  const commentLocations = await readCommentLocations(database, events)
 
   // The files of the comments (WP-M73-01): metadata only, the bytes come
   // through the guarded download route.
@@ -238,12 +256,19 @@ export async function getTicketDetail(
         .filter((event) => markerTypes.has(event.type))
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
+    // The request for a position of a colleague and — while the visibility
+    // lasts — the position itself (§20.5, §20.7, ADR-0089). The customer views
+    // read the same service and never show the position (the public view is
+    // WP-M71-05).
+    location: await readTicketLocation(database, ticketRow.id),
     // A stage button stands only where the display condition of the stage
-    // holds (ADR-0073); the server re-checks the press. The fields of the
+    // holds (ADR-0073); the server re-checks the press. The buttons are the
+    // buttons of the signed-in user (§20.3, ADR-0089): a stage whose condition
+    // names the technician of the ticket stands for him alone. The fields of the
     // stage (ADR-0087) travel with it — the office fills them when it enters
     // the stage.
     availableStages: await (async () => {
-      const visible = await visibleStages(database, ticketRow.id)
+      const visible = await visibleStages(database, ticketRow.id, new Date(), userId)
 
       return (await readReachableStages(database))
         .filter((stage) => visible.has(stage.key))
@@ -296,18 +321,25 @@ export async function getTicketDetail(
       assignmentStatus: (ticketRow.assignmentStatus as TicketAssignmentStatus | null) ?? null,
       statusFinal: terminal,
     },
-    events: events.map((e) => ({
-      id: e.id,
-      type: e.type,
-      actorKind: e.actorKind,
-      actorName: e.actorKind === 'public'
-        ? (ticketRow.reporterName ?? null)
-        : e.actorUserId !== null && e.actorUserId !== undefined
-          ? (actorNames.get(e.actorUserId) ?? null)
-          : null,
-      payload: e.payload as Record<string, unknown>,
-      createdAt: e.createdAt.toISOString(),
-    })),
+    events: events.map((e) => {
+      const locationId = commentLocationId(e.payload)
+
+      return {
+        id: e.id,
+        type: e.type,
+        actorKind: e.actorKind,
+        actorName: e.actorKind === 'public'
+          ? (ticketRow.reporterName ?? null)
+          : e.actorUserId !== null && e.actorUserId !== undefined
+            ? (actorNames.get(e.actorUserId) ?? null)
+            : null,
+        payload: e.payload as Record<string, unknown>,
+        // The position the comment carries (§20.8) — empty when the comment
+        // carries none.
+        location: locationId === null ? null : (commentLocations.get(locationId) ?? null),
+        createdAt: e.createdAt.toISOString(),
+      }
+    }),
     photos: photos.map((p) => ({
       id: p.id,
       filePath: p.filePath,
@@ -325,6 +357,11 @@ export type TicketDetailRouteOptions = {
 
 export const ticketDetailRoutes = fp<TicketDetailRouteOptions>(
   async (app, { database }) => {
+    // The routes of the position of a colleague (§20.5) live in their own
+    // module (`locations/routes.ts`); the ticket plugin registers them, so the
+    // server keeps one place where the routes of a ticket are registered.
+    await app.register(locationRoutes, { database })
+
     app.get<{ Params: { ticketNo: string } }>(
       '/api/v1/tickets/:ticketNo',
       { preHandler: requirePermission(database, PERMISSIONS.ticket.read) },
@@ -336,7 +373,7 @@ export const ticketDetailRoutes = fp<TicketDetailRouteOptions>(
         }
 
         try {
-          const result = await getTicketDetail(database, ticketNo)
+          const result = await getTicketDetail(database, ticketNo, request.user?.id ?? null)
           return reply.code(200).send(ticketDetailResponseSchema.parse(result))
         } catch (error) {
           if (error instanceof TicketDetailRouteError) {

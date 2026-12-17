@@ -11,6 +11,7 @@ import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/t
 import * as schema from '../../db/schema'
 import {
   DEFAULT_RETENTION_MONTHS,
+  DEFAULT_LOCATION_RETENTION_MONTHS,
   readPrivacyRetentionSettings,
   storePrivacyRetentionSettings,
 } from '../../settings/privacy'
@@ -25,6 +26,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** Seeding offsets: the 24-month default window is about 730 days. */
 const OLD_CLOSED_DAYS = 760
 const RECENT_CLOSED_DAYS = 700
+/** The window of the positions is three months — the ticket closed inside it. */
+const FRESH_CLOSED_DAYS = 10
 const EXPIRED_THROTTLE_DAYS = 31
 const EXPIRED_SYNC_RUN_DAYS = 366
 
@@ -42,6 +45,7 @@ const photoVolume = join(uploadDir, 'tickets')
 let oldTicketId = ''
 let recentTicketId = ''
 let openTicketId = ''
+let colleagueId = ''
 
 function onlyRow<T>(rows: T[], what: string): T {
   const [row] = rows
@@ -117,6 +121,40 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       return filePath
     }
 
+    /**
+     * A position of a colleague with the request of the workflow that asked for
+     * it (§20.4): the request and the position belong to the ticket and to
+     * nothing else.
+     */
+    async function insertLocation(ticketId: string, label: string) {
+      const inserted = await db
+        .insert(schema.locationRequests)
+        .values({
+          ticketId,
+          ruleKey: `rule-${label}`,
+          actionKey: 'request_location',
+          userId: colleagueId,
+          status: 'accepted',
+          expiresAt: new Date(now.getTime() + 3600_000),
+          answeredAt: now,
+        })
+        .returning({ id: schema.locationRequests.id })
+
+      const request = onlyRow(inserted, 'location request')
+
+      await db.insert(schema.locations).values({
+        ticketId,
+        requestId: request.id,
+        userId: colleagueId,
+        latitude: 52.520008,
+        longitude: 13.404954,
+        visibleUntil: new Date(now.getTime() + 1800_000),
+        capturedAt: now,
+      })
+
+      return request.id
+    }
+
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
 
@@ -156,6 +194,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       oldTicketId = await insertTicket('old-closed', OLD_CLOSED_DAYS)
       recentTicketId = await insertTicket('recent-closed', RECENT_CLOSED_DAYS)
       openTicketId = await insertTicket('open', null)
+
+      // The colleague who shares his position (§20.4): his positions and the
+      // requests of the workflow belong to their ticket.
+      const insertedUser = await db
+        .insert(schema.users)
+        .values({ email: 'retention-probe@example.org', passwordHash: 'probe' })
+        .returning({ id: schema.users.id })
+
+      colleagueId = onlyRow(insertedUser, 'colleague').id
+
+      await insertLocation(oldTicketId, 'old-closed')
+      await insertLocation(recentTicketId, 'recent-closed')
+      await insertLocation(openTicketId, 'open')
 
       await insertPhoto(oldTicketId, 'kept', true)
       await insertPhoto(oldTicketId, 'missing-file', false)
@@ -212,6 +263,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         anonymized: 1,
         contactsDeleted: 1,
         photosDeleted: 2,
+        locationsDeleted: 2,
         throttleDeleted: 1,
         syncRunsDeleted: 1,
         consentEventsDeleted: 1,
@@ -300,6 +352,30 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       ])
     })
 
+    it('deletes the positions and the requests of a closed ticket outside the window', async () => {
+      // A ticket that closed inside the window of the positions keeps its
+      // position — the window counts from the closing of the ticket (§20.9).
+      const freshTicketId = await insertTicket('fresh-closed', FRESH_CLOSED_DAYS)
+      await insertLocation(freshTicketId, 'fresh-closed')
+
+      const run = await runPrivacyRetention(db, { uploadDir, now })
+
+      expect(run.locationsDeleted).toBe(0)
+
+      const positions = await db.select({ ticketId: schema.locations.ticketId }).from(schema.locations)
+      const requests = await db
+        .select({ ticketId: schema.locationRequests.ticketId })
+        .from(schema.locationRequests)
+
+      // The position of the closed tickets outside the window is gone — with the
+      // request of the workflow that asked for it. The ticket inside the window
+      // and the open ticket keep their position and their request.
+      const expected = [freshTicketId, openTicketId].sort()
+
+      expect(positions.map((row) => row.ticketId).sort()).toEqual(expected)
+      expect(requests.map((row) => row.ticketId).sort()).toEqual(expected)
+    })
+
     it('is idempotent: the same day again deletes nothing', async () => {
       const second = await runPrivacyRetention(db, { uploadDir, now })
 
@@ -307,6 +383,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         anonymized: 0,
         contactsDeleted: 0,
         photosDeleted: 0,
+        locationsDeleted: 0,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
         consentEventsDeleted: 0,
@@ -340,6 +417,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(defaults).toEqual({
         contactRetentionMonths: DEFAULT_RETENTION_MONTHS,
         photoRetentionMonths: DEFAULT_RETENTION_MONTHS,
+        locationRetentionMonths: DEFAULT_LOCATION_RETENTION_MONTHS,
       })
 
       const configured = await storePrivacyRetentionSettings(db, {
@@ -347,7 +425,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         photoRetentionMonths: 2,
       })
 
-      expect(configured).toEqual({ contactRetentionMonths: 2, photoRetentionMonths: 2 })
+      expect(configured).toEqual({
+        contactRetentionMonths: 2,
+        photoRetentionMonths: 2,
+        locationRetentionMonths: DEFAULT_LOCATION_RETENTION_MONTHS,
+      })
 
       const run = await runPrivacyRetention(db, { uploadDir, now })
 
@@ -356,6 +438,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         anonymized: 1,
         contactsDeleted: 0,
         photosDeleted: 1,
+        locationsDeleted: 0,
         throttleDeleted: 0,
         syncRunsDeleted: 0,
         consentEventsDeleted: 0,

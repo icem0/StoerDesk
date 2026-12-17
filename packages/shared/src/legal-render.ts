@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from './i18n/t.js'
 import {
   CONSENT_NECESSARY,
@@ -5,12 +7,25 @@ import {
   type ConsentPublicResponse,
   type ConsentRegister,
 } from './schemas/consent.js'
-import type { LegalData, LegalDocument, LegalLanguage, LegalSection } from './schemas/legal.js'
+import {
+  legalAdminResponseSchema,
+  legalDataSchema,
+  type LegalData,
+  type LegalDocument,
+  type LegalLanguage,
+  type LegalSection,
+} from './schemas/legal.js'
 
 /** What the instance really does — read live, so the notice never lies. */
 export interface LegalLive {
   contactRetentionMonths: number
   photoRetentionMonths: number
+  /**
+   * The window of the positions of the colleagues
+   * (`specs/20-location-sharing.md` §20.9, ADR-0089 decision 8): the months a
+   * position is kept after the **closing** of its ticket.
+   */
+  locationRetentionMonths: number
   logRetentionDays: number
   auditRetentionDays: number
   throttleRetentionDays: number
@@ -19,6 +34,39 @@ export interface LegalLive {
   /** The enabled services of the consent register (ADR-0084); none when absent. */
   consentServices?: ConsentRegister['services']
 }
+
+/**
+ * The retention window of the positions (`specs/20-location-sharing.md` §20.9,
+ * ADR-0089 decision 8): the administration sets it under `/admin/legal`, the
+ * clock starts at the closing of the ticket. The answer of the settings route
+ * and the body of the administration carry the effective value.
+ */
+export const legalRetentionSchema = z.object({
+  /** The months a position is kept after the closing of its ticket. */
+  locationMonths: z.number().int().positive(),
+})
+
+export type LegalRetention = z.infer<typeof legalRetentionSchema>
+
+/**
+ * The legal answer of the administration with the retention window of the
+ * positions (§20.9): the page under `/admin/legal` reads the effective value
+ * from it and writes it back with the legal data.
+ */
+export const legalAdminResponseWithRetentionSchema = legalAdminResponseSchema.extend({
+  retention: legalRetentionSchema,
+})
+
+export type LegalAdminWithRetention = z.infer<typeof legalAdminResponseWithRetentionSchema>
+
+/**
+ * The body of `PUT /api/v1/admin/legal`: the legal data of the instance and the
+ * retention window of the positions. The window is optional — an administration
+ * that saves the legal data alone keeps the window it has.
+ */
+export const legalAdminUpdateSchema = legalDataSchema.extend({
+  retention: legalRetentionSchema.optional(),
+})
 
 const section = (id: string, heading: string, extra: Partial<LegalSection> = {}): LegalSection => ({
   id,
@@ -191,6 +239,7 @@ export function renderPrivacy(
         p('retention.contact', { months: live.contactRetentionMonths }),
         p('retention.photos', { months: live.photoRetentionMonths }),
         p('retention.contacts', { months: live.contactRetentionMonths }),
+        p('retention.locations', { months: live.locationRetentionMonths }),
       ],
     }),
   )

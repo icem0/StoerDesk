@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import {
   ESCALATION_NOTIFY_PRIORITIES,
   evaluateEscalationCondition,
+  escalationLocationTargetSchema,
   escalationNotifyTargetSchema,
   NTFY_PRIORITY_NUMBERS,
   stageFieldName,
@@ -36,6 +37,7 @@ import { personalRecipients } from '../notifications/receivers'
 import { enqueuePersonalDeliveries, installationEnv } from '../notifications/outbox'
 import { resolvePoolMemberIds } from '../oncall/members'
 import { buildReadinessReport } from '../oncall/readiness-report'
+import { requestLocation } from '../locations/service'
 import { WORKFLOW_EVENT_STATUS, isWorkflowEvent } from '../tickets/workflow'
 import { distributeTicket } from './distribution'
 
@@ -54,7 +56,10 @@ import { distributeTicket } from './distribution'
  * filter of the target (ADR-0067); the target `assigned` reaches the technicians of the ticket
  * (ADR-0033). The way of such a notification is the one the recipient chose
  * for `ticket.escalated` (ADR-0037); without a target the action keeps the
- * broadcast over the channels of the installation. Every action carries its own condition: an
+ * broadcast over the channels of the installation. The action
+ * `request_location` asks the colleagues of its target for their position and
+ * writes the request and the task of the colleague in his inbox (§20.2,
+ * ADR-0089) — a request, never a position. Every action carries its own condition: an
  * action whose condition does not match does not run. Apart from the two
  * distribution actions no action changes an assignment, a priority, a deadline
  * or a work order.
@@ -78,6 +83,8 @@ export type EscalationActionResult = {
   statusChanged: number
   /** The tickets the `assign` actions distributed (WP-M14-82, WP-M52-05). */
   assigned: number
+  /** The requests for a position the `request_location` actions wrote (WP-M71-01). */
+  locationRequests: number
 }
 
 type ActionRow = {
@@ -304,6 +311,7 @@ export async function dispatchEscalationActions(
     notes: 0,
     statusChanged: 0,
     assigned: 0,
+    locationRequests: 0,
   }
 
   const rows = await database
@@ -604,6 +612,36 @@ export async function dispatchEscalationActions(
       })
 
       result.notes += 1
+      continue
+    }
+
+    if (row.type === 'request_location') {
+      // „Standort teilen“ (ADR-0089, §20.2): the action asks the colleagues of
+      // its target for their position — it writes the **request** and the task
+      // of the colleague in his inbox, never a position. The colleague alone
+      // decides whether he shares it.
+      const locationTarget = escalationLocationTargetSchema.safeParse(config.target)
+
+      if (!locationTarget.success) {
+        // A firing without a target asks nobody.
+        continue
+      }
+
+      // The press of the stage names the colleague of the office who asked
+      // (§20.4); the minute scan of the escalation knows no reader.
+      press ??= await readPress(database, firing.eventId)
+
+      const requests = await requestLocation(database, {
+        ticketId: firing.ticketId,
+        ruleKey: firing.ruleKey,
+        stageKey: firing.stageKey,
+        actionKey: row.key,
+        target: locationTarget.data,
+        requestedByUserId: press.actorKind === 'user' ? press.actorUserId : null,
+        env: installation,
+      })
+
+      result.locationRequests += requests.length
       continue
     }
 

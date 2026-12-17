@@ -87,6 +87,13 @@ export const ESCALATION_ACTION_TYPES = [
    * it where it is needed and removes it where it is not.
    */
   'capture_text',
+  /**
+   * The request for a position (§20.2, ADR-0089): the action asks a colleague
+   * for his position — it writes the **request**, never a position. The
+   * administration offers it in the rule of **every** stage like every other
+   * action; the colleague alone decides whether he shares his position.
+   */
+  'request_location',
 ] as const
 
 export type EscalationActionType = (typeof ESCALATION_ACTION_TYPES)[number]
@@ -120,6 +127,22 @@ export const escalationNotifyTargetSchema = z.discriminatedUnion('kind', [
 ])
 
 export type EscalationNotifyTarget = z.infer<typeof escalationNotifyTargetSchema>
+
+/**
+ * The target of a `request_location` action (§20.2, ADR-0089): the colleague
+ * who is asked for his position — one technician, a readiness pool, a user
+ * group or the technician of the ticket (`assigned`). The target `assigned`
+ * carries no id: the dispatcher reads it from the ticket when the rule fires
+ * (§7.14, ADR-0033).
+ */
+export const escalationLocationTargetSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('user'), id: z.uuid() }),
+  z.object({ kind: z.literal('pool'), id: z.uuid() }),
+  z.object({ kind: z.literal('group'), id: z.uuid() }),
+  z.object({ kind: z.literal('assigned') }),
+])
+
+export type EscalationLocationTarget = z.infer<typeof escalationLocationTargetSchema>
 
 /** The ntfy priority levels selectable for a `notify` action. */
 export const ESCALATION_NOTIFY_PRIORITIES = ['min', 'low', 'default', 'high', 'urgent'] as const
@@ -433,6 +456,14 @@ export const escalationConditionLeafSchema = z.union([
   ),
   leaf('assigned', booleanOperators, z.boolean()),
   leaf('paused', booleanOperators, z.boolean()),
+  /**
+   * The technician of the ticket (§20.3, ADR-0089): the leaf matches when the
+   * signed-in user is the technician the ticket is assigned to. The fact
+   * `assignedUserId` of `EscalationFacts` carries the technician — without it
+   * the leaf never matches: the minute scan of the escalation knows no
+   * signed-in user and fires nothing.
+   */
+  leaf('assignedToMe', ['eq', 'ne'], z.boolean()),
   leaf('deadlinePercent', numberOperators, z.number().min(0).max(100)),
   leaf('elapsedMinutes', numberOperators, z.number().min(0).max(1000000)),
   leaf(
@@ -699,6 +730,22 @@ const escalationActionUnion = z.discriminatedUnion('type', [
     target: escalationTargetSchema,
     condition: escalationConditionSchema,
   }),
+  z.object({
+    key: z.string().regex(escalationActionKeyPattern),
+    type: z.literal('request_location'),
+    /**
+     * The colleague who is asked for his position (§20.2, ADR-0089): one
+     * technician, a readiness pool, a user group or the technician of the
+     * ticket (`assigned`).
+     */
+    target: escalationLocationTargetSchema,
+    /**
+     * The time the position is visible to the readers of the ticket (§20.2):
+     * 30 minutes by default, at most a day.
+     */
+    minutes: z.number().int().min(1).max(1440).default(30),
+    condition: escalationConditionSchema,
+  }),
 ])
 
 /**
@@ -877,6 +924,16 @@ export type EscalationFacts = {
   systemType: string | null
   objectExternalType: string | null
   assigned: boolean
+  /**
+   * The technician of the ticket as the reader sees it (§20.3, ADR-0089): the
+   * id of the user the ticket is assigned to — but only where the reader is
+   * that user. `null` means that a reader is known and is another user, the
+   * absent fact means that no reader is known at all (the minute scan of the
+   * escalation). The leaf `assignedToMe` never matches without the fact, so a
+   * rule with the leaf fires through the press of the assigned technician and
+   * through nothing else.
+   */
+  assignedUserId?: string | null
   deadlinePercent: number
   elapsedMinutes: number
   paused: boolean
@@ -943,6 +1000,23 @@ function evaluateLeaf(leaf: EscalationConditionLeaf, facts: EscalationFacts): bo
     case 'assigned':
     case 'paused': {
       const actual = facts[leaf.field]
+
+      return leaf.operator === 'eq' ? actual === leaf.value : actual !== leaf.value
+    }
+
+    case 'assignedToMe': {
+      const assigned = facts.assignedUserId
+
+      // Without the reader the leaf never matches (§20.3): the minute scan of
+      // the escalation knows no signed-in user, so a rule with the leaf fires
+      // nothing there.
+      if (assigned === undefined) {
+        return false
+      }
+
+      // The fact carries the technician of the ticket where the reader is that
+      // technician and `null` where the reader is another user.
+      const actual = assigned !== null
 
       return leaf.operator === 'eq' ? actual === leaf.value : actual !== leaf.value
     }

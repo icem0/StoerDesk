@@ -176,7 +176,8 @@
       "retention": {
         "contact": "Kontaktdaten einer Meldung werden {{months}} Monate nach Abschluss der Meldung anonymisiert.",
         "photos": "Fotos werden {{months}} Monate nach Abschluss der Meldung gelöscht.",
-        "contacts": "Ansprechpartner eines Objekts, die aus Meldungen stammen, werden gelöscht, wenn sie {{months}} Monate nicht mehr verwendet wurden."
+        "contacts": "Ansprechpartner eines Objekts, die aus Meldungen stammen, werden gelöscht, wenn sie {{months}} Monate nicht mehr verwendet wurden.",
+        "locations": "Standorte von Kollegen werden {{months}} Monate nach Abschluss der Meldung gelöscht."
       },
       "rights": {
         "list": "Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO). Wenn Sie in die Verarbeitung eingewilligt haben, können Sie die Einwilligung jederzeit widerrufen (Art. 7 Abs. 3).",

@@ -5,6 +5,7 @@ import { publicAcknowledgedAt, qrTokenSchema, type PublicTicketStatus } from '@s
 
 import { apiFetch } from '../../lib/api'
 import { StatusBadge } from '../../components/status-badge'
+import { LocationMap } from './location-map'
 
 /**
  * Public status page at `/s/:token` (`specs/06-report-form.md` §7.3.4/§7.7, WP-M2-06b).
@@ -13,6 +14,15 @@ import { StatusBadge } from '../../components/status-badge'
  * so the page is **not** a child of the `Shell` — it must never show the login form.
  * The status token is the only key; the API of WP-M2-06 already filters the timeline
  * to the public event types and never sends payloads or contact data.
+ *
+ * The position of a colleague rides with the answer since WP-M71-05
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089): the sentence „Der Techniker
+ * ist unterwegs“ and the marker — the marker only while the visibility lasts.
+ *
+ * The map of the instance rides with it since WP-M71-05b (§20.9): the public
+ * tile route needs the permission `ticket.read` and the page has no session,
+ * so the answer carries a short-lived capability of the ticket while the
+ * position is visible.
  */
 
 function usePublicStatus(token: string) {
@@ -31,6 +41,13 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
       new Date(value),
     )
   const feedbackAt = publicAcknowledgedAt(status.events)
+
+  /**
+   * The position of the colleague (§20.7): the answer carries it only while
+   * the visibility lasts, the sentence of the page stays when it is gone.
+   */
+  const location = status.location ?? null
+  const onTheWay = status.events.some((event) => event.type === 'location_shared')
 
   return (
     <section className="flex flex-col gap-4 panel p-4">
@@ -68,7 +85,11 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
               className="flex flex-col gap-0.5 border-l-2 border-slate-700 pl-3"
               key={`${event.type}-${event.at}-${index}`}
             >
-              <span className="text-sm font-medium">{t(`status.events.${event.type}`)}</span>
+              <span className="text-sm font-medium">
+                {event.type === 'location_shared'
+                  ? t('status.location.onTheWay')
+                  : t(`status.events.${event.type}`)}
+              </span>
               <time className="text-xs text-slate-400" dateTime={event.at}>
                 {format(event.at)}
               </time>
@@ -76,6 +97,32 @@ function StatusDetails({ status, locale }: { status: PublicTicketStatus; locale:
           ))}
         </ol>
       </div>
+
+      {onTheWay ? (
+        <div className="flex flex-col gap-2" data-testid="public-location">
+          <h2 className="text-base font-semibold">{t('status.location.title')}</h2>
+
+          {location === null ? (
+            <p className="text-sm text-slate-400">{t('status.location.notVisible')}</p>
+          ) : (
+            <>
+              <LocationMap
+                position={location}
+                tileCapability={status.tileCapability ?? null}
+                withSession={false}
+              />
+              {location.accuracyM === null ? null : (
+                <p className="text-xs text-slate-400">
+                  {t('status.location.accuracy', { metres: Math.round(location.accuracyM) })}
+                </p>
+              )}
+              <p className="text-xs text-slate-400">
+                {t('status.location.visibleUntil', { time: format(location.visibleUntil) })}
+              </p>
+            </>
+          )}
+        </div>
+      ) : null}
     </section>
   )
 }

@@ -8,6 +8,8 @@ import type { Database } from '../db/client'
 import {
   bmaSyncRuns,
   consentEvents,
+  locationRequests,
+  locations,
   objectContacts,
   reportThrottle,
   ticketAttachments,
@@ -20,14 +22,16 @@ import { jobRuntime } from '../jobs/boss'
 
 /**
  * Daily privacy retention job (`specs/14-nfr.md` §15.2, ADR-0014 decision 1–3,
- * WP-M10-15).
+ * WP-M10-15, WP-M71-06).
  *
- * Four data-minimisation steps run once a day at 03:30 server time: the reporter
+ * The data-minimisation steps run once a day at 03:30 server time: the reporter
  * contact fields of tickets closed outside the configured window become `NULL`,
  * the expired `ticket_photos` rows and their files below `UPLOAD_DIR` are removed,
- * the short spam-window rows of `report_throttle` and the year-old `bma_sync_runs`
- * rows are dropped. The steps are plain functions so a test can call them without
- * pg-boss; the scheduler is started only from the direct API start. Every step is
+ * the positions of the colleagues and the requests of the workflow of a closed
+ * ticket are deleted outside the window of the positions (§20.9), the short
+ * spam-window rows of `report_throttle` and the year-old `bma_sync_runs` rows are
+ * dropped. The steps are plain functions so a test can call them without pg-boss;
+ * the scheduler is started only from the direct API start. Every step is
  * idempotent: a second run on the same day finds nothing left to delete. Only
  * aggregate counters are logged — never a ticket number, a name, a phone number
  * or an e-mail — and no append-only event row is ever edited.
@@ -139,6 +143,8 @@ export type PrivacyRetentionResult = {
   /** Contacts of objects that came from reports and were not used for the contact window (ADR-0081 §6). */
   contactsDeleted: number
   photosDeleted: number
+  /** Positions of colleagues of closed tickets outside the window of the positions (§20.9). */
+  locationsDeleted: number
   throttleDeleted: number
   syncRunsDeleted: number
   /** Anonymous consent proofs older than `CONSENT_EVENT_RETENTION_MONTHS` (ADR-0084 §5). */
@@ -289,9 +295,42 @@ async function deleteExpiredConsentEvents(database: Db, cutoff: Date): Promise<n
 }
 
 /**
- * Runs the four retention steps with the configured windows (24-month defaults)
- * and answers the aggregate counters. The retention settings are read inside so
- * a caller only has to pass the database and the uploads directory.
+ * Deletes the positions of the colleagues and the requests of the workflow of
+ * the tickets that closed at or before `cutoff` (`specs/20-location-sharing.md`
+ * §20.9, §20.10): the position belongs to its ticket and to nothing else. The
+ * requests go with the positions — a request without a position is the history
+ * of a question that was asked. An open ticket (`closed_at IS NULL`) keeps its
+ * position and its requests; the window counts from the closing of the ticket,
+ * like the other windows of the instance. Returns the number of deleted
+ * positions.
+ */
+async function deleteExpiredLocations(database: Db, cutoff: Date): Promise<number> {
+  const closed = await database
+    .select({ id: tickets.id })
+    .from(tickets)
+    .where(lte(tickets.closedAt, cutoff))
+
+  if (closed.length === 0) {
+    return 0
+  }
+
+  const ticketIds = closed.map((row) => row.id)
+
+  const deleted = await database
+    .delete(locations)
+    .where(inArray(locations.ticketId, ticketIds))
+    .returning({ id: locations.id })
+
+  await database.delete(locationRequests).where(inArray(locationRequests.ticketId, ticketIds))
+
+  return deleted.length
+}
+
+/**
+ * Runs the retention steps with the configured windows (24-month defaults, three
+ * months for the positions) and answers the aggregate counters. The retention
+ * settings are read inside so a caller only has to pass the database and the
+ * uploads directory.
  */
 export async function runPrivacyRetention(
   database: Db,
@@ -322,6 +361,12 @@ export async function runPrivacyRetention(
       uploadDir,
       monthsBefore(now, windows.photoRetentionMonths),
     ))
+  // The positions of the colleagues have their own window (WP-M71-06): they
+  // are deleted after the deadline of the instance, counted on their own.
+  const locationsDeleted = await deleteExpiredLocations(
+    database,
+    monthsBefore(now, windows.locationRetentionMonths),
+  )
   const throttleDeleted = await deleteExpiredThrottleRows(
     database,
     new Date(now.getTime() - THROTTLE_RETENTION_DAYS * DAY_MS),
@@ -340,6 +385,7 @@ export async function runPrivacyRetention(
     anonymized,
     contactsDeleted,
     photosDeleted,
+    locationsDeleted,
     throttleDeleted,
     syncRunsDeleted,
     consentEventsDeleted,
@@ -371,6 +417,7 @@ export async function startPrivacyRetentionJob(
       anonymized,
       contactsDeleted,
       photosDeleted,
+      locationsDeleted,
       throttleDeleted,
       syncRunsDeleted,
       consentEventsDeleted,
@@ -382,6 +429,7 @@ export async function startPrivacyRetentionJob(
         anonymized,
         contactsDeleted,
         photosDeleted,
+        locationsDeleted,
         throttleDeleted,
         syncRunsDeleted,
         consentEventsDeleted,

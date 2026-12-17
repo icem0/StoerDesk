@@ -9,6 +9,9 @@ import {
   type TicketEvent,
 } from '../db/schema'
 import { userDisplayName } from '../notifications/outbox'
+import { LOCATION_VISIBILITY_MINUTES_DEFAULT, type CommentLocation } from '@stoerdesk/shared'
+
+import { writeCommentLocation } from '../locations/service'
 import { removeAttachmentFiles, saveAttachments, type DecodedAttachment } from './attachments'
 import { notifyMentions, resolveMentions } from './mentions'
 import { TicketTransitionError, transitionTicket } from './workflow'
@@ -78,6 +81,11 @@ type ApplyInternalActionCtx = {
    * to — only for the two comment kinds. A replay writes no file again.
    */
   attachments?: { files: readonly DecodedAttachment[]; uploadDir: string }
+  /**
+   * The position of the colleague the comment carries (`specs/20-location-sharing.md`
+   * §20.8, ADR-0089, WP-M71-07) — only for the two comment kinds.
+   */
+  location?: CommentLocation
 }
 
 export type ApplyInternalActionResult = {
@@ -105,6 +113,7 @@ export async function applyInternalAction(
     payload = {},
     mentions: wantedMentions = [],
     attachments,
+    location,
   } = ctx
   // The files written in this call, removed again when the transaction fails.
   const written: string[] = []
@@ -172,6 +181,25 @@ export async function applyInternalAction(
         // The mentions that count (ADR-0085): readers of tickets, never the
         // author. The event keeps who was mentioned, so the history shows it.
         const mentions = await resolveMentions(tx as unknown as Db, actorUserId, wantedMentions)
+
+        // The position of the comment (§20.8, ADR-0089): the colleague shares it
+        // with the comment — without a request of the workflow. The row and the
+        // comment are written in the same transaction: a comment never stands
+        // without its position and a position never stands without its comment.
+        const internal = action === 'internal_comment'
+        const position =
+          location === undefined
+            ? null
+            : await writeCommentLocation(tx as unknown as Db, {
+                ticketId: ticket.id,
+                userId: actorUserId,
+                latitude: location.latitude,
+                longitude: location.longitude,
+                accuracyM: location.accuracy ?? null,
+                capturedAt: new Date(location.capturedAt),
+                internal,
+              })
+
         const [inserted] = await tx
           .insert(ticketEvents)
           .values({
@@ -179,12 +207,35 @@ export async function applyInternalAction(
             type: COMMENT_EVENT[action],
             actorKind: 'user',
             actorUserId,
-            payload: mentions.length === 0 ? payload : { ...payload, mentions },
+            payload: {
+              ...(mentions.length === 0 ? payload : { ...payload, mentions }),
+              // The comment names the position it carries (§20.8) — the position
+              // itself lives in `locations` and rides with the comment.
+              ...(position === null ? {} : { locationId: position.id }),
+            },
           })
           .returning()
 
         if (inserted === undefined) {
           throw new InternalActionError(500, 'comment_not_written', { ticketNo })
+        }
+
+        // The share of a position is an entry of the history (§20.7): a comment
+        // that is not internal announces the position to everybody who may see
+        // the ticket — the reporter of the fault over the QR code included
+        // (§20.8). The position of an internal comment stays in the house: no
+        // public event, no position for the customer (ADR-0034).
+        if (position !== null && !internal) {
+          await tx.insert(ticketEvents).values({
+            ticketId: ticket.id,
+            type: 'location_shared',
+            actorKind: 'user',
+            actorUserId,
+            payload: {
+              source: 'comment',
+              visibilityMinutes: LOCATION_VISIBILITY_MINUTES_DEFAULT,
+            },
+          })
         }
 
         if (attachments !== undefined && attachments.files.length > 0) {
