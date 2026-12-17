@@ -6,6 +6,7 @@ import {
 } from '@stoerdesk/shared'
 
 import { DetailTile } from '../../components/detail-tile'
+import { useStatusDisplay } from '../../components/status-badge'
 
 /** How often the client recomputes the timeline so a wrong device clock never
  *  becomes authoritative (PLAN.md §9). */
@@ -19,11 +20,14 @@ const STATE_COLOUR: Record<TimelineState, string> = {
   stopped: 'bg-slate-500',
 }
 
-/** The milestone markers sit on the bar (WP-M9-22): a white dot with a dark ring
- *  stays readable on the coloured fill and on the empty track, so a milestone is
- *  never conveyed by colour alone. */
+/** The milestone markers sit on the bar (WP-M9-22): the milestones are the
+ *  changes of the status, and the dot is filled with the colour of the new
+ *  status from /admin/statuses. The dark ring keeps the dot readable on the
+ *  coloured fill and on the empty track, and its title names the status, so a
+ *  milestone is never conveyed by colour alone. A marker without a status (the
+ *  backdated report) stays white. */
 const MARKER_CLASS =
-  'pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-slate-900 bg-slate-100 shadow-sm'
+  'pointer-events-auto absolute h-3.5 w-3.5 rounded-full border-2 border-slate-900 bg-slate-100 shadow-sm'
 
 type TicketTimelineProps = {
   reportedAt: string
@@ -31,7 +35,7 @@ type TicketTimelineProps = {
   receivedAt?: string
   deadlineAt: string
   stoppedAt: string | null
-  markers: readonly { type: string; at: string }[]
+  markers: readonly { type: string; at: string; status?: string }[]
   /** Deadline length in hours, shown next to the deadline label ("72 Std / 72 h"). */
   deadlineHours: number
   /** Suffix appended to scale numbers ("Std" / "h"). */
@@ -80,6 +84,7 @@ export function TicketTimeline({
   scaleSuffix,
 }: TicketTimelineProps) {
   const { t, i18n } = useTranslation('ticket')
+  const statusDisplay = useStatusDisplay()
 
   const [timeline, setTimeline] = useState(() =>
     computeTicketTimeline({ reportedAt, deadlineAt, stoppedAt, pauses: [], now: new Date() }),
@@ -167,17 +172,27 @@ export function TicketTimeline({
                 atMs !== undefined
                   ? Math.min(100, Math.max(0, ((atMs - reportedMs) / span) * 100))
                   : 0
-              const label = t(`status.events.${marker.type}`, { defaultValue: marker.type })
+              const status = marker.status
+              const label =
+                status === undefined
+                  ? t(`status.events.${marker.type}`, { defaultValue: marker.type })
+                  : statusDisplay.label(status)
               const title = t('timeline.markerTitle', { label, time: formatTime(marker.at) })
               return (
                 <div
-                  key={`${marker.type}-${marker.at}`}
+                  key={`${marker.type}-${marker.at}-${status ?? ''}`}
                   data-testid="timeline-marker"
+                  data-status={status}
                   role="img"
                   aria-label={title}
                   title={title}
                   className={MARKER_CLASS}
-                  style={{ left: `${left}%`, top: '50%', transform: 'translate(-50%, -50%)' }}
+                  style={{
+                    left: `${left}%`,
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    ...(status === undefined ? {} : { backgroundColor: statusDisplay.color(status) }),
+                  }}
                 />
               )
             })}

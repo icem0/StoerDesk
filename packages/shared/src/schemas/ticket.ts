@@ -757,6 +757,8 @@ export const ticketPauseSchema = z.object({
 export const ticketTimelineMarkerSchema = z.object({
   type: z.string(),
   at: z.iso.datetime(),
+  /** The status the event set: the milestones are the changes of the status. */
+  status: z.string().optional(),
 })
 
 export const ticketTimelineSchema = z.object({

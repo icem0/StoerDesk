@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtlRender, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '../../../i18n'
 import { TicketTimeline } from '../ticket-timeline'
@@ -12,9 +14,29 @@ function at(hours: number): string {
   return new Date(Date.now() + hours * HOUR).toISOString()
 }
 
+/** The answer of the status administration (`GET /api/v1/statuses`); `null` fails. */
+let statusAnswer: unknown = null
+
+beforeEach(() => {
+  statusAnswer = null
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      statusAnswer === null ? new Response(null, { status: 500 }) : Response.json(statusAnswer),
+    ),
+  )
+})
+
 afterEach(() => {
+  vi.unstubAllGlobals()
   void i18n.changeLanguage('de')
 })
+
+/** The timeline reads the colours of the statuses, so it needs a query client. */
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
 
 /** The position of a marker on the axis in percent. */
 function markerLeft(marker: Element): number {
@@ -23,6 +45,40 @@ function markerLeft(marker: Element): number {
 }
 
 describe('TicketTimeline', () => {
+  it('draws each change of the status in the colour of the new status', async () => {
+    statusAnswer = {
+      statuses: [
+        { key: 'NEW', names: { de: 'Neu', en: 'New' }, color: '#3b82f6', position: 1, active: true },
+        { key: 'IN_REVIEW', names: { de: 'Wird geprüft', en: 'Checking' }, color: '#ff8800', position: 2, active: true },
+      ],
+    }
+    const reportedAt = at(-2)
+
+    const rendered = render(
+      <I18nextProvider i18n={i18n}>
+        <TicketTimeline
+          reportedAt={reportedAt}
+          deadlineAt={at(70)}
+          stoppedAt={null}
+          markers={[
+            { type: 'created', at: reportedAt, status: 'NEW' },
+            { type: 'review_started', at: at(-1), status: 'IN_REVIEW' },
+          ]}
+          deadlineHours={72}
+          scaleSuffix="Std"
+        />
+      </I18nextProvider>,
+    )
+
+    await waitFor(() => {
+      const review = rendered.container.querySelector('[data-status="IN_REVIEW"]')
+      expect(review?.getAttribute('title')).toContain('Wird geprüft')
+      expect(review?.getAttribute('style')).toContain('background-color: rgb(255, 136, 0)')
+    })
+    const created = rendered.container.querySelector('[data-status="NEW"]')
+    expect(created?.getAttribute('style')).toContain('background-color: rgb(59, 130, 246)')
+  })
+
   it('renders a green running bar with the remaining time', () => {
     const reportedAt = at(-2)
     const deadlineAt = at(70)
