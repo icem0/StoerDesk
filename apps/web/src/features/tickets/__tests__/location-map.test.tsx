@@ -10,6 +10,10 @@ import { LocationMap } from '../location-map'
  * WP-M71-04): the component draws the tiles of the same origin, the marker of
  * the position and the attribution of the source — and it keeps the link into
  * the map app of the device, also when the source is missing or a tile breaks.
+ *
+ * Since WP-M71-05b the component knows the **public** route as well: the
+ * public pages have no session, so they ask the narrow public route with the
+ * capability of the ticket.
  */
 
 const POSITION = {
@@ -140,6 +144,51 @@ describe('the map of the instance', () => {
     await waitFor(() => expect(screen.getByTestId('location-map-tile-failed')).toBeTruthy())
 
     expect(screen.getByTestId('location-map-attribution').textContent).toContain('© Testkacheln')
+    expect(screen.getByTestId('location-map-link')).toBeTruthy()
+  })
+
+  it('asks the public route with the capability of the ticket', async () => {
+    mockFetch(() => tileResponse())
+
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <LocationMap
+          position={POSITION}
+          tileCapability="capability-of-the-ticket"
+          withSession={false}
+        />
+      </I18nextProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('location-map-frame')).toBeTruthy())
+
+    const images = [...container.querySelectorAll('img')]
+
+    expect(images.length).toBeGreaterThan(0)
+
+    // The public pages have no session: they ask the narrow public route with
+    // the capability of the ticket (§20.9, WP-M71-05b).
+    for (const image of images) {
+      expect(image.getAttribute('src')).toMatch(
+        /\/v1\/public\/map-tiles\/capability-of-the-ticket\/16\/\d+\/\d+\.png$/,
+      )
+    }
+  })
+
+  it('asks for no tile on a public page without a capability', async () => {
+    const fetchMock = mockFetch(() => tileResponse())
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LocationMap position={POSITION} withSession={false} />
+      </I18nextProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('location-map-marker')).toBeTruthy())
+
+    // Without a capability the page shows the marker with the link into the
+    // map app of the device and asks for no tile.
+    expect(fetchMock).not.toHaveBeenCalled()
     expect(screen.getByTestId('location-map-link')).toBeTruthy()
   })
 })

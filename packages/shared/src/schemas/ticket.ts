@@ -318,6 +318,19 @@ export const publicTicketLocationSchema = z.object({
 export type PublicTicketLocation = z.infer<typeof publicTicketLocationSchema>
 
 /**
+ * The capability of the **public tile route** (`specs/20-location-sharing.md`
+ * §20.9, ADR-0089, WP-M71-05b): the public pages have no session, so the
+ * answer carries a short-lived capability of the ticket — an HMAC over the
+ * ticket and the deadline of the visibility of its position. The narrow public
+ * route serves the tiles around the visible position with it; a capability is
+ * no open tile proxy for the internet.
+ *
+ * The API writes the capability **only while the position is visible**: after
+ * the deadline the token is worthless and the page asks for no tile.
+ */
+export const tileCapabilitySchema = z.string().min(1).max(200)
+
+/**
  * The time of the acknowledgement in the public events of a ticket, or null
  * (WP-M46-04): the public views then name the feedback instead of the deadline.
  */
@@ -338,6 +351,14 @@ export const publicTicketStatusResponseSchema = z.object({
    * that no position is visible.
    */
   location: publicTicketLocationSchema.nullable().optional(),
+  /**
+   * The capability of the public tile route (§20.9, WP-M71-05b) — only while
+   * the position is visible. `null` means that the page asks for no tile and
+   * shows the marker with the link into the map app of the device. The field
+   * is optional in the contract, so an answer of an older instance stays
+   * readable.
+   */
+  tileCapability: tileCapabilitySchema.nullable().optional(),
 })
 
 export type PublicTicketEvent = z.infer<typeof publicTicketEventSchema>
@@ -439,6 +460,14 @@ export const publicObjectTicketSchema = z.object({
    * that no position is visible.
    */
   location: publicTicketLocationSchema.nullable().optional(),
+  /**
+   * The capability of the public tile route (§20.9, WP-M71-05b) — only while
+   * the position is visible. `null` means that the page asks for no tile and
+   * shows the marker with the link into the map app of the device. The field
+   * is optional in the contract, so an answer of an older instance stays
+   * readable.
+   */
+  tileCapability: tileCapabilitySchema.nullable().optional(),
   comments: z.array(
     z.object({
       at: z.iso.datetime(),

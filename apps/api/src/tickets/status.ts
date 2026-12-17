@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import {
   PUBLIC_TICKET_EVENT_TYPES,
@@ -8,8 +8,10 @@ import {
   type PublicTicketStatus,
 } from '@stoerdesk/shared'
 
+import type { Env } from '../config/env'
 import type { Database } from '../db/client'
-import { locations, ticketEvents, tickets } from '../db/schema'
+import { ticketEvents, tickets } from '../db/schema'
+import { readVisiblePosition, tileCapabilityFor } from '../maps/tiles'
 
 /**
  * Public status endpoint (`specs/06-report-form.md` §7.3.4/§7.7, WP-M2-06).
@@ -58,39 +60,32 @@ export async function readPublicLocation(
   ticketId: string,
   now: Date = new Date(),
 ): Promise<PublicTicketLocation | null> {
-  const rows = await database
-    .select({
-      latitude: locations.latitude,
-      longitude: locations.longitude,
-      accuracyM: locations.accuracyM,
-      visibleUntil: locations.visibleUntil,
-    })
-    .from(locations)
-    .where(and(eq(locations.ticketId, ticketId), gt(locations.visibleUntil, now)))
-    .orderBy(desc(locations.createdAt))
-    .limit(1)
+  const position = await readVisiblePosition(database, ticketId, now)
 
-  const row = rows[0]
-
-  if (row === undefined) {
+  if (position === null) {
     return null
   }
 
   return {
-    latitude: row.latitude,
-    longitude: row.longitude,
-    accuracyM: row.accuracyM,
-    visibleUntil: row.visibleUntil.toISOString(),
+    latitude: position.latitude,
+    longitude: position.longitude,
+    accuracyM: position.accuracyM,
+    visibleUntil: position.visibleUntil.toISOString(),
   }
 }
 
 /**
  * Reads one public status by token. An unknown token and a malformed token both
  * answer the same `404`, so the route never tells a caller which one it was.
+ *
+ * The answer carries the **capability of the public tile route** (§20.9,
+ * WP-M71-05b) while the position is visible: the public pages have no
+ * session, so they need it to ask for the tiles of the map.
  */
 export async function getPublicTicketStatus(
   database: Db,
   token: string,
+  secret: string,
 ): Promise<PublicTicketStatus> {
   if (!qrTokenSchema.safeParse(token).success) {
     throw new StatusRouteError(404, 'status_token_not_found')
@@ -117,6 +112,8 @@ export async function getPublicTicketStatus(
     )
     .orderBy(asc(ticketEvents.createdAt), asc(ticketEvents.id))
 
+  const location = await readPublicLocation(database, ticket.id)
+
   return publicTicketStatusResponseSchema.parse({
     ticketNo: ticket.ticketNo,
     status: ticket.status,
@@ -128,20 +125,28 @@ export async function getPublicTicketStatus(
     })),
     // The position rides with the answer — only while the visibility lasts
     // (§20.7, WP-M71-05).
-    location: await readPublicLocation(database, ticket.id),
+    location,
+    // The capability of the public tile route rides with it: the page asks
+    // for the tiles of the map only while the position is visible (§20.9,
+    // WP-M71-05b).
+    tileCapability:
+      location === null
+        ? null
+        : tileCapabilityFor(ticket.id, new Date(location.visibleUntil), secret),
   })
 }
 
 export type PublicStatusRouteOptions = {
   database: Db
+  env: Env
 }
 
 export const publicStatusRoutes = fp<PublicStatusRouteOptions>(
-  async (app, { database }) => {
+  async (app, { database, env }) => {
     app.get<{ Params: { token: string } }>(
       '/api/v1/public/tickets/:token/status',
       async (request, reply) => {
-        const status = await getPublicTicketStatus(database, request.params.token)
+        const status = await getPublicTicketStatus(database, request.params.token, env.SESSION_SECRET)
 
         // The answer is addressed by a capability token, so a shared cache (the
         // CDN in front of the stack) must never store a copy of it.

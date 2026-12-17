@@ -188,7 +188,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M71-02 | the condition names the technician of the ticket — the leaf `assignedToMe`, the fact `assignedUserId`, the plumbing of the signed-in user and the condition builder | done | yes |
 | WP-M71-03 | the colleague shares his position — the routes of the answer, the panel and the confirmation on his phone, the state of the request in the ticket view | done | yes |
 | WP-M71-04 | the map of the instance — the proxy of the tiles, the map in the ticket view | done | yes |
-| WP-M71-05b | the public page shows the map too — a short-lived capability of the ticket, the public tile route around the visible position | planned | yes |
+| WP-M71-05b | the public page shows the map too — a short-lived capability of the ticket, the public tile route around the visible position | done | yes |
 | WP-M71-05 | the QR-code user sees the position too — the public answer carries the position while it is visible | done | yes |
 | WP-M71-06 | the deadline of the positions — one setting under `/admin/legal`, the retention job, the privacy notice | done | yes |
 | WP-M71-07 | the position as an attachment of a comment — text, photo or position, the switch „nur intern“ applies to all of them | planned | yes |

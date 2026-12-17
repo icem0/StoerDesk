@@ -9,8 +9,10 @@ import {
 } from '@stoerdesk/shared'
 import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 
+import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
+import { tileCapabilityFor } from '../maps/tiles'
 import { isReportSuspicious, recordReportAttempt } from './spam'
 import { readPublicLocation } from './status'
 import { isClosedTicketStatus } from './status-service'
@@ -108,10 +110,15 @@ function commentText(payload: unknown): { text: string; faultTemplateKeys: strin
 
 /**
  * The public view of an open ticket of the object (§7.10.3).
+ *
+ * The answer carries the **capability of the public tile route** (§20.9,
+ * WP-M71-05b) while the position is visible: the page has no session, so it
+ * needs the capability to ask for the tiles of the map.
  */
 export async function readObjectTicket(
   database: Db,
   input: { qrToken: string; ticketNo: string },
+  secret: string,
 ): Promise<PublicObjectTicket> {
   const { ticket } = await resolveOpenTicket(database, input.qrToken, input.ticketNo)
 
@@ -132,6 +139,8 @@ export async function readObjectTicket(
     .where(and(eq(ticketEvents.ticketId, ticket.id), eq(ticketEvents.type, 'comment')))
     .orderBy(asc(ticketEvents.createdAt), asc(ticketEvents.id))
 
+  const location = await readPublicLocation(database, ticket.id)
+
   return publicObjectTicketSchema.parse({
     ticketNo: ticket.ticketNo,
     status: ticket.status,
@@ -143,7 +152,14 @@ export async function readObjectTicket(
     })),
     // The position rides with the answer — only while the visibility lasts
     // (§20.7, WP-M71-05).
-    location: await readPublicLocation(database, ticket.id),
+    location,
+    // The capability of the public tile route rides with it: the page asks
+    // for the tiles of the map only while the position is visible (§20.9,
+    // WP-M71-05b).
+    tileCapability:
+      location === null
+        ? null
+        : tileCapabilityFor(ticket.id, new Date(location.visibleUntil), secret),
     comments: comments.map((comment) => {
       const content = commentText(comment.payload)
 
@@ -240,10 +256,11 @@ export async function addObjectComment(
 
 export type ObjectTicketRouteOptions = {
   database: Db
+  env: Env
 }
 
 export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
-  async (app, { database }) => {
+  async (app, { database, env }) => {
     app.get<{ Params: { token: string; ticketNo: string } }>(
       '/api/v1/public/objects/:token/tickets/:ticketNo',
       async (request, reply) => {
@@ -256,10 +273,14 @@ export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
           })
         }
 
-        const ticket = await readObjectTicket(database, {
-          qrToken: request.params.token,
-          ticketNo: ticketNo.data,
-        })
+        const ticket = await readObjectTicket(
+          database,
+          {
+            qrToken: request.params.token,
+            ticketNo: ticketNo.data,
+          },
+          env.SESSION_SECRET,
+        )
 
         // The answer is addressed by a capability token and carries the
         // position of a colleague (§20.7) — no shared cache (the CDN in front

@@ -486,7 +486,8 @@
       "stage_not_available": "This stage is not available for the ticket right now: its display condition does not match. Please reload the view.",
       "location_request_not_found": "There is no request for your location for this ticket.",
       "location_request_closed": "The request for your location has already been answered or has expired.",
-      "map_disabled": "No tile source is configured for this installation. The link opens the map app of the device."
+      "map_disabled": "No tile source is configured for this installation. The link opens the map app of the device.",
+      "tile_capability_invalid": "The map is not available any more — the visibility of the location has expired. The link opens the map app of the device."
     },
     "offlineQueued": "Not sent – will be sent automatically when you are back online ({{count}} pending).",
     "offlineTitle": "Unsent actions",

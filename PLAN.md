@@ -966,7 +966,7 @@ tile `DetailTile` carries the name of its content in the header row, and the
 title, the description, the reported faults, the photos, the information about
 an object without one and the history stand in it.
 
-**Phase 71 is running (WP-M71-01 … WP-M71-03 done, WP-M71-04 … WP-M71-07 planned,
+**Phase 71 is running (WP-M71-01 … WP-M71-06 done, WP-M71-07 planned,
 ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
@@ -1099,6 +1099,29 @@ ticket view of an object gets the header now as well). The public pages have
 no session, and the route of the tiles needs `ticket.read`: they show the
 marker of the position with the link into the map app of the device. The
 position in a comment (WP-M71-07) follows.
+
+**WP-M71-05b — the public page shows the map too.** The public pages have no
+session, and the route of the tiles needs the permission `ticket.read`: they
+showed the marker of the position with the link into the map app of the device
+and no map. The public answers now carry the field `tileCapability` — a
+**short-lived capability** of the ticket: an HMAC over the ticket and the
+deadline of the visibility of its position, signed with the secret of the
+instance (the pattern of the iCal token) and compared with `timingSafeEqual`.
+The new route `GET /api/v1/public/map-tiles/:capability/:z/:x/:y.png` serves
+**only the tiles around the visible position** — a window of a few tiles per
+zoom level: a capability is no open tile proxy for the internet. The tile
+comes from the same source and the same cache as the internal route, and the
+answer carries the attribution of the source and `cache-control: no-store`.
+The capability stands in the answer **only while the position is visible**:
+after the deadline the page keeps the marker and the link and asks for no
+tile. Every failure of the route answers the same `404
+tile_capability_invalid` — a malformed, a forged and an expired capability, a
+ticket without a visible position and a tile outside the window — so the route
+tells a caller neither whether a ticket exists nor where the position of the
+colleague lies. The capability never enters a log line: the framework writes
+no request line for the route, and the protocol of the instance records the
+route pattern and never the URL. The position in a comment (WP-M71-07)
+follows.
 
 **WP-M71-06 — the deadline of the positions.** There is **one** deadline for the
 positions of the colleagues (§20.9, ADR-0089 decision 8): the administration

@@ -486,7 +486,8 @@
       "stage_not_available": "Diese Stufe ist für die Meldung gerade nicht verfügbar: Ihre Anzeigebedingung trifft nicht zu. Bitte die Ansicht neu laden.",
       "location_request_not_found": "Für diese Meldung liegt keine Anfrage für Ihren Standort vor.",
       "location_request_closed": "Die Anfrage für Ihren Standort ist bereits beantwortet oder abgelaufen.",
-      "map_disabled": "Für diese Installation ist keine Kartenquelle konfiguriert. Der Link öffnet die Karten-App des Geräts."
+      "map_disabled": "Für diese Installation ist keine Kartenquelle konfiguriert. Der Link öffnet die Karten-App des Geräts.",
+      "tile_capability_invalid": "Die Karte ist nicht mehr verfügbar — die Sichtbarkeit des Standorts ist abgelaufen. Der Link öffnet die Karten-App des Geräts."
     },
     "offlineQueued": "Nicht versendet – wird automatisch nachgesendet ({{count}} ausstehend).",
     "offlineTitle": "Nicht versendete Aktionen",

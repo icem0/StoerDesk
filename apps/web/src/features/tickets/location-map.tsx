@@ -17,9 +17,13 @@ import { apiBaseUrl } from '../../lib/api'
  * the attribution of the source and the link into the map app of the device.
  *
  * The public pages use the component **without a session**
- * (`specs/20-location-sharing.md` §20.7, WP-M71-05): the route of the tiles
- * needs the permission `ticket.read`, so they ask for no tiles and show the
- * marker with the link into the map app of the device.
+ * (`specs/20-location-sharing.md` §20.7, §20.9, WP-M71-05b): the route of the
+ * tiles needs the permission `ticket.read`, so they ask the narrow public
+ * route with the **capability** of the ticket — a short-lived HMAC over the
+ * ticket and the deadline of the visibility of its position. The capability
+ * serves only the tiles around the visible position. Without a capability the
+ * page shows the marker with the link into the map app of the device and asks
+ * for no tile.
  */
 
 /**
@@ -89,9 +93,21 @@ function pixelInTile(latitude: number, longitude: number, zoom: number): Point {
   return { x: point.x - tile.x * TILE_SIZE, y: point.y - tile.y * TILE_SIZE }
 }
 
-/** The address of a tile of the instance — the route of the proxy (§20.9). */
+/**
+ * The address of a tile of the instance — the route of the proxy with the
+ * session of the app (§20.9).
+ */
 function tileUrl(x: number, y: number): string {
   return `${apiBaseUrl}/v1/maps/tiles/${MAP_ZOOM}/${x}/${y}.png`
+}
+
+/**
+ * The address of a tile of the public route (§20.9, WP-M71-05b): the
+ * capability of the ticket is the only key — the public pages have no
+ * session.
+ */
+function publicTileUrl(capability: string, x: number, y: number): string {
+  return `${apiBaseUrl}/v1/public/map-tiles/${encodeURIComponent(capability)}/${MAP_ZOOM}/${x}/${y}.png`
 }
 
 /**
@@ -153,22 +169,33 @@ interface LocationMapProps {
   /** The position of the colleague — the component answers nothing without it. */
   position: MapPosition | null
   /**
-   * Whether the component asks the API for the tiles of the map (§20.7): the
-   * public pages have no session and the route of the tiles needs the
-   * permission `ticket.read` — they show the marker without the tiles.
+   * Whether the component may ask the API for the tiles with the session of
+   * the app (§20.9): the internal ticket view does, the public pages do not.
    */
-  withTiles?: boolean
+  withSession?: boolean
+  /**
+   * The capability of the public tile route (§20.9, WP-M71-05b): the public
+   * pages have no session, so they ask the narrow public route with the
+   * capability of the ticket. Without a capability the page shows the marker
+   * with the link into the map app of the device and asks for no tile.
+   */
+  tileCapability?: string | null
 }
 
-export function LocationMap({ position, withTiles = true }: LocationMapProps) {
+export function LocationMap({
+  position,
+  withSession = true,
+  tileCapability = null,
+}: LocationMapProps) {
   const { t } = useTranslation('ticket')
   const [state, setState] = useState<MapState>({ status: 'loading' })
 
   const latitude = position?.latitude ?? null
   const longitude = position?.longitude ?? null
+  const capability = tileCapability !== null && tileCapability !== '' ? tileCapability : null
 
   useEffect(() => {
-    if (!withTiles || latitude === null || longitude === null) {
+    if ((!withSession && capability === null) || latitude === null || longitude === null) {
       return
     }
 
@@ -183,7 +210,10 @@ export function LocationMap({ position, withTiles = true }: LocationMapProps) {
      */
     async function readSource(): Promise<void> {
       try {
-        const response = await fetch(tileUrl(center.x, center.y), { credentials: 'include' })
+        const response = await fetch(
+          capability === null ? tileUrl(center.x, center.y) : publicTileUrl(capability, center.x, center.y),
+          { credentials: capability === null ? 'include' : 'omit' },
+        )
 
         if (!response.ok) {
           const body = (await response.json().catch(() => null)) as { code?: string } | null
@@ -216,13 +246,16 @@ export function LocationMap({ position, withTiles = true }: LocationMapProps) {
     return () => {
       active = false
     }
-  }, [latitude, longitude, withTiles])
+  }, [latitude, longitude, withSession, capability])
 
   if (position === null) {
     return null
   }
 
-  const tiles = withTiles ? tilesAround(position.latitude, position.longitude) : []
+  // The tiles of the map: the public pages ask the narrow public route with
+  // the capability of the ticket, the internal view the route of the session.
+  const asksTiles = withSession || capability !== null
+  const tiles = asksTiles ? tilesAround(position.latitude, position.longitude) : []
   const accuracy = position.accuracyM
   const metresPerPixel =
     (METRES_PER_PIXEL * Math.cos((position.latitude * Math.PI) / 180)) / 2 ** MAP_ZOOM
@@ -248,7 +281,9 @@ export function LocationMap({ position, withTiles = true }: LocationMapProps) {
                   current.status === 'ready' ? { ...current, failed: true } : current,
                 )
               }
-              src={tileUrl(tile.x, tile.y)}
+              src={
+                capability === null ? tileUrl(tile.x, tile.y) : publicTileUrl(capability, tile.x, tile.y)
+              }
               width={TILE_SIZE}
             />
           ))}
@@ -277,11 +312,11 @@ export function LocationMap({ position, withTiles = true }: LocationMapProps) {
       ) : null}
 
       {/*
-        The public pages have no session (§20.7): the route of the tiles needs
-        the permission `ticket.read`, so the marker stands alone — with the
-        link into the map app of the device.
+        The public pages have no session (§20.7): without a capability of the
+        ticket the marker stands alone — with the link into the map app of the
+        device.
       */}
-      {!withTiles ? (
+      {!asksTiles ? (
         <span
           aria-label={t('detail.location.map.marker')}
           className="block h-4 w-4 rounded-full border-2 border-white bg-accent-600"
@@ -294,7 +329,9 @@ export function LocationMap({ position, withTiles = true }: LocationMapProps) {
         <p className="text-xs text-slate-400" data-testid="location-map-notice">
           {state.code === 'map_disabled'
             ? t('detail.errors.map_disabled')
-            : t('detail.location.map.tileFailed')}
+            : state.code === 'tile_capability_invalid'
+              ? t('detail.errors.tile_capability_invalid')
+              : t('detail.location.map.tileFailed')}
         </p>
       ) : null}
 

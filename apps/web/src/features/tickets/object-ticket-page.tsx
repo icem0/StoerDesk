@@ -23,6 +23,11 @@ import { LocationMap } from './location-map'
  * The position of a colleague rides with the answer since WP-M71-05
  * (`specs/20-location-sharing.md` §20.7, ADR-0089): the sentence „Der Techniker
  * ist unterwegs“ and the marker — the marker only while the visibility lasts.
+ *
+ * The map of the instance rides with it since WP-M71-05b (§20.9): the public
+ * tile route needs the permission `ticket.read` and the page has no session,
+ * so the answer carries a short-lived capability of the ticket while the
+ * position is visible.
  */
 
 const jsonHeaders = { 'content-type': 'application/json' }
@@ -174,7 +179,11 @@ export function ObjectTicketPage() {
                     <p className="text-sm text-slate-400">{t('status.location.notVisible')}</p>
                   ) : (
                     <>
-                      <LocationMap position={location} withTiles={false} />
+                      <LocationMap
+                        position={location}
+                        tileCapability={data.tileCapability ?? null}
+                        withSession={false}
+                      />
                       {location.accuracyM === null ? null : (
                         <p className="text-xs text-slate-400">
                           {t('status.location.accuracy', {

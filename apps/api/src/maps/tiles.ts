@@ -1,10 +1,15 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+import { and, desc, eq, gt } from 'drizzle-orm'
 import fp from 'fastify-plugin'
+import { z } from 'zod'
 
 import { PERMISSIONS } from '@stoerdesk/shared'
 
 import { requirePermission } from '../auth/requirePermission'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
+import { locations } from '../db/schema'
 
 /**
  * The tiles of the map of the instance (`specs/20-location-sharing.md` §20.9,
@@ -29,6 +34,14 @@ import type { Database } from '../db/client'
  * Without a source (`MAP_TILE_URL` empty) the route answers
  * `404 map_disabled`: the instance has no map, and the ticket view shows the
  * link into the map app of the device only.
+ *
+ * **The public tile route** (`GET /api/v1/public/map-tiles/:capability/:z/:x/:y.png`,
+ * WP-M71-05b) serves the tiles of the public pages. The public pages have no
+ * session, so they carry a **short-lived capability** of the ticket — an HMAC
+ * over the ticket and the deadline of the visibility of its position, signed
+ * with the secret of the instance (the pattern of the iCal token). The route
+ * serves only the tiles **around the visible position**: a capability is no
+ * open tile proxy for the internet.
  */
 
 /** The zoom levels the proxy accepts (§20.9): 0 … 19. */
@@ -49,8 +62,33 @@ export const MAP_TILE_TIMEOUT_MS = 10_000
 /** The header that carries the attribution of the source (§20.9). */
 export const MAP_ATTRIBUTION_HEADER = 'x-tile-attribution'
 
+/** The path of the public tile route (§20.9). */
+export const PUBLIC_MAP_TILE_PATH = '/api/v1/public/map-tiles/'
+
+/**
+ * The answer of a capability that is malformed, a forged or an expired one
+ * (§20.9). The same code answers a ticket without a visible position — the
+ * route never tells a caller whether a ticket exists.
+ */
+export const TILE_CAPABILITY_INVALID = 'tile_capability_invalid'
+
+/** The number of tiles around the position per side — the window (§20.9). */
+export const MAP_TILE_WINDOW = 1
+
+/** The size of a tile in pixels — the standard of the sources. */
+const TILE_SIZE = 256
+
+/** The latitude the Web Mercator may show — the poles are cut off. */
+const MERCATOR_LIMIT = 85.05112878
+
 /** The three numbers of a tile — nothing else is a tile (§20.9). */
 const TILE_NUMBER = /^\d{1,6}$/
+
+/** The signature of a capability — the base64url of an HMAC-SHA256. */
+const CAPABILITY_SIGNATURE = /^[A-Za-z0-9_-]+$/
+
+/** The deadline of a capability — the milliseconds of the visibility. */
+const CAPABILITY_DEADLINE = /^\d{10,}$/
 
 type Db = Database['database']
 
@@ -125,6 +163,179 @@ export function isMapTile(z: number, x: number, y: number): boolean {
   const count = 2 ** z
 
   return x >= 0 && x < count && y >= 0 && y < count
+}
+
+/**
+ * The place of a position in the world of the tiles (Web Mercator) — the same
+ * arithmetic as the component of the web app, so both name the same tile.
+ */
+function worldPixel(latitude: number, longitude: number, zoom: number): { x: number; y: number } {
+  const clamped = Math.min(MERCATOR_LIMIT, Math.max(-MERCATOR_LIMIT, latitude))
+  const latRad = (clamped * Math.PI) / 180
+  const count = 2 ** zoom
+
+  return {
+    x: ((longitude + 180) / 360) * count * TILE_SIZE,
+    y:
+      ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) *
+      count *
+      TILE_SIZE,
+  }
+}
+
+/** The tile of a position at a zoom level (§20.9). */
+export function mapTileOf(
+  latitude: number,
+  longitude: number,
+  zoom: number,
+): { x: number; y: number } {
+  const point = worldPixel(latitude, longitude, zoom)
+
+  return { x: Math.floor(point.x / TILE_SIZE), y: Math.floor(point.y / TILE_SIZE) }
+}
+
+/**
+ * Whether a tile lies in the window around a position (§20.9): the tile of
+ * the position and its neighbours. The public tile route serves only these
+ * tiles — a capability is no open tile proxy for the internet.
+ */
+export function isMapTileNear(
+  latitude: number,
+  longitude: number,
+  z: number,
+  x: number,
+  y: number,
+): boolean {
+  if (!isMapTile(z, x, y)) {
+    return false
+  }
+
+  const center = mapTileOf(latitude, longitude, z)
+
+  return Math.abs(x - center.x) <= MAP_TILE_WINDOW && Math.abs(y - center.y) <= MAP_TILE_WINDOW
+}
+
+/** The capability of a ticket for the public tile route (§20.9). */
+export type TileCapability = {
+  /** The ticket of the capability. */
+  ticketId: string
+  /** The deadline of the visibility of the position (epoch milliseconds). */
+  expiresAt: number
+}
+
+/** The signature of a capability — the HMAC of the ticket and the deadline. */
+function capabilitySignature(ticketId: string, expiresAt: number, secret: string): Buffer {
+  return createHmac('sha256', secret).update(`${ticketId}.${expiresAt}`).digest()
+}
+
+/**
+ * The capability of a ticket for the public tile route (§20.9, ADR-0089):
+ * `<ticketId>.<deadline>.<base64url(HMAC-SHA256(ticketId + "." + deadline,
+ * SESSION_SECRET))>` — the pattern of the iCal token.
+ *
+ * The capability is bound to the ticket **and** to the deadline of the
+ * visibility of its position: after the deadline the token is worthless.
+ */
+export function tileCapabilityFor(ticketId: string, visibleUntil: Date, secret: string): string {
+  const deadline = visibleUntil.getTime()
+  const signature = capabilitySignature(ticketId, deadline, secret).toString('base64url')
+
+  return `${ticketId}.${deadline}.${signature}`
+}
+
+/**
+ * Resolves a capability: `null` for a malformed, a forged and an expired one.
+ * The signature is compared with `timingSafeEqual`, so the time of the answer
+ * tells a caller nothing about the secret.
+ */
+export function verifyTileCapability(
+  token: string,
+  secret: string,
+  now: number = Date.now(),
+): TileCapability | null {
+  const parts = token.split('.')
+
+  if (parts.length !== 3) {
+    return null
+  }
+
+  const [ticketId, deadlineText, signature] = parts
+
+  if (
+    ticketId === undefined ||
+    deadlineText === undefined ||
+    signature === undefined ||
+    !z.uuid().safeParse(ticketId).success ||
+    !CAPABILITY_DEADLINE.test(deadlineText) ||
+    !CAPABILITY_SIGNATURE.test(signature)
+  ) {
+    return null
+  }
+
+  const deadline = Number.parseInt(deadlineText, 10)
+  const provided = Buffer.from(signature, 'base64url')
+  const expected = capabilitySignature(ticketId, deadline, secret)
+
+  if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+    return null
+  }
+
+  if (deadline <= now) {
+    // The visibility of the position is over: the capability is worthless.
+    return null
+  }
+
+  return { ticketId, expiresAt: deadline }
+}
+
+/** The position of a colleague as the rows of the table hold it. */
+export type VisiblePosition = {
+  latitude: number
+  longitude: number
+  /** The accuracy in metres the browser reported — empty when it reported none. */
+  accuracyM: number | null
+  /** The time until the position is visible to the readers of the ticket. */
+  visibleUntil: Date
+}
+
+/**
+ * The position of a colleague that is visible right now (§20.7): the newest
+ * answer of the ticket whose visibility lies ahead. `null` when the ticket
+ * carries no visible position.
+ *
+ * The read lives in the map module: the public tile route needs the position
+ * of the ticket of a capability, and the public answer of a ticket needs the
+ * same row.
+ */
+export async function readVisiblePosition(
+  database: Db,
+  ticketId: string,
+  now: Date = new Date(),
+): Promise<VisiblePosition | null> {
+  const rows = await database
+    .select({
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      accuracyM: locations.accuracyM,
+      visibleUntil: locations.visibleUntil,
+    })
+    .from(locations)
+    .where(and(eq(locations.ticketId, ticketId), gt(locations.visibleUntil, now)))
+    .orderBy(desc(locations.createdAt))
+    .limit(1)
+
+  const row = rows[0]
+
+  if (row === undefined) {
+    return null
+  }
+
+  return {
+    latitude: row.latitude,
+    longitude: row.longitude,
+    accuracyM: row.accuracyM,
+    visibleUntil: row.visibleUntil,
+  }
 }
 
 /** A tile of the map as the browser gets it. */
@@ -290,6 +501,80 @@ export const mapRoutes = fp<MapRouteOptions>(
           .header('content-type', tile.contentType)
           .header(MAP_ATTRIBUTION_HEADER, source.attribution)
           .header('cache-control', 'private, max-age=300')
+          .send(tile.body)
+      },
+    )
+
+    /**
+     * The public tile route (§20.9, ADR-0089, WP-M71-05b): the tiles of the
+     * public pages — the status page of the QR code and the narrow ticket view
+     * of the object. The pages have no session, so they carry the capability
+     * of the ticket in the path.
+     *
+     * The route answers **nothing** without a valid capability, and every
+     * failure answers the same code: a malformed, a forged and an expired
+     * capability, a ticket without a visible position and a tile outside the
+     * window around the position answer `404 tile_capability_invalid`. The
+     * route is no oracle: it never tells a caller whether a ticket exists and
+     * never where the position of the colleague lies.
+     */
+    app.get<{ Params: { capability: string; z: string; x: string; y: string } }>(
+      '/api/v1/public/map-tiles/:capability/:z/:x/:y.png',
+      async (request, reply) => {
+        const capability = verifyTileCapability(request.params.capability, env.SESSION_SECRET)
+
+        if (capability === null) {
+          return reply.code(404).send({ code: TILE_CAPABILITY_INVALID, params: {} })
+        }
+
+        // The position of the ticket of the capability — only while its
+        // visibility lasts.
+        const position = await readVisiblePosition(database, capability.ticketId)
+
+        if (position === null) {
+          // A ticket without a visible position answers like a wrong ticket.
+          return reply.code(404).send({ code: TILE_CAPABILITY_INVALID, params: {} })
+        }
+
+        const { z, x, y } = request.params
+
+        if (!TILE_NUMBER.test(z) || !TILE_NUMBER.test(x) || !TILE_NUMBER.test(y)) {
+          return reply.code(404).send({ code: TILE_CAPABILITY_INVALID, params: {} })
+        }
+
+        const zoom = Number.parseInt(z, 10)
+        const column = Number.parseInt(x, 10)
+        const row = Number.parseInt(y, 10)
+
+        // Only the tiles around the visible position (§20.9): a tile outside
+        // the window answers like a wrong capability.
+        if (!isMapTileNear(position.latitude, position.longitude, zoom, column, row)) {
+          return reply.code(404).send({ code: TILE_CAPABILITY_INVALID, params: {} })
+        }
+
+        const source = mapTileSource(env)
+
+        if (source === null) {
+          // The instance has no map (§20.9).
+          return reply.code(404).send({ code: 'map_disabled', params: {} })
+        }
+
+        // The tile comes from the same source and the same cache as the
+        // internal route (§20.9).
+        const tile = await loadMapTile(source, cache, zoom, column, row)
+
+        if (tile === null) {
+          // The source has no such tile or does not answer.
+          return reply.code(502).send({ code: 'map_tile_unavailable', params: {} })
+        }
+
+        return reply
+          .code(200)
+          .header('content-type', tile.contentType)
+          .header(MAP_ATTRIBUTION_HEADER, source.attribution)
+          // The answer is addressed by a capability token, so no shared cache
+          // (the CDN in front of the stack) may store a copy of it.
+          .header('cache-control', 'no-store')
           .send(tile.body)
       },
     )
