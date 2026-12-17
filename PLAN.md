@@ -1081,6 +1081,25 @@ position he could not answer the request of the workflow at all; the matrix of
 the QR code (WP-M71-05), the deadline (WP-M71-06) and the position in a
 comment (WP-M71-07) follow.
 
+**WP-M71-05 — the QR-code user sees the position too.** The circle of
+recipients of a position is every reader of the ticket — the reporter of the
+fault over the QR code included (ADR-0089 decision 7, §20.7). The public
+answer of a ticket therefore carries the position as the field `location`: the
+coordinates, the accuracy of the browser and the time until the position is
+visible (`publicTicketLocationSchema`). The public route delivers it **only**
+while `visible_until` lies ahead: after it the answer keeps the sentence of the
+public page and loses the coordinates — not even in the history of the public
+page. The event type `location_shared` joins `PUBLIC_TICKET_EVENT_TYPES` and
+keeps its internal framing in the house (`INTERNAL_TICKET_EVENT_TYPES`): the
+entry of the history names the colleague, the public answer is the sentence
+„Der Techniker ist unterwegs“. The name of the colleague and the request of
+the workflow never reach the public answer, and the answers of the capability
+tokens stay out of the shared cache (`cache-control: no-store` — the narrow
+ticket view of an object gets the header now as well). The public pages have
+no session, and the route of the tiles needs `ticket.read`: they show the
+marker of the position with the link into the map app of the device. The
+deadline (WP-M71-06) and the position in a comment (WP-M71-07) follow.
+
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and
 derives the threshold of the firing log from it (WP-M45-01), the escalation

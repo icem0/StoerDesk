@@ -1,14 +1,15 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm'
 import fp from 'fastify-plugin'
 import {
   PUBLIC_TICKET_EVENT_TYPES,
   publicTicketStatusResponseSchema,
   qrTokenSchema,
+  type PublicTicketLocation,
   type PublicTicketStatus,
 } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
-import { ticketEvents, tickets } from '../db/schema'
+import { locations, ticketEvents, tickets } from '../db/schema'
 
 /**
  * Public status endpoint (`specs/06-report-form.md` §7.3.4/§7.7, WP-M2-06).
@@ -17,6 +18,11 @@ import { ticketEvents, tickets } from '../db/schema'
  * session, so this route is unauthenticated. It answers only the ticket number,
  * the current status and the public timeline — never event payloads, actors,
  * contact data, descriptions or internal comments. The UI is WP-M2-06b.
+ *
+ * The position of a colleague rides with the answer since WP-M71-05
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089): the sentence of the public
+ * page („Der Techniker ist unterwegs“) and the marker — only while the
+ * visibility lasts.
  */
 
 type Db = Database['database']
@@ -32,6 +38,49 @@ class StatusRouteError extends Error {
     this.statusCode = statusCode
     this.code = code
     this.params = params
+  }
+}
+
+/**
+ * The position of a colleague for the **public** answer of a ticket
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089, WP-M71-05).
+ *
+ * The position rides only while `visible_until` lies ahead: after it the
+ * answer keeps the sentence of the public page and loses the coordinates — the
+ * route never delivers an expired position, not even in the history of the
+ * public page.
+ *
+ * The answer names the position and nothing else: never the colleague, never
+ * the request of the workflow (§20.10).
+ */
+export async function readPublicLocation(
+  database: Db,
+  ticketId: string,
+  now: Date = new Date(),
+): Promise<PublicTicketLocation | null> {
+  const rows = await database
+    .select({
+      latitude: locations.latitude,
+      longitude: locations.longitude,
+      accuracyM: locations.accuracyM,
+      visibleUntil: locations.visibleUntil,
+    })
+    .from(locations)
+    .where(and(eq(locations.ticketId, ticketId), gt(locations.visibleUntil, now)))
+    .orderBy(desc(locations.createdAt))
+    .limit(1)
+
+  const row = rows[0]
+
+  if (row === undefined) {
+    return null
+  }
+
+  return {
+    latitude: row.latitude,
+    longitude: row.longitude,
+    accuracyM: row.accuracyM,
+    visibleUntil: row.visibleUntil.toISOString(),
   }
 }
 
@@ -77,6 +126,9 @@ export async function getPublicTicketStatus(
       type: event.type,
       at: event.createdAt.toISOString(),
     })),
+    // The position rides with the answer — only while the visibility lasts
+    // (§20.7, WP-M71-05).
+    location: await readPublicLocation(database, ticket.id),
   })
 }
 

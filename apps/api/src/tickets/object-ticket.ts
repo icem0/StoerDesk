@@ -12,6 +12,7 @@ import type { PublicObjectComment, PublicObjectTicket } from '@stoerdesk/shared'
 import type { Database } from '../db/client'
 import { internalActionReceipts, objects, ticketEvents, tickets } from '../db/schema'
 import { isReportSuspicious, recordReportAttempt } from './spam'
+import { readPublicLocation } from './status'
 import { isClosedTicketStatus } from './status-service'
 
 /**
@@ -25,6 +26,11 @@ import { isClosedTicketStatus } from './status-service'
  * reporter) and a **comment** on such a ticket. The comment is an append-only
  * event like every comment; the office sees its source (`object_qr`), the
  * public view shows its text without the contact of the author.
+ *
+ * Since WP-M71-05 the view carries the position of a colleague as well — only
+ * while the visibility lasts (`specs/20-location-sharing.md` §20.7, ADR-0089):
+ * the sentence of the public page („Der Techniker ist unterwegs“) and the
+ * marker. The answer of a capability token never enters a shared cache.
  *
  * SEC-004 keeps its force for the path of §7.8.2: the `status_token` of a
  * foreign ticket is still the only way to a ticket of another object.
@@ -135,6 +141,9 @@ export async function readObjectTicket(
       type: event.type,
       at: event.createdAt.toISOString(),
     })),
+    // The position rides with the answer — only while the visibility lasts
+    // (§20.7, WP-M71-05).
+    location: await readPublicLocation(database, ticket.id),
     comments: comments.map((comment) => {
       const content = commentText(comment.payload)
 
@@ -252,7 +261,10 @@ export const publicObjectTicketRoutes = fp<ObjectTicketRouteOptions>(
           ticketNo: ticketNo.data,
         })
 
-        return reply.code(200).send(ticket)
+        // The answer is addressed by a capability token and carries the
+        // position of a colleague (§20.7) — no shared cache (the CDN in front
+        // of the stack) may store a copy of it.
+        return reply.code(200).header('cache-control', 'no-store').send(ticket)
       },
     )
 

@@ -216,6 +216,9 @@ export type AltchaVerification = z.infer<typeof altchaVerificationSchema>
  * number, the current status and the **public** part of the timeline — never
  * event payloads, actors, contact data or internal comments. The status values
  * mirror the database check of `specs/02-data-model.md` §4.8 and PLAN §7.
+ *
+ * Since WP-M71-05 the answer carries the position of the colleague as well —
+ * only while the visibility lasts (§20.7, ADR-0089).
  */
 export const TICKET_STATUS_VALUES = [
   'NEW',
@@ -237,13 +240,24 @@ export const ticketStatusSchema = z.enum(TICKET_STATUS_VALUES)
  */
 export const ticketStatusKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/)
 
-/** Only these event types are visible to the reporter; everything else stays internal. */
+/**
+ * Only these event types are visible to the reporter; everything else stays internal.
+ *
+ * `location_shared` is the answer of a colleague about his position
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089, WP-M71-05): the public
+ * page names the event „Der Techniker ist unterwegs“ and the position rides
+ * with it — only while the visibility lasts. The type stays in
+ * `INTERNAL_TICKET_EVENT_TYPES` as well: the entry of the history keeps its
+ * internal framing in the house, the public answer is the sentence of the
+ * page (§20.7).
+ */
 export const PUBLIC_TICKET_EVENT_TYPES = [
   'created',
   'work_order_set',
   'accepted',
   'acknowledged',
   'closed',
+  'location_shared',
 ] as const
 
 /**
@@ -258,7 +272,8 @@ export const PUBLIC_TICKET_EVENT_TYPES = [
  * The answer of a colleague about his position stays in the house as well
  * (`specs/20-location-sharing.md` §20.7, ADR-0089): the history names that he
  * shared his position or that he refused — the sentence of the public page is
- * its own thing, and the position itself never reaches the customer.
+ * its own thing, and the position itself reaches the customer only while the
+ * visibility lasts (§20.7, WP-M71-05).
  */
 export const INTERNAL_TICKET_EVENT_TYPES = [
   'internal_comment',
@@ -281,6 +296,28 @@ export const publicTicketEventSchema = z.object({
 })
 
 /**
+ * The position of a colleague in the **public** answer of a ticket
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089, WP-M71-05): the numbers of
+ * the position, the accuracy the browser reported and the time until the
+ * position is visible.
+ *
+ * The answer names the position and nothing else — never the colleague, never
+ * the request of the workflow: the circle of recipients is every reader of the
+ * ticket, but the customer has no business with the name of the technician
+ * (§20.10).
+ */
+export const publicTicketLocationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  /** The accuracy in metres the browser reported — empty when it reported none. */
+  accuracyM: z.number().nullable(),
+  /** The time until the position is visible to the readers of the ticket (§20.4). */
+  visibleUntil: z.iso.datetime(),
+})
+
+export type PublicTicketLocation = z.infer<typeof publicTicketLocationSchema>
+
+/**
  * The time of the acknowledgement in the public events of a ticket, or null
  * (WP-M46-04): the public views then name the feedback instead of the deadline.
  */
@@ -294,6 +331,13 @@ export const publicTicketStatusResponseSchema = z.object({
   reportedAt: z.iso.datetime(),
   deadlineAt: z.iso.datetime(),
   events: z.array(publicTicketEventSchema),
+  /**
+   * The position of the colleague — only while the visibility lasts (§20.7,
+   * WP-M71-05). The field is optional in the contract, so an answer of an
+   * older instance stays readable; the API always writes it and `null` means
+   * that no position is visible.
+   */
+  location: publicTicketLocationSchema.nullable().optional(),
 })
 
 export type PublicTicketEvent = z.infer<typeof publicTicketEventSchema>
@@ -378,7 +422,9 @@ export const publicTicketCommentResponseSchema = z.object({
  * The answer is narrow on purpose: the number, the status, the times, the
  * **public** events of the status and the public comments of the ticket. It
  * never carries the description, the contact of the reporter, a photo or an
- * internal entry (ADR-0034, ADR-0038).
+ * internal entry (ADR-0034, ADR-0038). Since WP-M71-05 it carries the
+ * position of the colleague — only while the visibility lasts (§20.7,
+ * ADR-0089).
  */
 export const publicObjectTicketSchema = z.object({
   ticketNo: z.string(),
@@ -386,6 +432,13 @@ export const publicObjectTicketSchema = z.object({
   reportedAt: z.iso.datetime(),
   deadlineAt: z.iso.datetime(),
   events: z.array(publicTicketEventSchema),
+  /**
+   * The position of the colleague — only while the visibility lasts (§20.7,
+   * WP-M71-05). The field is optional in the contract, so an answer of an
+   * older instance stays readable; the API always writes it and `null` means
+   * that no position is visible.
+   */
+  location: publicTicketLocationSchema.nullable().optional(),
   comments: z.array(
     z.object({
       at: z.iso.datetime(),

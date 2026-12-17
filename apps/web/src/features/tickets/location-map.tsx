@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LocationPosition } from '@stoerdesk/shared'
 
 import { apiBaseUrl } from '../../lib/api'
 
@@ -16,7 +15,23 @@ import { apiBaseUrl } from '../../lib/api'
  *
  * The component answers nothing without a position, and a broken tile leaves
  * the attribution of the source and the link into the map app of the device.
+ *
+ * The public pages use the component **without a session**
+ * (`specs/20-location-sharing.md` §20.7, WP-M71-05): the route of the tiles
+ * needs the permission `ticket.read`, so they ask for no tiles and show the
+ * marker with the link into the map app of the device.
  */
+
+/**
+ * The numbers the map needs — the position of the ticket view and the
+ * position of the public answer carry them both (§20.7).
+ */
+export type MapPosition = {
+  latitude: number
+  longitude: number
+  /** The accuracy in metres the browser reported — empty when it reported none. */
+  accuracyM: number | null
+}
 
 /** The size of a tile in pixels — the standard of the sources. */
 const TILE_SIZE = 256
@@ -136,10 +151,16 @@ type MapState =
 
 interface LocationMapProps {
   /** The position of the colleague — the component answers nothing without it. */
-  position: LocationPosition | null
+  position: MapPosition | null
+  /**
+   * Whether the component asks the API for the tiles of the map (§20.7): the
+   * public pages have no session and the route of the tiles needs the
+   * permission `ticket.read` — they show the marker without the tiles.
+   */
+  withTiles?: boolean
 }
 
-export function LocationMap({ position }: LocationMapProps) {
+export function LocationMap({ position, withTiles = true }: LocationMapProps) {
   const { t } = useTranslation('ticket')
   const [state, setState] = useState<MapState>({ status: 'loading' })
 
@@ -147,7 +168,7 @@ export function LocationMap({ position }: LocationMapProps) {
   const longitude = position?.longitude ?? null
 
   useEffect(() => {
-    if (latitude === null || longitude === null) {
+    if (!withTiles || latitude === null || longitude === null) {
       return
     }
 
@@ -195,13 +216,13 @@ export function LocationMap({ position }: LocationMapProps) {
     return () => {
       active = false
     }
-  }, [latitude, longitude])
+  }, [latitude, longitude, withTiles])
 
   if (position === null) {
     return null
   }
 
-  const tiles = tilesAround(position.latitude, position.longitude)
+  const tiles = withTiles ? tilesAround(position.latitude, position.longitude) : []
   const accuracy = position.accuracyM
   const metresPerPixel =
     (METRES_PER_PIXEL * Math.cos((position.latitude * Math.PI) / 180)) / 2 ** MAP_ZOOM
@@ -253,6 +274,20 @@ export function LocationMap({ position }: LocationMapProps) {
             style={{ height: 16, left: MAP_SIZE / 2 - 8, top: MAP_SIZE / 2 - 8, width: 16 }}
           />
         </div>
+      ) : null}
+
+      {/*
+        The public pages have no session (§20.7): the route of the tiles needs
+        the permission `ticket.read`, so the marker stands alone — with the
+        link into the map app of the device.
+      */}
+      {!withTiles ? (
+        <span
+          aria-label={t('detail.location.map.marker')}
+          className="block h-4 w-4 rounded-full border-2 border-white bg-accent-600"
+          data-testid="location-map-marker"
+          role="img"
+        />
       ) : null}
 
       {state.status === 'unavailable' ? (

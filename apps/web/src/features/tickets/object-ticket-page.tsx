@@ -6,6 +6,7 @@ import { publicAcknowledgedAt, qrTokenSchema, type PublicObjectComment, type Pub
 
 import { ApiError, apiFetch } from '../../lib/api'
 import { StatusBadge } from '../../components/status-badge'
+import { LocationMap } from './location-map'
 
 /**
  * The public view of an open ticket of an object (`specs/06-report-form.md`
@@ -18,6 +19,10 @@ import { StatusBadge } from '../../components/status-badge'
  * The answer of the API carries the number, the status, the times, the public
  * events and the public comments — never the description, the contact or the
  * photos of another reporter.
+ *
+ * The position of a colleague rides with the answer since WP-M71-05
+ * (`specs/20-location-sharing.md` §20.7, ADR-0089): the sentence „Der Techniker
+ * ist unterwegs“ and the marker — the marker only while the visibility lasts.
  */
 
 const jsonHeaders = { 'content-type': 'application/json' }
@@ -82,6 +87,13 @@ export function ObjectTicketPage() {
   const data = ticket.data
   const feedbackAt = data === undefined ? null : publicAcknowledgedAt(data.events)
 
+  /**
+   * The position of the colleague (§20.7): the answer carries it only while
+   * the visibility lasts, the sentence of the page stays when it is gone.
+   */
+  const location = data?.location ?? null
+  const onTheWay = data?.events.some((event) => event.type === 'location_shared') ?? false
+
   return (
     <main className="min-h-dvh bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/80 px-4 py-3">
@@ -141,7 +153,11 @@ export function ObjectTicketPage() {
                       className="flex flex-col gap-0.5 border-l-2 border-slate-700 pl-3"
                       key={`${event.type}-${event.at}-${index}`}
                     >
-                      <span className="text-sm font-medium">{t(`status.events.${event.type}`)}</span>
+                      <span className="text-sm font-medium">
+                        {event.type === 'location_shared'
+                          ? t('status.location.onTheWay')
+                          : t(`status.events.${event.type}`)}
+                      </span>
                       <time className="text-xs text-slate-400" dateTime={event.at}>
                         {format(event.at)}
                       </time>
@@ -149,6 +165,32 @@ export function ObjectTicketPage() {
                   ))}
                 </ol>
               </div>
+
+              {onTheWay ? (
+                <div className="flex flex-col gap-2" data-testid="public-location">
+                  <h2 className="text-base font-semibold">{t('status.location.title')}</h2>
+
+                  {location === null ? (
+                    <p className="text-sm text-slate-400">{t('status.location.notVisible')}</p>
+                  ) : (
+                    <>
+                      <LocationMap position={location} withTiles={false} />
+                      {location.accuracyM === null ? null : (
+                        <p className="text-xs text-slate-400">
+                          {t('status.location.accuracy', {
+                            metres: Math.round(location.accuracyM),
+                          })}
+                        </p>
+                      )}
+                      <p className="text-xs text-slate-400">
+                        {t('status.location.visibleUntil', {
+                          time: format(location.visibleUntil),
+                        })}
+                      </p>
+                    </>
+                  )}
+                </div>
+              ) : null}
 
               <div className="flex flex-col gap-2">
                 <h2 className="text-base font-semibold">{t('report.object.comments')}</h2>

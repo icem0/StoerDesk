@@ -341,6 +341,13 @@
       "location_shared": "Location shared",
       "location_declined": "Location not shared"
     },
+    "location": {
+      "onTheWay": "The technician is on the way",
+      "title": "Position of the technician",
+      "accuracy": "Accuracy: about {{metres}} m",
+      "visibleUntil": "visible until {{time}}",
+      "notVisible": "The location is no longer visible."
+    },
     "errors": {
       "invalidToken": "This status link is invalid. Please open the link from the confirmation again.",
       "not_found": "There is no report for this status link. Please open the link from the confirmation again."

@@ -341,6 +341,13 @@
       "location_shared": "Standort geteilt",
       "location_declined": "Standort nicht freigegeben"
     },
+    "location": {
+      "onTheWay": "Der Techniker ist unterwegs",
+      "title": "Position des Technikers",
+      "accuracy": "Genauigkeit: ca. {{metres}} m",
+      "visibleUntil": "sichtbar bis {{time}}",
+      "notVisible": "Der Standort ist nicht mehr sichtbar."
+    },
     "errors": {
       "invalidToken": "Dieser Statuslink ist ungültig. Bitte den Link aus der Bestätigung erneut öffnen.",
       "not_found": "Zu diesem Statuslink gibt es keine Meldung. Bitte den Link aus der Bestätigung erneut öffnen."
