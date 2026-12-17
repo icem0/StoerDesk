@@ -80,7 +80,7 @@
 
 .shell-gradient-linear {
   background-image: linear-gradient(
-    160deg,
+    var(--brand-gradient-angle, 160deg),
     transparent 0%,
     transparent 35%,
     color-mix(in oklab, var(--brand-gradient, var(--brand-accent)) var(--shell-glow), transparent) 100%
@@ -96,16 +96,13 @@
 }
 
 /*
- * The frames of the interface (WP-M55-01). Every internal page stands in one
- * `page-panel`, every section of a page in a `panel`, so the whole interface
- * has one look instead of a page here and a bare text there. Both are drawn
- * from the slate variables of the theme, which the light theme flips, so one
- * rule serves both modes. The administration may pick a frame colour under
+ * The frames of the interface (WP-M55-01, WP-M72-02). Every section of a page
+ * stands in a `panel`, so the whole interface has one look. The surface comes
+ * from `--card-bg` of the theme (below). The administration may pick a frame colour under
  * „Darstellung“: the shell writes it into `--brand-panel` together with the
  * tints `--panel-tint` and `--panel-border-tint`; without a pick both tints are
  * 0 % and the frame is the neutral slate it always was.
  */
-.page-panel,
 .panel {
   border-style: solid;
   border-width: 1px;
@@ -113,38 +110,95 @@
   border-color: color-mix(
     in oklab,
     var(--brand-panel, #000) var(--panel-border-tint, 0%),
-    var(--panel-border, var(--color-slate-700))
+    var(--panel-border, var(--card-border))
   );
   background-color: color-mix(
     in oklab,
     var(--brand-panel, #000) var(--panel-tint, 0%),
-    color-mix(in oklab, var(--color-slate-900) var(--panel-fill, 60%), transparent)
+    var(--card-bg)
   );
-}
-
-.page-panel {
-  --panel-border: var(--color-slate-800);
-  --panel-fill: 45%;
-  padding: 0.75rem;
-}
-
-@media (min-width: 640px) {
-  .page-panel {
-    padding: 1.5rem;
-  }
+  box-shadow: var(--card-shadow);
 }
 
 /*
- * On a phone the frame of a page runs edge to edge as a sheet: no side border,
- * no corners, and the negative margin cancels the padding of the `<main>`, so
- * the frame costs no width (§14, the phone has priority).
+ * Tiles instead of frames in frames (WP-M72-02, after the look of Castel): the
+ * page itself carries no frame any more, so every section — every `panel` —
+ * stands on the page as a tile of its own with a solid surface and a soft
+ * shadow, and the heading of a section sits inside the top of its tile instead
+ * of on its border line. The class `page-panel` stays as the hook of the page.
  */
-@media (max-width: 639px) {
-  .page-panel {
-    margin-inline: -0.75rem;
-    border-inline-width: 0;
-    border-radius: 0;
-  }
+.shell-bg {
+  --card-bg: #0f172a;
+  --card-border: #1e293b;
+  --card-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 6px 16px rgb(0 0 0 / 0.28);
+}
+
+.shell-bg.theme-light {
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --card-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 14px rgb(15 23 42 / 0.06);
+}
+
+.page-panel {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+/* The heading of a section is the first line inside its tile. */
+fieldset.panel > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-slate-100);
+}
+
+fieldset.panel > legend + * {
+  clear: both;
+}
+
+.shell-main h1 {
+  letter-spacing: -0.02em;
+  color: var(--color-slate-100);
+}
+
+/* The way back to the settings: a small pill above the title, never a bar. */
+.back-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  margin-top: 0;
+  padding: 0 0.875rem 0 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background-color: var(--card-bg);
+  color: var(--color-slate-300);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color 120ms, border-color 120ms;
+}
+
+.back-link::before {
+  content: '‹';
+  font-size: 1.25rem;
+  line-height: 1;
+  margin-top: -0.125rem;
+}
+
+.back-link:hover {
+  color: var(--color-slate-100);
+  border-color: var(--color-slate-600);
+}
+
+.back-link:focus-visible {
+  outline: 2px solid var(--accent-400);
+  outline-offset: 2px;
 }
 
 @media print {
@@ -152,10 +206,10 @@
     background: #ffffff;
   }
 
-  .page-panel,
   .panel {
     border: 0;
     background: none;
+    box-shadow: none;
     padding: 0;
   }
 }

@@ -178,5 +178,46 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect((await listDay()).map((shift) => shift.id)).toEqual(first.map((shift) => shift.id))
     })
+
+    it('never refuses the same technician in two pools at the same time (ADR-0078, WP-M74-01)', async () => {
+      // The office staffs the administration, the security technology and the
+      // electrical emergency service of the same hours side by side: a
+      // technician holds the duty in two pools at once. The server must not
+      // refuse it — the plan shows the parallel duty as a fact (WP-M74-01).
+      const startsAt = '2031-06-08T05:00:00.000Z'
+      const endsAt = '2031-06-12T15:00:00.000Z'
+
+      for (const poolId of [parallelPoolId, otherPoolId]) {
+        const created = await app.inject({
+          method: 'POST',
+          url: '/api/v1/oncall/shifts',
+          headers: { cookie: cookies['admin'] },
+          payload: { poolId, userId: techId, publish: true, startsAt, endsAt },
+        })
+
+        expect(created.statusCode).toBe(201)
+      }
+
+      // The assignment of a shift of the second pool to the same technician
+      // works as well — the handover of a published shift.
+      const second = await app.inject({
+        method: 'POST',
+        url: '/api/v1/oncall/shifts',
+        headers: { cookie: cookies['admin'] },
+        payload: { poolId: otherPoolId, startsAt, endsAt },
+      })
+
+      expect(second.statusCode).toBe(201)
+
+      const assigned = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/oncall/shifts/${second.json<{ id: string }>().id}`,
+        headers: { cookie: cookies['admin'] },
+        payload: { userId: techId, publish: true },
+      })
+
+      expect(assigned.statusCode).toBe(200)
+      expect(assigned.json<{ userId: string }>().userId).toBe(techId)
+    })
   },
 )

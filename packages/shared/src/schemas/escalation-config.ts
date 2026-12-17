@@ -242,6 +242,9 @@ export const escalationMinutesSchema = z.object({
 
 export type EscalationMinutes = z.infer<typeof escalationMinutesSchema>
 
+/** The name of a stage symbol: a kebab-case Lucide icon name. */
+export const stageIconPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
 export const escalationStageConfigSchema = z.object({
   key: z.string().regex(keyPattern),
   /** One display name per locale; `de` and `en` are required. */
@@ -252,6 +255,11 @@ export const escalationStageConfigSchema = z.object({
   predecessor: z.string().regex(keyPattern).nullable().default(null),
   /** The workflow event that reaches this stage (at most one, WP-M52-06); empty means never reached. */
   reachedBy: z.array(z.string().regex(keyPattern)).max(1).default([]),
+  /**
+   * The symbol of the stage: the kebab-case name of a Lucide icon.
+   * The buttons of the stage in the ticket view begin with it; `null` is none.
+   */
+  icon: z.string().max(64).regex(stageIconPattern).nullable().optional(),
   // The colour of the stage (WP-M54-05) was removed by WP-M66-01: colours
   // belong to the statuses. An older export that still carries `color` is
   // accepted; the unknown key is stripped.

@@ -85,8 +85,9 @@ describe('SettingsMenu', () => {
       const row = entry.closest('li')?.querySelector('svg')
       expect(row).not.toBeNull()
       expect(row?.getAttribute('aria-hidden')).toBe('true')
-      // The symbol keeps its distance to the text (WP-M29-10).
-      expect(row?.getAttribute('class')).toContain('h-6')
+      // The symbol sits in a tinted tile (WP-M72-02) and keeps its distance to the text (WP-M29-10).
+      expect(row?.getAttribute('class')).toContain('h-5')
+      expect(row?.parentElement?.getAttribute('class')).toContain('rounded-lg')
       expect(entry.closest('a')?.getAttribute('class')).toContain('gap-3')
     }
 

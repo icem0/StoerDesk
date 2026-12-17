@@ -122,7 +122,7 @@ export function SettingsPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">{t('app.settings.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('app.settings.title')}</h1>
         {me.data ? (
           <p className="mt-1 text-sm text-slate-400">
             {t('auth.signedInAs', { email: me.data.user.email })}
@@ -174,13 +174,11 @@ export function SettingsPage() {
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-1">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+      <section className="panel flex flex-col gap-2 p-3 sm:p-4 [&>button]:min-h-11 [&>button]:w-full sm:[&>button]:w-auto sm:[&>button]:self-start">
+        <h2 className="px-1 text-base font-semibold text-slate-100">
           {t('app.settingsGroups.account')}
         </h2>
-        <div className="panel p-2 [&>button]:min-h-11 [&>button]:w-full">
-          <LogoutButton />
-        </div>
+        <LogoutButton />
       </section>
     </section>
   )

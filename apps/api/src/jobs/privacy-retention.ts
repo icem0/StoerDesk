@@ -12,6 +12,7 @@ import {
   locations,
   objectContacts,
   reportThrottle,
+  ticketAttachments,
   ticketPhotos,
   tickets,
 } from '../db/schema'
@@ -196,6 +197,54 @@ async function deleteExpiredPhotos(database: Db, uploadDir: string, cutoff: Date
 }
 
 /**
+ * The files of the comments (WP-M73-01) follow the window of the photos: rows
+ * of tickets closed at or before `cutoff` go, and their files with them.
+ */
+async function deleteExpiredAttachments(
+  database: Db,
+  uploadDir: string,
+  cutoff: Date,
+): Promise<number> {
+  const rows = await database
+    .select({ id: ticketAttachments.id, filePath: ticketAttachments.filePath })
+    .from(ticketAttachments)
+    .innerJoin(tickets, eq(ticketAttachments.ticketId, tickets.id))
+    .where(lte(tickets.closedAt, cutoff))
+
+  const volume = uploadDir + sep
+
+  for (const row of rows) {
+    const resolved = resolve(uploadDir, row.filePath)
+
+    if (!resolved.startsWith(volume)) {
+      continue
+    }
+
+    try {
+      await rm(resolved, { force: true })
+    } catch {
+      // A missing or unreadable file never fails the run: the row is the data.
+    }
+  }
+
+  if (rows.length === 0) {
+    return 0
+  }
+
+  const deleted = await database
+    .delete(ticketAttachments)
+    .where(
+      inArray(
+        ticketAttachments.id,
+        rows.map((row) => row.id),
+      ),
+    )
+    .returning({ id: ticketAttachments.id })
+
+  return deleted.length
+}
+
+/**
  * Deletes the contacts of objects that a report saved (`source = 'report'`) and
  * that no report used since `cutoff` (ADR-0081 §6). Contacts of BMAcloud and of
  * the staff are managed elsewhere and stay.
@@ -299,11 +348,21 @@ export async function runPrivacyRetention(
     database,
     monthsBefore(now, windows.contactRetentionMonths),
   )
-  const photosDeleted = await deleteExpiredPhotos(
-    database,
-    uploadDir,
-    monthsBefore(now, windows.photoRetentionMonths),
-  )
+  // The photos of the report and the files of the comments share one window
+  // and one counter (WP-M73-01).
+  const photosDeleted =
+    (await deleteExpiredPhotos(
+      database,
+      uploadDir,
+      monthsBefore(now, windows.photoRetentionMonths),
+    )) +
+    (await deleteExpiredAttachments(
+      database,
+      uploadDir,
+      monthsBefore(now, windows.photoRetentionMonths),
+    ))
+  // The positions of the colleagues have their own window (WP-M71-06): they
+  // are deleted after the deadline of the instance, counted on their own.
   const locationsDeleted = await deleteExpiredLocations(
     database,
     monthsBefore(now, windows.locationRetentionMonths),

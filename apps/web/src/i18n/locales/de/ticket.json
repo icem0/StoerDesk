@@ -563,6 +563,24 @@
       "lightbox": "Foto vergrößert",
       "close": "Schließen"
     },
+    "attachments": {
+      "label": "Fotos und Dateien",
+      "camera": "Foto aufnehmen",
+      "pick": "Foto oder Datei wählen",
+      "hint": "Bis zu {{max}} Fotos oder Dateien je Kommentar, je Datei höchstens {{size}}. Erlaubt sind Fotos (JPEG, PNG, WebP, GIF), PDF, Word, Excel, PowerPoint, OpenDocument sowie Text und CSV. Fotos werden auf dem Gerät verkleinert. Ist „Interner Kommentar“ eingeschaltet, sind auch die Dateien intern: sie bleiben im Haus und erreichen den Kunden nie. Im Verlauf erscheinen Fotos als Vorschau, andere Dateien als Download.",
+      "busy": "Wird vorbereitet …",
+      "remove": "{{name}} entfernen",
+      "open": "{{name}} vergrößern",
+      "confirmFiles": "Dazu werden {{count}} Dateien gespeichert.",
+      "confirmFiles_one": "Dazu wird 1 Datei gespeichert.",
+      "confirmFiles_other": "Dazu werden {{count}} Dateien gespeichert.",
+      "errors": {
+        "limit": "Höchstens {{max}} Dateien je Kommentar.",
+        "tooLarge": "{{name}} ist zu groß (höchstens {{max}}).",
+        "photo": "{{name}} lässt sich nicht als Foto lesen.",
+        "read": "Die Datei ließ sich nicht lesen."
+      }
+    },
     "action": {
       "review": "In Prüfung setzen",
       "workOrder": "Auftrag anlegen",

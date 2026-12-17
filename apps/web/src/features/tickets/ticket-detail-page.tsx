@@ -18,6 +18,11 @@ import { CommentLocationAttachment, LocationRequestStatus, LocationSharePanel } 
 import { LocationMap } from './location-map'
 import { TicketTimeline } from './ticket-timeline'
 import { MentionTextarea, renderMentions, type MentionPerson } from './mention-textarea'
+import {
+  CommentAttachmentList,
+  CommentAttachmentPicker,
+  type PendingAttachment,
+} from './comment-attachments'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
 import {
@@ -34,6 +39,7 @@ import {
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
 import { DetailTile } from '../../components/detail-tile'
+import { StageIcon } from '../../components/stage-icons/stage-icon'
 import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
 /**
@@ -85,7 +91,11 @@ export function TicketDetailPage() {
    */
   const [selectedStageKey, setSelectedStageKey] = useState<string | null>(null)
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({})
-  const [lightbox, setLightbox] = useState<{ id: string; url: string } | null>(null)
+  const [lightbox, setLightbox] = useState<{ id: string; url: string; alt?: string } | null>(
+    null,
+  )
+  /** The photos and files of the comment being written (WP-M73-01). */
+  const [commentFiles, setCommentFiles] = useState<PendingAttachment[]>([])
   const [stornoOpen, setStornoOpen] = useState(false)
   const [stornoReason, setStornoReason] = useState('')
   const [stornoMode, setStornoMode] = useState<'cancel' | 'uncancel'>('cancel')
@@ -446,6 +456,14 @@ export function TicketDetailPage() {
     location?.requests.find(
       (request) => request.userId === me.data?.user?.id && request.status === 'pending',
     ) ?? null
+
+  /** The files of the comments, grouped by the comment that carried them (WP-M73-01). */
+  const attachmentsByEvent = new Map<string, NonNullable<typeof ticketQuery.data>['attachments']>()
+  for (const attachment of ticketQuery.data?.attachments ?? []) {
+    const list = attachmentsByEvent.get(attachment.eventId) ?? []
+    list.push(attachment)
+    attachmentsByEvent.set(attachment.eventId, list)
+  }
   const timelineData = ticketQuery.data!.timeline
   const createdEvent = events.find((event) => event.type === 'created')
   const reportedMs = Date.parse(ticket.reportedAt)
@@ -625,6 +643,8 @@ export function TicketDetailPage() {
     key: stage.key,
     event: stage.event,
     label: stageName(stage),
+    // The symbol of the stage leads the button (owner 2026-12-16).
+    icon: stage.icon ?? null,
     // The fields the stage asks when it is entered (ADR-0087): the actions
     // `capture_text` of the rule of the stage.
     fields: stage.fields ?? [],
@@ -658,9 +678,10 @@ export function TicketDetailPage() {
 
   async function submitComment() {
     const text = req('commentText')
-    // A comment carries text, a photo or a position — one of them or all three
-    // (§20.8): a comment with a position and without a text is a valid comment.
-    if (text === '' && commentLocation === null) {
+    // A comment carries text, a file or a position — one of them or all of
+    // them (§20.8, WP-M73-01): a comment with a position and without a text is
+    // a valid comment.
+    if (text === '' && commentFiles.length === 0 && commentLocation === null) {
       setLastError(t('detail.errors.fieldRequired'))
       return
     }
@@ -677,11 +698,16 @@ export function TicketDetailPage() {
     // colleagues never reaches the customer.
     const event = internalComment ? 'internal_commented' : 'commented'
 
+    // The files follow the switch: with „Interner Kommentar“ they are as
+    // internal as the text (WP-M73-01).
+    const attachments = commentFiles.map((file) => ({ name: file.name, dataUrl: file.dataUrl }))
+
     const body = {
       text,
       ...(mentionIds.length > 0 ? { mentions: mentionIds } : {}),
       // The position of the colleague rides with the comment (§20.8).
       ...(commentLocation === null ? {} : { location: commentLocation }),
+      ...(attachments.length > 0 ? { attachments } : {}),
     }
 
     if (await handleAction(event, body)) {
@@ -689,6 +715,7 @@ export function TicketDetailPage() {
       setInternalComment(false)
       // The position belongs to the comment that was written (§20.8).
       setCommentLocation(null)
+      setCommentFiles([])
     }
   }
 
@@ -1375,6 +1402,11 @@ export function TicketDetailPage() {
               {fields.commentText ?? ''}
             </span>
           </p>
+          {commentFiles.length > 0 ? (
+            <p className="mb-4 text-sm text-slate-300" data-testid="comment-confirm-files">
+              {t('detail.attachments.confirmFiles', { count: commentFiles.length })}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <button
               className="min-w-[90px] rounded px-4 py-2 text-sm font-medium text-white bg-accent-600 hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
@@ -1803,7 +1835,10 @@ export function TicketDetailPage() {
           <div className="relative max-w-2xl max-h-[75vh] flex flex-col items-center p-2">
             <img
               src={lightbox.url}
-              alt={t('detail.photos.alt', { index: photos.findIndex((p) => p.id === lightbox.id) + 1 })}
+              alt={
+                lightbox.alt ??
+                t('detail.photos.alt', { index: photos.findIndex((p) => p.id === lightbox.id) + 1 })
+              }
               className="max-w-full max-h-[60vh] object-contain rounded border border-slate-600 shadow-2xl"
             />
             <a
@@ -1847,10 +1882,11 @@ export function TicketDetailPage() {
                   <button
                     key={button.key}
                     data-testid={`ticket-stage-${button.event}`}
-                    className="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                     onClick={() => void handleOption(button.event, button.key)}
                     type="button"
                   >
+                    <StageIcon name={button.icon} />
                     {button.label}
                   </button>
                 ))}
@@ -1924,6 +1960,7 @@ export function TicketDetailPage() {
               onChange={(value) => setFields({ ...fields, commentText: value })}
               onSubmitShortcut={() => void saveComment()}
             />
+            <CommentAttachmentPicker files={commentFiles} onChange={setCommentFiles} />
             <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
             {/* The attachment „Standort" (§20.8): the comment carries text, a
                 photo or a position — one of them or all three. */}
@@ -1947,7 +1984,11 @@ export function TicketDetailPage() {
                 data-testid="ticket-escalation-submit"
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent-600 shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                 type="button"
-                disabled={req('commentText') === '' && commentLocation === null}
+                disabled={
+                  req('commentText') === '' &&
+                  commentFiles.length === 0 &&
+                  commentLocation === null
+                }
                 onClick={() => void submitComment()}
               >
                 <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2151,6 +2192,13 @@ export function TicketDetailPage() {
                       </>
                     )
                   })()}
+                  {ticketNo !== undefined ? (
+                    <CommentAttachmentList
+                      ticketNo={ticketNo}
+                      attachments={attachmentsByEvent.get(event.id) ?? []}
+                      onOpenPhoto={setLightbox}
+                    />
+                  ) : null}
                 </div>
               </div>
                 )

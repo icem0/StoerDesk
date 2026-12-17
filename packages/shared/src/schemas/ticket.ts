@@ -835,11 +835,26 @@ export const commentBodySchema = z
     mentions: z.array(z.uuid()).max(20).optional(),
     /** The position of the colleague (§20.8) — read after his consent. */
     location: commentLocationSchema.optional(),
+    /**
+     * Photos and documents of the comment (WP-M73-01) as base64 data URLs.
+     * Structural bound 10; the limit of 5 and the type check live in
+     * `decodeAttachments`.
+     */
+    attachments: z
+      .array(z.object({ name: z.string().max(255), dataUrl: z.string().min(1) }))
+      .max(10)
+      .optional(),
   })
-  .refine((body) => body.text !== undefined || body.location !== undefined, {
-    message: 'a comment carries a text or a position',
-    path: ['text'],
-  })
+  .refine(
+    (body) =>
+      body.text !== undefined ||
+      body.location !== undefined ||
+      (body.attachments?.length ?? 0) > 0,
+    {
+      message: 'a comment carries a text, a position or a file',
+      path: ['text'],
+    },
+  )
 
 export type CommentBody = z.infer<typeof commentBodySchema>
 
@@ -943,6 +958,22 @@ export const ticketDetailResponseSchema = z.object({
       createdAt: z.iso.datetime(),
     }),
   ),
+  /**
+   * The files of the comments (WP-M73-01), each bound to the comment event
+   * that carried it: photos are shown as a preview, every other file as a
+   * download. The file of an internal comment is internal like its comment.
+   */
+  attachments: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        eventId: z.uuid(),
+        fileName: z.string(),
+        mimeType: z.string(),
+        sizeBytes: z.number(),
+      }),
+    )
+    .default([]),
   timeline: ticketTimelineSchema,
   pauses: z.array(ticketPauseSchema),
   /**
@@ -970,6 +1001,8 @@ export const ticketDetailResponseSchema = z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
       event: z.string(),
+      /** The symbol of the stage: a Lucide icon name, `null` is none. */
+      icon: z.string().nullable().optional(),
       /**
        * The fields the stage asks when it is entered (ADR-0087): the actions
        * `capture_text` of the rule of the stage. The office fills them and the

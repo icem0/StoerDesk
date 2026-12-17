@@ -383,7 +383,14 @@
           "accepted": "Accept",
           "declined": "Decline",
           "acknowledged": "Acknowledge"
-        }
+        },
+        "icon": "Icon",
+        "iconNone": "No icon",
+        "iconSearch": "Search icons, e.g. phone or wrench",
+        "iconLoading": "Loading icons …",
+        "iconNoMatch": "No icon found.",
+        "iconCount": "Matches: {{count}}",
+        "iconMore": "Showing {{shown}} of {{count}} icons, refine the search."
       },
       "rule": {
         "key": "Key",

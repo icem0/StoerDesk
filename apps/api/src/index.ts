@@ -72,6 +72,7 @@ import { internalTicketRoutes } from './tickets/internal'
 import { ticketListRoutes } from './tickets/list'
 import { ticketDetailRoutes } from './tickets/detail'
 import { photoServeRoutes } from './tickets/photos'
+import { attachmentServeRoutes } from './tickets/attachments'
 import { workflowRoutes } from './tickets/workflow-routes'
 import { pauseRoutes } from './tickets/pauses'
 import { publicReportRoutes } from './tickets/report'
@@ -237,6 +238,7 @@ export async function buildServer() {
   await app.register(ticketListRoutes, { database })
   await app.register(ticketDetailRoutes, { database })
   await app.register(photoServeRoutes, { database, uploadDir: env.UPLOAD_DIR })
+  await app.register(attachmentServeRoutes, { database, uploadDir: env.UPLOAD_DIR })
   await app.register(deleteRoutes, { database, uploadDir: env.UPLOAD_DIR })
   await app.register(privacyRoutes, { database })
   await app.register(workflowRoutes, { database })

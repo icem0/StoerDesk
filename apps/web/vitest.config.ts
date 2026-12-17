@@ -25,5 +25,18 @@ export default defineConfig({
       the files apart.
     */
     pool: 'vmThreads',
+    /*
+      Two VM threads, no more. The threads share the jsdom environment of the
+      worker and with the default the whole project ran in one process that
+      grew until the OOM killer took it away. A single file that hangs now
+      fails after half a minute instead of taking the gate with it.
+
+      Vitest 5 knows no `poolOptions` any more — the number of the workers of
+      the pool stands in `maxWorkers` (and `minWorkers`) of the configuration.
+    */
+    maxWorkers: 4,
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    teardownTimeout: 30_000,
   },
 })

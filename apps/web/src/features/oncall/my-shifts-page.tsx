@@ -13,6 +13,8 @@ import { useShiftActions } from './use-shift-actions'
 import { ReadinessCalendar } from './readiness-calendar'
 import { PlanningSection } from './planning-section'
 import { OfferedShiftsSection } from './offered-shifts-section'
+import { SwapOffersSection } from './oncall-inbox'
+import { useOncallInbox, type OncallInbox } from './use-oncall-inbox'
 import { BoundedList } from './bounded-list'
 import { OpenShiftsSection } from './open-shifts-section'
 import { ReminderSection } from './reminder-section'
@@ -161,8 +163,14 @@ function MyShiftsPageContent({
   const upcoming = upcomingAll.filter((shift) => !awaiting.includes(shift))
   const past = rows.filter((shift) => new Date(shift.startsAt).getTime() < now)
 
+  // The inbox answers the open swap of every own shift, so it survives a reload (WP-M71-01).
+  const inbox = useOncallInbox()
+  const swapFor = (shiftId: string) =>
+    (inbox.data?.mySwaps ?? []).find((swap) => swap.shiftId === shiftId) ?? null
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['oncall', 'my-shifts'] })
+    void queryClient.invalidateQueries({ queryKey: ['oncall', 'inbox'] })
   }
 
   const requestSwapFn = useCallback(async (shiftId: string, targetUserId: string | undefined) => {
@@ -229,6 +237,7 @@ function MyShiftsPageContent({
           </div>
 
           <OfferedShiftsSection embedded mayClaim={mayConfirm} pools={pools} />
+          <SwapOffersSection mayAccept={maySwap} />
 
           <h3 className="mt-4 text-sm font-semibold text-amber-100">
             {t('readiness.answer.assignedTitle')}
@@ -248,6 +257,7 @@ function MyShiftsPageContent({
                     ...shift,
                     poolName: poolNames[shift.poolId] ?? null,
                   }}
+                  initialSwap={swapFor(shift.id)}
                   mayConfirm={mayConfirm}
                   maySwap={maySwap}
                   membersOf={membersOf}
@@ -293,6 +303,7 @@ function MyShiftsPageContent({
                   ...shift,
                   poolName: poolNames[shift.poolId] ?? null,
                 }}
+                initialSwap={swapFor(shift.id)}
                 mayConfirm={mayConfirm}
                 maySwap={maySwap}
                 membersOf={membersOf}
@@ -325,6 +336,7 @@ function MyShiftsPageContent({
                   ...shift,
                   poolName: poolNames[shift.poolId] ?? null,
                 }}
+                initialSwap={swapFor(shift.id)}
                 mayConfirm={false}
                 maySwap={false}
                 membersOf={membersOf}
@@ -379,8 +391,11 @@ function ShiftCard({
   onRequestSwap,
   onCancelSwap,
   onShowDetails,
+  initialSwap,
 }: {
   shift: OnCallShift & { poolName: string | null }
+  /** The open swap of the shift from the inbox (WP-M71-01). */
+  initialSwap?: OncallInbox['mySwaps'][number] | null
   mayConfirm?: boolean
   maySwap?: boolean
   membersOf: (poolId: string) => PoolMember[]
@@ -399,11 +414,15 @@ function ShiftCard({
   const [swapOpen, setSwapOpen] = useState(false)
   const [swapTarget, setSwapTarget] = useState<string | undefined>(undefined)
   const [swapError, setSwapError] = useState<string | null>(null)
-  const [openSwap, setOpenSwap] = useState<{
+  // A swap made in this card wins until the next load; otherwise the server
+  // answer of the inbox stands (WP-M71-01).
+  const [localSwap, setLocalSwap] = useState<{
     id: string
     status: string
     requestedByUserId: string | null
-  } | null>(null)
+  } | null | undefined>(undefined)
+  const openSwap = localSwap !== undefined ? localSwap : (initialSwap ?? null)
+  const setOpenSwap = setLocalSwap
 
   const members = swapOpen || openSwap !== null ? membersOf(shift.poolId) : []
 

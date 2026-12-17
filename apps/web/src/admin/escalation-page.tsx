@@ -19,6 +19,8 @@ import { useMe, usePermission } from '../auth/usePermission'
 import { RowMenu } from '../components/row-menu'
 import { useStatusDisplay } from '../components/status-badge'
 import { HelpPopover } from '../components/help-popover'
+import { StageIcon } from '../components/stage-icons/stage-icon'
+import { StageIconPicker } from '../components/stage-icons/stage-icon-picker'
 import { ApiError, apiFetch } from '../lib/api'
 import { languagesOf, localizedName } from '../lib/localized-name'
 import { EscalationConditionBuilder } from './escalation-condition-builder'
@@ -710,6 +712,7 @@ export function EscalationPage() {
                           </svg>
                         </span>
                       ) : null}
+                      <StageIcon className="h-5 w-5 shrink-0 text-slate-300" name={stage.icon} />
                       <h2 className="text-base font-semibold text-slate-100">{stageName(key)}</h2>
                       <code
                         className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-400"
@@ -825,6 +828,16 @@ export function EscalationPage() {
                           onChange={(event) =>
                             saveStage(key, { reachedBy: event === '' ? [] : [event] })
                           }
+                        />
+                        <StageIconPicker
+                          disabled={!canWrite}
+                          value={stage.icon ?? null}
+                          onChange={(icon) => saveStage(key, { icon })}
+                        />
+                        <HelpPopover
+                          className={popoverClass}
+                          topic={t('admin.escalation.stage.icon')}
+                          text={t('help:escalation.stageIcon')}
                         />
                       </div>
                     ) : null}
@@ -1052,6 +1065,7 @@ export function AddStageForm({
   const [nameEn, setNameEn] = useState('')
   const [active, setActive] = useState(true)
   const [stageEvent, setStageEvent] = useState('')
+  const [stageIcon, setStageIcon] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
 
   const firstStageKey = escalationFirstStageKey(stages)
@@ -1077,6 +1091,7 @@ export function AddStageForm({
       active,
       predecessor: firstStageKey,
       reachedBy: stageEvent === '' ? [] : [stageEvent],
+      icon: stageIcon,
     })
     setKey('')
     setKeyTouched(false)
@@ -1084,6 +1099,7 @@ export function AddStageForm({
     setNameEn('')
     setActive(true)
     setStageEvent('')
+    setStageIcon(null)
   }
 
   return (
@@ -1144,6 +1160,7 @@ export function AddStageForm({
           {t('admin.escalation.stage.active')}
         </label>
         <StageEventSelect value={stageEvent} onChange={setStageEvent} />
+        <StageIconPicker value={stageIcon} onChange={setStageIcon} />
         <button
           className="min-h-11 rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
           type="submit"

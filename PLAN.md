@@ -829,6 +829,12 @@ Requirements:
   for the meta text) — and the 112 notice, the report form, the action bar, the
   bands, the mandatory badges, the reason of a blocked action and the settings
   sections that never fold away never move behind a symbol.
+  **Amended 2026-12-15 (WP-M60-17):** inside the shell a field carries no ⓘ
+  and no grey hint text; `<HelpPopover topic=… text=…>` registers its
+  explanation into the „Hilfe“ panel of the header, which lists the page text
+  and then every field of the page in page order. Only outside the shell (the
+  public report form, the portal login) the ⓘ at the place stays.
+  `apps/web/src/__tests__/no-inline-help-text.test.ts` guards it.
 
 ## 15. Non-functional requirements
 
@@ -946,6 +952,18 @@ explanation. Offline is a core feature and appears early.
 | **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088) | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended` |
 | **71** | The position of a colleague: the action „Standort teilen“ asks a technician for his position in the rule of a stage, the colleague decides on his phone, the office and the QR-code reader of the ticket see the request and the answer, and the map of the instance draws the position (WP-M71-01 … WP-M71-07, ADR-0089) | the office configures the action in the rule of a stage, the colleague is asked over his channels, nothing is read without his tap, and the position stands in the ticket and on the map of the instance |
 | **72** | The ticket view speaks German and stands in tiles: the history names the event and the reason of the workflow in the language of the interface, and every part of the view — the title, the description, the reported faults, the photos and the history — stands in the same tile (WP-M72-01) | the history of a ticket shows no machine key of the workflow, and every part of the ticket view carries the frame with the name of its content |
+| **46** | The escalation administration saves a draft (specs/13-ui.md §14.14): no field of the stage tab sends a request on its own, „Speichern“ validates the draft and saves stages and rules one after the other, and the two writers of the configuration serialize on one advisory lock (WP-M46-01); the channel settings save what was typed (WP-M46-02), „open“ follows the final flag of the status (WP-M46-03, WP-M46-04), the German locale is German (WP-M46-05) and the public entry asks once (WP-M46-06); the readiness planning keeps its free days, its range and its technician (WP-M46-08 … WP-M46-12)                                                                                                           | typing in the stage tab sends no request, an invalid draft sends nothing and marks its field, and concurrent writes of the configuration answer `200` only                                                                                                                                                                                                                                       |
+| **62** | The ticket view names the contact and the way to the object: the detail answer carries the address of the object, the view shows the phone (`tel:`) and the e-mail (`mailto:`) of the reporter as one tap and links the address into the map app of the device — Apple Maps on iOS/macOS, Google Maps otherwise (WP-M62-01)                                                                                                                                                                                                                                                                                                                                                                                              | the contact of the reporter is a working `tel:` and `mailto:` link, the address opens the map app of the device in a new tab, and an object without an address shows no dead link                                                                                                                                                                                                                |
+| **63** | The workflow stage asks what the administration configured: the action „Text erfassen“ names a field per language, the button of the stage asks it and the history carries the value; the hardcoded input of the work order is gone and the stage of the work order names the action (WP-M63-01 … WP-M63-03)                                                                                                                                                                                                                                                                                                                                                                                                             | the office fills the fields of the stage it enters and the value stands in the history as „Auftragsnummer: 0815“; the input of the work order is gone and every stage asks what its rule defines                                                                                                                                                                                                 |
+| **64** | The size of the photo stays in its tile: the bar with the size of a photo lies over the image of the ticket and never over the page (WP-M64-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | the size bar of a photo of the ticket detail page lies over its image and not as a black band over the page                                                                                                                                                                                                                                                                                      |
+| **65** | The refusal is a stage of the workflow: the default chain carries the stage „Ablehnen“ reached by `declined`, the administration chooses the workflow action of a stage, the ticket view shows only the stages of the workflow (WP-M65-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | the section „Eskalation & Aktionen“ carries no hard-coded button; „Ablehnen“ stands while the ticket is offered or assigned and only while its stage is active                                                                                                                                                                                                                                   |
+| **66** | The status text and colour everywhere: every status has a fixed keyword, a name per language and a colour in the administration, every page draws the status as one badge from it, the colour of a workflow stage is gone (WP-M66-01 … WP-M66-05)                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | the list, the ticket view, the wall display and the public pages show a status in the name and colour of `/admin/statuses`; a change there shows on every page; the workflow administration offers no stage colour                                                                                                                                                                               |
+| **67** | Pinned fields of the workflow: the action „Text erfassen“ carries „Anpinnen“, the ticket view shows the last captured value of each pinned field at the top as „Name: Wert“ (WP-M67-01, WP-M67-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | a pinned field captured by the workflow stands at the top of the ticket view; a field never captured or no longer pinned stands nowhere                                                                                                                                                                                                                                                          |
+| **68** | Statuses are one thing: the status change of the workflow names a status of the status administration, a status carries no „final“ flag, a ticket is finished by its key `CLOSED`/`CANCELLED` (WP-M68-01 … WP-M68-04)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | the workflow offers the statuses of `/admin/statuses` as the target of a status change; no page shows a „final“ flag; a status the office created is open                                                                                                                                                                                                                                        |
+| **69** | The readiness answers first: the answer block with the offers and an empty list keeps its place, the own shifts stand above the calendar, every long list stays bounded and the weekly plan adds an overlapping shift by hand (WP-M69-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | the offered or assigned shift is found and answered at the top of `/oncall` without a search, the plan stays reachable without a long scroll, and a second technician of the same hours can be planned in the same pool                                                                                                                                                                          |
+| **70** | The offer follows the end of the duty: the weekly plan offers the running week to the pool or to a group again, a member takes it, and the confirmation and the swap of a running week follow (WP-M70-01, WP-M70-02, ADR-0088)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | the plan of the running week offers its unstaffed shift to the pool or to a group, a member of the target takes it, and a shift whose duty is over is refused with `409 oncall_shift_ended`                                                                                                                                                                                                      |
+| **71** | A swap is accepted in the interface: the answer block of `/oncall` lists the swap requests of colleagues with „Übernehmen“, a route names what waits for the caller and the header counts it (WP-M71-01, WP-M71-02; first implementation in PR #127)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | a technician accepts a swap request asked of him or of his pool on `/oncall` without the API; the entry „Bereitschaft“ shows the number of open answers                                                                                                                                                                                                                                          |
+| **74** | The overlapping duty of a technician is a normal plan: the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (WP-M74-01, ADR-0078); the version of the shell reads the repository of its own directory, never an inherited `GIT_DIR` (WP-M74-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | the office staffs the administration, the security technology and the electrical emergency service of the same hours side by side; the plan shows the parallel duty without a warning and the assignment stays possible                                                                                                                                                                                                                                        |
 
 Each phase is split into small WPs before implementation. A phase is done only
 when its exit criteria and its acceptance tests pass.
@@ -1183,7 +1201,6 @@ what happens after the expiry (WP-M45-04). The contract no longer knows
 `reference`, `minutes` or `percent`; an old body that still sends them is
 stored as the timer of its condition.
 
-
 **WP-M45-05: a rule without a timer announces a state of the ticket
 (ADR-0069).** The office wrote a rule of the stage „Prüfung“ with the
 condition „the ticket has the status Prüfung“ and the action „notify the
@@ -1199,7 +1216,6 @@ that **waits** for the milestone of its stage (the rule with a timer — it says
 the ticket and fires as soon as its condition holds, also after the milestone
 was reached (§7.3, §7.11). The seeded rules all carry a timer, so an installed
 installation changes nothing.
-
 
 `/admin/escalation` again: „vor allem aber soll dieser Kasten mit Zeitliche
 Abfolge aus den eskalationsstufen Feldern raus!!! nicht jede Stufe hat oder
@@ -1229,7 +1245,6 @@ of the ticket (the pauses excluded), a rule with an `expired` timer is due when
 landed in one commit: the schema of the rule and the engine that reads it are
 one unit. **WP-M45-04** (the administration, the condition builder and the
 texts) stays open.
-
 
 **Older phases (44 and before, 46 and later):** their record moved verbatim to [`docs/history/plan-phase-history.md`](docs/history/plan-phase-history.md) (WP-M60-10). A new phase adds its row to the table above and, when it needs prose, a short paragraph here; the backlog of record stays the `Open follow-ups` table of `work-packages/README.md`.
 
@@ -1336,6 +1351,32 @@ a shift whose duty is over is refused with the new code
 `409 oncall_shift_ended` (WP-M70-01). The rules that protect the history — the
 delete of a shift that started (ADR-0047, ADR-0058) — stay as they are.
 WP-M70-02 gives the confirmation and the swap of a running week the same rule.
+
+**Phase 74 is running (WP-M74-01).** The office reported that a technician
+cannot be planned in two pools at the same time: „ich will in der Schicht
+Verwaltung sein und zusätzlich in der Schicht Sicherheitstechnik“ — the weekly
+plan marked every candidate who already held an overlapping duty in another
+pool with „Bereits eingeteilt in {pool}“ and showed the same word in an amber
+line under the row. Nothing was removed and nothing was refused: the server
+never knew an overlap (`updateShift` of `apps/api/src/oncall/service.ts` has no
+such check), the assignment was and is possible — **ADR-0078** decided that the
+administration, the security technology and the electrical emergency service of
+the same hours work together, so the overlap is the plan of the office and not
+a fault of the plan. WP-M74-01 takes the fault out of the plan: the choice of
+the technician offers the colleague without a marker, and the row names the
+parallel pool as a fact („Zusätzlich im Pool {pool} im Dienst“). The server
+keeps its rule — an overlapping duty is never refused.
+
+**WP-M74-02: the version reads the repository of its own directory.** The
+pre-push hook runs the whole test suite, and a git hook exports `GIT_DIR` to
+its children. `gitVersion(cwd)` described the repository of the hook instead of
+the one in `cwd`, and the test of the app version built its throwaway
+repository with `git init` — with the inherited `GIT_DIR` that `git init`
+reinitialized the **shared** repository: it set `core.bare = true` in the
+configuration of the developer, so every linked worktree lost its working tree
+and the commit of the test failed. Both git calls now run without `GIT_DIR`
+and `GIT_WORK_TREE`: the environment of a hook can never change which
+repository they answer.
 
 ## 17. Work package rules
 
@@ -1646,6 +1687,12 @@ These decisions need an ADR or explicit approval before the related WP starts:
   foreign keys onto `ticket_statuses.key` with `ON DELETE cascade`, the 22 steps of
   `PLAN.md` §7 are seeded by that migration and `transitionTicket()` reads the table
   (WP-M14-38a … WP-M14-38c),
+- the remaining hard-coded buttons of the ticket view — **open (2026-12-16)**:
+  „Ablehnen“ became a stage of the workflow (WP-M65-01) and the section
+  „Eskalation & Aktionen“ shall show only stages of the workflow; „Schließen“
+  (`ACKNOWLEDGED`), „Wieder eröffnen“ (`CLOSED`) and „Löschen“ (`CANCELLED`)
+  are still hard-coded. Converting them the same way was offered and not yet
+  decided; no WP before the office decides,
 - name and logo (working title: StörDesk).
 
 Technical defaults already chosen in this plan:

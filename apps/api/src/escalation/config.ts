@@ -135,6 +135,7 @@ export async function readEscalationStages(database: Db): Promise<
     active: boolean
     predecessor: string | null
     reachedBy: string[]
+    icon: string | null
   }[]
 > {
   const rows = await database
@@ -149,6 +150,7 @@ export async function readEscalationStages(database: Db): Promise<
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
+    icon: row.icon,
   }))
 }
 
@@ -168,7 +170,7 @@ function readTransitionEventKeys(): string[] {
  */
 export async function readReachableStages(
   database: Db,
-): Promise<{ key: string; names: Record<string, string>; event: string }[]> {
+): Promise<{ key: string; names: Record<string, string>; event: string; icon: string | null }[]> {
   const stages = await readEscalationStages(database)
 
   return stages.flatMap((stage) => {
@@ -178,7 +180,9 @@ export async function readReachableStages(
 
     const event = stage.reachedBy.find((type) => type in WORKFLOW_EVENT_STATUS)
 
-    return event === undefined ? [] : [{ key: stage.key, names: stage.names, event }]
+    return event === undefined
+      ? []
+      : [{ key: stage.key, names: stage.names, event, icon: stage.icon }]
   })
 }
 
@@ -460,6 +464,7 @@ export async function readEscalationConfig(database: Db): Promise<EscalationConf
     active: row.active,
     predecessor: row.predecessor,
     reachedBy: row.reachedBy,
+    icon: row.icon,
   }))
 
   const rules = ruleRows.map((row) => ({
@@ -868,6 +873,7 @@ async function writeEscalationStagesLocked(database: Db, body: unknown): Promise
           active: stage.active,
           predecessor: stage.predecessor,
           reachedBy: stage.reachedBy,
+          icon: stage.icon ?? null,
         })
         .onConflictDoUpdate({
           target: escalationStages.key,
@@ -877,6 +883,7 @@ async function writeEscalationStagesLocked(database: Db, body: unknown): Promise
             active: stage.active,
             predecessor: stage.predecessor,
             reachedBy: stage.reachedBy,
+            icon: stage.icon ?? null,
             updatedAt,
           },
         })

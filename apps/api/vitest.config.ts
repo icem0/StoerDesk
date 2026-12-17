@@ -23,5 +23,20 @@ export default defineConfig({
       assertions keep their own timeout and stay as strict as they are.
     */
     hookTimeout: 60_000,
+    /*
+      A test that hangs must not hang the gate with it. Five seconds are too
+      tight for the tests that talk to the database, so every test gets a
+      minute and every teardown half a minute.
+    */
+    testTimeout: 60_000,
+    teardownTimeout: 30_000,
+    /*
+      Four workers at a time, no more. Every worker holds a connection to a
+      throwaway database of the pool and carries its own module graph; with
+      the default the 226 files of the suite spawned 226 workers and took
+      more memory than the machine had — the gate was killed by the OOM
+      killer instead of finishing.
+    */
+    maxWorkers: 4,
   },
 })

@@ -13,10 +13,16 @@ import type {
   HistorySortDirection,
   UpdateBrandingRequest,
 } from '@stoerdesk/shared'
-import { DEFAULT_ACCENT_COLOR, DEFAULT_HISTORY_SORT_DIRECTION } from '@stoerdesk/shared'
+import {
+  DEFAULT_ACCENT_COLOR,
+  DEFAULT_GRADIENT_ANGLE,
+  DEFAULT_HISTORY_SORT_DIRECTION,
+} from '@stoerdesk/shared'
 import { AdminLayout } from '../components/admin-layout'
 import { HelpPopover } from '../components/help-popover'
+import { fitImage, type FitImageOptions } from '../lib/fit-image'
 import { helpTriggerClass } from '../components/help-trigger'
+import { GradientPicker } from './gradient-picker'
 
 /**
  * Administration page for the public branding (WP-M2-30). An administrator
@@ -40,8 +46,14 @@ const handledErrorCodes = ['session_invalid', 'forbidden', 'invalid_request'] as
 
 const jsonHeaders = { 'content-type': 'application/json' }
 
-/** At most 500 kB of logo payload (mirrors the server cap). */
-const MAX_LOGO_BYTES = 500 * 1024
+/** At most 1 MB of logo payload (mirrors the server cap). */
+const MAX_LOGO_BYTES = 1024 * 1024
+
+/** A logo that has to be shrunk gets at most this many pixels on its longer side. */
+const MAX_LOGO_SIDE = 1024
+
+/** An app icon that has to be shrunk gets at most this many pixels per side. */
+const MAX_ICON_SIDE = 512
 
 /** A colour of the form `#rrggbb` — the value of the internal comment. */
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
@@ -51,9 +63,6 @@ const DEFAULT_INTERNAL_COMMENT_COLOR = '#7f1d1d'
 
 /** At most 200 kB of app icon payload (mirrors the server cap, WP-M54-03). */
 const MAX_ICON_BYTES = 200 * 1024
-
-/** The gradient kinds offered under „Darstellung“ (WP-M54-03). */
-const GRADIENTS: BackgroundGradient[] = ['none', 'linear', 'radial']
 
 /** One section of the page: a heading over a group of fields (WP-M54-03). */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -143,11 +152,14 @@ function ColorField(props: {
   )
 }
 
-/** Reads an image file as a data URL after the type and size checks. */
+/**
+ * Reads a picked picture as a data URL. A picture that is too large or in
+ * another format is shrunk and re-encoded in the browser first (`fitImage`),
+ * so only a file that is no readable picture at all ends in the error.
+ */
 function pickImage(
   file: File | null,
-  types: string[],
-  maxBytes: number,
+  options: FitImageOptions,
   onValue: (value: string | null) => void,
   onError: () => void,
 ) {
@@ -155,20 +167,9 @@ function pickImage(
     onValue(null)
     return
   }
-  if (!types.includes(file.type) || file.size > maxBytes) {
+  fitImage(file, options).then(onValue, () => {
     onError()
     onValue(null)
-    return
-  }
-  void readAsDataUrl(file).then(onValue)
-}
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
   })
 }
 
@@ -212,6 +213,7 @@ export function BrandingPage() {
   const [background, setBackground] = useState<string | null>(null)
   const [gradient, setGradient] = useState<BackgroundGradient | null>(null)
   const [gradientColor, setGradientColor] = useState<string | null>(null)
+  const [gradientAngle, setGradientAngle] = useState<number | null>(null)
   const [panel, setPanel] = useState<string | null>(null)
   const [colorErrors, setColorErrors] = useState<Record<string, string>>({})
   const [historySortDirection, setHistorySortDirection] = useState<HistorySortDirection | null>(null)
@@ -230,6 +232,7 @@ export function BrandingPage() {
   const currentBackground = background ?? data?.backgroundColor ?? ''
   const currentGradient = gradient ?? data?.backgroundGradient ?? 'none'
   const currentGradientColor = gradientColor ?? data?.gradientColor ?? ''
+  const currentGradientAngle = gradientAngle ?? data?.gradientAngle ?? DEFAULT_GRADIENT_ANGLE
   const currentPanel = panel ?? data?.panelColor ?? ''
   const currentHistorySortDirection =
     historySortDirection ?? data?.historySortDirection ?? DEFAULT_HISTORY_SORT_DIRECTION
@@ -255,6 +258,7 @@ export function BrandingPage() {
       setBackground(null)
       setGradient(null)
       setGradientColor(null)
+      setGradientAngle(null)
       setPanel(null)
       setColorErrors({})
       setHistorySortDirection(null)
@@ -278,6 +282,7 @@ export function BrandingPage() {
     '--brand-accent': HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR,
     ...(HEX_COLOR.test(currentBackground) ? { '--brand-bg': currentBackground } : {}),
     ...(HEX_COLOR.test(currentGradientColor) ? { '--brand-gradient': currentGradientColor } : {}),
+    '--brand-gradient-angle': `${currentGradientAngle}deg`,
     ...(HEX_COLOR.test(currentPanel)
       ? { '--brand-panel': currentPanel, '--panel-tint': '14%', '--panel-border-tint': '55%' }
       : {}),
@@ -286,7 +291,7 @@ export function BrandingPage() {
   return (
     <AdminLayout>
       <Link
-        className="mt-6 inline-block rounded bg-slate-800 px-3 py-2 text-sm transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="back-link"
         to="/settings"
       >
         {t('branding.back')}
@@ -341,6 +346,7 @@ export function BrandingPage() {
             backgroundGradient: currentGradient,
             gradientColor: currentGradientColor,
             panelColor: currentPanel,
+            gradientAngle: currentGradientAngle,
           })
         }}
       >
@@ -360,15 +366,14 @@ export function BrandingPage() {
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
               {t('branding.field.logo')}
               <input
-                accept="image/jpeg,image/png"
+                accept="image/*"
                 className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
                 disabled={disabled}
                 onChange={(event) => {
                   setLogoError(null)
                   pickImage(
                     event.target.files?.[0] ?? null,
-                    ['image/jpeg', 'image/png'],
-                    MAX_LOGO_BYTES,
+                    { types: ['image/jpeg', 'image/png'], maxBytes: MAX_LOGO_BYTES, maxSide: MAX_LOGO_SIDE, allowJpeg: true },
                     setLogoDataUrl,
                     () => setLogoError(t('branding.errors.logoInvalid')),
                   )
@@ -408,15 +413,14 @@ export function BrandingPage() {
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
               {t('branding.field.icon')}
               <input
-                accept="image/png"
+                accept="image/*"
                 className="text-sm file:mr-2 file:min-h-11 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:text-slate-100"
                 disabled={disabled}
                 onChange={(event) => {
                   setIconError(null)
                   pickImage(
                     event.target.files?.[0] ?? null,
-                    ['image/png'],
-                    MAX_ICON_BYTES,
+                    { types: ['image/png'], maxBytes: MAX_ICON_BYTES, maxSide: MAX_ICON_SIDE, allowJpeg: false },
                     setIconDataUrl,
                     () => setIconError(t('branding.errors.iconInvalid')),
                   )
@@ -480,44 +484,16 @@ export function BrandingPage() {
             onReset={() => setBackground('')}
             resetLabel={t('branding.reset')}
           />
-          <div className="flex items-end gap-1">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-              {t('branding.field.backgroundGradient')}
-              <select
-                name="backgroundGradient"
-                className="min-h-11 rounded bg-slate-950 p-2 text-slate-100"
-                value={currentGradient}
-                disabled={!mayWrite}
-                onChange={(event) => setGradient(event.target.value as BackgroundGradient)}
-              >
-                {GRADIENTS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {t(`branding.gradient.${kind}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <HelpPopover
-              className={helpTriggerClass}
-              topic={t('branding.field.backgroundGradient')}
-              text={t('branding.hintBackgroundGradient')}
-            />
-          </div>
-          {currentGradient !== 'none' ? (
-            <ColorField
-              name="gradientColor"
-              label={t('branding.field.gradientColor')}
-              pickerLabel={t('branding.picker.gradientColor')}
-              help={t('branding.hintGradientColor')}
-              value={currentGradientColor}
-              fallback={HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR}
-              disabled={!mayWrite}
-              error={colorErrors.gradientColor ?? null}
-              onChange={setGradientColor}
-              onReset={() => setGradientColor('')}
-              resetLabel={t('branding.reset')}
-            />
-          ) : null}
+          <GradientPicker
+            kind={currentGradient}
+            color={currentGradientColor}
+            angle={currentGradientAngle}
+            accent={HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR}
+            disabled={!mayWrite}
+            onKind={setGradient}
+            onColor={setGradientColor}
+            onAngle={setGradientAngle}
+          />
           <ColorField
             name="panelColor"
             label={t('branding.field.panelColor')}

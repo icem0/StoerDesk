@@ -26,6 +26,13 @@ import { spawn } from 'node:child_process'
 const staticOnly = process.argv.includes('--static')
 const withoutE2e = process.argv.includes('--no-e2e')
 
+/**
+ * A gate that hangs must not hang the machine with it. Every gate gets half
+ * an hour; a gate that runs longer is killed and counts as a red gate. The
+ * limit can be moved with the environment variable CHECK_GATE_TIMEOUT.
+ */
+const GATE_TIMEOUT_SECONDS = Number(process.env.CHECK_GATE_TIMEOUT ?? 1800)
+
 /** The static gates of the check — they run beside each other. */
 const staticGates = [
   { name: 'typecheck', command: 'npm', args: ['run', 'typecheck', '--workspaces', '--if-present'] },
@@ -50,7 +57,15 @@ const useShell = process.platform === 'win32'
 
 function run(gate) {
   return new Promise((done) => {
-    const child = spawn(gate.command, gate.args, { stdio: 'inherit', shell: useShell })
+    // `detached` gives the gate its own process group: the watchdog can then
+    // kill the group (the test workers included) without touching the check.
+    const child = spawn(gate.command, gate.args, {
+      stdio: 'inherit',
+      shell: useShell,
+      detached: true,
+    })
+
+    let timer = null
 
     // A gate that cannot start is a red gate, not a crash of the check.
     child.on('error', (error) => {
@@ -59,8 +74,26 @@ function run(gate) {
     })
 
     child.on('close', (code) => {
+      if (timer !== null) {
+        clearTimeout(timer)
+      }
+
       done({ name: gate.name, code: code ?? 1 })
     })
+
+    // The watchdog of the gate: the whole group of the child dies, so the
+    // workers of a test runner go with it and leave no orphan behind.
+    timer = setTimeout(() => {
+      process.stderr.write(
+        `check: the gate "${gate.name}" ran longer than ${GATE_TIMEOUT_SECONDS} s and was killed\n`,
+      )
+
+      try {
+        process.kill(-child.pid, 'SIGKILL')
+      } catch {
+        child.kill('SIGKILL')
+      }
+    }, GATE_TIMEOUT_SECONDS * 1000)
   })
 }
 

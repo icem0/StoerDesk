@@ -39,6 +39,14 @@
     "list": {
       "showAll": "Show {{count}} more",
       "showLess": "Show less"
+    },
+    "inbox": {
+      "kindSwapPool": "Swap request to the pool",
+      "kindSwapPoolFrom": "Swap request from {{name}} to the pool",
+      "kindSwapYou": "Swap request to you",
+      "kindSwapYouFrom": "Swap request from {{name}} to you",
+      "swapTaken": "Shift taken over.",
+      "swapAcceptedPending": "Swap accepted. It takes effect once the on-call lead approves it."
     }
   },
   "admin": {
@@ -122,7 +130,7 @@
       "deleteNotifies": "The technician is told that the duty is gone.",
       "deleteCancel": "Cancel",
       "pattern": "{{weekdays}}, daily {{start}}–{{end}}",
-      "bookedElsewhere": "Already on duty in {{pool}}",
+      "parallelDuty": "Also on duty in pool “{{pool}}”",
       "pastShift": "The shift lies in the past."
     },
     "warnings": {
