@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_LEGAL_DATA,
+  LOCATION_RETENTION_MONTHS_DEFAULT,
   LEGAL_LANGUAGES,
-  type LegalAdminResponse,
+  type LegalAdminWithRetention,
   type LegalData,
   type LegalDocument,
   type LegalLanguage,
@@ -20,6 +21,10 @@ import { ApiError, apiFetch } from '../lib/api'
  * operator enters provider, controller, data protection officer, authority,
  * extra imprint rows and the free text per language — nothing is built in.
  * The preview shows both generated pages from the stored data.
+ *
+ * The page carries the window of the positions of the colleagues
+ * (`specs/20-location-sharing.md` §20.9): the administration sets the deadline
+ * of the positions here, the clock starts at the closing of the ticket.
  */
 
 const input =
@@ -101,12 +106,24 @@ export function LegalPage() {
   const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['legal-admin'],
-    queryFn: () => apiFetch<LegalAdminResponse>('/v1/admin/legal'),
+    queryFn: () => apiFetch<LegalAdminWithRetention>('/v1/admin/legal'),
     retry: false,
   })
   const [draft, setDraft] = useState<LegalData | null>(null)
   const [previewLang, setPreviewLang] = useState<LegalLanguage>('de')
   const data = draft ?? query.data?.data ?? DEFAULT_LEGAL_DATA
+
+  /**
+   * The window of the positions of the colleagues (§20.9): the administration
+   * sets it here, the colleague reads the effective value in his confirmation.
+   * The answer of the legal settings carries the effective value.
+   */
+  const [monthsDraft, setMonthsDraft] = useState<string | null>(null)
+  const effectiveMonths = query.data?.retention.locationMonths ?? LOCATION_RETENTION_MONTHS_DEFAULT
+  const monthsText = monthsDraft ?? String(effectiveMonths)
+  const months = Number(monthsText)
+  /** A typed window that is no whole number of months blocks the save. */
+  const monthsInvalid = monthsDraft !== null && (!Number.isInteger(months) || months < 1)
 
   const preview = useQuery({
     queryKey: ['legal-preview', previewLang, query.data?.version],
@@ -117,13 +134,18 @@ export function LegalPage() {
 
   const save = useMutation({
     mutationFn: (body: LegalData) =>
-      apiFetch<LegalAdminResponse>('/v1/admin/legal', {
+      apiFetch<LegalAdminWithRetention>('/v1/admin/legal', {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        // The window travels with the legal data (§20.9) — but only when the
+        // administration typed it: an untouched field keeps the stored window.
+        body: JSON.stringify(
+          monthsDraft === null ? { ...body } : { ...body, retention: { locationMonths: months } },
+        ),
       }),
     onSuccess: (saved) => {
       setDraft(null)
+      setMonthsDraft(null)
       queryClient.setQueryData(['legal-admin'], saved)
     },
   })
@@ -248,6 +270,28 @@ export function LegalPage() {
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 font-medium">{t('admin.legal.groups.retention')}</legend>
+        <label className="text-xs text-slate-400">
+          {t('admin.legal.fields.retention.locationMonths')}
+          <input
+            className={input}
+            data-testid="legal-location-retention"
+            disabled={!canWrite}
+            min={1}
+            step={1}
+            type="number"
+            value={monthsText}
+            onChange={(event) => setMonthsDraft(event.target.value)}
+          />
+        </label>
+        {monthsInvalid ? (
+          <p role="alert" className="text-sm text-rose-400">
+            {t('admin.legal.errors.invalidRetention')}
+          </p>
+        ) : null}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium">{t('admin.legal.groups.extra')}</legend>
         {data.extra.map((row, index) => (
           <div key={index} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
@@ -345,7 +389,7 @@ export function LegalPage() {
       ) : (
         <button
           className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-          disabled={save.isPending}
+          disabled={save.isPending || monthsInvalid}
           type="button"
           onClick={() => save.mutate(data)}
         >

@@ -25,6 +25,7 @@ const data: LegalData = {
 const live: LegalLive = {
   contactRetentionMonths: 24,
   photoRetentionMonths: 12,
+  locationRetentionMonths: 3,
   logRetentionDays: 90,
   auditRetentionDays: 365,
   throttleRetentionDays: 30,
@@ -50,6 +51,12 @@ describe('legal render', () => {
     const privacy = renderPrivacy(data, live, 'de')
     const transfer = privacy.sections.find((s) => s.id === 'transfer')
     expect(transfer?.paragraphs[0]).toContain('Kapitel V')
+  })
+
+  it('names the window of the positions in the retention section', () => {
+    const privacy = renderPrivacy(data, { ...live, locationRetentionMonths: 7 }, 'de')
+    const retention = privacy.sections.find((s) => s.id === 'retention')
+    expect(retention?.items.join(' ')).toContain('Standorte von Kollegen werden 7 Monate')
   })
 
   it('uses the full override instead of the generated sections', () => {

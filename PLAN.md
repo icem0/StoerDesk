@@ -1098,7 +1098,21 @@ tokens stay out of the shared cache (`cache-control: no-store` — the narrow
 ticket view of an object gets the header now as well). The public pages have
 no session, and the route of the tiles needs `ticket.read`: they show the
 marker of the position with the link into the map app of the device. The
-deadline (WP-M71-06) and the position in a comment (WP-M71-07) follow.
+position in a comment (WP-M71-07) follows.
+
+**WP-M71-06 — the deadline of the positions.** There is **one** deadline for the
+positions of the colleagues (§20.9, ADR-0089 decision 8): the administration
+sets it under `/admin/legal` — the group „Speicherdauer“ with the field
+„Positionen von Kollegen (Monate nach Abschluss der Meldung)“ writes the
+setting `privacy.location_retention_months` (default 3 months). The window
+counts from the **closing of the ticket**, the start the other windows of the
+instance use: the daily retention run deletes the positions and the requests of
+the workflow of a closed ticket after the window (`locationsDeleted` in the log
+line), an open ticket keeps its position. The generated privacy notice names the
+window in its retention section, and the confirmation of the colleague on his
+phone names the **effective** value of the instance — the route
+`GET /api/v1/settings/location-retention` answers it — and not the constant of
+the contract. The position in a comment (WP-M71-07) follows.
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

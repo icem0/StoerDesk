@@ -75,6 +75,7 @@ describe('consent register', () => {
     const live = {
       contactRetentionMonths: 24,
       photoRetentionMonths: 12,
+      locationRetentionMonths: 3,
       logRetentionDays: 90,
       auditRetentionDays: 365,
       throttleRetentionDays: 30,

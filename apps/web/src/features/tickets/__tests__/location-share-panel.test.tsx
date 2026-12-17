@@ -143,6 +143,12 @@ function renderPage(meId: string): {
       return Response.json({ stages: [] })
     }
 
+    // The effective window of the positions (§20.9): the administration sets it
+    // under `/admin/legal`.
+    if (path.includes('/v1/settings/location-retention')) {
+      return Response.json({ locationMonths: 7 })
+    }
+
     if (path.includes(`/v1/tickets/${TICKET_NO}/location/`)) {
       writes.push(path.split(`/v1/tickets/${TICKET_NO}/`)[1] ?? '')
       bodies.push(init?.body === undefined ? {} : JSON.parse(String(init.body)))
@@ -204,6 +210,18 @@ describe('the panel of the colleague', () => {
 
     expect(confirm.textContent).toContain('30 Minuten')
     expect(confirm.textContent).toContain('QR-Code')
+  })
+
+  it('names the effective window of the positions, not a constant', async () => {
+    stubGeolocation({ granted: true })
+    renderPage(COLLEAGUE_ID)
+
+    await waitFor(() => expect(screen.getByTestId('location-share-button')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('location-share-button'))
+
+    const confirm = await waitFor(() => screen.getByTestId('location-confirm'))
+
+    await waitFor(() => expect(confirm.textContent).toContain('7 Monate'))
   })
 
   it('reads the position after the consent and sends it', async () => {

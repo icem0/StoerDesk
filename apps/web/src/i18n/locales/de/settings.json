@@ -1194,6 +1194,7 @@
         "controller": "Verantwortlicher (Datenschutz)",
         "dpo": "Datenschutzbeauftragter",
         "authority": "Aufsichtsbehörde (Beschwerderecht)",
+        "retention": "Speicherdauer",
         "extra": "Weitere Zeilen im Impressum"
       },
       "fields": {
@@ -1232,6 +1233,9 @@
         "authority": {
           "name": "Aufsichtsbehörde für den Datenschutz",
           "url": "Website der Behörde"
+        },
+        "retention": {
+          "locationMonths": "Positionen von Kollegen (Monate nach Abschluss der Meldung)"
         }
       },
       "sameAsProvider": "Der Verantwortliche ist der Anbieter",
@@ -1251,6 +1255,7 @@
       "readOnly": "Nur lesen: Ändern braucht das Recht, Einstellungen zu schreiben.",
       "errors": {
         "invalid_request": "Eine Angabe ist ungültig (E-Mail oder Adresse prüfen).",
+        "invalidRetention": "Die Speicherdauer der Positionen muss eine ganze Zahl von mindestens einem Monat sein.",
         "unknown": "Speichern fehlgeschlagen."
       },
       "preview": "Vorschau",

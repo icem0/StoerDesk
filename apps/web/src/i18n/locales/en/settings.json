@@ -1194,6 +1194,7 @@
         "controller": "Controller (privacy)",
         "dpo": "Data protection officer",
         "authority": "Supervisory authority (right to complain)",
+        "retention": "Retention",
         "extra": "Further imprint rows"
       },
       "fields": {
@@ -1232,6 +1233,9 @@
         "authority": {
           "name": "Data protection supervisory authority",
           "url": "Website of the authority"
+        },
+        "retention": {
+          "locationMonths": "Positions of colleagues (months after the ticket is closed)"
         }
       },
       "sameAsProvider": "The controller is the provider",
@@ -1251,6 +1255,7 @@
       "readOnly": "Read only: changing needs the right to write settings.",
       "errors": {
         "invalid_request": "A value is invalid (check e-mail or address).",
+        "invalidRetention": "The retention of the positions must be a whole number of at least one month.",
         "unknown": "Saving failed."
       },
       "preview": "Preview",

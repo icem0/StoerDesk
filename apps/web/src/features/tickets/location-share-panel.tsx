@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   LOCATION_RETENTION_MONTHS_DEFAULT,
+  type LegalRetention,
   type LocationRequestState,
   type TicketLocation,
 } from '@stoerdesk/shared'
@@ -63,6 +65,18 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  /**
+   * The effective window of the positions (`specs/20-location-sharing.md` §20.9):
+   * the administration sets it under `/admin/legal` and the confirmation names
+   * the value of the instance — never a constant. The default of the contract is
+   * the fallback while the answer of the settings route is on the way.
+   */
+  const retention = useQuery({
+    queryKey: ['location-retention'],
+    queryFn: () => apiFetch<LegalRetention>('/v1/settings/location-retention'),
+    retry: false,
+  })
 
   /**
    * The reading of the position (§20.6): the browser asks for the permission,
@@ -204,7 +218,9 @@ export function LocationSharePanel({ request, ticketNo, onAnswered }: LocationSh
           </p>
           <p className="text-sm text-slate-300">{t('detail.location.confirmRecipients')}</p>
           <p className="text-sm text-slate-300">
-            {t('detail.location.confirmDeletion', { months: LOCATION_RETENTION_MONTHS_DEFAULT })}
+            {t('detail.location.confirmDeletion', {
+              months: retention.data?.locationMonths ?? LOCATION_RETENTION_MONTHS_DEFAULT,
+            })}
           </p>
           <div className="flex flex-wrap gap-2">
             <button

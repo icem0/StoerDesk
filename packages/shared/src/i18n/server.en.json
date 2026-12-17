@@ -176,7 +176,8 @@
       "retention": {
         "contact": "The contact data of a report is anonymised {{months}} months after the report is closed.",
         "photos": "Photos are deleted {{months}} months after the report is closed.",
-        "contacts": "Contact people of an installation that came from reports are deleted when they have not been used for {{months}} months."
+        "contacts": "Contact people of an installation that came from reports are deleted when they have not been used for {{months}} months.",
+        "locations": "Positions of colleagues are deleted {{months}} months after the report is closed."
       },
       "rights": {
         "list": "You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to object (Art. 21 GDPR). Where you gave consent, you may withdraw it at any time (Art. 7(3)).",
