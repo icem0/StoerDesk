@@ -236,21 +236,21 @@ the sign-in limit of 5 attempts per minute counts for all of them together.
 
 Compose reads `.env`; the compose file itself is never edited. Important groups:
 
-| Variable                                                                | Default           | Meaning                                                     |
-| ----------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
-| `WEB_PORT`, `WEB_BIND_ADDRESS`                                          | `3080`, `0.0.0.0` | published port and bind address of the web frontend         |
-| `CORS_ORIGIN`                                                           | `…localhost:3080` | allowed browser origin = the public address                 |
-| `TZ`                                                                    | `Europe/Berlin`   | timezone of the containers                                  |
-| `SESSION_TTL_HOURS`                                                     | `72`              | lifetime of a login                                         |
-| `UPLOAD_MAX_BYTES`                                                      | `10485760`        | maximum size of one photo                                   |
-| `ALTCHA_SECRET`                                                         | empty             | enables the proof-of-work captcha                           |
-| `SMTP_*` / `MAIL_TRANSPORT`, `M365_*`                                   | empty             | e-mail (SMTP or Microsoft 365)                              |
-| `NTFY_*`, `TELEGRAM_*`, `SIGNAL_*`, `MATRIX_*`, `WHATSAPP_*`, `VAPID_*` | empty             | notification channels; a channel stays off while empty      |
-| `BMA_API_BASE_URL`, `BMA_API_KEY`, `BMA_SYNC_*`                         | BMAcloud API v2   | BMAcloud sync (the key can also be set in the app)          |
-| `GITHUB_REPO`, `GITHUB_BRANCH`                                          | empty, `main`     | update check                                                |
-| `UPDATE_WEBHOOK_URL`, `UPDATE_WEBHOOK_TOKEN`                            | empty             | deploy hook started by the update button                    |
-| `BACKUP_INTERVAL_SECONDS`, `BACKUP_RETENTION_DAYS`                      | `86400`, `14`     | periodic backups                                            |
-| `*_VOLUME`, `COMPOSE_PROJECT_NAME`                                      | `stoerdesk_*`     | names of volumes/project — change them to run two instances |
+| Variable                                                                | Default           | Meaning                                                            |
+| ----------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------ |
+| `WEB_PORT`, `WEB_BIND_ADDRESS`                                          | `3080`, `0.0.0.0` | published port and bind address of the web frontend                |
+| `CORS_ORIGIN`                                                           | `…localhost:3080` | allowed browser origin = the public address                        |
+| `TZ`                                                                    | `Europe/Berlin`   | timezone of the containers                                         |
+| `SESSION_TTL_HOURS`                                                     | `720`             | idle lifetime of a login (sliding, cap `SESSION_MAX_AGE_DAYS`=365) |
+| `UPLOAD_MAX_BYTES`                                                      | `10485760`        | maximum size of one photo                                          |
+| `ALTCHA_SECRET`                                                         | empty             | enables the proof-of-work captcha                                  |
+| `SMTP_*` / `MAIL_TRANSPORT`, `M365_*`                                   | empty             | e-mail (SMTP or Microsoft 365)                                     |
+| `NTFY_*`, `TELEGRAM_*`, `SIGNAL_*`, `MATRIX_*`, `WHATSAPP_*`, `VAPID_*` | empty             | notification channels; a channel stays off while empty             |
+| `BMA_API_BASE_URL`, `BMA_API_KEY`, `BMA_SYNC_*`                         | BMAcloud API v2   | BMAcloud sync (the key can also be set in the app)                 |
+| `GITHUB_REPO`, `GITHUB_BRANCH`                                          | empty, `main`     | update check                                                       |
+| `UPDATE_WEBHOOK_URL`, `UPDATE_WEBHOOK_TOKEN`                            | empty             | deploy hook started by the update button                           |
+| `BACKUP_INTERVAL_SECONDS`, `BACKUP_RETENTION_DAYS`                      | `86400`, `14`     | periodic backups                                                   |
+| `*_VOLUME`, `COMPOSE_PROJECT_NAME`                                      | `stoerdesk_*`     | names of volumes/project — change them to run two instances        |
 
 An access-controlled ntfy server needs read-write for the sender **and** read for the
 recipient on the prefix `stoerdesk-*`; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#ntfy).
@@ -302,7 +302,7 @@ docker compose --profile ntfy --profile tunnel up -d      # + Cloudflare Tunnel 
 | `POSTGRES_PASSWORD is missing`                 | `.env` is missing or the value is empty — repeat step 1 and 2                                                                                                        |
 | Login page appears, but sign-in does not stick | you use plain HTTP on a non-localhost address — use HTTPS (see above)                                                                                                |
 | Cannot sign in at all                          | `SEED_ADMIN_*` was empty at the first start — set them and restart the API (`docker compose up -d`); on an installation that already has users the seed does nothing |
-| Everybody gets `rate_limited` at sign-in      | a reverse proxy is in front and `WEB_TRUSTED_PROXIES` is empty — set it to the proxy network (see step 4) |
+| Everybody gets `rate_limited` at sign-in       | a reverse proxy is in front and `WEB_TRUSTED_PROXIES` is empty — set it to the proxy network (see step 4)                                                            |
 | `port is already allocated`                    | change `WEB_PORT`                                                                                                                                                    |
 | API refuses requests from the browser          | `CORS_ORIGIN` does not match the address in the browser                                                                                                              |
 | Notification says "sent" but nothing arrives   | see the ntfy access note above and use the channel test                                                                                                              |

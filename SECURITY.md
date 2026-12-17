@@ -36,3 +36,11 @@ after release.
 - No personal data in logs (Pino, structured, `{ code, params }` errors).
 - The report form and the printed stickers carry the 112 notice — it must never be
   removed (see `README.md` and `specs/06-report-form.md`).
+
+## Sessions and remembered devices
+
+- A login is a random 256-bit token in an `HttpOnly` cookie (`Secure` behind HTTPS, `SameSite` configurable); only its SHA-256 hash is stored.
+- Sliding session: each use restarts the idle lifetime (`SESSION_TTL_HOURS`, default 720 h = 30 days) and refreshes the cookie. The row is only written when less than half of the lifetime is left.
+- Absolute cap: `SESSION_MAX_AGE_DAYS` (default 365) after the login, a new login is required whatever the activity, so a stolen cookie cannot live forever.
+- Revocation: logout ends the one session; `POST /api/v1/auth/logout-all` ends all sessions (all remembered devices) of the account; a password change or reset also ends them; deactivating an account invalidates its sessions at once.
+- Trade-off: a longer lifetime widens the window of a stolen device or cookie. Mitigations are the hashed storage, the absolute cap and the revocation above. Operators can lower both values.

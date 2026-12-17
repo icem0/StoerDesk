@@ -165,6 +165,31 @@ export const authRoutes: FastifyPluginAsync<AuthPluginOptions> = async (app, { d
     },
   )
 
+  // „Auf allen Geräten abmelden“: revokes every session (= remembered device) of
+  // the account, including the current one.
+  app.post('/api/v1/auth/logout-all', { preHandler: requireUser }, async (request, reply) => {
+    const userId = request.user?.id
+
+    if (userId !== undefined) {
+      await destroyUserSessions(database, userId)
+      await app.auditLog.event({
+        level: 'info',
+        source: 'auth',
+        action: 'auth.logout_all',
+        actorId: userId,
+        requestId: request.id,
+      })
+    }
+
+    reply.clearCookie(SESSION_COOKIE_NAME, {
+      path: '/',
+      sameSite: env.COOKIE_SAME_SITE,
+      secure: env.COOKIE_SECURE,
+    })
+
+    return reply.code(204).send()
+  })
+
   app.post('/api/v1/auth/logout', async (request, reply) => {
     // SEC-006: without the session cookie there is nothing to destroy; answering 204
     // keeps the response shape stable so a cross-site POST (which browsers drop
