@@ -966,37 +966,49 @@ tile `DetailTile` carries the name of its content in the header row, and the
 title, the description, the reported faults, the photos, the information about
 an object without one and the history stand in it.
 
-**Phase 71 is done (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for
-a position of a colleague in the ticket: an action under „Workflow“ named
-„Standort teilen“, a stage named „Standort freigeben“, a map of
-OpenStreetMap in the ticket — „aber nur wenn er das aktiviert!“. The instance
-knows none of the three today: the catalogue of the actions has no action that
-asks a person for something, the ticket stores no position (`objectLocation` is
-the address of the object, not a position of a person) and the app answers with
+**Phase 71 is closed (WP-M71-01 … WP-M71-07, ADR-0089).** The owner asked for a
+position of a colleague in the ticket: an action under „Workflow“ named
+„Standort teilen“, a stage named „Standort freigeben“, a map of OpenStreetMap in
+the ticket — „aber nur wenn er das aktiviert!“. The instance knew none of the
+three: the catalogue of the actions had no action that asks a person for
+something, the ticket stored no position (`objectLocation` is the address of the
+object, not a position of a person) and the app answered with
 `default-src 'self'`, so an embedded OpenStreetMap frame or a tile from
-`tile.openstreetmap.org` is blocked by the policy of the app. **ADR-0089**
-decides: the request for a position is the action `request_location` of the
-catalogue (§7.5), offered in the rule of every stage like `capture_text`
-(ADR-0087); the stage „Standort freigeben“ is a stage like every other one and
-the office adds it to the chain; **who sees the button is a condition** — the
-new leaf `assignedToMe` („Zugewiesener Techniker = angemeldeter Benutzer“)
-lets only the technician of the ticket press the stage, and the minute scan
-fires nothing; the colleague decides — the browser asks for the permission and
-nothing is read without his tap; a position is a snapshot and never a track (a
-PWA cannot track in the background, native apps are out of scope per §1); the
-map is served by the instance (a proxy of the API fills the tiles of a
-configured source), so the tile server never sees the browser of the reader
-and the CSP of the app stays untouched; **everybody who may see the ticket sees
-the position while it is visible — the reporter over the QR code included**,
-and the confirmation names this circle; there is **one** deadline for the
-deletion, it is set under `/admin/legal` and counts from the closing of the
-ticket; a comment can carry a position as well — text, photo or position, and
-the switch „nur intern“ applies to all of them. The phase is split into seven
-packages: the action and the request (WP-M71-01), the condition that names the
-technician (WP-M71-02), the answer of the colleague on his phone (WP-M71-03),
-the map of the instance (WP-M71-04), the public view of the QR code
-(WP-M71-05), the deadline (WP-M71-06) and the position in the comment
-(WP-M71-07).
+`tile.openstreetmap.org` was blocked by the policy of the app. **ADR-0089**
+decided and the phase built it:
+
+- the request for a position is the action `request_location` of the catalogue
+  (§7.5), offered in the rule of every stage like `capture_text` (ADR-0087); the
+  stage „Standort freigeben“ is a stage like every other one and the office
+  adds it to the chain,
+- **who sees the button is a condition**: the new leaf `assignedToMe`
+  („Zugewiesener Techniker = angemeldeter Benutzer“) lets only the technician of
+  the ticket press the stage, and the minute scan of the escalation fires
+  nothing,
+- the colleague decides — a confirmation names the visibility (30 minutes), the
+  deadline and the circle of recipients, the browser asks for the permission,
+  and nothing is read without his tap; a position is a snapshot and never a
+  track (a PWA cannot track in the background, native apps are out of scope per
+  §1),
+- the map is served by the instance (a proxy of the API fills the tiles of a
+  configured source), so the tile server never sees the browser of the reader
+  and the CSP of the app stays untouched; the public page carries a short-lived
+  capability of the ticket and asks only the tiles around the visible position,
+- **everybody who may see the ticket sees the position while it is visible —
+  the reporter over the QR code included**, and the confirmation names this
+  circle,
+- there is **one** deadline for the deletion: it is set under `/admin/legal` and
+  counts from the closing of the ticket,
+- a comment can carry a position as well — text, photo or position, and the
+  switch „nur intern“ applies to all of them.
+
+The phase was split into eight packages: the action and the request
+(WP-M71-01), the condition that names the technician (WP-M71-02), the answer of
+the colleague on his phone (WP-M71-03), the map of the instance (WP-M71-04), the
+public view of the QR code (WP-M71-05), the map of the public page
+(WP-M71-05b), the deadline (WP-M71-06) and the position in the comment
+(WP-M71-07). The security audit of the phase stands in `docs/SECURITY-PLAN.md`
+— no new finding.
 
 **WP-M71-01 — the request for a position is an action of the workflow.** The
 action `request_location` joins the catalogue of the actions (§7.5) and is
