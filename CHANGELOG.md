@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **Eine neue Workflow-Stufe wird ohne Aktion angelegt (WP-M74-03).** Das Formular „Stufe hinzufügen“ fragte schon nach einer „Workflow-Aktion“. Jetzt verlangt es nur Namen, ID, aktiv und Symbol; Aktion, Bedingungen und Regeln werden erst an der angelegten Stufe festgelegt.
 - **Das Logo unter „Darstellung“ wird wieder gespeichert.** Der Server las den angegebenen Bildtyp aus dem falschen Teil der Data-URL (einem Stück der Base64-Daten), deshalb lehnte er jedes echte Logo mit „Das Logo ist ungültig (PNG/JPEG, maximal 500 kB)“ ab, egal wie klein es war. Er nimmt den Typ jetzt aus dem Präfix; die Prüfung der Bytes gegen den Typ bleibt.
 - **Große Logos und App-Symbole werden selbst verkleinert.** Die Grenze des Logos steigt von 500 kB auf 1 MB (die Anfrage zum Speichern darf dafür größer sein als das Standardlimit). Ist ein Bild größer oder kein PNG/JPEG (z. B. WebP, SVG, GIF), verkleinert die Seite es beim Auswählen im Browser auf höchstens 1024 px an der langen Seite und speichert es als PNG (JPEG bleibt JPEG); das App-Symbol entsprechend auf höchstens 512 px und 200 kB als PNG. Eine Fehlermeldung kommt nur noch, wenn die Datei kein lesbares Bild ist. Die Hilfe im Panel „Hilfe“ beschreibt das.
 ### Added
