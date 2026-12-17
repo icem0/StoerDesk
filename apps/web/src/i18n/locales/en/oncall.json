@@ -11,6 +11,10 @@
     "pageTitle": "Readiness",
     "pageHint": "The calendar shows who has the readiness. Below it you find your own shifts.",
     "pageHintWithoutNames": "The calendar shows the readiness shifts. Below it you find your own shifts.",
+    "manage": {
+      "title": "Duty administration",
+      "hint": "For planners and administrators only: open shifts, weekly plan and settings. Your own shifts are above."
+    },
     "adminSettings": "Readiness settings",
     "share": "Share calendar URL",
     "copied": "Calendar URL copied",

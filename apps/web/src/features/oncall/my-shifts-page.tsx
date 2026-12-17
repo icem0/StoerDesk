@@ -206,24 +206,11 @@ function MyShiftsPageContent({
 
   return (
     <AdminLayout>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('readiness.pageTitle')}</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            {mayShowNames ? t('readiness.pageHint') : t('readiness.pageHintWithoutNames')}
-          </p>
-        </div>
-        {mayAdmin ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <YearReportButton />
-            <Link
-              className="rounded bg-slate-800 px-3 py-2 text-sm text-slate-200 hover:bg-slate-700"
-              to="/admin/oncall"
-            >
-              {t('readiness.adminSettings')}
-            </Link>
-          </div>
-        ) : null}
+      <div>
+        <h1 className="text-2xl font-semibold">{t('readiness.pageTitle')}</h1>
+        <p className="mt-1 text-sm text-slate-400">
+          {mayShowNames ? t('readiness.pageHint') : t('readiness.pageHintWithoutNames')}
+        </p>
       </div>
 
       {/* What waits for the own answer comes first (WP-M53-15, WP-M69-01):
@@ -231,7 +218,7 @@ function MyShiftsPageContent({
           in one block at the top, and the block keeps its place with an empty
           list so the answer is never searched below. */}
       {mayConfirm ? (
-        <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+        <section className="mt-6 panel p-4 ring-1 ring-accent-500/50">
           <div className="flex items-center gap-1">
             <h2 className="text-lg font-semibold">{t('readiness.answer.title')}</h2>
             <HelpPopover
@@ -244,7 +231,7 @@ function MyShiftsPageContent({
           <OfferedShiftsSection embedded mayClaim={mayConfirm} pools={pools} />
           <SwapOffersSection mayAccept={maySwap} />
 
-          <h3 className="mt-4 text-sm font-semibold text-amber-100">
+          <h3 className="mt-4 text-sm font-semibold text-slate-200">
             {t('readiness.answer.assignedTitle')}
           </h3>
           {awaiting.length === 0 ? (
@@ -282,97 +269,141 @@ function MyShiftsPageContent({
       {/* The own shifts sit above the calendar (WP-M69-01): the technician
           reads his duty before the overview, and the lists stay bounded so the
           plan below is reachable without a long scroll. */}
-      <div className="mt-8 flex items-center gap-1">
-        <h2 className="text-xl font-semibold">{t('admin.myShifts.title')}</h2>
-        <HelpPopover
-          className={helpTriggerClass}
-          topic={t('admin.myShifts.title')}
-          text={t('admin.myShifts.hint')}
+      <section className="mt-6 panel p-4">
+        <div className="flex items-center gap-1">
+          <h2 className="text-lg font-semibold">{t('admin.myShifts.title')}</h2>
+          <HelpPopover
+            className={helpTriggerClass}
+            topic={t('admin.myShifts.title')}
+            text={t('admin.myShifts.hint')}
+          />
+        </div>
+
+        <div className="mt-3">
+          <h3 className="text-sm font-semibold text-slate-200">{t('admin.myShifts.upcoming')}</h3>
+          {upcoming.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
+          ) : (
+            <BoundedList
+              className="mt-2 flex flex-col gap-2"
+              initial={4}
+              items={upcoming}
+              keyOf={(shift) => shift.id}
+            >
+              {(shift) => (
+                <ShiftCard
+                  shift={{
+                    ...shift,
+                    poolName: poolNames[shift.poolId] ?? null,
+                  }}
+                  initialSwap={swapFor(shift.id)}
+                  mayConfirm={mayConfirm}
+                  maySwap={maySwap}
+                  membersOf={membersOf}
+                  meUserId={meUserId}
+                  onRequestSwap={(shiftId, targetUserId) =>
+                    void requestSwapFn(shiftId, targetUserId).then(() => void invalidate())
+                  }
+                  onCancelSwap={(swapId) => void cancelSwapFn(swapId).then(() => void invalidate())}
+                  onShowDetails={(shift) => setDetailShift(shift)}
+                />
+              )}
+            </BoundedList>
+          )}
+        </div>
+
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-slate-200">{t('admin.myShifts.past')}</h3>
+          {past.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
+          ) : (
+            <BoundedList
+              className="mt-2 flex flex-col gap-2"
+              initial={3}
+              items={past}
+              keyOf={(shift) => shift.id}
+            >
+              {(shift) => (
+                <ShiftCard
+                  shift={{
+                    ...shift,
+                    poolName: poolNames[shift.poolId] ?? null,
+                  }}
+                  initialSwap={swapFor(shift.id)}
+                  mayConfirm={false}
+                  maySwap={false}
+                  membersOf={membersOf}
+                  meUserId={meUserId}
+                  onShowDetails={(shift) => setDetailShift(shift)}
+                />
+              )}
+            </BoundedList>
+          )}
+        </div>
+      </section>
+
+      <div className="mt-6">
+        <ReadinessCalendar
+          icalUrl={ical.data?.url}
+          pools={pools}
+          shifts={shiftsQuery.data?.shifts ?? []}
+          showNames={mayShowNames}
         />
       </div>
 
-      <section className="mt-4">
-        <h3 className="text-lg font-semibold">{t('admin.myShifts.upcoming')}</h3>
-        {upcoming.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
-        ) : (
-          <BoundedList
-            className="mt-2 flex flex-col gap-2"
-            initial={4}
-            items={upcoming}
-            keyOf={(shift) => shift.id}
-          >
-            {(shift) => (
-              <ShiftCard
-                shift={{
-                  ...shift,
-                  poolName: poolNames[shift.poolId] ?? null,
-                }}
-                initialSwap={swapFor(shift.id)}
-                mayConfirm={mayConfirm}
-                maySwap={maySwap}
-                membersOf={membersOf}
-                meUserId={meUserId}
-                onRequestSwap={(shiftId, targetUserId) =>
-                  void requestSwapFn(shiftId, targetUserId).then(() => void invalidate())
-                }
-                onCancelSwap={(swapId) => void cancelSwapFn(swapId).then(() => void invalidate())}
-                onShowDetails={(shift) => setDetailShift(shift)}
-              />
-            )}
-          </BoundedList>
-        )}
-      </section>
-
-      <section className="mt-6">
-        <h3 className="text-lg font-semibold">{t('admin.myShifts.past')}</h3>
-        {past.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-400">{t('admin.myShifts.none')}</p>
-        ) : (
-          <BoundedList
-            className="mt-2 flex flex-col gap-2"
-            initial={3}
-            items={past}
-            keyOf={(shift) => shift.id}
-          >
-            {(shift) => (
-              <ShiftCard
-                shift={{
-                  ...shift,
-                  poolName: poolNames[shift.poolId] ?? null,
-                }}
-                initialSwap={swapFor(shift.id)}
-                mayConfirm={false}
-                maySwap={false}
-                membersOf={membersOf}
-                meUserId={meUserId}
-                onShowDetails={(shift) => setDetailShift(shift)}
-              />
-            )}
-          </BoundedList>
-        )}
-      </section>
-
-      <ReadinessCalendar
-        icalUrl={ical.data?.url}
-        pools={pools}
-        shifts={shiftsQuery.data?.shifts ?? []}
-        showNames={mayShowNames}
-      />
-
-      {mayAdmin ? (
-        <OpenShiftsSection
-          pools={pools}
-          showNames={mayShowNames}
-          shifts={shiftsQuery.data?.shifts ?? []}
-        />
-      ) : null}
-
-      {mayAdmin || mayPlan ? (
-        <PlanningSection defaultPoolId={null} mayAdmin={mayAdmin} mayPlan={mayPlan} pools={pools} />
-      ) : null}
-
       <ReminderSection />
+
+      {/* The line between „I stand duty“ and „I plan the duty“ (WP-M76-01):
+          everything above is the own duty of every technician, everything
+          below is only for planners and admins and has a band of its own. */}
+      {mayAdmin || mayPlan ? (
+        <section
+          aria-labelledby="oncall-manage-title"
+          className="mt-10 border-t border-slate-700 pt-6"
+          data-testid="oncall-manage"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1">
+                <h2 className="text-2xl font-semibold" id="oncall-manage-title">
+                  {t('readiness.manage.title')}
+                </h2>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  topic={t('readiness.manage.title')}
+                  text={t('readiness.manage.hint')}
+                />
+              </div>
+            </div>
+            {mayAdmin ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <YearReportButton />
+                <Link
+                  className="rounded bg-slate-800 px-3 py-2 text-sm text-slate-200 hover:bg-slate-700"
+                  to="/admin/oncall"
+                >
+                  {t('readiness.adminSettings')}
+                </Link>
+              </div>
+            ) : null}
+          </div>
+
+          {mayAdmin ? (
+            <OpenShiftsSection
+              pools={pools}
+              showNames={mayShowNames}
+              shifts={shiftsQuery.data?.shifts ?? []}
+            />
+          ) : null}
+
+          <PlanningSection
+            defaultPoolId={null}
+            mayAdmin={mayAdmin}
+            mayPlan={mayPlan}
+            pools={pools}
+          />
+        </section>
+      ) : null}
 
       {detailShift !== null ? (
         <ShiftDetailDialog
@@ -421,11 +452,15 @@ function ShiftCard({
   const [swapError, setSwapError] = useState<string | null>(null)
   // A swap made in this card wins until the next load; otherwise the server
   // answer of the inbox stands (WP-M71-01).
-  const [localSwap, setLocalSwap] = useState<{
-    id: string
-    status: string
-    requestedByUserId: string | null
-  } | null | undefined>(undefined)
+  const [localSwap, setLocalSwap] = useState<
+    | {
+        id: string
+        status: string
+        requestedByUserId: string | null
+      }
+    | null
+    | undefined
+  >(undefined)
   const openSwap = localSwap !== undefined ? localSwap : (initialSwap ?? null)
   const setOpenSwap = setLocalSwap
 
@@ -495,7 +530,7 @@ function ShiftCard({
     openSwap !== null && openSwap.status === 'PENDING' && openSwap.requestedByUserId === meUserId
 
   return (
-    <article className="panel p-3">
+    <article className="panel-inset p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2 text-sm">
         <span className="font-semibold">
           {t('admin.myShifts.startsAt')}: {formatLocal(new Date(shift.startsAt), i18n.language)}

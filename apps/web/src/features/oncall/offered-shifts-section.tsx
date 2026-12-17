@@ -88,7 +88,7 @@ export function OfferedShiftsSection(props: {
       <div className="flex items-center gap-1">
         <Heading
           className={
-            props.embedded ? 'text-sm font-semibold text-amber-100' : 'text-lg font-semibold'
+            props.embedded ? 'text-sm font-semibold text-slate-200' : 'text-lg font-semibold'
           }
         >
           {t('readiness.offers.title')}
@@ -101,7 +101,7 @@ export function OfferedShiftsSection(props: {
       </div>
       <BoundedList className="mt-2 flex flex-col gap-2" items={shifts} keyOf={(shift) => shift.id}>
         {(shift) => (
-          <div className="flex flex-wrap items-center justify-between gap-2 panel p-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 panel-inset p-2 text-sm">
             <span>
               <span className="font-medium text-slate-100">{poolName(shift.poolId)}</span>
               <span className="ml-2 text-slate-300">
@@ -133,7 +133,7 @@ export function OfferedShiftsSection(props: {
   return props.embedded ? (
     <div className="mt-3">{rows}</div>
   ) : (
-    <section className="mt-6 rounded border border-amber-700/60 bg-amber-950/20 p-3">
+    <section className="mt-6 panel p-4 ring-1 ring-accent-500/50">
       {rows}
     </section>
   )

@@ -60,7 +60,7 @@ export function ReminderSection() {
   }
 
   return (
-    <section className="mt-6 panel p-3">
+    <section className="mt-6 panel p-4">
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('reminder.title')}</h2>
         <HelpPopover

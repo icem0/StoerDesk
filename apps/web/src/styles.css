@@ -121,6 +121,17 @@
 }
 
 /*
+ * A row inside a tile (WP-M76-01): no second shadow and no second solid
+ * surface, only a quiet outline, so a card in a tile does not look like a
+ * tile in a tile.
+ */
+.panel-inset {
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--tile-radius) * 0.75);
+  background-color: color-mix(in oklab, var(--color-slate-950) 40%, transparent);
+}
+
+/*
  * Tiles instead of frames in frames (WP-M72-02, after the look of Castel): the
  * page itself carries no frame any more, so every section — every `panel` —
  * stands on the page as a tile of its own with a solid surface and a soft
