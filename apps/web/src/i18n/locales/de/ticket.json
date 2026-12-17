@@ -319,6 +319,7 @@
       "review_started": "In Prüfung gesetzt",
       "assigned": "Zugewiesen",
       "offered": "Angeboten",
+      "offer_escalated": "Angebot eskaliert",
       "claimed": "Übernommen",
       "accepted": "Auftrag angenommen",
       "declined": "Abgelehnt",
@@ -535,6 +536,9 @@
     "historyEmpty": "Keine Ereignisse.",
     "historyInternalToggle": "Intern",
     "historyInternalHint": "Blendet die internen Einträge im Verlauf ein oder aus. Die Einstellung wird im eigenen Benutzerprofil gespeichert und gilt auf allen Geräten.",
+    "reasons": {
+      "oncall_timeout": "Zeitüberschreitung der Bereitschaft"
+    },
     "actor": {
       "external": "Extern: {{name}}"
     },

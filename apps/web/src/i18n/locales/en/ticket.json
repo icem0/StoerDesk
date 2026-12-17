@@ -319,6 +319,7 @@
       "review_started": "Set in review",
       "assigned": "Assigned",
       "offered": "Offered",
+      "offer_escalated": "Offer escalated",
       "claimed": "Claimed",
       "accepted": "Work order accepted",
       "declined": "Declined",
@@ -535,6 +536,9 @@
     "historyEmpty": "No events.",
     "historyInternalToggle": "Internal",
     "historyInternalHint": "Shows or hides the internal entries of the history. The choice is stored in your own profile and applies on every device.",
+    "reasons": {
+      "oncall_timeout": "On-call timeout"
+    },
     "actor": {
       "external": "External: {{name}}"
     },
