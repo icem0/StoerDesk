@@ -922,7 +922,7 @@ export const oncallRoutes = fp<OncallRoutesOptions>(
             and(
               eq(oncallShifts.userId, userId),
               inArray(oncallShifts.state, ['DRAFT', 'PLANNED']),
-              gt(oncallShifts.startsAt, now),
+              gt(oncallShifts.endsAt, now),
             ),
           )
           .orderBy(asc(oncallShifts.startsAt), asc(oncallShifts.id))
