@@ -966,7 +966,7 @@ tile `DetailTile` carries the name of its content in the header row, and the
 title, the description, the reported faults, the photos, the information about
 an object without one and the history stand in it.
 
-**Phase 71 is running (WP-M71-01 done, WP-M71-02 … WP-M71-07 planned,
+**Phase 71 is running (WP-M71-01 … WP-M71-02 done, WP-M71-03 … WP-M71-07 planned,
 ADR-0089).** The owner asked for
 a position of a colleague in the ticket: an action under „Workflow“ named
 „Standort teilen“, a stage named „Standort freigeben“, a map of
@@ -1011,6 +1011,22 @@ permission `ticket.location` is the right to share **his own** position, and
 the dispatcher writes one request per colleague with the task in his inbox. The
 answer of the colleague, the map, the public view and the position in a comment
 are the packages WP-M71-03 … WP-M71-07.
+
+**WP-M71-02 — the condition names the technician of the ticket.** The action
+of WP-M71-01 is free to configure for everybody; **who sees the button is a
+condition**. The new leaf `assignedToMe` („Zugewiesener Techniker = angemeldeter
+Benutzer“) matches when the signed-in user is the technician of the ticket
+(`tickets.assigned_user_id`): the button of the stage stands for him alone, and
+the server refuses the press of everybody else with `409 stage_not_available`
+(ADR-0073). The leaf needs the fact `assignedUserId` of the facts of the
+escalation — the press of a stage knows the signed-in user, the minute scan
+does not: without the fact the leaf never matches, so a rule with the leaf
+fires through the press of the assigned technician and through nothing else.
+The facts of the escalation carry the ticket, not the reader: `factsFor` takes
+the reader as one option of its parameters, and the stages of the ticket view
+(`visibleStages`) and the press of a stage (`prepareStageEntry`,
+`withStageEntry`) take the id of the signed-in user. The administration offers
+the leaf like every other field of §7.4.
 
 **Phase 45 is closed (WP-M45-00 … WP-M45-04).** The four packages of the
 split are done: the shared contract evaluates the leaf `timer_expired` and

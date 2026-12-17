@@ -448,6 +448,14 @@ export const escalationConditionLeafSchema = z.union([
   ),
   leaf('assigned', booleanOperators, z.boolean()),
   leaf('paused', booleanOperators, z.boolean()),
+  /**
+   * The technician of the ticket (§20.3, ADR-0089): the leaf matches when the
+   * signed-in user is the technician the ticket is assigned to. The fact
+   * `assignedUserId` of `EscalationFacts` carries the technician — without it
+   * the leaf never matches: the minute scan of the escalation knows no
+   * signed-in user and fires nothing.
+   */
+  leaf('assignedToMe', ['eq', 'ne'], z.boolean()),
   leaf('deadlinePercent', numberOperators, z.number().min(0).max(100)),
   leaf('elapsedMinutes', numberOperators, z.number().min(0).max(1000000)),
   leaf(
@@ -908,6 +916,16 @@ export type EscalationFacts = {
   systemType: string | null
   objectExternalType: string | null
   assigned: boolean
+  /**
+   * The technician of the ticket as the reader sees it (§20.3, ADR-0089): the
+   * id of the user the ticket is assigned to — but only where the reader is
+   * that user. `null` means that a reader is known and is another user, the
+   * absent fact means that no reader is known at all (the minute scan of the
+   * escalation). The leaf `assignedToMe` never matches without the fact, so a
+   * rule with the leaf fires through the press of the assigned technician and
+   * through nothing else.
+   */
+  assignedUserId?: string | null
   deadlinePercent: number
   elapsedMinutes: number
   paused: boolean
@@ -974,6 +992,23 @@ function evaluateLeaf(leaf: EscalationConditionLeaf, facts: EscalationFacts): bo
     case 'assigned':
     case 'paused': {
       const actual = facts[leaf.field]
+
+      return leaf.operator === 'eq' ? actual === leaf.value : actual !== leaf.value
+    }
+
+    case 'assignedToMe': {
+      const assigned = facts.assignedUserId
+
+      // Without the reader the leaf never matches (§20.3): the minute scan of
+      // the escalation knows no signed-in user, so a rule with the leaf fires
+      // nothing there.
+      if (assigned === undefined) {
+        return false
+      }
+
+      // The fact carries the technician of the ticket where the reader is that
+      // technician and `null` where the reader is another user.
+      const actual = assigned !== null
 
       return leaf.operator === 'eq' ? actual === leaf.value : actual !== leaf.value
     }

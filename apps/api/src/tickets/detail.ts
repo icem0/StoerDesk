@@ -48,9 +48,16 @@ class TicketDetailRouteError extends Error {
   }
 }
 
+/**
+ * The detail of a ticket as the reader sees it (§20.3, ADR-0089): the stages
+ * of the ticket view are the buttons of the signed-in user — a stage whose
+ * display condition names him stands for him alone. `userId` is `null` when no
+ * reader is known.
+ */
 export async function getTicketDetail(
   database: Db,
   ticketNo: string,
+  userId: string | null = null,
 ): Promise<TicketDetailResponse> {
   const [ticketRow] = await database
     .select({
@@ -224,11 +231,13 @@ export async function getTicketDetail(
         .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
     },
     // A stage button stands only where the display condition of the stage
-    // holds (ADR-0073); the server re-checks the press. The fields of the
+    // holds (ADR-0073); the server re-checks the press. The buttons are the
+    // buttons of the signed-in user (§20.3, ADR-0089): a stage whose condition
+    // names the technician of the ticket stands for him alone. The fields of the
     // stage (ADR-0087) travel with it — the office fills them when it enters
     // the stage.
     availableStages: await (async () => {
-      const visible = await visibleStages(database, ticketRow.id)
+      const visible = await visibleStages(database, ticketRow.id, new Date(), userId)
 
       return (await readReachableStages(database))
         .filter((stage) => visible.has(stage.key))
@@ -320,7 +329,7 @@ export const ticketDetailRoutes = fp<TicketDetailRouteOptions>(
         }
 
         try {
-          const result = await getTicketDetail(database, ticketNo)
+          const result = await getTicketDetail(database, ticketNo, request.user?.id ?? null)
           return reply.code(200).send(ticketDetailResponseSchema.parse(result))
         } catch (error) {
           if (error instanceof TicketDetailRouteError) {

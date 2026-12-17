@@ -185,7 +185,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M70-01 | the offer follows the end of the duty — the weekly plan offers the running week to the pool or to a group, a member takes it (ADR-0088) | done | yes |
 | WP-M70-02 | the confirmation and the swap of a week that has begun — the technician confirms and swaps the rest of his week | planned | yes |
 | WP-M71-01 | the request for a position is an action of the workflow — the action type `request_location` with its target and its visibility, the tables `location_requests` and `locations`, the dispatcher and the administration (ADR-0089) | done | yes |
-| WP-M71-02 | the condition names the technician of the ticket — the leaf `assignedToMe`, the fact `assignedUserId`, the plumbing of the signed-in user and the condition builder | planned | yes |
+| WP-M71-02 | the condition names the technician of the ticket — the leaf `assignedToMe`, the fact `assignedUserId`, the plumbing of the signed-in user and the condition builder | done | yes |
 | WP-M71-03 | the colleague shares his position — the routes of the answer, the panel and the confirmation on his phone, the state of the request in the ticket view | planned | yes |
 | WP-M71-04 | the map of the instance — the proxy of the tiles, the map in the ticket view | planned | yes |
 | WP-M71-05 | the QR-code user sees the position too — the public answer carries the position while it is visible | planned | yes |

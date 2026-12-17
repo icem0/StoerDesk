@@ -1,13 +1,13 @@
 # WP-M71-02: the condition names the technician of the ticket
 
 format: ctx-256k
-status: planned
+status: done
 depends-on: WP-M71-01
 phase: 71
 context-budget: 44k tokens
 spec: specs/20-location-sharing.md §20.3
 spec-lines: 40
-changed-lines: 320
+changed-lines: 589
 
 files-read:
 
@@ -31,8 +31,8 @@ files-write:
 - apps/api/src/tickets/detail.ts
 - apps/api/src/tickets/workflow-routes.ts
 - apps/web/src/admin/escalation-condition-builder.tsx
-- apps/web/src/i18n/locales/de/admin.json
-- apps/web/src/i18n/locales/en/admin.json
+- apps/web/src/i18n/locales/de/settings.json
+- apps/web/src/i18n/locales/en/settings.json
 - apps/api/src/escalation/**tests**/assigned-to-me.integration.spec.ts
 - apps/web/src/admin/**tests**/escalation-condition-builder.test.tsx
 
@@ -40,6 +40,7 @@ interfaces:
 
 - the condition leaf `assignedToMe` in `escalationConditionLeafSchema`
 - the fact `assignedUserId` in `EscalationFacts`
+- `factsFor(input)` — the facts with the reader as one option of the parameters
 - `visibleStages(database, ticketId, now, userId)` — the buttons of the reader
 - `prepareStageEntry(database, ticketId, events, now, values, userId)` — the press of the reader
 
@@ -104,11 +105,22 @@ after it.
 
 - Files changed: the shared contract, the facts of the escalation, the entry
   into a stage, the detail answer, the routes of the workflow, the condition
-  builder, the texts of `admin` (de/en), the tests.
-- Interfaces added: the leaf `assignedToMe`, the fact `assignedUserId`, the
-  parameter `userId` of `visibleStages` and `prepareStageEntry`.
-- Verified: the commands of the acceptance.
+  builder, the texts of the namespace `settings` (de/en), the tests.
+- Interfaces added: the leaf `assignedToMe` (the operators `eq` and `ne`), the
+  fact `assignedUserId`, the options object of `factsFor`, the parameter
+  `userId` of `visibleStages`, `visibleStageKeys`, `prepareStageEntry`,
+  `fireStageEntry` and `withStageEntry`, the parameter `userId` of
+  `getTicketDetail`.
+- Verified: the commands of the acceptance — `npm run typecheck --workspaces
+  --if-present`, `npm run lint`, `npm run test:run`, `npm run i18n:check` and
+  `npm run wp:check`. The new test fails before the change (the leaf is
+  unknown, the stage is refused with `stage_not_available`) and passes after
+  it.
 - Follow-up WP: WP-M71-03 (the answer of the colleague), WP-M71-04 (the map),
   WP-M71-05 (the public view), WP-M71-06 (the deadline), WP-M71-07 (the
   position in the comment) — every file exists in this commit.
+- Deviation: the texts of the field live in the namespace `settings`
+  (`admin.escalation.condition.fields.assignedToMe`) beside the names of the
+  other fields of §7.4 — the namespace `admin` of the file list of this
+  package does not exist in the repository.
 - Open question: none.

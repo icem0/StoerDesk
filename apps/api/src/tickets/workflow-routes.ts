@@ -92,6 +92,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
       try {
         // The press of a stage enters it (ADR-0073): the display condition is
         // checked before the write, the actions of the stage run after it.
+        // The conditions are read for the signed-in user (§20.3, ADR-0089).
         const applied = await withStageEntry(
           database,
           row.id,
@@ -106,6 +107,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
               payload: body as Record<string, unknown>,
             }),
           values,
+          actor.id,
         )
 
         return reply.code(applied.replayed ? 200 : 200).send({ ...applied.ticket, replayed: applied.replayed })
@@ -134,6 +136,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
             payload,
           }),
         values,
+        actor.id,
       )
 
       return reply.code(200).send(updated)
@@ -241,6 +244,7 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
                 assignedBy: actor.id,
               }),
             parsed.data.fields ?? [],
+            actor.id,
           )
 
           return reply.code(200).send(result.ticket)
@@ -432,7 +436,14 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
           const { ticket, warning } =
             row === undefined
               ? await offer()
-              : await withStageEntry(database, row.id, ['offered'], offer, parsed.data.fields ?? [])
+              : await withStageEntry(
+                  database,
+                  row.id,
+                  ['offered'],
+                  offer,
+                  parsed.data.fields ?? [],
+                  actor.id,
+                )
 
           return reply.code(200).send({
             ...ticket,

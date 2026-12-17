@@ -404,6 +404,7 @@
           "systemType": "System type",
           "objectExternalType": "External object type",
           "assigned": "Assigned",
+          "assignedToMe": "Assigned technician = signed-in user",
           "paused": "Paused",
           "deadlinePercent": "Deadline in %",
           "elapsedMinutes": "Elapsed minutes",

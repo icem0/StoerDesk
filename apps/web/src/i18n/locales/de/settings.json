@@ -404,6 +404,7 @@
           "systemType": "Anlagentyp",
           "objectExternalType": "Externer Objekttyp",
           "assigned": "Zugewiesen",
+          "assignedToMe": "Zugewiesener Techniker = angemeldeter Benutzer",
           "paused": "Pausiert",
           "deadlinePercent": "Frist in %",
           "elapsedMinutes": "Verstrichene Minuten",
