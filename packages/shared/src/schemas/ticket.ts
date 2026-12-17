@@ -1000,7 +1000,8 @@ export const ticketDetailResponseSchema = z.object({
     z.object({
       key: z.string(),
       names: z.record(z.string(), z.string()),
-      event: z.string(),
+      /** `null`: no workflow event reaches the stage, it has its own button. */
+      event: z.string().nullable(),
       /** The symbol of the stage: a Lucide icon name, `null` is none. */
       icon: z.string().nullable().optional(),
       /**

@@ -22,7 +22,7 @@ function stages(
   events: string[],
   fields: unknown[] = [],
 ) {
-  return [{ key, names, event: events[0], fields }]
+  return [{ key, names, event: events[0] ?? null, fields }]
 }
 
 function fixture(status: string, reachable: unknown[], extraEvents: unknown[] = []) {
@@ -237,6 +237,19 @@ describe('TicketDetailPage stage buttons', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]).toBe('review')
+  })
+
+  it('a stage without a workflow event has a button of its own and its own route', async () => {
+    const { writes } = renderPage('NEW', stages('night_shift', { de: 'Nachtdienst', en: 'Night' }, []))
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('ticket-stage-night_shift'))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bestätigen' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toBe('stages/night_shift/enter')
   })
 
   it('the confirmation of a milestone stands below its buttons', async () => {

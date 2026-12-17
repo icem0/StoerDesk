@@ -622,6 +622,7 @@
     "escalation": {
       "title": "Escalation & actions",
       "none": "There is no action for this state.",
+      "needsNetwork": "This stage needs a network connection.",
       "stageLabel": "Workflow stage",
       "textLabel": "Comment",
       "placeholder": "Comment or a note for the team …",

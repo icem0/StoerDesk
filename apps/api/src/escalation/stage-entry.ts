@@ -79,9 +79,21 @@ function withoutTimers(condition: EscalationCondition): EscalationCondition {
   return condition.operator === 'expired' ? { all: [] } : { any: [] }
 }
 
-/** The stages with a button: active, reached by at least one workflow event. */
+/**
+ * The stages with a button: active stages that a workflow event reaches and the
+ * stages without an event — a stage of its own, entered by its button alone.
+ * The first stage of the chain is the arrival of the ticket, it has no button.
+ */
 function buttonStages(stages: readonly StageRow[]): StageRow[] {
-  return stages.filter((stage) => stage.reachedBy.length > 0)
+  return stages.filter((stage) => stage.reachedBy.length > 0 || stage.predecessor !== null)
+}
+
+/**
+ * A stage without a workflow event changes nothing by itself: its button stands
+ * only while one of its rules matches — otherwise it would do nothing.
+ */
+function stands(stage: StageRow, own: readonly unknown[], matched: readonly unknown[]): boolean {
+  return stage.reachedBy.length === 0 ? matched.length > 0 : own.length === 0 || matched.length > 0
 }
 
 async function readStageRules(database: Db, stageKeys: readonly string[]) {
@@ -244,7 +256,7 @@ export async function visibleStages(
     const own = rules.filter((rule) => rule.stageKey === stage.key)
     const matched = matching(own, facts)
 
-    if (own.length === 0 || matched.length > 0) {
+    if (stands(stage, own, matched)) {
       visible.set(
         stage.key,
         matched.flatMap((rule) => fields.get(rule.key) ?? []),
@@ -295,6 +307,17 @@ export async function prepareStageEntry(
     stage.reachedBy.some((type) => events.includes(type)),
   )
 
+  return prepareStages(database, ticketId, stages, now, values, userId)
+}
+
+async function prepareStages(
+  database: Db,
+  ticketId: string,
+  stages: StageRow[],
+  now: Date,
+  values: readonly StageFieldValue[],
+  userId: string | null,
+): Promise<StageEntry[]> {
   if (stages.length === 0) {
     return []
   }
@@ -312,7 +335,7 @@ export async function prepareStageEntry(
     const own = rules.filter((rule) => rule.stageKey === stage.key)
     const matched = facts === null ? [] : matching(own, facts)
 
-    if (own.length === 0 || matched.length > 0) {
+    if (stands(stage, own, matched)) {
       entries.push({ stageKey: stage.key, rules: matched })
     }
   }
@@ -441,6 +464,78 @@ export async function withStageEntry<T>(
   }
 
   return result
+}
+
+/**
+ * The press of a stage that no workflow event reaches: the stage has its own
+ * button and the actions of its matching rules run at once. The press is
+ * written as an `escalated` event of the stage (the history shows it as the
+ * stage), carries the values of the fields and is the reference of the firing.
+ * Throws `stage_not_found` (404) for a stage without such a button and
+ * `stage_not_available` (409) when no rule of the stage matches the reader.
+ */
+export async function enterStage(
+  database: Db,
+  ticketId: string,
+  stageKey: string,
+  values: readonly StageFieldValue[] = [],
+  userId: string | null = null,
+): Promise<string[]> {
+  const stage = buttonStages(await readEscalationStageChain(database)).find(
+    (candidate) => candidate.key === stageKey && candidate.reachedBy.length === 0,
+  )
+
+  if (stage === undefined) {
+    throw new TicketTransitionError(404, 'stage_not_found', { stage: stageKey })
+  }
+
+  const now = new Date()
+  const [entry] = await prepareStages(database, ticketId, [stage], now, values, userId)
+
+  if (entry === undefined) {
+    return []
+  }
+
+  const [event] = await database
+    .insert(ticketEvents)
+    .values({
+      ticketId,
+      type: 'escalated',
+      actorKind: 'user',
+      actorUserId: userId,
+      payload: { stage: stageKey, manual: true, ...(values.length === 0 ? {} : { fields: values }) },
+    })
+    .returning({ id: ticketEvents.id, createdAt: ticketEvents.createdAt })
+
+  const facts = await readFacts(database, ticketId, now, userId)
+
+  if (event === undefined || facts === null) {
+    return []
+  }
+
+  const fired: string[] = []
+
+  for (const rule of entry.rules) {
+    const inserted = await database
+      .insert(escalationFirings)
+      .values({ ticketId, ruleKey: rule.key, stageKey, thresholdAt: event.createdAt })
+      .onConflictDoNothing()
+      .returning({ id: escalationFirings.id })
+
+    if (inserted.length === 0) {
+      continue
+    }
+
+    await dispatchEscalationActions(
+      database,
+      { ticketId, ruleKey: rule.key, stageKey, eventId: event.id },
+      facts,
+      now,
+    )
+    fired.push(rule.key)
+  }
+
+  return fired
 }
 
 /** A pinned field of a ticket: the name of the field and its last value. */
