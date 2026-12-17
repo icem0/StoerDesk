@@ -40,6 +40,8 @@ type ActionShape = {
   toStatus?: string
   targetKind?: 'user' | 'pool' | 'group' | 'assigned' | 'assigner'
   targetId?: string
+  /** `true` — „Ziel beim Auslösen wählbar“ of an `assign` action. */
+  choosable?: boolean
   priority?: string
   /** The name of the field per language (ADR-0087) — a `capture_text` action. */
   names?: { de: string; en: string }
@@ -110,6 +112,7 @@ function shapeOf(action: EscalationActionConfig): ActionShape {
       'target' in action && action.target !== undefined && 'id' in action.target
         ? action.target.id
         : '',
+    choosable: 'choosable' in action ? action.choosable === true : false,
     priority: 'priority' in action ? action.priority : '',
     names:
       'names' in action && action.names !== undefined
@@ -195,6 +198,8 @@ function actionOf(shape: ActionShape): EscalationActionConfig {
       key: shape.key,
       type: shape.type,
       target: { kind: shape.targetKind ?? 'pool', id: shape.targetId ?? '' },
+      // „Ziel beim Auslösen wählbar“: the presser may choose another target.
+      ...(shape.choosable === true ? { choosable: true } : {}),
       condition,
     } as unknown as EscalationActionConfig
   }
@@ -790,6 +795,31 @@ export function EscalationActionEditor({
                       ))}
                     </select>
                   </label>
+
+                  <label className="flex items-center gap-2 text-xs text-slate-400 min-h-11">
+                    <input
+                      type="checkbox"
+                      data-testid="escalation-assign-choosable"
+                      className="h-4 w-4"
+                      disabled={!canWrite}
+                      checked={action.choosable === true}
+                      onChange={(event) =>
+                        publish(
+                          actions.map((entry, position) =>
+                            position === index
+                              ? { ...entry, choosable: event.target.checked }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                    {t('admin.escalation.action.targetChoosable')}
+                  </label>
+                  <HelpPopover
+                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    topic={t('admin.escalation.action.types.assign')}
+                    text={t('help:escalation.assignTarget')}
+                  />
                 </>
               ) : null}
 

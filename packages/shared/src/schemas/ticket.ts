@@ -1033,6 +1033,30 @@ export const ticketDetailResponseSchema = z.object({
           required: z.boolean(),
         }),
       ),
+      /**
+       * The assignments the press makes: the `assign` actions of the matching
+       * rules whose condition holds now, each with its target by name and the
+       * on-call person of a staffed pool. A `choosable` action lets the presser
+       * choose another target; the configured one is the preselection.
+       */
+      assignments: z
+        .array(
+          z.object({
+            /** The key of the action — the key of the choice of the press. */
+            key: z.string(),
+            target: z.object({
+              kind: z.enum(['pool', 'group', 'user']),
+              id: z.string(),
+              /** The name of the pool, the group or the technician. */
+              name: z.string(),
+            }),
+            /** The technician of the shift of a staffed pool, `null` otherwise. */
+            onCallName: z.string().nullable(),
+            /** `true` — the presser may choose another target. */
+            choosable: z.boolean(),
+          }),
+        )
+        .optional(),
     }),
   ),
   /**

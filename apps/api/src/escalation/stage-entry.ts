@@ -5,7 +5,9 @@ import {
   stageFieldValueOf,
   type EscalationCondition,
   type EscalationFacts,
+  type EscalationTarget,
   type StageFieldValue,
+  type StageTargetChoice,
 } from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
@@ -13,12 +15,16 @@ import {
   escalationActions,
   escalationFirings,
   escalationRules,
+  groups,
   objects,
+  oncallPools,
   ticketEvents,
   ticketPauses,
   tickets,
+  users,
 } from '../db/schema'
-import { resolveReachablePoolIds } from '../oncall/coupling'
+import { resolveOnCallPerson, resolveReachablePoolIds } from '../oncall/coupling'
+import { targetExists } from '../tickets/assignment'
 import { factsFor, readEscalationStageChain, type StageRow } from '../tickets/escalation'
 import { TicketTransitionError } from '../tickets/workflow'
 import { dispatchEscalationActions } from './actions'
@@ -44,7 +50,16 @@ type Db = Database['database']
 
 type StageRule = { key: string; condition: EscalationCondition }
 
-export type StageEntry = { stageKey: string; rules: StageRule[] }
+/**
+ * A stage the press enters: its matching rules and the targets the presser
+ * chose for the choosable `assign` actions of those rules (key of the action
+ * to the target).
+ */
+export type StageEntry = {
+  stageKey: string
+  rules: StageRule[]
+  targets?: ReadonlyMap<string, EscalationTarget>
+}
 
 /**
  * A field of a stage (ADR-0087): the action `capture_text` („Text erfassen“)
@@ -57,6 +72,33 @@ export type StageField = {
   names: { de: string; en: string }
   /** `true` — the office has to fill the field before the stage is entered. */
   required: boolean
+}
+
+/**
+ * An assignment of a stage: an `assign` action of a matching rule whose own
+ * condition holds now — the press hands the ticket to its target. The ticket
+ * view shows the target by name before the press, so the office knows whom it
+ * assigns; a `choosable` action lets the presser choose another target.
+ */
+export type StageAssignment = {
+  /** The key of the action — the key of the choice of the press. */
+  key: string
+  target: EscalationTarget & { name: string }
+  /** The technician of the shift of a staffed pool, `null` otherwise. */
+  onCallName: string | null
+  /** `true` — the presser may choose another target. */
+  choosable: boolean
+}
+
+/** What the button of a stage asks and does: its fields and its assignments. */
+export type StageView = { fields: StageField[]; assignments: StageAssignment[] }
+
+type AssignRow = {
+  key: string
+  ruleKey: string
+  target: EscalationTarget
+  choosable: boolean
+  condition: EscalationCondition
 }
 
 /**
@@ -174,6 +216,167 @@ async function readRuleFields(database: Db, ruleKeys: readonly string[]) {
 }
 
 /**
+ * The `assign` actions of the rules (§7.14): their target, the flag
+ * `choosable` and their own condition, in the order of the dispatcher.
+ */
+async function readAssignActions(
+  database: Db,
+  ruleKeys: readonly string[],
+): Promise<AssignRow[]> {
+  if (ruleKeys.length === 0) {
+    return []
+  }
+
+  const rows = await database
+    .select({
+      key: escalationActions.key,
+      ruleKey: escalationActions.ruleKey,
+      type: escalationActions.type,
+      config: escalationActions.config,
+      condition: escalationActions.condition,
+    })
+    .from(escalationActions)
+    .where(
+      and(
+        inArray(escalationActions.type, ['assign', 'offer']),
+        eq(escalationActions.active, true),
+        inArray(escalationActions.ruleKey, [...ruleKeys]),
+      ),
+    )
+    .orderBy(asc(escalationActions.ruleKey), asc(escalationActions.position))
+
+  const actions: AssignRow[] = []
+
+  for (const row of rows) {
+    const config =
+      typeof row.config === 'object' && row.config !== null
+        ? (row.config as Record<string, unknown>)
+        : {}
+    const target = config.target as { kind?: unknown; id?: unknown } | undefined
+
+    if (
+      target === undefined ||
+      (target.kind !== 'pool' && target.kind !== 'group' && target.kind !== 'user') ||
+      typeof target.id !== 'string'
+    ) {
+      continue
+    }
+
+    actions.push({
+      key: row.key,
+      ruleKey: row.ruleKey,
+      target: { kind: target.kind, id: target.id },
+      choosable: config.choosable === true,
+      condition: (row.condition ?? { all: [] }) as EscalationCondition,
+    })
+  }
+
+  return actions
+}
+
+/** The display name of a user: given and family name, the e-mail without them. */
+function personName(row: {
+  givenName: string | null
+  familyName: string | null
+  email: string
+}): string {
+  const name = `${row.givenName ?? ''} ${row.familyName ?? ''}`.trim()
+
+  return name === '' ? row.email : name
+}
+
+/** The name of a target — the pool, the group or the technician; `''` when it is gone. */
+async function targetName(database: Db, target: EscalationTarget): Promise<string> {
+  if (target.kind === 'pool') {
+    const [row] = await database
+      .select({ name: oncallPools.name })
+      .from(oncallPools)
+      .where(eq(oncallPools.id, target.id))
+      .limit(1)
+
+    return row?.name ?? ''
+  }
+
+  if (target.kind === 'group') {
+    const [row] = await database
+      .select({ name: groups.name })
+      .from(groups)
+      .where(eq(groups.id, target.id))
+      .limit(1)
+
+    return row?.name ?? ''
+  }
+
+  const [row] = await database
+    .select({ givenName: users.givenName, familyName: users.familyName, email: users.email })
+    .from(users)
+    .where(eq(users.id, target.id))
+    .limit(1)
+
+  return row === undefined ? '' : personName(row)
+}
+
+/** The technician of the shift of a staffed pool at the moment, `null` otherwise. */
+async function onCallNameOf(
+  database: Db,
+  target: EscalationTarget,
+  now: Date,
+): Promise<string | null> {
+  if (target.kind !== 'pool') {
+    return null
+  }
+
+  const resolution = await resolveOnCallPerson(database, { at: now, poolId: target.id })
+
+  if (resolution.kind === 'unstaffed' || resolution.userId === undefined) {
+    return null
+  }
+
+  const [row] = await database
+    .select({ givenName: users.givenName, familyName: users.familyName, email: users.email })
+    .from(users)
+    .where(eq(users.id, resolution.userId))
+    .limit(1)
+
+  return row === undefined ? null : personName(row)
+}
+
+/**
+ * The assignments a press makes now: the `assign` actions of the matched
+ * rules whose own condition holds — the condition decides which target is
+ * meant (a shift of the office, a pool without a shift …), so the ticket view
+ * names exactly the target the press would reach.
+ */
+async function stageAssignments(
+  database: Db,
+  actions: readonly AssignRow[],
+  ruleKeys: readonly string[],
+  facts: EscalationFacts,
+  now: Date,
+): Promise<StageAssignment[]> {
+  const assignments: StageAssignment[] = []
+
+  for (const action of actions) {
+    if (!ruleKeys.includes(action.ruleKey)) {
+      continue
+    }
+
+    if (!evaluateEscalationCondition(withoutTimers(action.condition), facts)) {
+      continue
+    }
+
+    assignments.push({
+      key: action.key,
+      target: { ...action.target, name: await targetName(database, action.target) },
+      onCallName: await onCallNameOf(database, action.target, now),
+      choosable: action.choosable,
+    })
+  }
+
+  return assignments
+}
+
+/**
  * The facts of one ticket as it stands now — the facts of the escalation scan.
  * The reader is the signed-in user the press belongs to (§20.3, ADR-0089):
  * without him the leaf `assignedToMe` never matches.
@@ -219,10 +422,12 @@ function matching(rules: readonly StageRule[], facts: EscalationFacts): StageRul
 }
 
 /**
- * The stages whose button stands in the ticket view of a ticket and the fields
- * they ask (ADR-0087): a stage without a rule always, a stage with rules when
- * one of them matches. The fields are the actions `capture_text` of the
- * matching rules — the office fills them when it enters the stage.
+ * The stages whose button stands in the ticket view of a ticket, the fields
+ * they ask (ADR-0087) and the assignments they make: a stage without a rule
+ * always, a stage with rules when one of them matches. The fields are the
+ * actions `capture_text` of the matching rules — the office fills them when it
+ * enters the stage; the assignments are the `assign` actions of the matching
+ * rules whose own condition holds now, each with the name of its target.
  *
  * The buttons are the buttons of the reader (§20.3, ADR-0089): the conditions
  * are read for the signed-in user, so a stage whose condition names him stands
@@ -233,7 +438,7 @@ export async function visibleStages(
   ticketId: string,
   now: Date = new Date(),
   userId: string | null = null,
-): Promise<Map<string, StageField[]>> {
+): Promise<Map<string, StageView>> {
   const stages = buttonStages(await readEscalationStageChain(database))
   const [rules, facts] = await Promise.all([
     readStageRules(
@@ -242,11 +447,12 @@ export async function visibleStages(
     ),
     readFacts(database, ticketId, now, userId),
   ])
-  const fields = await readRuleFields(
-    database,
-    rules.map((rule) => rule.key),
-  )
-  const visible = new Map<string, StageField[]>()
+  const ruleKeys = rules.map((rule) => rule.key)
+  const [fields, assignActions] = await Promise.all([
+    readRuleFields(database, ruleKeys),
+    readAssignActions(database, ruleKeys),
+  ])
+  const visible = new Map<string, StageView>()
 
   if (facts === null) {
     return visible
@@ -257,10 +463,16 @@ export async function visibleStages(
     const matched = matching(own, facts)
 
     if (stands(stage, own, matched)) {
-      visible.set(
-        stage.key,
-        matched.flatMap((rule) => fields.get(rule.key) ?? []),
-      )
+      visible.set(stage.key, {
+        fields: matched.flatMap((rule) => fields.get(rule.key) ?? []),
+        assignments: await stageAssignments(
+          database,
+          assignActions,
+          matched.map((rule) => rule.key),
+          facts,
+          now,
+        ),
+      })
     }
   }
 
@@ -302,12 +514,53 @@ export async function prepareStageEntry(
   now: Date = new Date(),
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
+  targets: readonly StageTargetChoice[] = [],
 ): Promise<StageEntry[]> {
   const stages = buttonStages(await readEscalationStageChain(database)).filter((stage) =>
     stage.reachedBy.some((type) => events.includes(type)),
   )
 
-  return prepareStages(database, ticketId, stages, now, values, userId)
+  return prepareStages(database, ticketId, stages, now, values, userId, targets)
+}
+
+/**
+ * The targets the presser chose (key of the action to the target): every
+ * choice names a choosable `assign` action of a matched rule and a target of
+ * the installation — anything else refuses the press with `400 invalid_target`.
+ */
+async function chosenTargets(
+  database: Db,
+  entries: readonly StageEntry[],
+  targets: readonly StageTargetChoice[],
+): Promise<Map<string, EscalationTarget>> {
+  const chosen = new Map<string, EscalationTarget>()
+
+  if (targets.length === 0) {
+    return chosen
+  }
+
+  const choosable = (
+    await readAssignActions(
+      database,
+      entries.flatMap((entry) => entry.rules.map((rule) => rule.key)),
+    )
+  ).filter((action) => action.choosable)
+
+  for (const [index, choice] of targets.entries()) {
+    if (!choosable.some((action) => action.key === choice.key)) {
+      throw new TicketTransitionError(400, 'invalid_target', { fields: [`targets.${index}.key`] })
+    }
+
+    if (!(await targetExists(database, choice.target))) {
+      throw new TicketTransitionError(400, 'invalid_target', {
+        fields: [`targets.${index}.target.id`],
+      })
+    }
+
+    chosen.set(choice.key, choice.target)
+  }
+
+  return chosen
 }
 
 async function prepareStages(
@@ -317,6 +570,7 @@ async function prepareStages(
   now: Date,
   values: readonly StageFieldValue[],
   userId: string | null,
+  targets: readonly StageTargetChoice[] = [],
 ): Promise<StageEntry[]> {
   if (stages.length === 0) {
     return []
@@ -361,7 +615,9 @@ async function prepareStages(
     })
   }
 
-  return entries
+  const chosen = await chosenTargets(database, entries, targets)
+
+  return chosen.size === 0 ? entries : entries.map((entry) => ({ ...entry, targets: chosen }))
 }
 
 /**
@@ -428,7 +684,13 @@ export async function fireStageEntry(
 
     await dispatchEscalationActions(
       database,
-      { ticketId, ruleKey: rule.key, stageKey: entry.stageKey, eventId: event.id },
+      {
+        ticketId,
+        ruleKey: rule.key,
+        stageKey: entry.stageKey,
+        eventId: event.id,
+        ...(entry.targets === undefined ? {} : { targets: entry.targets }),
+      },
       facts,
       now,
     )
@@ -455,8 +717,17 @@ export async function withStageEntry<T>(
   write: () => Promise<T>,
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
+  targets: readonly StageTargetChoice[] = [],
 ): Promise<T> {
-  const entries = await prepareStageEntry(database, ticketId, events, new Date(), values, userId)
+  const entries = await prepareStageEntry(
+    database,
+    ticketId,
+    events,
+    new Date(),
+    values,
+    userId,
+    targets,
+  )
   const result = await write()
 
   for (const entry of entries) {
@@ -480,6 +751,7 @@ export async function enterStage(
   stageKey: string,
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
+  targets: readonly StageTargetChoice[] = [],
 ): Promise<string[]> {
   const stage = buttonStages(await readEscalationStageChain(database)).find(
     (candidate) => candidate.key === stageKey && candidate.reachedBy.length === 0,
@@ -490,7 +762,7 @@ export async function enterStage(
   }
 
   const now = new Date()
-  const [entry] = await prepareStages(database, ticketId, [stage], now, values, userId)
+  const [entry] = await prepareStages(database, ticketId, [stage], now, values, userId, targets)
 
   if (entry === undefined) {
     return []
@@ -528,7 +800,13 @@ export async function enterStage(
 
     await dispatchEscalationActions(
       database,
-      { ticketId, ruleKey: rule.key, stageKey, eventId: event.id },
+      {
+        ticketId,
+        ruleKey: rule.key,
+        stageKey,
+        eventId: event.id,
+        ...(entry.targets === undefined ? {} : { targets: entry.targets }),
+      },
       facts,
       now,
     )

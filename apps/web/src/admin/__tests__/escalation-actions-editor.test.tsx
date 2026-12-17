@@ -675,6 +675,38 @@ describe('the action editor of the escalation page', () => {
     ])
   })
 
+  it('saves the target of an assignment as selectable on press (owner 2026-12-17)', async () => {
+    const saved = renderPage(['settings.read', 'settings.write'])
+
+    await waitFor(() => expect(screen.getByTestId('escalation-tabs')).toBeTruthy())
+    openStagesTab()
+    await waitFor(() => expect(screen.getByTestId('escalation-action-list')).toBeTruthy())
+
+    const typeSelect = screen
+      .getByTestId('escalation-action-list')
+      .querySelector('select') as HTMLSelectElement
+    fireEvent.change(typeSelect, { target: { value: 'assign' } })
+    fireEvent.change(screen.getByTestId('escalation-assign-target'), {
+      target: { value: POOL_ID },
+    })
+    fireEvent.click(screen.getByTestId('escalation-assign-choosable'))
+
+    saveDraft()
+
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0))
+    const body = (saved[saved.length - 1] ?? {}) as { rules?: unknown[] }
+    const rule = { ...(((body.rules ?? [])[0] ?? {}) as Record<string, unknown>) }
+    expect(rule.actions).toEqual([
+      {
+        key: NOTIFY_ACTION.key,
+        type: 'assign',
+        target: { kind: 'pool', id: POOL_ID },
+        choosable: true,
+        condition: { all: [] },
+      },
+    ])
+  })
+
   it('assigns the ticket to one named technician (WP-M32-04)', async () => {
     const saved = renderPage(['settings.read', 'settings.write'])
 

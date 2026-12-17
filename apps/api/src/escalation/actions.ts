@@ -73,6 +73,12 @@ export type EscalationFiring = {
   stageKey: string | null
   /** The `escalated` event of the firing; the webhook delivery refers to it. */
   eventId: string
+  /**
+   * The targets the presser of a stage chose for its choosable `assign`
+   * actions (key of the action to the target); they replace the configured
+   * target of those actions.
+   */
+  targets?: ReadonlyMap<string, EscalationTarget>
 }
 
 export type EscalationActionResult = {
@@ -705,7 +711,9 @@ export async function dispatchEscalationActions(
       // of the target — one technician, a user group or a readiness pool — is
       // asked, and the first who accepts is the technician of the ticket. The
       // technician always has to accept.
-      const target = assignTargetOf(config)
+      // A choosable action takes the target the presser chose (§7.14).
+      const chosen = config.choosable === true ? firing.targets?.get(row.key) : undefined
+      const target = chosen ?? assignTargetOf(config)
 
       if (target === null || ticket === undefined) {
         // A stored action of the former shape (ADR-0039, decision 3) carries

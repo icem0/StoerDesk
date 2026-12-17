@@ -536,6 +536,7 @@
         },
         "target": "Target",
         "targetAssigned": "The assigned technician of the ticket — the technician the escalation assigned it to, and the technician who accepted it himself after an offer.",
+        "targetChoosable": "Target selectable on press",
         "targetEmpty": "no target chosen",
         "targetChannels": "No target — broadcast to the channels of the installation",
         "priority": "Priority",

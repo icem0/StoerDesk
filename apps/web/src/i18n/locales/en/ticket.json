@@ -462,7 +462,17 @@
       "pools": "Readiness pools",
       "groups": "User groups",
       "users": "Technicians",
-      "empty": "No targets available. Please create a readiness pool, a user group or a technician."
+      "empty": "No targets available. Please create a readiness pool, a user group or a technician.",
+      "offerTo": "Offer to",
+      "assignTo": "Assign to",
+      "kinds": {
+        "pool": "Readiness pool",
+        "group": "User group",
+        "user": "Technician"
+      },
+      "onCall": "on shift: {{name}}",
+      "noShift": "no shift staffed",
+      "gone": "Target no longer exists"
     },
     "errors": {
       "notFound": "Ticket not found.",

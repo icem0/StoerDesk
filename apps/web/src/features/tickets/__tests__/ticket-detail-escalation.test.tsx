@@ -143,6 +143,15 @@ function renderPage(
       })
     }
 
+    // The targets of the installation for a choosable assignment (§7.14).
+    if (path.includes('/v1/ticket-assign-targets')) {
+      return Response.json({
+        pools: [{ id: 'p1', name: 'Bereitschaft Nord', members: [] }],
+        groups: [{ id: 'g1', name: 'Werkstatt', members: [] }],
+        users: [{ id: 'u2', name: 'Olga Test' }],
+      })
+    }
+
     if (path.includes(`/v1/tickets/${TICKET_NO}/`)) {
       const tail = path.split(`/v1/tickets/${TICKET_NO}/`)[1]
 
@@ -250,6 +259,76 @@ describe('TicketDetailPage stage buttons', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]).toBe('stages/night_shift/enter')
+  })
+
+  it('names the target of the assignment before the press (owner 2026-12-17)', async () => {
+    const { writes, bodies } = renderPage('IN_REVIEW', [
+      {
+        key: 'assignment',
+        names: { de: 'Zuweisen', en: 'Assign' },
+        event: null,
+        fields: [],
+        assignments: [
+          {
+            key: 'assignment#1#1',
+            target: { kind: 'pool', id: 'p1', name: 'Bereitschaft Nord' },
+            onCallName: 'Tom Test',
+            choosable: false,
+          },
+        ],
+      },
+    ])
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('ticket-stage-assignment'))
+
+    const line = await screen.findByTestId('ticket-stage-assignment-assignment#1#1')
+    expect(line.textContent).toContain('Anbieten an')
+    expect(line.textContent).toContain('Bereitschaft Nord')
+    expect(line.textContent).toContain('in Schicht: Tom Test')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toBe('stages/assignment/enter')
+    // Without a choice the press keeps the target of the workflow.
+    expect(bodies[0]?.targets).toBeUndefined()
+  })
+
+  it('lets the presser choose another target of a choosable assignment', async () => {
+    const { writes, bodies } = renderPage('IN_REVIEW', [
+      {
+        key: 'assignment',
+        names: { de: 'Zuweisen', en: 'Assign' },
+        event: null,
+        fields: [],
+        assignments: [
+          {
+            key: 'assignment#1#2',
+            target: { kind: 'group', id: 'g1', name: 'Werkstatt' },
+            onCallName: null,
+            choosable: true,
+          },
+        ],
+      },
+    ])
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('ticket-stage-assignment'))
+
+    const select = (await screen.findByTestId(
+      'ticket-stage-assignment-assignment#1#2',
+    )) as HTMLSelectElement
+    expect(select.value).toBe('group:g1')
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Olga Test' })).toBeTruthy())
+
+    fireEvent.change(select, { target: { value: 'user:u2' } })
+    expect(screen.getByText(/Zuweisen an/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(bodies[0]?.targets).toEqual([
+      { key: 'assignment#1#2', target: { kind: 'user', id: 'u2' } },
+    ])
   })
 
   it('the confirmation of a milestone stands below its buttons', async () => {
