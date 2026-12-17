@@ -156,12 +156,17 @@ function MyShiftsPageContent({
   const rows = (shiftsQuery.data?.shifts ?? []).filter((shift) => shift.userId === meUserId)
   const upcomingAll = rows.filter((shift) => new Date(shift.startsAt).getTime() >= now)
   // The own shifts that wait for an answer stand at the top of the page
-  // (WP-M53-15); the list „Kommende Schichten“ keeps the answered ones.
-  const awaiting = upcomingAll.filter(
-    (shift) => shift.state === 'DRAFT' || shift.state === 'PLANNED',
+  // (WP-M53-15); the list „Kommende Schichten“ keeps the answered ones. A
+  // planned shift that already runs still waits for the answer until it ends.
+  const awaiting = rows.filter(
+    (shift) =>
+      (shift.state === 'DRAFT' || shift.state === 'PLANNED') &&
+      new Date(shift.endsAt).getTime() > now,
   )
   const upcoming = upcomingAll.filter((shift) => !awaiting.includes(shift))
-  const past = rows.filter((shift) => new Date(shift.startsAt).getTime() < now)
+  const past = rows.filter(
+    (shift) => new Date(shift.startsAt).getTime() < now && !awaiting.includes(shift),
+  )
 
   // The inbox answers the open swap of every own shift, so it survives a reload (WP-M71-01).
   const inbox = useOncallInbox()

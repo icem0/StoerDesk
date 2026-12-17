@@ -437,6 +437,35 @@ describe('MyShiftsPage', () => {
     await waitForText('Diese Schicht ist dir zugewiesen und wartet auf deine Bestätigung.')
   })
 
+  it('keeps a planned shift that already runs in the answer block', async () => {
+    const startsAt = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString()
+
+    extraShifts = [
+      {
+        id: '99999999-9999-4999-8999-999999999999',
+        poolId,
+        userId: techId,
+        state: 'PLANNED',
+        startsAt,
+        endsAt: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: startsAt,
+        updatedAt: startsAt,
+        technician: {
+          id: techId,
+          givenName: 'Erika',
+          familyName: 'Example',
+          email: 'erika@example.com',
+        },
+      },
+    ]
+    renderPage(['oncall.read', 'oncall.confirm', 'oncall.swap'])
+
+    await waitForText('Warten auf deine Antwort')
+    const top = screen.getByText('Warten auf deine Antwort').closest('section')!
+
+    expect(top.textContent).toContain('Bestätigen')
+  })
+
   it('keeps the answer block with an empty list so the place is known (WP-M69-01)', async () => {
     renderPage(['oncall.read', 'oncall.confirm'])
 

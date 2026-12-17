@@ -379,7 +379,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(response.json<ErrorResponseBody>().code).toBe('oncall_invalid_shift_state')
     })
 
-    it('rejects confirm and decline after the shift started with 409', async () => {
+    it('confirms a planned shift that already runs, and decline stays closed', async () => {
       const past = new Date(Date.now() - 60 * 60 * 1000).toISOString()
       const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
@@ -387,7 +387,23 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         method: 'POST',
         url: '/api/v1/oncall/shifts',
         headers: { cookie: cookies['admin'] },
-        payload: { poolId, userId: oncallId, publish: true, startsAt: past, endsAt: future },
+        payload: { poolId, userId: oncallId, publish: false, startsAt: past, endsAt: future },
+      })
+      const shiftId = created.json<ShiftRow>().id
+
+      const confirm = await postConfirm(cookies['oncall'], shiftId)
+
+      expect(confirm.statusCode).toBe(200)
+    })
+
+    it('rejects confirm and decline after the shift ended or started with 409', async () => {
+      const past = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/v1/oncall/shifts',
+        headers: { cookie: cookies['admin'] },
+        payload: { poolId, userId: oncallId, publish: true, startsAt: past, endsAt: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
       })
       const shiftId = created.json<ShiftRow>().id
 

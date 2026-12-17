@@ -130,7 +130,9 @@ export async function confirmShift(
     }
   }
 
-  if (shift.startsAt <= new Date()) {
+  // A planned shift that is already running may still be confirmed; only a
+  // shift that has ended is closed for the answer.
+  if (shift.endsAt <= new Date()) {
     throw new OncallConfirmError(409, 'oncall_shift_started', { shiftId })
   }
 
