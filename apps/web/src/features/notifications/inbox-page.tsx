@@ -591,7 +591,7 @@ export function InboxPage() {
                 <li
                   data-kind={kindOf(item)}
                   style={{ borderLeftColor: kindColors[kindOf(item)] }}
-                  className={`flex flex-col gap-1 rounded-xl border border-l-4 p-3 text-left transition-colors ${
+                  className={`flex flex-col gap-1 tile-radius border border-l-4 p-3 text-left transition-colors ${
                     disruption
                       ? 'border-rose-500/70 bg-rose-950/40 ring-1 ring-rose-500/30'
                       : open

@@ -43,7 +43,7 @@ import {
   textOnColor,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
-import { DetailTile } from '../../components/detail-tile'
+import { DetailField, DetailTile } from '../../components/detail-tile'
 import { StageIcon } from '../../components/stage-icons/stage-icon'
 import { StatusBadge, useStatusDisplay } from '../../components/status-badge'
 
@@ -1321,7 +1321,7 @@ export function TicketDetailPage() {
           </svg>
         </button>
         <form
-          className="w-full max-w-md p-6 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl"
+          className="w-full max-w-md p-6 tile-radius border border-slate-700 bg-slate-900 shadow-2xl"
           onSubmit={(event) => {
             event.preventDefault()
             if (!missing) {
@@ -1396,7 +1396,7 @@ export function TicketDetailPage() {
         aria-labelledby={titleId}
         aria-describedby={hintId}
       >
-        <div className="w-full max-w-md p-6 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+        <div className="w-full max-w-md p-6 tile-radius border border-slate-700 bg-slate-900 shadow-2xl">
           <h2 id={titleId} className="text-lg font-semibold text-slate-100 mb-3">
             {t(internalComment ? 'detail.comment.internalConfirmTitle' : 'detail.comment.confirmTitle')}
           </h2>
@@ -1445,16 +1445,18 @@ export function TicketDetailPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="tile-stack">
       {/* Header: title left, status + priority right */}
-      <div className="flex flex-col sm:flex-row sm:items-between sm:justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">
             {t('detail.title', { ticketNo: ticket.ticketNo })}
           </h1>
           <p className="text-sm text-slate-400">{t('detail.subtitle', { object: ticket.objectName })}</p>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        {/* Status, priority and the header actions share one row, on a phone
+            too (WP-M75-01): the badges keep their own width. */}
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={ticket.status} testId="ticket-status-badge" />
           <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-slate-900/30 text-slate-300">
             {t(`priority.${ticket.priority}`) ?? ticket.priority}
@@ -1463,13 +1465,13 @@ export function TicketDetailPage() {
               and the cancel button next to it (WP-M12-09). */}
           <div
             data-testid="ticket-header-actions"
-            className="flex items-center gap-2 sm:ml-1"
+            className="ml-auto flex items-center gap-2 sm:ml-1"
           >
             <button
               aria-label={t('detail.menu.send')}
               title={t('detail.menu.send')}
               data-testid="ticket-send-button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-600 bg-slate-800 text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+              className="tile-inner-radius inline-flex h-11 w-11 items-center justify-center border border-slate-600 bg-slate-800 text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
               onClick={() => void handleOption('send')}
               type="button"
             >
@@ -1480,7 +1482,7 @@ export function TicketDetailPage() {
             </button>
             <button
               data-testid="ticket-cancel-button"
-              className="min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+              className="tile-inner-radius min-h-11 border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
               onClick={() => void handleOption(status === 'CANCELLED' ? 'uncancel' : 'cancel')}
               type="button"
             >
@@ -1494,7 +1496,7 @@ export function TicketDetailPage() {
       {pinnedFields.length > 0 ? (
         <dl
           data-testid="ticket-pinned-fields"
-          className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-accent-500/40 bg-slate-900/60 px-3 py-2 text-sm"
+          className="flex flex-wrap gap-x-6 gap-y-1 tile-radius border border-accent-500/40 bg-slate-900/60 px-3 py-2 text-sm"
         >
           {pinnedFields.map((field) => (
             <div key={field.key} className="flex gap-1.5" data-testid="ticket-pinned-field">
@@ -1579,7 +1581,7 @@ export function TicketDetailPage() {
       {commentConfirmOpen && renderCommentConfirmDialog()}
       {lastError !== null && (
         <div
-          className="flex items-start gap-3 rounded-lg border border-rose-500/40 bg-rose-900/20 px-3 py-2.5 text-sm text-rose-200"
+          className="flex items-start gap-3 tile-radius border border-rose-500/40 bg-rose-900/20 px-3 py-2.5 text-sm text-rose-200"
           role="alert"
         >
           <svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1601,7 +1603,7 @@ export function TicketDetailPage() {
 
       {notice !== null && (
         <div
-          className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-900/20 px-3 py-2.5 text-sm text-emerald-200"
+          className="flex items-center gap-2 tile-radius border border-emerald-500/40 bg-emerald-900/20 px-3 py-2.5 text-sm text-emerald-200"
           role="status"
         >
           <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1612,7 +1614,7 @@ export function TicketDetailPage() {
       )}
 
       {pendingCount > 0 && (
-        <div className="col-span-full rounded bg-amber-900/20 border border-amber-500/30 p-3 text-sm">
+        <div className="col-span-full tile-radius bg-amber-900/20 border border-amber-500/30 p-3 text-sm">
           {t('detail.offlineQueued', { count: pendingCount })}
         </div>
       )}
@@ -1628,61 +1630,35 @@ export function TicketDetailPage() {
         scaleSuffix={t('timeline.scaleSuffix')}
       />
 
-      {/* Objekt: 2 Spalten × 2 Zeilen (Labelzeile + Wertzeile) */}
-      <table className="w-full border-collapse rounded-lg border border-slate-700 bg-slate-900/50">
-        <tbody>
-          <tr>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.object')}
-            </th>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.objectNo')}
-            </th>
-          </tr>
-          <tr>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">{ticket.objectName}</td>
-            <td className="text-left text-sm font-mono text-slate-300 px-3 py-2">
-              {ticket.objectNo}
-            </td>
-          </tr>
+      {/* Objekt (WP-M75-01): a tile with label/value pairs instead of a table, so
+          the values stack on a phone and stand side by side on a wide screen. */}
+      <DetailTile label={t('detail.field.object')} testId="ticket-object">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          <DetailField label={t('detail.field.objectName')}>{ticket.objectName}</DetailField>
+          <DetailField label={t('detail.field.objectNo')}>
+            <span className="font-mono text-slate-300">{ticket.objectNo}</span>
+          </DetailField>
           {/* The address of the object and the way into the map app of the device (WP-M62-01). */}
-          <tr>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-t border-slate-700 bg-slate-800/50 font-medium"
-              colSpan={2}
-              scope="col"
-            >
-              {t('detail.field.address')}
-            </th>
-          </tr>
-          <tr>
-            <td className="text-left text-sm text-slate-200 px-3 py-2" colSpan={2}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="break-words">
-                  {objectAddress === '' ? t('detail.field.unknown') : objectAddress}
-                </span>
-                {objectAddress === '' ? null : (
-                  <a
-                    className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm text-accent-300 underline hover:text-accent-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                    href={mapHref(objectAddress)}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {t('detail.openMap')}
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+          <DetailField label={t('detail.field.address')} className="sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <span className="break-words">
+                {objectAddress === '' ? t('detail.field.unknown') : objectAddress}
+              </span>
+              {objectAddress === '' ? null : (
+                <a
+                  className="inline-flex min-h-11 items-center gap-1 rounded px-1 text-sm text-accent-300 underline hover:text-accent-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                  href={mapHref(objectAddress)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  {t('detail.openMap')}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          </DetailField>
+        </dl>
+      </DetailTile>
 
       {/* Angaben zum Objekt einer Meldung ohne Objekt (ADR-0042) */}
       {ticket.objectInfoText ? (
@@ -1691,77 +1667,44 @@ export function TicketDetailPage() {
         </DetailTile>
       ) : null}
 
-      {/* Erfasser / Meldender / Quelle: 3 Spalten × 2 Zeilen (Labelzeile + Wertzeile) */}
-      <table className="w-full border-collapse mt-4 rounded-lg border border-slate-700 bg-slate-900/50">
-        <tbody>
-          <tr>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.erfasser')}
-            </th>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.meldender')}
-            </th>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.source')}
-            </th>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.channel')}
-            </th>
-            <th
-              className="text-left text-xs text-slate-500 uppercase tracking-wider px-3 py-2 border-b border-slate-700 bg-slate-800/50 font-medium"
-              scope="col"
-            >
-              {t('detail.field.reporterKind')}
-            </th>
-          </tr>
-          <tr>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">{erfasser}</td>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">
-              <div className="flex flex-col gap-1">
-                <span>{ticket.reporterName ?? t('detail.field.unknown')}</span>
-                {/* The contact of the reporter, so a reply is one tap from a phone (WP-M62-01). */}
-                {ticket.reporterPhone ? (
-                  <span className="break-all">
-                    <span className="text-slate-400">{t('detail.field.reporterPhone')}: </span>
-                    <a
-                      className="text-accent-300 underline hover:text-accent-200"
-                      href={`tel:${ticket.reporterPhone.replace(/[^0-9+]/g, '')}`}
-                    >
-                      {ticket.reporterPhone}
-                    </a>
-                  </span>
-                ) : null}
-                {ticket.reporterEmail ? (
-                  <span className="break-all">
-                    <span className="text-slate-400">{t('detail.field.reporterEmail')}: </span>
-                    <a
-                      className="text-accent-300 underline hover:text-accent-200"
-                      href={`mailto:${ticket.reporterEmail}`}
-                    >
-                      {ticket.reporterEmail}
-                    </a>
-                  </span>
-                ) : null}
-              </div>
-            </td>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">{quelle}</td>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">{channelLabel}</td>
-            <td className="text-left text-sm text-slate-200 px-3 py-2">{reporterKindLabel}</td>
-          </tr>
-        </tbody>
-      </table>
+      {/* Erfasser / Meldender / Quelle / Kanal / Meldeart: two columns on a phone,
+          one row on a wide screen — no table that runs out of the screen. */}
+      <DetailTile label={t('detail.field.origin')} testId="ticket-origin">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-5">
+          <DetailField label={t('detail.field.erfasser')}>{erfasser}</DetailField>
+          <DetailField label={t('detail.field.meldender')} className="col-span-2 sm:col-span-1">
+            <div className="flex flex-col gap-1">
+              <span>{ticket.reporterName ?? t('detail.field.unknown')}</span>
+              {/* The contact of the reporter, so a reply is one tap from a phone (WP-M62-01). */}
+              {ticket.reporterPhone ? (
+                <span className="break-all">
+                  <span className="text-slate-400">{t('detail.field.reporterPhone')}: </span>
+                  <a
+                    className="text-accent-300 underline hover:text-accent-200"
+                    href={`tel:${ticket.reporterPhone.replace(/[^0-9+]/g, '')}`}
+                  >
+                    {ticket.reporterPhone}
+                  </a>
+                </span>
+              ) : null}
+              {ticket.reporterEmail ? (
+                <span className="break-all">
+                  <span className="text-slate-400">{t('detail.field.reporterEmail')}: </span>
+                  <a
+                    className="text-accent-300 underline hover:text-accent-200"
+                    href={`mailto:${ticket.reporterEmail}`}
+                  >
+                    {ticket.reporterEmail}
+                  </a>
+                </span>
+              ) : null}
+            </div>
+          </DetailField>
+          <DetailField label={t('detail.field.source')}>{quelle}</DetailField>
+          <DetailField label={t('detail.field.channel')}>{channelLabel}</DetailField>
+          <DetailField label={t('detail.field.reporterKind')}>{reporterKindLabel}</DetailField>
+        </dl>
+      </DetailTile>
 
       {/* Title */}
       {ticket.title !== null && (
@@ -1877,34 +1820,26 @@ export function TicketDetailPage() {
         </div>
       )}
 
-      {/* Escalation and workflow actions: the send view and the cancel button
-          live in the header (WP-M12-09, WP-M14-22). */}
-      <div
-        data-testid="ticket-action-section"
-        className="col-span-full overflow-hidden rounded-xl border border-slate-700 bg-slate-900/60 shadow-sm"
-      >
-        <div className="flex items-center gap-2 border-b border-slate-700/70 bg-slate-800/50 px-4 py-2.5">
-          <svg aria-hidden="true" className="h-4 w-4 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 10h8M8 14h5m-9 6V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11l-4 4H6a2 2 0 0 1-2-2z" />
-          </svg>
-          <span className="text-sm font-medium text-slate-200">
-            {t('detail.escalation.title')}
-          </span>
-          <span className="ml-auto text-xs text-slate-500">{t('detail.escalation.hint')}</span>
-        </div>
-
-        <div className="flex flex-col gap-3 border-b border-slate-700/70 px-4 py-3">
+      {/* „Eskalation & Aktionen“ and „Kommentar erfassen“ are two tiles of their
+          own (WP-M75-01): the stages of the workflow are one decision, the comment
+          is another, and on a phone the two do not read as one long block. The
+          send view and the cancel button live in the header (WP-M12-09, WP-M14-22). */}
+      <DetailTile label={t('detail.escalation.title')} testId="ticket-action-section">
+        <div className="flex flex-col gap-3">
           {!ticket.statusFinal && stageButtons.length > 0 && (
             <div>
-              <p className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">
+              <p className="mb-2 block text-xs font-medium uppercase tracking-wide text-slate-500">
                 {t('detail.escalation.stageLabel')}
               </p>
-              <div className="flex flex-wrap gap-2" data-testid="ticket-escalation-stages">
+              <div
+                className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap"
+                data-testid="ticket-escalation-stages"
+              >
                 {stageButtons.map((button) => (
                   <button
                     key={button.key}
                     data-testid={`ticket-stage-${button.event}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                    className="tile-inner-radius inline-flex min-h-11 items-center gap-2 border border-slate-600 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                     onClick={() => void handleOption(button.event, button.key)}
                     type="button"
                   >
@@ -1916,37 +1851,47 @@ export function TicketDetailPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            {menuEntries.map((entry) => (
-              <button
-                key={entry.value}
-                className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                onClick={() => void handleOption(entry.value)}
-                type="button"
-              >
-                {t(entry.labelKey)}
-              </button>
-            ))}
-          </div>
+          {menuEntries.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap">
+              {menuEntries.map((entry) => (
+                <button
+                  key={entry.value}
+                  className="tile-inner-radius min-h-11 border border-slate-600 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+                  onClick={() => void handleOption(entry.value)}
+                  type="button"
+                >
+                  {t(entry.labelKey)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {(ticket.statusFinal || stageButtons.length === 0) && menuEntries.length === 0 ? (
+            <p className="text-sm text-slate-400">{t('detail.escalation.none')}</p>
+          ) : null}
 
           {selectedAction !== null && (
-            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-3">
+            <div className="tile-inner-radius border border-slate-700 bg-slate-950/40 p-3">
               {renderConfirmPanel()}
             </div>
           )}
         </div>
+      </DetailTile>
 
-        {!ticket.statusFinal && (
-          <div className="p-4">
-            {mayWriteInternal ? (
+      {!ticket.statusFinal && (
+        <DetailTile
+          label={t('detail.comment.title')}
+          testId="ticket-comment-section"
+          actions={
+            mayWriteInternal ? (
               <div className="flex items-center gap-1">
-                <label className="flex items-start gap-2 text-xs text-slate-400">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-slate-300">
                   <input
                     type="checkbox"
                     name="internalComment"
                     checked={internalComment}
                     onChange={(event) => setInternalComment(event.target.checked)}
-                    className="mt-0.5 h-4 w-4"
+                    className="h-5 w-5"
                   />
                   <span>{t('detail.comment.internalLabel')}</span>
                 </label>
@@ -1956,72 +1901,80 @@ export function TicketDetailPage() {
                   text={t('detail.comment.internalHint')}
                 />
               </div>
-            ) : null}
+            ) : null
+          }
+        >
+          <div className="flex items-center gap-1">
             <label
               htmlFor="ticket-comment"
-              className="mt-3 mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500"
+              className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500"
             >
               {t('detail.escalation.textLabel')}
             </label>
-            <MentionTextarea
-              id="ticket-comment"
-              people={mentionable.data ?? []}
-              onMentionsChange={changeMentions}
-              className="min-h-24 w-full resize-y rounded-lg border border-slate-600 bg-slate-950/40 px-3.5 py-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
-              style={
-                internalComment
-                  ? { backgroundColor: internalCommentColor, borderColor: internalCommentColor }
-                  : undefined
-              }
-              rows={3}
-              maxLength={2000}
-              name="commentText"
-              lang={locale}
-              placeholder={t('detail.escalation.placeholder')}
-              value={fields.commentText ?? ''}
-              onChange={(value) => setFields({ ...fields, commentText: value })}
-              onSubmitShortcut={() => void saveComment()}
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('detail.escalation.textLabel')}
+              text={`${t('detail.comment.mentionHint')}\n${t('detail.comment.spellcheck')}`}
             />
-            <CommentAttachmentPicker files={commentFiles} onChange={setCommentFiles} />
-            <p className="mt-2 text-xs text-slate-500">{t('detail.comment.spellcheck')}</p>
-            {/* The attachment „Standort" (§20.8): the comment carries text, a
-                photo or a position — one of them or all three. */}
-            <div className="mt-3">
-              <CommentLocationAttachment
-                internal={internalComment}
-                attached={commentLocation !== null}
-                onChange={setCommentLocation}
-              />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-slate-500">
-                {req('commentText').length > 0
-                  ? t('detail.comment.counter', {
-                      count: (fields.commentText ?? '').length,
-                      max: 2000,
-                    })
-                  : t('detail.comment.shortcut')}
-              </span>
-              <button
-                data-testid="ticket-escalation-submit"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent-600 shadow-sm hover:bg-accent-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-                type="button"
-                disabled={
-                  req('commentText') === '' &&
-                  commentFiles.length === 0 &&
-                  commentLocation === null
-                }
-                onClick={() => void submitComment()}
-              >
-                <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19V5m0 0-6 6m6-6 6 6" />
-                </svg>
-                {t(internalComment ? 'detail.comment.internalSubmit' : 'detail.comment.submit')}
-              </button>
-            </div>
           </div>
-        )}
-      </div>
+          <MentionTextarea
+            id="ticket-comment"
+            people={mentionable.data ?? []}
+            onMentionsChange={changeMentions}
+            className="tile-inner-radius min-h-24 w-full resize-y border border-slate-600 bg-slate-950/40 px-3.5 py-3 text-base leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 sm:text-sm"
+            style={
+              internalComment
+                ? { backgroundColor: internalCommentColor, borderColor: internalCommentColor }
+                : undefined
+            }
+            rows={3}
+            maxLength={2000}
+            name="commentText"
+            lang={locale}
+            placeholder={t('detail.escalation.placeholder')}
+            value={fields.commentText ?? ''}
+            onChange={(value) => setFields({ ...fields, commentText: value })}
+            onSubmitShortcut={() => void saveComment()}
+          />
+          {/* The attachments of a comment: photos, files and the position
+              „Standort“ (§20.8) — the comment carries text, a photo or a
+              position, one of them or all three. */}
+          <div className="mt-3 flex flex-wrap items-start gap-2">
+            <CommentAttachmentPicker files={commentFiles} onChange={setCommentFiles} />
+            <CommentLocationAttachment
+              internal={internalComment}
+              attached={commentLocation !== null}
+              onChange={setCommentLocation}
+            />
+          </div>
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="hidden text-xs text-slate-500 sm:inline">
+              {req('commentText').length > 0
+                ? t('detail.comment.counter', {
+                    count: (fields.commentText ?? '').length,
+                    max: 2000,
+                  })
+                : t('detail.comment.shortcut')}
+            </span>
+            <button
+              data-testid="ticket-escalation-submit"
+              className="tile-inner-radius inline-flex min-h-11 w-full items-center justify-center gap-2 bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none sm:w-auto"
+              type="button"
+              disabled={
+                req('commentText') === '' &&
+                commentFiles.length === 0 &&
+                commentLocation === null
+              }
+              onClick={() => void submitComment()}
+            >
+              <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19V5m0 0-6 6m6-6 6 6" />
+              </svg>
+              {t(internalComment ? 'detail.comment.internalSubmit' : 'detail.comment.submit')}
+            </button>
+          </div>
+        </DetailTile>
+      )}
 
       {/* History / Verlauf */}
       <DetailTile

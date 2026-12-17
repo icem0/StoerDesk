@@ -512,7 +512,9 @@
     "offlineAge": "vor {{minutes}} Min.",
     "header": "Vorgang",
     "field": {
+      "origin": "Herkunft der Meldung",
       "object": "Objekt",
+      "objectName": "Bezeichnung",
       "objectNo": "Objektnummer",
       "address": "Anschrift",
       "objectInfo": "Information zum Objekt",
@@ -622,7 +624,7 @@
     },
     "escalation": {
       "title": "Eskalation & Aktionen",
-      "hint": "Stufe wählen und Beschreibung eingeben",
+      "none": "Für diesen Stand gibt es keine Aktion.",
       "stageLabel": "Workflow Stufen",
       "textLabel": "Kommentar",
       "placeholder": "Was ist passiert? Notiz für das Team …",
@@ -642,6 +644,7 @@
       "target": "Target: {{name}}"
     },
     "comment": {
+      "title": "Kommentar erfassen",
       "submit": "Kommentar speichern",
       "internalLabel": "Interner Kommentar",
       "internalHint": "Bleibt im Haus: der Kommentar erscheint nicht im Ausdruck und nicht in der E-Mail an den Kunden.",

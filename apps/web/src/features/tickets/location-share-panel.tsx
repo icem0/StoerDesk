@@ -530,7 +530,7 @@ export function CommentLocationAttachment({
       <div className="flex flex-wrap items-center gap-2">
         <button
           data-testid="comment-location-button"
-          className="min-h-11 rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+          className="tile-inner-radius min-h-11 border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           type="button"
           disabled={busy}
           onClick={() => {

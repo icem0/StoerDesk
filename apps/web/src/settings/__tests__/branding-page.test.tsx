@@ -97,7 +97,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
+        body: JSON.stringify({ companyName: 'Neue GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160, cornerRadius: 12 }),
       }),
     )
   })
@@ -126,7 +126,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160, cornerRadius: 12 }),
       }),
     )
   })
@@ -158,7 +158,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160 }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: true, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'none', gradientColor: '', panelColor: '', gradientAngle: 160, cornerRadius: 12 }),
       }),
     )
   })
@@ -253,6 +253,7 @@ describe('BrandingPage', () => {
           gradientColor: '',
           panelColor: '',
           gradientAngle: 160,
+          cornerRadius: 12,
         }),
       }),
     )
@@ -327,6 +328,7 @@ describe('BrandingPage', () => {
           gradientColor: '',
           panelColor: '',
           gradientAngle: 160,
+          cornerRadius: 12,
         }),
       }),
     )
@@ -430,6 +432,7 @@ describe('BrandingPage', () => {
           gradientColor: '',
           panelColor: '',
           gradientAngle: 160,
+          cornerRadius: 12,
         }),
       }),
     )
@@ -471,6 +474,7 @@ describe('BrandingPage', () => {
           gradientColor: '',
           panelColor: '',
           gradientAngle: 160,
+          cornerRadius: 12,
         }),
       }),
     )
@@ -515,6 +519,7 @@ describe('BrandingPage', () => {
           gradientColor: '',
           panelColor: '',
           gradientAngle: 160,
+          cornerRadius: 12,
         }),
       }),
     )
@@ -586,13 +591,19 @@ describe('BrandingPage', () => {
       screen.getByRole('radio', { name: /#8b5cf6/i }).getAttribute('aria-checked'),
     ).toBe('true')
 
-    const slider = screen.getByRole('slider') as HTMLInputElement
+    const slider = document.querySelector<HTMLInputElement>('input[name="gradientAngle"]')!
     expect(slider.value).toBe('160')
     fireEvent.change(slider, { target: { value: '45' } })
     expect(screen.getByTestId('gradient-angle-arrow').style.transform).toBe('rotate(45deg)')
 
     fireEvent.click(screen.getByRole('button', { name: /^(Kreisförmig|Radial)$/i }))
-    expect(screen.queryByRole('slider')).toBeNull()
+    expect(document.querySelector('input[name="gradientAngle"]')).toBeNull()
+
+    // The rounding of the tiles (WP-M75-01) is saved with the look.
+    const corner = document.querySelector<HTMLInputElement>('input[name="cornerRadius"]')!
+    expect(corner.value).toBe('12')
+    fireEvent.change(corner, { target: { value: '4' } })
+    expect(screen.getByTestId('branding-corner-value').textContent).toBe('4 px')
 
     fireEvent.click(screen.getByRole('button', { name: /Speichern|Save/i }))
 
@@ -602,7 +613,7 @@ describe('BrandingPage', () => {
       '/api/v1/settings/branding',
       expect.objectContaining({
         method: 'PUT',
-        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'radial', gradientColor: '#8b5cf6', panelColor: '', gradientAngle: 45 }),
+        body: JSON.stringify({ companyName: 'Beispiel GmbH', titleEnabled: false, logo: '', internalCommentColor: '#7f1d1d', accentColor: '#0ea5e9', historySortDirection: 'desc', icon: '', backgroundColor: '', backgroundGradient: 'radial', gradientColor: '#8b5cf6', panelColor: '', gradientAngle: 45, cornerRadius: 4 }),
       }),
     )
   })

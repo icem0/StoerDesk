@@ -451,7 +451,7 @@ const testReason = (code: string): string => {
 
       {compliance.isSuccess && compliance.data.compliant === false ? (
         <div
-          className="mt-6 flex flex-col gap-2 rounded-xl border border-amber-500 bg-amber-950/40 p-4"
+          className="mt-6 flex flex-col gap-2 tile-radius border border-amber-500 bg-amber-950/40 p-4"
           role="alert"
         >
           <p className="text-sm font-medium text-amber-200">

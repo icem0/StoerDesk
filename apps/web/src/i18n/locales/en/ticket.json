@@ -512,7 +512,9 @@
     "offlineAge": "{{minutes}} min ago",
     "header": "Ticket",
     "field": {
+      "origin": "Origin of the report",
       "object": "Object",
+      "objectName": "Name",
       "objectNo": "Object no.",
       "address": "Address",
       "objectInfo": "Information about the object",
@@ -622,7 +624,7 @@
     },
     "escalation": {
       "title": "Escalation & actions",
-      "hint": "Choose a stage; its workflow step runs",
+      "none": "There is no action for this state.",
       "stageLabel": "Workflow stage",
       "textLabel": "Comment",
       "placeholder": "Comment or a note for the team …",
@@ -642,6 +644,7 @@
       "target": "Configured target: {{name}}"
     },
     "comment": {
+      "title": "Add a comment",
       "submit": "Save comment",
       "internalLabel": "Internal comment",
       "internalHint": "Stays in the house: the comment appears neither in the printout nor in the e-mail to the customer.",

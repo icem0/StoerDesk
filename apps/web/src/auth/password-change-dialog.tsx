@@ -97,7 +97,7 @@ export function PasswordChangeDialog(props: {
         className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm"
         onClick={handleClose}
       />
-      <div className="relative z-10 w-full max-w-sm mx-4 rounded-lg border border-slate-700 bg-slate-900 p-6 shadow-xl">
+      <div className="relative z-10 w-full max-w-sm mx-4 tile-radius border border-slate-700 bg-slate-900 p-6 shadow-xl">
         <button
           className="absolute right-3 top-3 rounded p-1.5 text-slate-400 hover:text-slate-200"
           onClick={handleClose}

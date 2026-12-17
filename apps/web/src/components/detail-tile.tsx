@@ -8,6 +8,10 @@ import type { ReactNode } from 'react'
  *
  * The header carries the name of the content alone; a control of the section
  * (the switch of the internal entries of the history) sits beside it.
+ *
+ * The tile is a `panel` (WP-M75-01): the same surface, shadow and corner as
+ * every other tile of the interface, so the ticket view does not mix round
+ * and square tiles. The header row is a quiet band inside the tile.
  */
 export function DetailTile({
   label,
@@ -32,17 +36,35 @@ export function DetailTile({
   return (
     <section
       data-testid={testId}
-      className={`overflow-hidden rounded-lg border border-slate-700 bg-slate-900/50 ${
-        className ?? ''
-      }`}
+      className={`panel ${className ?? ''}`}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-slate-700 bg-slate-800/50 px-3 py-2">
-        <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-          {label}
-        </span>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">{label}</h2>
         {actions}
       </div>
-      <div className={bodyClassName ?? 'px-3 py-2'}>{children}</div>
+      <div className={bodyClassName ?? 'px-4 py-3'}>{children}</div>
     </section>
+  )
+}
+
+/**
+ * One label/value pair inside a tile (WP-M75-01): the label as the small
+ * uppercase line, the value below it. Used inside a `<dl>` grid, so the pairs
+ * stack on a phone and stand side by side on a wide screen.
+ */
+export function DetailField({
+  label,
+  children,
+  className,
+}: {
+  label: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={`min-w-0 ${className ?? ''}`}>
+      <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm text-slate-200">{children}</dd>
+    </div>
   )
 }

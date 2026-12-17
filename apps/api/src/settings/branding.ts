@@ -3,7 +3,9 @@ import fp from 'fastify-plugin'
 
 import {
   BACKGROUND_GRADIENTS,
+  DEFAULT_CORNER_RADIUS,
   DEFAULT_GRADIENT_ANGLE,
+  MAX_CORNER_RADIUS,
   type BackgroundGradient,
   brandingResponseSchema,
   DEFAULT_ACCENT_COLOR,
@@ -198,6 +200,18 @@ function storedGradientAngle(value: unknown): number {
     : DEFAULT_GRADIENT_ANGLE
 }
 
+/** The stored rounding of the tiles in px, else the default (WP-M75-01). */
+function storedCornerRadius(value: unknown): number {
+  const radius =
+    value !== null && value !== undefined && typeof value === 'object'
+      ? (value as Record<string, unknown>).cornerRadius
+      : undefined
+
+  return typeof radius === 'number' && Number.isInteger(radius) && radius >= 0 && radius <= MAX_CORNER_RADIUS
+    ? radius
+    : DEFAULT_CORNER_RADIUS
+}
+
 /** The stored app icon of the row, else `''` (WP-M54-03). */
 function storedIcon(value: unknown): string {
   const icon = storedString(value, 'icon')
@@ -229,6 +243,7 @@ function storedLook(value: unknown) {
     gradientColor: storedOptionalColor(value, 'gradientColor'),
     gradientAngle: storedGradientAngle(value),
     panelColor: storedOptionalColor(value, 'panelColor'),
+    cornerRadius: storedCornerRadius(value),
     icon: storedIcon(value),
   }
 }
@@ -386,6 +401,7 @@ export const settingsBrandingRoutes = fp<{ database: Database['database'] }>(
           gradientColor: parsed.data.gradientColor ?? storedLookValues.gradientColor,
           gradientAngle: parsed.data.gradientAngle ?? storedLookValues.gradientAngle,
           panelColor: parsed.data.panelColor ?? storedLookValues.panelColor,
+          cornerRadius: parsed.data.cornerRadius ?? storedLookValues.cornerRadius,
           icon,
         }
 
