@@ -257,6 +257,24 @@ The proxy of the API (`GET /api/v1/maps/tiles/:z/:x/:y.png`):
   the zoom level) and never proxies an arbitrary address: only the configured
   template is filled.
 
+**The tiles of the public page.** The public pages have no session, so the
+route above (`ticket.read`) does not answer for them. The public answers
+therefore carry a **short-lived capability** of the ticket — an HMAC over the
+ticket and its deadline, signed with the secret of the instance (the pattern
+of the iCal token, `apps/api/src/oncall/ical.ts`) — and the public tile route
+`GET /api/v1/public/map-tiles/:capability/:z/:x/:y.png` answers it:
+
+- the capability is bound to the ticket and to the deadline of the visibility
+  of the position; after it the route answers `404 tile_capability_invalid`,
+- the route serves only the tiles **around the visible position** of that
+  ticket (a window of a few tiles per zoom level) — a capability is no open
+  tile proxy for the internet,
+- the answer of the public page carries the capability **only while the
+  position is visible**; without a visible position the page shows the marker
+  and the link to the map app of the device, and no tile is requested,
+- the tiles still come from the proxy of the instance: the browser talks to
+  the instance, the tile server never sees the address of the reader.
+
 The CSP of the app stays as it is (`default-src 'self'`): the tiles come from
 the same origin. The API sends its own headers for `/api/`.
 

@@ -92,7 +92,11 @@ The browser side is the reason for the design: a PWA can read a position with
    host. The tile server therefore never sees the IP address of the browser,
    and the area of the colleague does not leave the instance as a request of
    the browser. The map shows the attribution of the source
-   („© OpenStreetMap contributors“ for the standard source).
+   („© OpenStreetMap contributors“ for the standard source). The public page
+   of the QR code has no session: it carries a **short-lived capability** of
+   the ticket (an HMAC over the ticket and its deadline) and the public tile
+   route answers only the tiles around the visible position — a capability is
+   no open tile proxy for the internet.
 7. **The circle of recipients is everyone who may see the ticket — the
    QR-code users of the object included.** The purpose of the feature is that
    the colleague does not have to explain where he is and when he arrives: he
