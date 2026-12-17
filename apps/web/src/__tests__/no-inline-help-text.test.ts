@@ -58,8 +58,6 @@ const allowed: ReadonlyArray<string> = [
   'internal.create.fields.description',
   'detail.field.description',
   'pdf.fieldDescription',
-  // the escalation part of the ticket detail belongs to phase 45 and stays as it is
-  'detail.escalation.hint',
   // the not-found state
   'app.notFound.hint',
 ]

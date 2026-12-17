@@ -121,7 +121,7 @@ export function ShiftDetailDialog(props: {
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+      <div className="max-h-full w-full max-w-lg overflow-y-auto tile-radius border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold" id={titleId}>
             {t('admin.shiftDetail.title')}

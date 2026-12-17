@@ -5,6 +5,8 @@ import {
   type TimelineState,
 } from '@stoerdesk/shared'
 
+import { DetailTile } from '../../components/detail-tile'
+
 /** How often the client recomputes the timeline so a wrong device clock never
  *  becomes authoritative (PLAN.md §9). */
 const REFRESH_MS = 60 * 1000
@@ -52,6 +54,20 @@ function scaleTicks(reportedMs: number, deadlineMs: number): number[] {
     t += stepMs
   }
   return ticks
+}
+
+/**
+ * Whether the tick at `index` of `count` ticks carries its number when at most
+ * about `room` numbers fit (WP-M75-01): the first and the last always, between
+ * them every n-th one, and none so close to the last that the two overlap.
+ */
+export function labelShown(index: number, count: number, room: number): boolean {
+  const step = Math.max(1, Math.ceil(count / room))
+  const last = count - 1
+  if (index === 0 || index === last) {
+    return true
+  }
+  return index % step === 0 && last - index >= Math.ceil(step / 2)
 }
 
 export function TicketTimeline({
@@ -118,10 +134,7 @@ export function TicketTimeline({
   const deadlineTime = deadlineMs !== undefined ? formatTime(deadlineAt) : ''
 
   return (
-    <section className="col-span-full rounded bg-slate-900/50 border border-slate-700 p-4">
-      <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">
-        {t('timeline.title')}
-      </h2>
+    <DetailTile label={t('timeline.title')} className="col-span-full" bodyClassName="px-4 pt-3">
 
       <div className="flex items-baseline gap-2 text-xs text-slate-400 mb-1">
         <span className="font-medium">{t('timeline.reportedAtLabel')}</span>
@@ -184,6 +197,12 @@ export function TicketTimeline({
       {reportedMs !== undefined && deadlineMs !== undefined && span > 0 && (
         <div className="relative h-4 w-full mb-3">
           {ticks.map((tickMs, index) => {
+            // A phone has room for about six labels, a wide screen for about
+            // thirteen (WP-M75-01): every tick keeps its line, but only every
+            // n-th tick its number, so the numbers never run into each other.
+            const phoneShown = labelShown(index, ticks.length, 6)
+            const wideShown = labelShown(index, ticks.length, 13)
+            const labelClass = `${phoneShown ? '' : 'max-sm:invisible'} ${wideShown ? '' : 'sm:invisible'}`
             const left = ((tickMs - reportedMs) / span) * 100
             const hours = Math.round((tickMs - reportedMs) / 3_600_000)
             // The first label starts at the start point of the axis and the last
@@ -200,7 +219,7 @@ export function TicketTimeline({
                 style={{ left: `${left}%`, transform: shift }}
               >
                 <div className="w-[1px] h-2 bg-slate-600" />
-                <span className="text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">
+                <span className={`text-[10px] text-slate-500 mt-0.5 whitespace-nowrap ${labelClass}`}>
                   {hours} {scaleSuffix}
                 </span>
               </div>
@@ -214,6 +233,6 @@ export function TicketTimeline({
           {remainingLabel}
         </span>
       </div>
-    </section>
+    </DetailTile>
   )
 }

@@ -173,7 +173,10 @@ describe('TicketDetailPage comment composer', () => {
 
     expect(field.getAttribute('spellcheck')).not.toBeNull()
     expect(field.lang).toBe('de')
-    expect(screen.getByText(/Rechtschreibprüfung des Browsers/i)).toBeTruthy()
+    // The note stands in the help of the field, not as grey text below it (WP-M75-01).
+    expect(screen.queryByText(/Rechtschreibprüfung des Browsers/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Erklärung zu Kommentar' }))
+    expect(await screen.findByText(/Rechtschreibprüfung des Browsers/i)).toBeTruthy()
   })
 })
 

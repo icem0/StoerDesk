@@ -155,11 +155,11 @@ export function CommentAttachmentPicker({
 
   const full = files.length >= MAX_COMMENT_ATTACHMENTS
   const buttonClass =
-    'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus-within:ring-2 focus-within:ring-accent-400'
+    'tile-inner-radius inline-flex min-h-11 cursor-pointer items-center gap-2 border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-700 focus-within:ring-2 focus-within:ring-accent-400'
   const off = disabled || busy || full
 
   return (
-    <div className="mt-3 flex flex-col gap-2" data-testid="comment-attachments">
+    <div className="flex flex-col gap-2" data-testid="comment-attachments">
       <div className="flex flex-wrap items-center gap-2">
         <span className="sr-only">{t('detail.attachments.label')}</span>
         <label className={`${buttonClass} ${off ? 'pointer-events-none opacity-50' : ''}`}>

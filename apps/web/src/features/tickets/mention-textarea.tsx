@@ -216,23 +216,21 @@ export function MentionTextarea(props: {
         </ul>
       ) : null}
 
-      <p className="mt-2 text-xs text-slate-500">
-        {mentioned.length > 0 ? (
-          <>
-            {t('detail.comment.notifies')}{' '}
-            {mentioned.map((person) => (
-              <span
-                className="mr-1 inline-block rounded bg-accent-900/50 px-1.5 py-0.5 text-accent-200"
-                key={person.id}
-              >
-                {personName(person)}
-              </span>
-            ))}
-          </>
-        ) : (
-          t('detail.comment.mentionHint')
-        )}
-      </p>
+      {/* Who the comment notifies; the way to mention someone is explained in
+          the help of the page (WP-M75-01), not as grey text under the field. */}
+      {mentioned.length > 0 ? (
+        <p className="mt-2 text-xs text-slate-500">
+          {t('detail.comment.notifies')}{' '}
+          {mentioned.map((person) => (
+            <span
+              className="mr-1 inline-block rounded bg-accent-900/50 px-1.5 py-0.5 text-accent-200"
+              key={person.id}
+            >
+              {personName(person)}
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   )
 }

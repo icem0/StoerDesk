@@ -377,7 +377,7 @@ export function ChannelCard(props: {
       ) : null}
 
       {channel.kind === 'ntfy' ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-950/40 p-3 text-sm">
+        <div className="flex flex-col gap-2 tile-inner-radius border border-slate-700 bg-slate-950/40 p-3 text-sm">
           <div className="flex items-center gap-1">
             <h3 className="font-semibold">{t('admin.channels.verification.heading')}</h3>
             <HelpPopover

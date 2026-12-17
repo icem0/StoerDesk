@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Ein Eck und ein Abstand für alle Kacheln (WP-M75-01).** In der Ticketansicht stehen „Eskalation & Aktionen“ und „Kommentar erfassen“ jetzt in zwei eigenen Kacheln; der Schalter „Interner Kommentar“ sitzt im Kopf der Kommentar-Kachel, die Hinweise unter dem Feld stehen in der „Hilfe“. Alle Kacheln, Dialoge und Menüs haben dieselbe Eckenrundung und denselben, etwas größeren Abstand; Zeitlinie, Objekt und Herkunft der Meldung sind Kacheln mit Feldern statt Tabellen, die auf dem Handy nicht mehr aus dem Bild laufen. Unter „Darstellung“ stellt der Regler „Eckenrundung der Kacheln“ die Rundung ein (0–24 px, Standard 12 px). Auf dem Handy stehen die Workflow-Stufen zweispaltig, Status und Kopf-Aktionen in einer Zeile, und die Zeitlinie zeigt nur so viele Zahlen, wie hineinpassen. Der gesperrte Knopf „Kommentar speichern“ ist im hellen Modus wieder lesbar.
+
 ### Fixed
 - **Eine neue Workflow-Stufe wird ohne Aktion angelegt (WP-M74-03).** Das Formular „Stufe hinzufügen“ fragte schon nach einer „Workflow-Aktion“. Jetzt verlangt es nur Namen, ID, aktiv und Symbol; Aktion, Bedingungen und Regeln werden erst an der angelegten Stufe festgelegt.
 - **Das Logo unter „Darstellung“ wird wieder gespeichert.** Der Server las den angegebenen Bildtyp aus dem falschen Teil der Data-URL (einem Stück der Base64-Daten), deshalb lehnte er jedes echte Logo mit „Das Logo ist ungültig (PNG/JPEG, maximal 500 kB)“ ab, egal wie klein es war. Er nimmt den Typ jetzt aus dem Präfix; die Prüfung der Bytes gegen den Typ bleibt.
