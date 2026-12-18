@@ -455,8 +455,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const assigned = body.shifts.find((shift) => shift.userId === outsiderId)
 
       // the technician is no member of the pool, the name still travels with the
-      // shift so the readiness calendar can name it (ADR-0032)
-      expect(assigned?.technician).toEqual({
+      // shift so the readiness calendar can name it (ADR-0032); the technician
+      // holds `oncall.read_names`, so the mobile number may travel too
+      expect(assigned?.technician).toMatchObject({
         id: outsiderId,
         givenName: 'Otto',
         familyName: 'Outside',

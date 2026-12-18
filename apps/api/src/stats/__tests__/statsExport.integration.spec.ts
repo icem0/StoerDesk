@@ -8,6 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import {
+  createCustomRole,
+  LEGACY_MANAGER_PERMISSIONS,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { hashPassword } from '../../auth/password'
@@ -84,6 +88,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('statistics CSV export (i
   beforeAll(async () => {
     await migrate(db, { migrationsFolder })
     await seedRbac(db)
+    await createCustomRole(db, 'manager', LEGACY_MANAGER_PERMISSIONS)
 
     const createUser = async (email: string, password: string, roleKey: string) => {
       const userId = onlyRow(

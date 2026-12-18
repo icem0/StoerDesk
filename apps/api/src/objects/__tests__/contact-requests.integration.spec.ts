@@ -8,6 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import {
+  createCustomRole,
+  OBJECT_OFFICE_PERMISSIONS,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import type { BmaAnlage, BmaCloudClient, BmaContactPatch } from '../../integrations/bmacloud/client'
 import { bmaContactsOf, pullBmaContacts } from '../../integrations/bmacloud/contacts-sync'
@@ -79,6 +83,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('the new Ansprechpartner 
   beforeAll(async () => {
     await migrate(db, { migrationsFolder })
     await seedRbac(db)
+    await createCustomRole(db, 'object_office', OBJECT_OFFICE_PERMISSIONS)
     await db.insert(notificationChannels).values({
       name: 'E-Mail',
       kind: 'email',
@@ -91,7 +96,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('the new Ansprechpartner 
       { key: 'customer.registration_enabled', value: true },
       { key: 'legal', value: COMPLETE_LEGAL },
     ])
-    const office = await cookieFor('office-cr@example.org', 'office')
+    const office = await cookieFor('office-cr@example.org', 'object_office')
     adminId = office.id
     cookies.office = office.cookie
     cookies.oncall = (await cookieFor('oncall-cr@example.org', 'oncall')).cookie

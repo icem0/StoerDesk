@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { denyPermission } from '../../db/__tests__/helpers/customRole'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -77,6 +78,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       })
 
       adminCookie = `session=${(await createSession(db, admin, 1)).token}`
+      // The distribution reads the names by default; this colleague is denied them.
+      await denyPermission(db, office, 'oncall.read_names')
       officeCookie = `session=${(await createSession(db, office, 1)).token}`
 
       process.env.DATABASE_URL = url

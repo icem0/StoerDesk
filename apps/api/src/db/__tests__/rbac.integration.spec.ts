@@ -151,18 +151,23 @@ describe.skipIf(testDatabase.status === 'unavailable')('rbac tables and seed (in
   })
 
   it('does not bring back a default role the administration deleted', async () => {
-    const manager = await idOfRole(db, 'manager')
-    const grants = await grantKeysOf(db, 'manager')
+    const reporter = await idOfRole(db, 'reporter_internal')
+    const grants = await grantKeysOf(db, 'reporter_internal')
 
-    await db.delete(roles).where(eq(roles.id, manager))
+    await db.delete(roles).where(eq(roles.id, reporter))
     await seedRbac(db)
 
-    expect(await db.select().from(roles).where(eq(roles.key, 'manager'))).toHaveLength(0)
+    expect(await db.select().from(roles).where(eq(roles.key, 'reporter_internal'))).toHaveLength(0)
 
     // Restore the bootstrap role for the next tests.
     const [restored] = await db
       .insert(roles)
-      .values({ key: 'manager', labelDe: 'Leitung', labelEn: 'Management', isSystem: true })
+      .values({
+        key: 'reporter_internal',
+        labelDe: 'Meldender Mitarbeiter',
+        labelEn: 'Reporting staff member',
+        isSystem: true,
+      })
       .returning({ id: roles.id })
     const permissionRows = await db.select().from(permissions)
     await db.insert(rolePermissions).values(
