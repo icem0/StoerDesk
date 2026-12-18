@@ -130,10 +130,13 @@ describe.skipIf(testDatabase.status === 'unavailable')('rbac tables and seed (in
     expect([...PERMISSION_KEYS].sort()).toEqual(granted)
   })
 
-  it('is idempotent and repairs a removed grant', async () => {
+  it('is idempotent and keeps the grants the administration changed', async () => {
     const before = await countGrants(db)
     const office = await idOfRole(db, 'office')
     const review = await idOfPermission(db, 'ticket.review')
+
+    await seedRbac(db)
+    expect(await countGrants(db)).toBe(before)
 
     await db
       .delete(rolePermissions)
@@ -141,8 +144,44 @@ describe.skipIf(testDatabase.status === 'unavailable')('rbac tables and seed (in
 
     await seedRbac(db)
 
-    expect(await countGrants(db)).toBe(before)
-    await expect(grantKeysOf(db, 'office')).resolves.toEqual([...DEFAULT_ROLES.office].sort())
+    expect(await countGrants(db)).toBe(before - 1)
+    await expect(grantKeysOf(db, 'office')).resolves.not.toContain('ticket.review')
+
+    await db.insert(rolePermissions).values({ roleId: office, permissionId: review })
+  })
+
+  it('does not bring back a default role the administration deleted', async () => {
+    const manager = await idOfRole(db, 'manager')
+    const grants = await grantKeysOf(db, 'manager')
+
+    await db.delete(roles).where(eq(roles.id, manager))
+    await seedRbac(db)
+
+    expect(await db.select().from(roles).where(eq(roles.key, 'manager'))).toHaveLength(0)
+
+    // Restore the bootstrap role for the next tests.
+    const [restored] = await db
+      .insert(roles)
+      .values({ key: 'manager', labelDe: 'Leitung', labelEn: 'Management', isSystem: true })
+      .returning({ id: roles.id })
+    const permissionRows = await db.select().from(permissions)
+    await db.insert(rolePermissions).values(
+      permissionRows
+        .filter((row) => grants.includes(row.key))
+        .map((row) => ({ roleId: restored!.id, permissionId: row.id })),
+    )
+  })
+
+  it('gives admin back a grant that went missing', async () => {
+    const admin = await idOfRole(db, 'admin')
+    const review = await idOfPermission(db, 'ticket.review')
+
+    await db
+      .delete(rolePermissions)
+      .where(and(eq(rolePermissions.roleId, admin), eq(rolePermissions.permissionId, review)))
+    await seedRbac(db)
+
+    await expect(grantKeysOf(db, 'admin')).resolves.toContain('ticket.review')
   })
 
   it('keeps custom roles untouched by the seed', async () => {

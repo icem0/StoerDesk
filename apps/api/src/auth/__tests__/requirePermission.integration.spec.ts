@@ -86,10 +86,12 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const plain = await userIdFor('plain-probe@example.org')
       const limited = await userIdFor('limited-probe@example.org')
       const denied = await userIdFor('denied-probe@example.org')
+      const deniedOffice = await userIdFor('denied-office-probe@example.org')
 
       await db.insert(userRoles).values([
         { userId: admin, roleId: adminRoleId },
         { userId: denied, roleId: adminRoleId },
+        { userId: deniedOffice, roleId: await roleIdFor('office') },
       ])
 
       // `limited` has no role at all — only one explicit allow.
@@ -101,7 +103,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           effect: 'allow',
         })
 
-      // A single denial beats the whole admin union for that key.
+      // A denial on an admin has no effect: admin always holds every right.
       await db
         .insert(userPermissions)
         .values({
@@ -110,10 +112,20 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           effect: 'deny',
         })
 
+      // A single denial beats the role union of every other role for that key.
+      await db
+        .insert(userPermissions)
+        .values({
+          userId: deniedOffice,
+          permissionId: await permissionIdFor('ticket.review'),
+          effect: 'deny',
+        })
+
       cookies['admin'] = await sessionCookieOf(admin)
       cookies['plain'] = await sessionCookieOf(plain)
       cookies['limited'] = await sessionCookieOf(limited)
       cookies['denied'] = await sessionCookieOf(denied)
+      cookies['deniedOffice'] = await sessionCookieOf(deniedOffice)
 
       // The server reads its database and its environment from the process, so the
       // test points it at the throwaway database and enables the probe routes.
@@ -163,11 +175,19 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       expect(rejected.json<ProbeBody>().code).toBe('forbidden')
     })
 
-    it('lets an explicit denial beat the admin role union', async () => {
+    it('lets an explicit denial beat the role union', async () => {
+      const deniedReview = await probe('ticket.review', cookies['deniedOffice'])
+      const stillAllowed = await probe('ticket.read', cookies['deniedOffice'])
+
+      expect(deniedReview.statusCode).toBe(403)
+      expect(stillAllowed.statusCode).toBe(200)
+    })
+
+    it('never lets a denial take a right from the admin role', async () => {
       const deniedWrite = await probe('user.write', cookies['denied'])
       const stillAllowed = await probe('role.write', cookies['denied'])
 
-      expect(deniedWrite.statusCode).toBe(403)
+      expect(deniedWrite.statusCode).toBe(200)
       expect(stillAllowed.statusCode).toBe(200)
     })
 

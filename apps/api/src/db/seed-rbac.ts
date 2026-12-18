@@ -1,4 +1,4 @@
-import { and, count, eq, notInArray } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
 
 import {
   DEFAULT_ROLES,
@@ -44,10 +44,14 @@ function requireId(ids: Map<string, string>, key: string, what: string): string 
 /**
  * Idempotent seed of the RBAC catalog (`specs/01-rbac.md` §3.5).
  *
- * Permissions and the five system roles are upserted, and the permission set of
- * every system role is rewritten from `DEFAULT_ROLES`. Custom roles and all
- * `user_permissions` rows stay untouched, so running the seed twice changes
- * nothing.
+ * The permission catalog is upserted on every run. The default roles of
+ * `DEFAULT_ROLES` are a bootstrap only: they are created with their permission
+ * set on the first run of an installation (no `admin` role yet) and belong to
+ * the administration afterwards — a later run neither rewrites their rights nor
+ * brings back a role the administration deleted. Only `admin` is ensured on
+ * every run: it exists and holds every catalog permission, a new key of an
+ * update included. Custom roles and all `user_permissions` rows stay untouched,
+ * so running the seed twice changes nothing.
  */
 export async function seedRbac(database: RbacDatabase): Promise<RbacSeedResult> {
   return database.transaction(async (tx) => {
@@ -58,8 +62,24 @@ export async function seedRbac(database: RbacDatabase): Promise<RbacSeedResult> 
         .onConflictDoNothing({ target: schema.permissions.key })
     }
 
-    for (const roleKey of SYSTEM_ROLE_KEYS) {
-      await tx
+    const adminBefore = await tx
+      .select({ id: schema.roles.id })
+      .from(schema.roles)
+      .where(eq(schema.roles.key, 'admin'))
+      .limit(1)
+    const firstRun = adminBefore.length === 0
+
+    // On an installed system only `admin` is ensured; the other default roles
+    // are the administration's (`specs/01-rbac.md` §3.5).
+    const roleKeys: readonly SystemRoleKey[] = firstRun ? SYSTEM_ROLE_KEYS : ['admin']
+
+    const permissionRows = await tx
+      .select({ id: schema.permissions.id, key: schema.permissions.key })
+      .from(schema.permissions)
+    const permissionIds = new Map(permissionRows.map((row) => [row.key, row.id]))
+
+    for (const roleKey of roleKeys) {
+      const inserted = await tx
         .insert(schema.roles)
         .values({
           key: roleKey,
@@ -68,39 +88,43 @@ export async function seedRbac(database: RbacDatabase): Promise<RbacSeedResult> 
           isSystem: true,
         })
         // The labels are set once: a label the administration changed survives the seed.
-        .onConflictDoUpdate({
-          target: schema.roles.key,
-          set: { isSystem: true, updatedAt: new Date() },
-        })
-    }
+        .onConflictDoNothing({ target: schema.roles.key })
+        .returning({ id: schema.roles.id })
 
-    const permissionRows = await tx
-      .select({ id: schema.permissions.id, key: schema.permissions.key })
-      .from(schema.permissions)
-    const roleRows = await tx
-      .select({ id: schema.roles.id, key: schema.roles.key })
-      .from(schema.roles)
+      const [created] = inserted
 
-    const permissionIds = new Map(permissionRows.map((row) => [row.key, row.id]))
-    const roleIds = new Map(roleRows.map((row) => [row.key, row.id]))
+      if (roleKey !== 'admin' && created === undefined) {
+        // A custom role of the same key existed before the bootstrap: it is
+        // left as the administration made it.
+        continue
+      }
 
-    for (const roleKey of SYSTEM_ROLE_KEYS) {
-      const roleId = requireId(roleIds, roleKey, 'role')
+      const roleId =
+        created?.id ??
+        onlyValue(
+          await tx
+            .select({ id: schema.roles.id })
+            .from(schema.roles)
+            .where(eq(schema.roles.key, roleKey)),
+          'admin role',
+        ).id
+
+      if (roleKey === 'admin') {
+        // `admin` always holds every right of the catalog.
+        await tx
+          .update(schema.roles)
+          .set({ isSystem: true, updatedAt: new Date() })
+          .where(eq(schema.roles.id, roleId))
+      }
+
       const wanted = wantedPermissionIds(roleKey, permissionIds)
 
-      await tx
-        .delete(schema.rolePermissions)
-        .where(
-          and(
-            eq(schema.rolePermissions.roleId, roleId),
-            notInArray(schema.rolePermissions.permissionId, wanted),
-          ),
-        )
-
-      await tx
-        .insert(schema.rolePermissions)
-        .values(wanted.map((permissionId) => ({ roleId, permissionId })))
-        .onConflictDoNothing()
+      if (wanted.length > 0) {
+        await tx
+          .insert(schema.rolePermissions)
+          .values(wanted.map((permissionId) => ({ roleId, permissionId })))
+          .onConflictDoNothing()
+      }
     }
 
     const [roleCount, permissionCount, rolePermissionCount] = await Promise.all([
