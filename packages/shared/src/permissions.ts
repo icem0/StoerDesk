@@ -21,8 +21,8 @@ export const PERMISSIONS = {
     comment: 'ticket.comment',
     /**
      * The internal comment — the note of the colleagues that never reaches the
-     * customer (ADR-0034). The key belongs to no default role: the
-     * administration grants it to a role or to a colleague.
+     * customer (ADR-0034). The distribution and the technician hold it by
+     * default; the administration may grant it to any other role.
      */
     internalComment: 'ticket.comment.internal',
     photoRead: 'ticket.photo.read',
@@ -36,7 +36,8 @@ export const PERMISSIONS = {
     /**
      * The own position of a colleague (`specs/20-location-sharing.md` §20.5,
      * ADR-0089): the right to share **his own** position. The roles `admin`,
-     * `office` and `oncall` carry it, the role `customer` never does.
+     * `office` (Bereitschafts-Distribution) and `oncall` (Service-Mitarbeiter)
+     * carry it, the role `customer` never does.
      */
     location: 'ticket.location',
   },
@@ -172,11 +173,23 @@ export const PERMISSION_KEYS: PermissionKey[] = [
   PERMISSIONS.audit.read,
 ]
 
+/**
+ * The default roles of a new installation (`specs/01-rbac.md` §3.1). They are a
+ * bootstrap: the seed creates them once, afterwards the administration owns
+ * them. The keys are internal and stay stable; the label is what people see:
+ *
+ * - `admin` — Administration, always every right.
+ * - `office` — Bereitschafts-Distribution: the on-call manager. Plans and
+ *   assigns the shifts, maintains the on-call pools and distributes the
+ *   tickets to the technicians.
+ * - `oncall` — Service-Mitarbeiter: the technician of the on-call pool.
+ * - `reporter_internal` — Meldender Mitarbeiter: reports malfunctions.
+ * - `customer` — Kunde: his own tickets and objects only.
+ */
 export const SYSTEM_ROLE_KEYS = [
   'reporter_internal',
   'office',
   'oncall',
-  'manager',
   'admin',
   /**
    * The customer of an installation (`specs/19-customer-portal.md` §19.1,
@@ -188,21 +201,20 @@ export const SYSTEM_ROLE_KEYS = [
 export type SystemRoleKey = (typeof SYSTEM_ROLE_KEYS)[number]
 
 /**
- * Bezeichnung der sechs Systemrollen in beiden Sprachen. Der Seed legt sie an,
- * die Migration 0088 setzt sie für bestehende Installationen; danach pflegt die
- * Administration sie über die Rollen-API.
+ * Bezeichnung der Standardrollen in beiden Sprachen. Der Seed legt sie bei der
+ * Erstinstallation an; danach pflegt die Administration sie über die Rollen-API.
  */
 export const SYSTEM_ROLE_LABELS: Record<SystemRoleKey, { de: string; en: string }> = {
   reporter_internal: { de: 'Meldender Mitarbeiter', en: 'Reporting staff member' },
-  office: { de: 'Büro', en: 'Office' },
-  oncall: { de: 'Bereitschaft', en: 'On-call' },
-  manager: { de: 'Leitung', en: 'Management' },
+  office: { de: 'Bereitschafts-Distribution', en: 'On-call distribution' },
+  oncall: { de: 'Service-Mitarbeiter', en: 'Service technician' },
   admin: { de: 'Administration', en: 'Administration' },
   customer: { de: 'Kunde', en: 'Customer' },
 }
 
-/** Permission set of the five system roles, seeded into `role_permissions`. */
+/** Permission set of the default roles, seeded into `role_permissions` once. */
 export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
+  /** Meldender Mitarbeiter: reports, adds photos and comments, follows up. */
   reporter_internal: [
     PERMISSIONS.ticket.read,
     PERMISSIONS.ticket.create,
@@ -213,6 +225,11 @@ export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
     PERMISSIONS.notification.read,
     PERMISSIONS.notification.write,
   ],
+  /**
+   * Bereitschafts-Distribution: the on-call manager. Plans, assigns and
+   * publishes the shifts, maintains the pools, decides swaps, and distributes
+   * the tickets to the technicians up to the close.
+   */
   office: [
     PERMISSIONS.ticket.read,
     PERMISSIONS.ticket.create,
@@ -223,57 +240,54 @@ export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
     PERMISSIONS.ticket.reopen,
     PERMISSIONS.ticket.cancel,
     PERMISSIONS.ticket.comment,
+    PERMISSIONS.ticket.internalComment,
     PERMISSIONS.ticket.photoRead,
     PERMISSIONS.ticket.photoWrite,
-    PERMISSIONS.object.read,
-    PERMISSIONS.object.write,
-    PERMISSIONS.object.import,
-    PERMISSIONS.oncall.read,
-    PERMISSIONS.user.read,
-    PERMISSIONS.settings.read,
-    PERMISSIONS.notification.read,
-    PERMISSIONS.notification.write,
     /**
-     * The office may share its own position too (`specs/20-location-sharing.md`
-     * §20.5, ADR-0089) — the right belongs to the roles of the house, never
-     * to the customer.
+     * The distribution may share its own position too
+     * (`specs/20-location-sharing.md` §20.5, ADR-0089) — the right belongs to
+     * the roles of the house, never to the customer.
      */
     PERMISSIONS.ticket.location,
+    PERMISSIONS.object.read,
+    PERMISSIONS.oncall.read,
+    PERMISSIONS.oncall.plan,
+    PERMISSIONS.oncall.admin,
+    PERMISSIONS.oncall.readNames,
+    PERMISSIONS.user.read,
+    PERMISSIONS.settings.read,
+    PERMISSIONS.stats.read,
+    PERMISSIONS.notification.read,
+    PERMISSIONS.notification.write,
   ],
+  /**
+   * Service-Mitarbeiter: the technician of the on-call pool. Takes, accepts,
+   * declines and acknowledges tickets, closes the work he finished, and
+   * confirms and swaps his own shifts.
+   */
   oncall: [
     PERMISSIONS.ticket.read,
     PERMISSIONS.ticket.claim,
     PERMISSIONS.ticket.accept,
     PERMISSIONS.ticket.decline,
     PERMISSIONS.ticket.acknowledge,
+    PERMISSIONS.ticket.close,
     PERMISSIONS.ticket.comment,
+    PERMISSIONS.ticket.internalComment,
     PERMISSIONS.ticket.photoRead,
     PERMISSIONS.ticket.photoWrite,
     /**
-     * The technician of the readiness shares his own position too
+     * The technician shares his own position too
      * (`specs/20-location-sharing.md` §20.5, ADR-0089) — without the right he
      * could not answer the request of the workflow at all.
      */
     PERMISSIONS.ticket.location,
     PERMISSIONS.object.read,
     PERMISSIONS.oncall.read,
+    PERMISSIONS.oncall.readNames,
     PERMISSIONS.oncall.confirm,
     PERMISSIONS.oncall.swap,
     PERMISSIONS.settings.read,
-    PERMISSIONS.notification.read,
-    PERMISSIONS.notification.write,
-  ],
-  manager: [
-    PERMISSIONS.ticket.read,
-    PERMISSIONS.ticket.reopen,
-    PERMISSIONS.ticket.comment,
-    PERMISSIONS.ticket.photoRead,
-    PERMISSIONS.object.read,
-    PERMISSIONS.oncall.read,
-    PERMISSIONS.user.read,
-    PERMISSIONS.settings.read,
-    PERMISSIONS.stats.read,
-    PERMISSIONS.stats.export,
     PERMISSIONS.notification.read,
     PERMISSIONS.notification.write,
   ],
@@ -281,7 +295,7 @@ export const DEFAULT_ROLES: Record<SystemRoleKey, PermissionKey[]> = {
   /**
    * The customer of an installation (`specs/19-customer-portal.md` §19.1,
    * ADR-0053): his own tickets and his own objects — nothing else. The
-   * internal routes of the office answer `403 forbidden` for him.
+   * internal routes answer `403 forbidden` for him.
    */
   customer: [PERMISSIONS.ticket.customerRead, PERMISSIONS.object.customerRead],
 }

@@ -7,6 +7,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import {
+  createCustomRole,
+  LEGACY_MANAGER_PERMISSIONS,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { createSession } from '../../auth/session'
@@ -37,6 +41,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
       await seedRbac(db)
+      await createCustomRole(db, 'manager', LEGACY_MANAGER_PERMISSIONS)
 
       const stamp = Date.now()
 

@@ -8,6 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
+import {
+  createCustomRole,
+  OBJECT_OFFICE_PERMISSIONS,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -138,6 +142,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
       await seedRbac(db)
+      await createCustomRole(db, 'object_office', OBJECT_OFFICE_PERMISSIONS)
 
       const adminId = await userIdFor('objects-admin@example.org')
       const officeId = await userIdFor('objects-office@example.org')
@@ -145,7 +150,7 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       await db.insert(userRoles).values([
         { userId: adminId, roleId: await roleIdFor('admin') },
-        { userId: officeId, roleId: await roleIdFor('office') },
+        { userId: officeId, roleId: await roleIdFor('object_office') },
         { userId: reporterId, roleId: await roleIdFor('reporter_internal') },
       ])
 

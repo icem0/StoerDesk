@@ -8,6 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CSV_IMPORT_MAX_ROWS } from '@stoerdesk/shared'
 import * as schema from '../../db/schema'
 import { createSession } from '../../auth/session'
+import {
+  createCustomRole,
+  OBJECT_OFFICE_PERMISSIONS,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import { buildServer } from '../../index'
@@ -102,8 +106,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
     beforeAll(async () => {
       await migrate(db, { migrationsFolder })
       await seedRbac(db)
+      await createCustomRole(db, 'object_office', OBJECT_OFFICE_PERMISSIONS)
 
-      cookies['office'] = await sessionCookieFor('import-office@example.org', 'office')
+      cookies['office'] = await sessionCookieFor('import-office@example.org', 'object_office')
       cookies['reporter'] = await sessionCookieFor('import-reporter@example.org', 'reporter_internal')
 
       process.env.DATABASE_URL = url

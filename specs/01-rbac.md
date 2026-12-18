@@ -14,18 +14,23 @@
 ### 3.1 Roles
 
 `reporter_anon` is **not** a database role; it is the public capability of the
-report form (`/m/<qr_token>`). Authenticated users hold exactly one of six roles:
+report form (`/m/<qr_token>`). A new installation starts with five default roles
+(decided by the owner on 2026-12-18); the keys are internal and stable, the label
+is what people see:
 
-| Role                | Purpose                                                                                                              |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `reporter_internal` | Facility staff; creates reports, sees own tickets                                                                    |
-| `office`            | Reviews tickets, sets AA/SA, distributes, closes, maintains objects                                                  |
-| `oncall`            | Accepts, declines and acknowledges assigned or offered tickets                                                       |
-| `manager`           | Read access to everything, statistics, export, escalation oversight                                                  |
-| `admin`             | Users, roles, groups, settings, on-call planning, channels, API keys                                                 |
-| `customer`          | The customer of an installation: his own tickets and his own objects (`specs/19-customer-portal.md` §19.1, ADR-0053) |
+| Role                | Label                      | Purpose                                                                                                              |
+| ------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `reporter_internal` | Meldender Mitarbeiter      | Facility staff; creates reports, comments, adds photos                                                               |
+| `office`            | Bereitschafts-Distribution | The on-call manager: plans and assigns shifts, maintains the on-call pools, decides swaps, distributes tickets        |
+| `oncall`            | Service-Mitarbeiter        | The technician of the on-call pool: takes, accepts, declines, acknowledges and closes tickets; confirms and swaps shifts |
+| `admin`             | Administration             | Always every right; cannot be changed or deleted                                                                     |
+| `customer`          | Kunde                      | The customer of an installation: his own tickets and his own objects (`specs/19-customer-portal.md` §19.1, ADR-0053) |
 
-All six are **system roles** (`roles.is_system = true`). They are a bootstrap:
+The former default role `manager` (Leitung) is no longer part of the bootstrap: an
+installation that needs it creates it over the role API. Installations that
+already have it keep it.
+
+All of them are **system roles** (`roles.is_system = true`). They are a bootstrap:
 the seed creates them from `packages/shared/src/permissions.ts` on the first run
 of an installation, and afterwards they belong to the administration, which may
 change their rights or delete them (§3.8). Only `admin` cannot be changed or
@@ -49,63 +54,66 @@ or changed by the seed; they arrive through the role API (§3.8).
 
 ### 3.3 Role–permission matrix
 
-Short names: `ri` = `reporter_internal`, `of` = `office`, `oc` = `oncall`,
-`mg` = `manager`, `ad` = `admin`, `cu` = `customer`. `ad` holds **every**
-permission.
+Short names: `ri` = `reporter_internal` (Meldender Mitarbeiter), `of` =
+`office` (Bereitschafts-Distribution), `oc` = `oncall` (Service-Mitarbeiter),
+`ad` = `admin`, `cu` = `customer` (Kunde). `ad` holds **every** permission.
+The matrix is the bootstrap of a new installation; afterwards the
+administration changes it over the role API (§3.8).
 
-| Key                       | ri  | of  | oc  | mg  | ad  | cu  |
-| ------------------------- | --- | --- | --- | --- | --- | --- |
-| `ticket.read`             | x   | x   | x   | x   | x   |
-| `ticket.create`           | x   | x   |     |     | x   |
-| `ticket.review`           |     | x   |     |     | x   |
-| `ticket.assign`           |     | x   |     |     | x   |
-| `ticket.offer`            |     | x   |     |     | x   |
-| `ticket.claim`            |     |     | x   |     | x   |
-| `ticket.accept`           |     |     | x   |     | x   |
-| `ticket.decline`          |     |     | x   |     | x   |
-| `ticket.acknowledge`      |     |     | x   |     | x   |
-| `ticket.close`            |     | x   |     |     | x   |
-| `ticket.reopen`           |     | x   |     | x   | x   |
-| `ticket.cancel`           |     | x   |     |     | x   |
-| `ticket.delete`           |     |     |     |     | x   |
-| `ticket.comment`          | x   | x   | x   | x   | x   |
-| `ticket.comment.internal` |     |     |     |     | x   |
-| `ticket.photo.read`       | x   | x   | x   | x   | x   |
-| `ticket.photo.write`      | x   | x   | x   |     | x   |
-| `ticket.customer.read`    |     |     |     |     | x   | x   |
-| `ticket.location`         |     | x   | x   |     | x   |
-| `object.read`             | x   | x   | x   | x   | x   |
-| `object.write`            |     | x   |     |     | x   |
-| `object.import`           |     | x   |     |     | x   |
-| `object.delete`           |     |     |     |     | x   |
-| `object.regenerate_qr`    |     |     |     |     | x   |
-| `object.customer.read`    |     |     |     |     | x   | x   |
-| `object.assign`           |     |     |     |     | x   |
-| `oncall.read`             |     | x   | x   | x   | x   |
-| `oncall.confirm`          |     |     | x   |     | x   |
-| `oncall.swap`             |     |     | x   |     | x   |
-| `oncall.plan`             |     |     |     |     | x   |
-| `oncall.admin`            |     |     |     |     | x   |
-| `oncall.read_names`       |     |     |     |     | x   |
-| `oncall.delete_past`      |     |     |     |     | x   |
-| `user.read`               |     | x   |     | x   | x   |
-| `user.write`              |     |     |     |     | x   |
-| `role.read`               |     |     |     |     | x   |
-| `role.write`              |     |     |     |     | x   |
-| `settings.read`           |     | x   | x   | x   | x   |
-| `settings.write`          |     |     |     |     | x   |
-| `apikey.read`             |     |     |     |     | x   |
-| `apikey.write`            |     |     |     |     | x   |
-| `stats.read`              |     |     |     | x   | x   |
-| `stats.export`            |     |     |     | x   | x   |
-| `notification.read`       | x   | x   | x   | x   | x   |
-| `notification.write`      | x   | x   | x   | x   | x   |
-| `notification.read_all`   |     |     |     |     | x   |
-| `log.read`                |     |     |     |     | x   |
-| `log.write`               |     |     |     |     | x   |
-| `system.update`           |     |     |     |     | x   |
+| Key                       | ri  | of  | oc  | ad  | cu  |
+| ------------------------- | --- | --- | --- | --- | --- |
+| `ticket.read`              | x   | x   | x   | x   |     |
+| `ticket.create`            | x   | x   |     | x   |     |
+| `ticket.review`            |     | x   |     | x   |     |
+| `ticket.assign`            |     | x   |     | x   |     |
+| `ticket.offer`             |     | x   |     | x   |     |
+| `ticket.claim`             |     |     | x   | x   |     |
+| `ticket.accept`            |     |     | x   | x   |     |
+| `ticket.decline`           |     |     | x   | x   |     |
+| `ticket.acknowledge`       |     |     | x   | x   |     |
+| `ticket.close`             |     | x   | x   | x   |     |
+| `ticket.reopen`            |     | x   |     | x   |     |
+| `ticket.cancel`            |     | x   |     | x   |     |
+| `ticket.delete`            |     |     |     | x   |     |
+| `ticket.comment`           | x   | x   | x   | x   |     |
+| `ticket.comment.internal`  |     | x   | x   | x   |     |
+| `ticket.photo.read`        | x   | x   | x   | x   |     |
+| `ticket.photo.write`       | x   | x   | x   | x   |     |
+| `ticket.customer.read`     |     |     |     | x   | x   |
+| `ticket.location`          |     | x   | x   | x   |     |
+| `object.read`              | x   | x   | x   | x   |     |
+| `object.write`             |     |     |     | x   |     |
+| `object.delete`            |     |     |     | x   |     |
+| `object.regenerate_qr`     |     |     |     | x   |     |
+| `object.import`            |     |     |     | x   |     |
+| `object.customer.read`     |     |     |     | x   | x   |
+| `object.assign`            |     |     |     | x   |     |
+| `oncall.read`              |     | x   | x   | x   |     |
+| `oncall.plan`              |     | x   |     | x   |     |
+| `oncall.confirm`           |     |     | x   | x   |     |
+| `oncall.swap`              |     |     | x   | x   |     |
+| `oncall.admin`             |     | x   |     | x   |     |
+| `oncall.read_names`        |     | x   | x   | x   |     |
+| `oncall.delete_past`       |     |     |     | x   |     |
+| `user.read`                |     | x   |     | x   |     |
+| `user.write`               |     |     |     | x   |     |
+| `role.read`                |     |     |     | x   |     |
+| `role.write`               |     |     |     | x   |     |
+| `settings.read`            |     | x   | x   | x   |     |
+| `settings.write`           |     |     |     | x   |     |
+| `apikey.read`              |     |     |     | x   |     |
+| `apikey.write`             |     |     |     | x   |     |
+| `stats.read`               |     | x   |     | x   |     |
+| `stats.export`             |     |     |     | x   |     |
+| `notification.read`        | x   | x   | x   | x   |     |
+| `notification.write`       | x   | x   | x   | x   |     |
+| `notification.read_all`    |     |     |     | x   |     |
+| `system.update`            |     |     |     | x   |     |
+| `log.read`                 |     |     |     | x   |     |
+| `log.write`                |     |     |     | x   |     |
+| `audit.read`               |     |     |     | x   |     |
 
-Totals: 47 keys — `ri` 8, `of` 20, `oc` 16, `mg` 12, `ad` 47, `cu` 2.
+Totals: 50 keys — `ri` 8, `of` 23, `oc` 19, `ad` 50, `cu` 2.
 
 Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)**:
 
@@ -114,16 +122,17 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   channels for `critical` are a setting, not a separate permission.
 - `settings.read` is needed by roles that display deadline and on-call values
   (dashboard, ticket detail, calendar) without being allowed to change them.
-- `object.delete` and `object.regenerate_qr` stay with the admin (§11: token
-  regeneration is an admin decision); `office` maintains and imports objects
-  (§5: "maintains objects").
-- `ticket.photo.write` belongs to reporting and to acknowledging; `manager` is
-  read-only apart from `ticket.reopen` (§7 rule 9).
+- Objects are maintained by the admin: `object.write`, `object.import`,
+  `object.delete` and `object.regenerate_qr` belong to no other default role
+  (since 2026-12-18 `office` is the on-call distribution, not the object office).
+- `ticket.photo.write` belongs to reporting, to the distribution and to the
+  technician.
 - `oncall.read_names` is the right to the **names** of the technicians of the
   readiness calendar (`PLAN.md` §8): the calendar itself needs `oncall.read`,
   the names are a right of their own, so a role can read the plan of the
-  readiness without learning who has it. The `admin` role holds the key; a
-  custom role takes it over the role API (§3.8). The gate is in the web app —
+  readiness without learning who has it. `office` (Bereitschafts-Distribution),
+  `oncall` (Service-Mitarbeiter) and `admin` hold the key; another role takes it
+  over the role API (§3.8). The gate is in the web app —
   the API keeps answering the names to `oncall.read` (the members of a pool are
   the candidates of a swap), the UI hides what the role may not see
   (`specs/01-rbac.md` §3.7).
@@ -136,9 +145,9 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   answers `403 forbidden`.
 - `ticket.comment.internal` is the right to the **internal comment** — the note
   that never reaches the customer (ADR-0034): it is neither printed nor sent
-  with the prepared send view. The key belongs to no default role — the
-  administration assigns it to a role or to a colleague; `admin` holds it
-  through the catalogue. The gate is in the API: the route
+  with the prepared send view. `office` (Bereitschafts-Distribution) and
+  `oncall` (Service-Mitarbeiter) hold it by default; `admin` holds it through
+  the catalogue. The gate is in the API: the route
   `POST /api/v1/tickets/:ticketNo/comments/internal` answers `403 forbidden`
   without the key. The key guards the **write**; a colleague who may not write
   a note still reads the notes of the others.
@@ -149,6 +158,11 @@ Assignments beyond the wording of `PLAN.md` §5, decided in this review **(plan)
   the right he could not answer it at all. The role `customer` never carries
   it. The key guards the **answer** of the colleague; the readers of the ticket
   see the position with `ticket.read`.
+- `ticket.close` belongs to `office` and to `oncall`: the technician closes
+  the work he finished himself (2026-12-18).
+- `oncall.plan` and `oncall.admin` belong to `office` (Bereitschafts-Distribution):
+  it plans, assigns and publishes the shifts, maintains the pools and decides
+  the swaps (2026-12-18).
 - `oncall.delete_past` is the right to delete a **shift of the past** that
   keeps its place in the history (ADR-0066, `specs/04-oncall.md` §4a.3): a
   confirmed, swapped or published shift that started. The key belongs to no

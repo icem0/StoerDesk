@@ -44,16 +44,15 @@ describe('permission catalog', () => {
 })
 
 describe('default roles', () => {
-  it('covers exactly the six system roles', () => {
+  it('covers exactly the five default roles', () => {
     expect(Object.keys(DEFAULT_ROLES).sort()).toEqual([...SYSTEM_ROLE_KEYS].sort())
   })
 
   it('grants admin every permission and keeps the matrix sizes of specs/01 §3.3', () => {
     const sizes: Record<SystemRoleKey, number> = {
       reporter_internal: 8,
-      office: 20,
-      oncall: 16,
-      manager: 12,
+      office: 23,
+      oncall: 19,
       admin: PERMISSION_KEYS.length,
       customer: 2,
     }
@@ -131,16 +130,20 @@ describe('default roles', () => {
     }
   })
 
-  it('grants the internal comment to the admin only', () => {
+  it('grants the internal comment to the distribution and the technician, never to reporter or customer', () => {
     expect(DEFAULT_ROLES.admin).toContain(PERMISSIONS.ticket.internalComment)
+    expect(DEFAULT_ROLES.office).toContain(PERMISSIONS.ticket.internalComment)
+    expect(DEFAULT_ROLES.oncall).toContain(PERMISSIONS.ticket.internalComment)
+    expect(DEFAULT_ROLES.reporter_internal).not.toContain(PERMISSIONS.ticket.internalComment)
+    expect(DEFAULT_ROLES.customer).not.toContain(PERMISSIONS.ticket.internalComment)
+  })
 
-    for (const roleKey of SYSTEM_ROLE_KEYS) {
-      if (roleKey === 'admin') {
-        continue
-      }
-
-      expect(DEFAULT_ROLES[roleKey]).not.toContain(PERMISSIONS.ticket.internalComment)
-    }
+  it('lets the distribution plan the on-call and the technician close his work', () => {
+    expect(DEFAULT_ROLES.office).toEqual(
+      expect.arrayContaining([PERMISSIONS.oncall.plan, PERMISSIONS.oncall.admin]),
+    )
+    expect(DEFAULT_ROLES.oncall).toContain(PERMISSIONS.ticket.close)
+    expect(DEFAULT_ROLES.oncall).not.toContain(PERMISSIONS.oncall.plan)
   })
 
   it('grants the own position to the roles of the house, never to the customer (ADR-0089)', () => {

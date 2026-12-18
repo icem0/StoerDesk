@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { denyPermission } from '../../db/__tests__/helpers/customRole'
 import type { IncomingHttpHeaders, OutgoingHttpHeaders } from 'node:http'
 import type { FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -187,6 +188,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       }
 
       await db.insert(userRoles).values({ userId: officeUserId, roleId: officeRole.id })
+      // The distribution writes internal comments by default; this colleague is denied it.
+      await denyPermission(db, officeUserId, 'ticket.comment.internal')
 
       const [objectRow] = await db
         .insert(objects)
