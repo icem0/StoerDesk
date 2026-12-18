@@ -434,8 +434,8 @@ describe.skipIf(testDatabase.status === 'unavailable')('on-call swap routes (int
     const targetBody = target.json<InboxBody>()
     expect(targetBody.swapOffers.map((swap) => swap.id)).toEqual([swapId])
     expect(targetBody.swapOffers[0]!.shift.poolName).toBe('Feuerwehr')
-    // the technician role reads no names (oncall.read_names)
-    expect(targetBody.swapOffers[0]!.requestedBy).toBeNull()
+    // the technician role reads the names of the pool (oncall.read_names)
+    expect(targetBody.swapOffers[0]!.requestedBy).not.toBeNull()
 
     const other = await inbox(cookies['techC'])
     expect(other.json<InboxBody>().swapOffers).toEqual([])

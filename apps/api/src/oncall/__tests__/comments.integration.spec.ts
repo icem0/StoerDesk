@@ -15,6 +15,9 @@ import {
   oncallShifts,
   outbox,
 } from '../../db/schema'
+import {
+  denyPermission,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -124,6 +127,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         { userId: otherId, roleId: await roleIdFor('office') },
         { userId: strangerId, roleId: await roleIdFor('customer') },
       ])
+
+      // The distribution reads the names by default; this colleague is denied them.
+      await denyPermission(db, otherId, 'oncall.read_names')
 
       // A mention reaches a confirmed channel only — the fallback never names
       // the mail (ADR-0073). Every user confirms one, so the guard against the

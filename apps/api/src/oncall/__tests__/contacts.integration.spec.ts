@@ -9,6 +9,9 @@ import { createSession } from '../../auth/session'
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { oncallPools, oncallShifts } from '../../db/schema'
+import {
+  denyPermission,
+} from '../../db/__tests__/helpers/customRole'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 
@@ -121,6 +124,9 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         { userId: otherId, roleId: await roleIdFor('oncall') },
         { userId: strangerId, roleId: await roleIdFor('office') },
       ])
+
+      // The distribution reads the names by default; this colleague is denied them.
+      await denyPermission(db, strangerId, 'oncall.read_names')
 
       const pools = await db
         .insert(oncallPools)
