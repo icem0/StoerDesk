@@ -25,10 +25,12 @@ report form (`/m/<qr_token>`). Authenticated users hold exactly one of six roles
 | `admin`             | Users, roles, groups, settings, on-call planning, channels, API keys                                                 |
 | `customer`          | The customer of an installation: his own tickets and his own objects (`specs/19-customer-portal.md` §19.1, ADR-0053) |
 
-All six are **system roles** (`roles.is_system = true`). They are created by the
-seed from `packages/shared/src/permissions.ts`, cannot be deleted, and their
-permission set is rewritten on every seed run. Custom (non-system) roles are never
-created or changed by the seed; they arrive through the role API (§3.8). **(plan)**
+All six are **system roles** (`roles.is_system = true`). They are a bootstrap:
+the seed creates them from `packages/shared/src/permissions.ts` on the first run
+of an installation, and afterwards they belong to the administration, which may
+change their rights or delete them (§3.8). Only `admin` cannot be changed or
+deleted and always holds every right. Custom (non-system) roles are never created
+or changed by the seed; they arrive through the role API (§3.8).
 
 ### 3.2 Permission model
 
@@ -186,9 +188,16 @@ API guard and the UI all read the **same** source.
 
 ### 3.5 Seed and protection
 
-- `apps/api/src/db/seed-rbac.ts` is idempotent: roles and permissions are
-  upserted; `role_permissions` of system roles are cleared and rewritten. Running
-  the seed twice changes nothing.
+- `apps/api/src/db/seed-rbac.ts` is idempotent and runs on every start: the
+  permission catalog is upserted. The default roles of `DEFAULT_ROLES` are created
+  with their rights only on the first run (no `admin` role yet); a later run never
+  rewrites the rights of a role the administration changed and never brings back
+  a role it deleted. `admin` is ensured on every run with every catalog key, so a
+  key added by an update reaches it at once. A new key that another default role
+  should hold on installed systems needs a migration. Running the seed twice
+  changes nothing.
+- `admin` always holds every right: a user with the role `admin` resolves to the
+  whole catalog, and an explicit denial (§3.10) does not apply to him.
 - Custom (non-system) roles and all `user_permissions` rows are never touched by
   the seed.
 - A database trigger blocks `DELETE` only on the `admin` role, so `admin` can

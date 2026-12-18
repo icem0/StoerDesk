@@ -1,7 +1,12 @@
 import { eq } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify'
 import fp from 'fastify-plugin'
-import { isPermissionKey, type ApiKeyScope, type PermissionKey } from '@stoerdesk/shared'
+import {
+  isPermissionKey,
+  PERMISSION_KEYS,
+  type ApiKeyScope,
+  type PermissionKey,
+} from '@stoerdesk/shared'
 
 import type { Database } from '../db/client'
 import { permissions, rolePermissions, roles, userPermissions, userRoles } from '../db/schema'
@@ -36,12 +41,19 @@ export async function loadEffectivePermissions(
   userId: string,
 ): Promise<PermissionKey[]> {
   const granted = await database
-    .selectDistinct({ key: permissions.key })
+    .selectDistinct({ key: permissions.key, roleKey: roles.key })
     .from(userRoles)
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
     .innerJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
     .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
     .where(eq(userRoles.userId, userId))
+
+  // `admin` always holds every right of the catalog (`specs/01-rbac.md` §3.5):
+  // neither the grants of the role nor an explicit denial can take one away.
+  // The seed keeps every catalog key on `admin`, so the role shows up here.
+  if (granted.some((row) => row.roleKey === 'admin')) {
+    return [...PERMISSION_KEYS].sort()
+  }
 
   const overrides = await database
     .select({ key: permissions.key, effect: userPermissions.effect })
@@ -132,7 +144,20 @@ export async function usersWithPermission(
     users.add(userId)
   }
 
-  return [...users].filter((userId) => denied.has(userId) === false)
+  // `admin` holds every right, an explicit denial included (`specs/01-rbac.md` §3.5).
+  const admins = await database
+    .select({ userId: userRoles.userId })
+    .from(userRoles)
+    .innerJoin(roles, eq(roles.id, userRoles.roleId))
+    .where(eq(roles.key, 'admin'))
+
+  for (const row of admins) {
+    users.add(row.userId)
+  }
+
+  const adminIds = new Set(admins.map((row) => row.userId))
+
+  return [...users].filter((userId) => adminIds.has(userId) || denied.has(userId) === false)
 }
 
 /**
