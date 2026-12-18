@@ -183,3 +183,17 @@ export function textOnColor(color: string): string {
 
   return brightness > 140 ? 'text-slate-900' : 'text-slate-100'
 }
+
+/**
+ * The event of the press a captured text belongs to (WP-M77-02): the action
+ * „Text erfassen“ writes the id of the press next to the field, so the history
+ * shows the text inside the entry of the stage. `null` for every other entry.
+ */
+export function capturePressId(payload: Record<string, unknown>): string | null {
+  const field = payload.field
+  const pressId = payload.pressEventId
+
+  return typeof field === 'object' && field !== null && typeof pressId === 'string' && pressId !== ''
+    ? pressId
+    : null
+}

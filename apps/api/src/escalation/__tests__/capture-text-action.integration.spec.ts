@@ -38,6 +38,7 @@ type DetailBody = {
   }[]
   pinnedFields: { key: string; names: { de: string; en: string }; value: string }[]
   events: {
+    id: string
     type: string
     actorKind: string
     actorName: string | null
@@ -244,6 +245,11 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       // The entry belongs to the office member who pressed the button.
       expect(entry?.actorKind).toBe('user')
       expect(entry?.actorName).toContain('Capture')
+      // The entry names the press, so the history shows it inside the stage
+      // entry (WP-M77-02).
+      const press = body.events.find((event) => event.type === 'work_order_set')
+      expect(press).toBeTruthy()
+      expect(entry?.payload.pressEventId).toBe(press?.id)
     })
 
     it('pins the captured value at the top of the ticket view', async () => {

@@ -619,9 +619,12 @@ export async function dispatchEscalationActions(
         actorUserId: press.actorKind === 'user' ? press.actorUserId : null,
         // `field` names the action and the bare value: the pinned fields at
         // the top of the ticket view read the last value of the action.
+        // `pressEventId` names the event of the press, so the history shows
+        // the text inside the entry of the stage (WP-M77-02).
         payload: {
           text: `${label}: ${value}`,
           field: { ruleKey: row.ruleKey, key: row.key, value },
+          pressEventId: firing.eventId,
         },
       })
 

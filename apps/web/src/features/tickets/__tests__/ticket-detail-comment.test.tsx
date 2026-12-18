@@ -247,3 +247,50 @@ describe('TicketDetailPage — the internal comment', () => {
     expect((entry as HTMLElement).style.backgroundColor).toBe('rgb(69, 10, 10)')
   })
 })
+
+describe('TicketDetailPage history of a captured text', () => {
+  it('shows the captured text inside the entry of the stage (WP-M77-02)', async () => {
+    const pressId = '33333333-3333-4333-8333-333333333333'
+    renderPage({
+      events: [
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          type: 'created',
+          actorKind: 'user',
+          actorName: 'Max Muster',
+          payload: {},
+          createdAt: '2026-11-10T08:00:00.000Z',
+        },
+        {
+          id: pressId,
+          type: 'work_order_set',
+          actorKind: 'user',
+          actorName: 'Max Muster',
+          payload: { fields: [{ key: 'work_order#1#1', value: '0815' }] },
+          createdAt: '2026-11-10T08:10:00.000Z',
+        },
+        {
+          id: '44444444-4444-4444-8444-444444444444',
+          type: 'comment',
+          actorKind: 'user',
+          actorName: 'Max Muster',
+          payload: {
+            text: 'Auftragsnummer: 0815',
+            field: { ruleKey: 'work_order#1', key: 'work_order#1#1', value: '0815' },
+            pressEventId: pressId,
+          },
+          createdAt: '2026-11-10T08:10:01.000Z',
+        },
+      ],
+    })
+
+    const captured = await screen.findByTestId('history-captured-text')
+    expect(captured.textContent).toBe('Auftragsnummer: 0815')
+
+    const history = screen.getByTestId('ticket-history')
+    const row = captured.closest('.flex.gap-3') as HTMLElement
+    expect(within(row).getByText('Auftrag angelegt')).toBeTruthy()
+    // No comment row of its own.
+    expect(within(history).queryByText('Kommentiert')).toBeNull()
+  })
+})
