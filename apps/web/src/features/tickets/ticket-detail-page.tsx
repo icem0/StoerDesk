@@ -41,6 +41,7 @@ import {
   mapHref,
   DEFAULT_INTERNAL_COMMENT_COLOR,
   textOnColor,
+  capturePressId,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
 
@@ -665,9 +666,28 @@ const assignTargets = useQuery({
    */
   const hasInternalEvents = visibleEvents.some((event) => isInternalTicketEvent(event.type))
   const showInternal = showInternalOverride ?? me.data?.user?.historyShowInternal ?? true
-  const historyEvents = showInternal
+  const shownEvents = showInternal
     ? visibleEvents
     : visibleEvents.filter((event) => !isInternalTicketEvent(event.type))
+
+  /**
+   * The text a stage captured („Text erfassen“) stands inside the entry of the
+   * stage that was pressed, not as a comment of its own (WP-M77-02): the entry
+   * of the capture names the event of the press. A capture whose press is not
+   * in the list (an older entry without the reference) stays a row of its own.
+   */
+  const shownIds = new Set(shownEvents.map((event) => event.id))
+  const capturesByPress = new Map<string, (typeof shownEvents)[number][]>()
+  for (const event of shownEvents) {
+    const pressId = capturePressId(event.payload)
+    if (pressId !== null && pressId !== event.id && shownIds.has(pressId)) {
+      capturesByPress.set(pressId, [...(capturesByPress.get(pressId) ?? []), event])
+    }
+  }
+  const historyEvents = shownEvents.filter((event) => {
+    const pressId = capturePressId(event.payload)
+    return pressId === null || pressId === event.id || !shownIds.has(pressId)
+  })
 
   /**
    * The report row of a backdated ticket is a history row like every other: it
@@ -2424,6 +2444,29 @@ const assignTargets = useQuery({
                       </>
                     )
                   })()}
+                  {(capturesByPress.get(event.id) ?? []).map((capture) => {
+                    const captured =
+                      typeof capture.payload.text === 'string' ? capture.payload.text : ''
+                    const internal = isInternalTicketEvent(capture.type)
+                    return captured.trim() === '' ? null : (
+                      <p
+                        key={capture.id}
+                        data-testid="history-captured-text"
+                        className={
+                          internal
+                            ? `mt-2 whitespace-pre-wrap rounded-lg border-l-2 px-3 py-2 text-sm ${textOnColor(internalCommentColor)}`
+                            : 'mt-2 whitespace-pre-wrap rounded-lg border-l-2 border-accent-500/60 bg-slate-800/60 px-3 py-2 text-sm text-slate-200'
+                        }
+                        style={
+                          internal
+                            ? { backgroundColor: internalCommentColor, borderLeftColor: internalCommentColor }
+                            : undefined
+                        }
+                      >
+                        {captured}
+                      </p>
+                    )
+                  })}
                   {ticketNo !== undefined ? (
                     <CommentAttachmentList
                       ticketNo={ticketNo}
