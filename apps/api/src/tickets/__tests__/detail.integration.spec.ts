@@ -101,7 +101,7 @@ describe.skipIf(testDatabase.status === 'unavailable')('ticket detail (integrati
     expect(result.timeline.stoppedAt).toBeNull()
     expect(result.timeline.pause).toBeNull()
     expect(result.pauses).toEqual([])
-    expect(result.timeline.markers).toContainEqual({ type: 'created', at: reportedAt.toISOString() })
+    expect(result.timeline.markers).toContainEqual({ type: 'created', at: reportedAt.toISOString(), status: 'NEW' })
   })
 
   it('answers the address of the object for the way into the map', async () => {
