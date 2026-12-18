@@ -89,6 +89,8 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     const values = (body as { fields?: StageFieldValue[] }).fields ?? []
     // The targets the presser chose for the choosable assignments of the stage.
     const targets = (body as { targets?: StageTargetChoice[] }).targets ?? []
+    // The assignment the presser chose when several hold.
+    const assignment = (body as { assignment?: string }).assignment ?? null
 
     if (!(await mayChooseTargets(request, database, targets))) {
       return reply.code(403).send({ code: 'forbidden', params: {} })
@@ -117,6 +119,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
           values,
           actor.id,
           targets,
+          assignment,
         )
 
         return reply.code(applied.replayed ? 200 : 200).send({ ...applied.ticket, replayed: applied.replayed })
@@ -133,6 +136,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
 
     // The chosen targets belong to the actions of the stage, not to the event.
     delete payload.targets
+    delete payload.assignment
 
     try {
       const { ticket: updated } = await withStageEntry(
@@ -150,6 +154,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
         values,
         actor.id,
         targets,
+        assignment,
       )
 
       return reply.code(200).send(updated)
@@ -335,6 +340,7 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
             parsed.data.fields ?? [],
             actor.id,
             targets,
+            parsed.data.assignment ?? null,
           )
 
           return reply.code(200).send({ fired })

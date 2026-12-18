@@ -79,6 +79,11 @@ export type EscalationFiring = {
    * target of those actions.
    */
   targets?: ReadonlyMap<string, EscalationTarget>
+  /**
+   * The `assign` action the presser chose among several that hold; the other
+   * `assign` actions of the firing do not run.
+   */
+  assignment?: string
 }
 
 export type EscalationActionResult = {
@@ -345,6 +350,9 @@ export async function dispatchEscalationActions(
     .limit(1)
 
   const ticket = ticketRows[0]
+
+  // The first `assign` action that held in this firing (one target per firing).
+  let distributed = false
 
   // The press of the stage (ADR-0087): read once, when an action needs it.
   let press: Press | null = null
@@ -707,6 +715,21 @@ export async function dispatchEscalationActions(
     }
 
     if (row.type === 'assign' || row.type === 'offer') {
+      // Several assignments that hold are a choice of the presser: only the
+      // chosen one runs (owner 2026-12-18).
+      if (firing.assignment !== undefined && row.key !== firing.assignment) {
+        continue
+      }
+
+      // A ticket goes to one target per firing: without a choice (the scan,
+      // the arrival of the ticket) the first assignment that holds runs —
+      // a second one would only overwrite the offer of the first.
+      if (firing.assignment === undefined && distributed) {
+        continue
+      }
+
+      distributed = true
+
       // One action distributes the ticket (WP-M52-05, §7.14): every technician
       // of the target — one technician, a user group or a readiness pool — is
       // asked, and the first who accepts is the technician of the ticket. The

@@ -59,6 +59,11 @@ export type StageEntry = {
   stageKey: string
   rules: StageRule[]
   targets?: ReadonlyMap<string, EscalationTarget>
+  /**
+   * The `assign` action the presser chose among the ones that hold; the other
+   * `assign` actions of the stage do not run.
+   */
+  assignment?: string
 }
 
 /**
@@ -515,12 +520,13 @@ export async function prepareStageEntry(
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
   targets: readonly StageTargetChoice[] = [],
+  assignment: string | null = null,
 ): Promise<StageEntry[]> {
   const stages = buttonStages(await readEscalationStageChain(database)).filter((stage) =>
     stage.reachedBy.some((type) => events.includes(type)),
   )
 
-  return prepareStages(database, ticketId, stages, now, values, userId, targets)
+  return prepareStages(database, ticketId, stages, now, values, userId, targets, assignment)
 }
 
 /**
@@ -571,6 +577,7 @@ async function prepareStages(
   values: readonly StageFieldValue[],
   userId: string | null,
   targets: readonly StageTargetChoice[] = [],
+  assignment: string | null = null,
 ): Promise<StageEntry[]> {
   if (stages.length === 0) {
     return []
@@ -616,8 +623,52 @@ async function prepareStages(
   }
 
   const chosen = await chosenTargets(database, entries, targets)
+  const picked =
+    facts === null ? null : await chosenAssignment(database, entries, facts, assignment)
 
-  return chosen.size === 0 ? entries : entries.map((entry) => ({ ...entry, targets: chosen }))
+  return entries.map((entry) => ({
+    ...entry,
+    ...(chosen.size === 0 ? {} : { targets: chosen }),
+    ...(picked === null ? {} : { assignment: picked }),
+  }))
+}
+
+/**
+ * The assignment of the press (owner 2026-12-18): several `assign` actions of
+ * a stage may hold at once — two shifts overlap, two conditions match. The
+ * ticket view offers them as a choice and only the chosen one runs. The press
+ * names it (`assignment`); without a name it is refused while more than one
+ * holds (`400 assignment_required`), a name that does not hold is refused with
+ * `409 assignment_not_available`. One that holds alone needs no name.
+ */
+async function chosenAssignment(
+  database: Db,
+  entries: readonly StageEntry[],
+  facts: EscalationFacts,
+  assignment: string | null,
+): Promise<string | null> {
+  const ruleKeys = entries.flatMap((entry) => entry.rules.map((rule) => rule.key))
+  const holding = (await readAssignActions(database, ruleKeys)).filter((action) =>
+    evaluateEscalationCondition(withoutTimers(action.condition), facts),
+  )
+
+  if (assignment !== null) {
+    if (!holding.some((action) => action.key === assignment)) {
+      throw new TicketTransitionError(409, 'assignment_not_available', {
+        assignment,
+      })
+    }
+
+    return assignment
+  }
+
+  if (holding.length > 1) {
+    throw new TicketTransitionError(400, 'assignment_required', {
+      assignments: holding.map((action) => action.key),
+    })
+  }
+
+  return null
 }
 
 /**
@@ -690,6 +741,7 @@ export async function fireStageEntry(
         stageKey: entry.stageKey,
         eventId: event.id,
         ...(entry.targets === undefined ? {} : { targets: entry.targets }),
+        ...(entry.assignment === undefined ? {} : { assignment: entry.assignment }),
       },
       facts,
       now,
@@ -718,6 +770,7 @@ export async function withStageEntry<T>(
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
   targets: readonly StageTargetChoice[] = [],
+  assignment: string | null = null,
 ): Promise<T> {
   const entries = await prepareStageEntry(
     database,
@@ -727,6 +780,7 @@ export async function withStageEntry<T>(
     values,
     userId,
     targets,
+    assignment,
   )
   const result = await write()
 
@@ -752,6 +806,7 @@ export async function enterStage(
   values: readonly StageFieldValue[] = [],
   userId: string | null = null,
   targets: readonly StageTargetChoice[] = [],
+  assignment: string | null = null,
 ): Promise<string[]> {
   const stage = buttonStages(await readEscalationStageChain(database)).find(
     (candidate) => candidate.key === stageKey && candidate.reachedBy.length === 0,
@@ -762,7 +817,16 @@ export async function enterStage(
   }
 
   const now = new Date()
-  const [entry] = await prepareStages(database, ticketId, [stage], now, values, userId, targets)
+  const [entry] = await prepareStages(
+    database,
+    ticketId,
+    [stage],
+    now,
+    values,
+    userId,
+    targets,
+    assignment,
+  )
 
   if (entry === undefined) {
     return []
@@ -806,6 +870,7 @@ export async function enterStage(
         stageKey,
         eventId: event.id,
         ...(entry.targets === undefined ? {} : { targets: entry.targets }),
+        ...(entry.assignment === undefined ? {} : { assignment: entry.assignment }),
       },
       facts,
       now,

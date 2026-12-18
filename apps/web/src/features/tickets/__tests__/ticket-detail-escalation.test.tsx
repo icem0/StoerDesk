@@ -331,6 +331,57 @@ describe('TicketDetailPage stage buttons', () => {
     ])
   })
 
+  it('offers several assignments that hold as a choice and sends only the chosen one', async () => {
+    const { writes, bodies } = renderPage('IN_REVIEW', [
+      {
+        key: 'assignment',
+        names: { de: 'Zuweisen', en: 'Assign' },
+        event: null,
+        fields: [],
+        assignments: [
+          {
+            key: 'assignment#1#1',
+            target: { kind: 'pool', id: 'p1', name: 'Bereitschaft Nord' },
+            onCallName: 'Tom Test',
+            choosable: false,
+          },
+          {
+            key: 'assignment#1#2',
+            target: { kind: 'group', id: 'g1', name: 'Werkstatt' },
+            onCallName: null,
+            choosable: true,
+          },
+        ],
+      },
+    ])
+
+    await waitFor(() => expect(screen.getByTestId('ticket-escalation-stages')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('ticket-stage-assignment'))
+
+    await screen.findByText(/Mehrere Zuweisungen treffen zu/)
+
+    // Without a choice the press does not go out.
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+    await waitFor(() =>
+      expect(screen.getByText('Bitte wählen, an wen das Ticket gehen soll.')).toBeTruthy(),
+    )
+    expect(writes).toHaveLength(0)
+
+    fireEvent.click(screen.getByTestId('ticket-stage-assignment-choice-assignment#1#2'))
+    const select = (await screen.findByTestId(
+      'ticket-stage-assignment-assignment#1#2',
+    )) as HTMLSelectElement
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Olga Test' })).toBeTruthy())
+    fireEvent.change(select, { target: { value: 'user:u2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(bodies[0]?.assignment).toBe('assignment#1#2')
+    expect(bodies[0]?.targets).toEqual([
+      { key: 'assignment#1#2', target: { kind: 'user', id: 'u2' } },
+    ])
+  })
+
   it('the confirmation of a milestone stands below its buttons', async () => {
     renderPage('NEW', stages('review', { de: 'Prüfung', en: 'Review' }, ['review_started']))
 
