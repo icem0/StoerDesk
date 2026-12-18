@@ -105,6 +105,8 @@ export function TicketDetailPage() {
    * the target the workflow names.
    */
   const [stageTargets, setStageTargets] = useState<Record<string, string>>({})
+  /** The assignment the presser chose when several hold (key of the action). */
+  const [stageAssignment, setStageAssignment] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<{ id: string; url: string; alt?: string } | null>(
     null,
   )
@@ -301,8 +303,21 @@ const assignTargets = useQuery({
       key: field.key,
       value: (fieldValues[field.key] ?? '').trim(),
     }))
+    // Several assignments hold: the presser chooses one, and only that one
+    // runs (owner 2026-12-18).
+    const severalAssignments = stageAssignmentList.length > 1
+
+    if (severalAssignments && stageAssignment === null) {
+      setLastError(t('detail.errors.assignment_required'))
+      return false
+    }
+
     // The targets the presser chose for the choosable assignments of the stage.
     const targets = stageAssignmentList.flatMap((assignment) => {
+      if (severalAssignments && assignment.key !== stageAssignment) {
+        return []
+      }
+
       const chosen = assignment.choosable ? stageTargets[assignment.key] : undefined
       const target = chosen === undefined ? null : parseAssignTarget(chosen)
 
@@ -315,6 +330,7 @@ const assignTargets = useQuery({
       ...(body ?? {}),
       ...(values.length === 0 ? {} : { fields: values }),
       ...(targets.length === 0 ? {} : { targets }),
+      ...(severalAssignments && stageAssignment !== null ? { assignment: stageAssignment } : {}),
       ...(segment === 'comments' || segment === 'comments/internal'
         ? { clientUuid: crypto.randomUUID() }
         : {}),
@@ -335,6 +351,7 @@ const assignTargets = useQuery({
       setFields({})
       setFieldValues({})
       setStageTargets({})
+      setStageAssignment(null)
       setSelectedStageKey(null)
       setSelectedAction(null)
       return true
@@ -459,6 +476,7 @@ const assignTargets = useQuery({
     setSelectedStageKey(stageKey)
     setFieldValues({})
     setStageTargets({})
+    setStageAssignment(null)
     setSelectedAction(value === '' ? null : value)
   }
 
@@ -730,6 +748,13 @@ const assignTargets = useQuery({
    * empty refuses the press — the panel stays open and the office sees why.
    */
   function guardFields(): boolean {
+    // Several assignments hold: the press waits for the choice of one.
+    if (stageAssignmentList.length > 1 && stageAssignment === null) {
+      setLastError(t('detail.errors.assignment_required'))
+
+      return false
+    }
+
     if (!missingField) {
       return true
     }
@@ -868,105 +893,171 @@ const assignTargets = useQuery({
       return null
     }
 
+    // One assignment holds: it is the target of the press. Several hold (two
+    // shifts overlap, two conditions match): the presser chooses one of them
+    // and only that one runs (owner 2026-12-18).
+    if (stageAssignmentList.length === 1) {
+      const [only] = stageAssignmentList
+
+      return only === undefined ? null : (
+        <div className="mb-3 flex flex-col gap-2" data-testid="ticket-stage-assignments">
+          {renderAssignment(only, true)}
+        </div>
+      )
+    }
+
+    return (
+      <fieldset className="mb-3 flex flex-col gap-2" data-testid="ticket-stage-assignments">
+        <legend className="mb-1 text-xs text-slate-400">
+          {t('detail.assignTarget.choose')}
+        </legend>
+        {stageAssignmentList.map((assignment) => {
+          const selected = stageAssignment === assignment.key
+
+          return (
+            <div
+              key={assignment.key}
+              className={`tile-inner-radius flex flex-col gap-2 border px-3 py-2 ${selected ? 'border-accent-400 bg-slate-800' : 'border-slate-600'}`}
+            >
+              <label className="flex min-h-11 items-center gap-2 text-sm text-slate-200">
+                <input
+                  type="radio"
+                  name="stageAssignment"
+                  className="h-4 w-4"
+                  data-testid={`ticket-stage-assignment-choice-${assignment.key}`}
+                  checked={selected}
+                  onChange={() => setStageAssignment(assignment.key)}
+                />
+                {renderAssignmentLabel(assignment)}
+              </label>
+              {assignment.choosable && selected ? renderAssignment(assignment, false) : null}
+            </div>
+          )
+        })}
+      </fieldset>
+    )
+  }
+
+  type StageAssignmentView = (typeof stageAssignmentList)[number]
+
+  /** The chosen or the configured target of an assignment as `kind:id`. */
+  function assignmentValue(assignment: StageAssignmentView): string {
+    return (
+      stageTargets[assignment.key] ?? `${assignment.target.kind}:${assignment.target.id}`
+    )
+  }
+
+  /**
+   * The line of an assignment: „Anbieten an“ for a pool or a group,
+   * „Zuweisen an“ for a technician, the name of the target and the shift of
+   * the configured pool.
+   */
+  function renderAssignmentLabel(assignment: StageAssignmentView): ReactNode {
+    const configured = `${assignment.target.kind}:${assignment.target.id}`
+    const value = assignmentValue(assignment)
+    const target = parseAssignTarget(value)
+    const kind = target?.kind ?? assignment.target.kind
+    const verb = t(kind === 'user' ? 'detail.assignTarget.assignTo' : 'detail.assignTarget.offerTo')
+    // The shift of the configured pool: a chosen other target has none to show.
+    const shift =
+      value !== configured || assignment.target.kind !== 'pool'
+        ? null
+        : assignment.onCallName === null
+          ? t('detail.assignTarget.noShift')
+          : t('detail.assignTarget.onCall', { name: assignment.onCallName })
+    const list = assignTargets.data
+    const chosenName =
+      value === configured
+        ? assignment.target.name
+        : ([...(list?.pools ?? []), ...(list?.groups ?? []), ...(list?.users ?? [])].find(
+            (entry) => entry.id === target?.id,
+          )?.name ?? '')
+    const name = chosenName === '' ? t('detail.assignTarget.gone') : chosenName
+
+    return (
+      <span>
+        <span className="text-slate-400">{verb}: </span>
+        {t(`detail.assignTarget.kinds.${kind}`)} „{name}“
+        {shift === null ? null : <span className="text-slate-400"> · {shift}</span>}
+      </span>
+    )
+  }
+
+  /**
+   * An assignment: its line, and for a choosable one the select of the
+   * targets of the installation, preselected with the target of the workflow.
+   */
+  function renderAssignment(assignment: StageAssignmentView, withLabel: boolean): ReactNode {
+    if (!assignment.choosable) {
+      return (
+        <p
+          key={assignment.key}
+          className="text-sm text-slate-200"
+          data-testid={`ticket-stage-assignment-${assignment.key}`}
+        >
+          {renderAssignmentLabel(assignment)}
+        </p>
+      )
+    }
+
+    const configured = `${assignment.target.kind}:${assignment.target.id}`
+    const value = assignmentValue(assignment)
     const targets = assignTargets.data
     const pools = targets?.pools ?? []
     const groups = targets?.groups ?? []
     const users = targets?.users ?? []
+    const name =
+      assignment.target.name === '' ? t('detail.assignTarget.gone') : assignment.target.name
 
     return (
-      <div className="mb-3 flex flex-col gap-2" data-testid="ticket-stage-assignments">
-        {stageAssignmentList.map((assignment) => {
-          const configured = `${assignment.target.kind}:${assignment.target.id}`
-          const value = stageTargets[assignment.key] ?? configured
-          const kind = parseAssignTarget(value)?.kind ?? assignment.target.kind
-          const verb = t(
-            kind === 'user' ? 'detail.assignTarget.assignTo' : 'detail.assignTarget.offerTo',
-          )
-          // The shift of the configured pool: a chosen other target has none
-          // to show.
-          const shift =
-            value !== configured || assignment.target.kind !== 'pool'
-              ? null
-              : assignment.onCallName === null
-                ? t('detail.assignTarget.noShift')
-                : t('detail.assignTarget.onCall', { name: assignment.onCallName })
-          const name =
-            assignment.target.name === ''
-              ? t('detail.assignTarget.gone')
-              : assignment.target.name
-
-          if (!assignment.choosable) {
-            return (
-              <p
-                key={assignment.key}
-                className="text-sm text-slate-200"
-                data-testid={`ticket-stage-assignment-${assignment.key}`}
-              >
-                <span className="text-slate-400">{verb}: </span>
-                {t(`detail.assignTarget.kinds.${assignment.target.kind}`)} „{name}“
-                {shift === null ? null : <span className="text-slate-400"> · {shift}</span>}
-              </p>
-            )
+      <label key={assignment.key} className="flex w-full flex-col gap-1 text-xs text-slate-400 sm:w-96">
+        {withLabel ? renderAssignmentLabel(assignment) : null}
+        <select
+          data-testid={`ticket-stage-assignment-${assignment.key}`}
+          aria-label={t('detail.assignTarget.label')}
+          className="rounded border border-slate-600 bg-slate-800/90 px-2 py-1.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none min-h-11"
+          value={value}
+          onChange={(event) =>
+            setStageTargets({ ...stageTargets, [assignment.key]: event.target.value })
           }
-
-          return (
-            <label
-              key={assignment.key}
-              className="flex w-full flex-col gap-1 text-xs text-slate-400 sm:w-96"
-            >
-              <span>
-                {verb}
-                {shift === null ? null : ` · ${shift}`}
-              </span>
-              <select
-                data-testid={`ticket-stage-assignment-${assignment.key}`}
-                className="rounded border border-slate-600 bg-slate-800/90 px-2 py-1.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none min-h-11"
-                value={value}
-                onChange={(event) =>
-                  setStageTargets({ ...stageTargets, [assignment.key]: event.target.value })
-                }
-              >
-                {/* The target of the workflow stays selectable while the list
-                    of the installation loads. */}
-                {[...pools, ...groups, ...users].some(
-                  (entry) => entry.id === assignment.target.id,
-                ) ? null : (
-                  <option value={configured}>{name}</option>
-                )}
-                {pools.length > 0 ? (
-                  <optgroup label={t('detail.assignTarget.pools')}>
-                    {pools.map((entry) => (
-                      <option key={entry.id} value={`pool:${entry.id}`}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {groups.length > 0 ? (
-                  <optgroup label={t('detail.assignTarget.groups')}>
-                    {groups.map((entry) => (
-                      <option key={entry.id} value={`group:${entry.id}`}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {users.length > 0 ? (
-                  <optgroup label={t('detail.assignTarget.users')}>
-                    {users.map((entry) => (
-                      <option key={entry.id} value={`user:${entry.id}`}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
-            </label>
-          )
-        })}
-      </div>
+        >
+          {/* The target of the workflow stays selectable while the list of the
+              installation loads. */}
+          {[...pools, ...groups, ...users].some((entry) => entry.id === assignment.target.id) ? null : (
+            <option value={configured}>{name}</option>
+          )}
+          {pools.length > 0 ? (
+            <optgroup label={t('detail.assignTarget.pools')}>
+              {pools.map((entry) => (
+                <option key={entry.id} value={`pool:${entry.id}`}>
+                  {entry.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {groups.length > 0 ? (
+            <optgroup label={t('detail.assignTarget.groups')}>
+              {groups.map((entry) => (
+                <option key={entry.id} value={`group:${entry.id}`}>
+                  {entry.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {users.length > 0 ? (
+            <optgroup label={t('detail.assignTarget.users')}>
+              {users.map((entry) => (
+                <option key={entry.id} value={`user:${entry.id}`}>
+                  {entry.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </select>
+      </label>
     )
   }
+
 
   function renderEventPanel(): ReactNode {
     switch (selectedAction) {

@@ -13,6 +13,7 @@ import * as schema from '../../db/schema'
 import { seedEscalation } from '../../db/seed-escalation'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
+import { evaluateTicketEscalations } from '../../tickets/escalation'
 
 /**
  * The target of the assignment of a stage (owner 2026-12-17): the ticket view
@@ -272,6 +273,29 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         [GROUP_ACTION, true],
       ])
 
+      // Both hold: the press without a choice is refused, a press with a
+      // choice hands the ticket to the chosen target alone (owner 2026-12-18).
+      const both = await newTicket()
+      const unchosen = await pressStage(both.ticketNo, {})
+
+      expect(unchosen.statusCode).toBe(400)
+      expect(unchosen.json<{ code?: string }>().code).toBe('assignment_required')
+
+      const chosen = await pressStage(both.ticketNo, { assignment: POOL_ACTION })
+
+      expect(chosen.statusCode, chosen.body).toBe(200)
+
+      const notes = (
+        await db
+          .select({ type: ticketEvents.type, payload: ticketEvents.payload })
+          .from(ticketEvents)
+          .where(eq(ticketEvents.ticketId, both.id))
+      ).filter((event) => event.type === 'escalation_note')
+
+      expect(notes.map((event) => (event.payload as { target?: unknown }).target)).toEqual([
+        { kind: 'pool', id: poolId },
+      ])
+
       // The pool action no longer runs here; only the group one.
       await db
         .update(escalationActions)
@@ -338,6 +362,61 @@ describe.skipIf(testDatabase.status === 'unavailable')(
 
       expect(gone.statusCode).toBe(400)
       expect(gone.json<{ code?: string }>().code).toBe('invalid_target')
+    })
+
+    it('refuses a chosen assignment that does not hold', async () => {
+      const { ticketNo } = await newTicket()
+      const pressed = await pressStage(ticketNo, { assignment: POOL_ACTION })
+
+      expect(pressed.statusCode).toBe(409)
+      expect(pressed.json<{ code?: string }>().code).toBe('assignment_not_available')
+    })
+
+    it('hands a new ticket to one target only when two assignments hold at arrival', async () => {
+      await db
+        .update(schema.escalationRules)
+        .set({ condition: { all: [] }, active: true })
+        .where(eq(schema.escalationRules.key, 'new#1'))
+      await db.insert(escalationActions).values([
+        {
+          key: 'new#1#8',
+          ruleKey: 'new#1',
+          type: 'assign',
+          config: { target: { kind: 'pool', id: poolId } },
+          condition: { all: [] },
+          position: 8,
+          active: true,
+        },
+        {
+          key: 'new#1#9',
+          ruleKey: 'new#1',
+          type: 'assign',
+          config: { target: { kind: 'group', id: groupId } },
+          condition: { all: [] },
+          position: 9,
+          active: true,
+        },
+      ])
+
+      const ticket = await newTicket()
+
+      await evaluateTicketEscalations(db, ticket.id)
+
+      const notes = (
+        await db
+          .select({ type: ticketEvents.type, payload: ticketEvents.payload })
+          .from(ticketEvents)
+          .where(eq(ticketEvents.ticketId, ticket.id))
+      ).filter((event) => event.type === 'escalation_note' && (event.payload as { target?: unknown }).target !== undefined)
+
+      expect(notes.map((event) => (event.payload as { target?: unknown }).target)).toEqual([
+        { kind: 'pool', id: poolId },
+      ])
+
+      await db
+        .update(escalationActions)
+        .set({ active: false })
+        .where(eq(escalationActions.ruleKey, 'new#1'))
     })
 
     it('lets only a user with the right to assign choose the target', async () => {

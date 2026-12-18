@@ -610,6 +610,12 @@ export const stageFieldsBodySchema = z
      * stage. An action without a choice keeps its configured target.
      */
     targets: z.array(stageTargetChoiceSchema).max(20).optional(),
+    /**
+     * The `assign` action the presser chose when several of them hold at once
+     * (e.g. two shifts overlap): only this one runs. Required when more than
+     * one `assign` action of the stage holds.
+     */
+    assignment: z.string().regex(escalationActionKeyPattern).optional(),
   })
   .strict()
 

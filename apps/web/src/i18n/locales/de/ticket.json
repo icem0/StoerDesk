@@ -463,6 +463,7 @@
       "groups": "Benutzergruppen",
       "users": "Techniker",
       "empty": "Keine Ziele vorhanden. Bitte einen Bereitschaftspool, eine Benutzergruppe oder einen Techniker anlegen.",
+      "choose": "Mehrere Zuweisungen treffen zu, bitte eine wählen:",
       "offerTo": "Anbieten an",
       "assignTo": "Zuweisen an",
       "kinds": {
@@ -488,6 +489,8 @@
       "deleteFailed": "Die Meldung konnte nicht gelöscht werden.",
       "fieldRequired": "Bitte zuerst die Pflichtfelder ausfüllen.",
       "field_required": "Das Pflichtfeld der Stufe muss ausgefüllt werden.",
+      "assignment_required": "Bitte wählen, an wen das Ticket gehen soll.",
+      "assignment_not_available": "Diese Zuweisung ist gerade nicht möglich. Bitte die Ansicht neu laden.",
       "deleteConfirmMismatch": "Bitte die Vorgangsnummer zur Bestätigung erneut eingeben.",
       "ticket_not_cancelled": "Diese Meldung ist nicht storniert und kann nicht gelöscht werden. Bitte zuerst stornieren.",
       "ticket_delete_audit_trigger": "Die Datenbank blockiert das Löschen (Audit-Sperre). Bitte migrieren Sie die Datenbank (Migration 0017).",

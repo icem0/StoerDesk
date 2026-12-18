@@ -463,6 +463,7 @@
       "groups": "User groups",
       "users": "Technicians",
       "empty": "No targets available. Please create a readiness pool, a user group or a technician.",
+      "choose": "Several assignments apply, please choose one:",
       "offerTo": "Offer to",
       "assignTo": "Assign to",
       "kinds": {
@@ -488,6 +489,8 @@
       "deleteFailed": "The ticket could not be deleted.",
       "fieldRequired": "Please complete the required fields first.",
       "field_required": "The required field of the stage must be filled in.",
+      "assignment_required": "Please choose where the ticket should go.",
+      "assignment_not_available": "This assignment is not possible right now. Please reload the view.",
       "deleteConfirmMismatch": "To confirm the deletion, type the ticket number again.",
       "ticket_not_cancelled": "This report is not cancelled and cannot be deleted. Cancel it first.",
       "ticket_delete_audit_trigger": "The database blocks deletion (audit trigger). Please migrate the database (migration 0017).",
