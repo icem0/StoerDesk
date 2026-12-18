@@ -536,6 +536,7 @@
         },
         "target": "Ziel",
         "targetAssigned": "Der zugewiesene Techniker des Tickets — der Techniker, dem die Eskalation das Ticket zugewiesen hat, und der Techniker, der es nach einem Angebot selbst angenommen hat.",
+        "targetChoosable": "Ziel beim Auslösen wählbar",
         "targetEmpty": "kein Ziel gewählt",
         "targetChannels": "Kein Ziel — Rundsendung an die Kanäle der Installation",
         "priority": "Wichtigkeit",

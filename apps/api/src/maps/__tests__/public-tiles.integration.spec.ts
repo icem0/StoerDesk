@@ -287,8 +287,15 @@ describe.skipIf(testDatabase.status === 'unavailable')(
       const capability = await capabilityOf(statusToken)
       const center = mapTileOf(LATITUDE, LONGITUDE, ZOOM)
 
-      // A forged capability: the signature of another secret.
-      const forged = capability.slice(0, -1) + (capability.endsWith('a') ? 'b' : 'a')
+      // A forged capability: the signature of another secret. Flipping the
+      // last character of the base64url signature is no forgery: its low bits
+      // are padding, so a few flips decode to the same signature.
+      const [capabilityTicketId = '', capabilityDeadline = '0'] = capability.split('.')
+      const forged = tileCapabilityFor(
+        capabilityTicketId,
+        new Date(Number(capabilityDeadline)),
+        `${SECRET}-other`,
+      )
 
       const forgedAnswer = await app.inject({
         method: 'GET',

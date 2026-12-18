@@ -266,7 +266,12 @@ export async function getTicketDetail(
 
       return (await readReachableStages(database))
         .filter((stage) => visible.has(stage.key))
-        .map((stage) => ({ ...stage, fields: visible.get(stage.key) ?? [] }))
+        .map((stage) => ({
+          ...stage,
+          fields: visible.get(stage.key)?.fields ?? [],
+          // The assignments of the press: the ticket view names their targets.
+          assignments: visible.get(stage.key)?.assignments ?? [],
+        }))
     })(),
     // The pinned fields („Anpinnen“): the last captured value of each pinned
     // action `capture_text` stands at the top of the ticket view.

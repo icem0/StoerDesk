@@ -591,9 +591,25 @@ export const stageFieldValuesSchema = z.array(stageFieldValueSchema).max(10)
  * client and answers `400 invalid_request` instead of entering the stage with
  * the values lost.
  */
+/**
+ * The target the presser chose for an `assign` action of the stage whose
+ * target is choosable (`choosable`): the key of the action and the target.
+ */
+export const stageTargetChoiceSchema = z.object({
+  key: z.string().regex(escalationActionKeyPattern),
+  target: escalationTargetSchema,
+})
+
+export type StageTargetChoice = z.infer<typeof stageTargetChoiceSchema>
+
 export const stageFieldsBodySchema = z
   .object({
     fields: stageFieldValuesSchema.optional(),
+    /**
+     * The targets the presser chose for the choosable `assign` actions of the
+     * stage. An action without a choice keeps its configured target.
+     */
+    targets: z.array(stageTargetChoiceSchema).max(20).optional(),
   })
   .strict()
 
@@ -714,6 +730,13 @@ const escalationActionUnion = z.discriminatedUnion('type', [
      * The technician always has to accept (WP-M52-05).
      */
     target: escalationTargetSchema,
+    /**
+     * „Ziel beim Auslösen wählbar“: `true` — the colleague who presses the
+     * stage sees the target and may choose another readiness pool, user group
+     * or technician; the configured target is the preselection. Absent or
+     * `false` — the press shows the target and hands the ticket to it.
+     */
+    choosable: z.boolean().optional(),
     condition: escalationConditionSchema,
   }),
   z.object({

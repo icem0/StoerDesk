@@ -11,9 +11,11 @@ import {
   stageFieldsBodySchema,
   ticketNoSchema,
   type StageFieldValue,
+  type StageTargetChoice,
 } from '@stoerdesk/shared'
+import type { FastifyRequest } from 'fastify'
 
-import { requirePermission } from '../auth/requirePermission'
+import { effectivePermissions, requirePermission } from '../auth/requirePermission'
 import type { Database } from '../db/client'
 import { ticketEvents, tickets } from '../db/schema'
 import { offerTicket } from '../oncall/coupling'
@@ -85,6 +87,12 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     // The values of the fields of the stage (ADR-0087): the press of a stage
     // carries them and the dispatcher writes them into the history.
     const values = (body as { fields?: StageFieldValue[] }).fields ?? []
+    // The targets the presser chose for the choosable assignments of the stage.
+    const targets = (body as { targets?: StageTargetChoice[] }).targets ?? []
+
+    if (!(await mayChooseTargets(request, database, targets))) {
+      return reply.code(403).send({ code: 'forbidden', params: {} })
+    }
 
     // With a clientUuid the action is idempotent: replay short-circuits through
     // `applyInternalAction`, which shares the receipt with the client outbox.
@@ -108,6 +116,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
             }),
           values,
           actor.id,
+          targets,
         )
 
         return reply.code(applied.replayed ? 200 : 200).send({ ...applied.ticket, replayed: applied.replayed })
@@ -121,6 +130,9 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
     }
 
     const payload: Record<string, unknown> = Object.assign({}, body) as Record<string, unknown>
+
+    // The chosen targets belong to the actions of the stage, not to the event.
+    delete payload.targets
 
     try {
       const { ticket: updated } = await withStageEntry(
@@ -137,6 +149,7 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
           }),
         values,
         actor.id,
+        targets,
       )
 
       return reply.code(200).send(updated)
@@ -148,6 +161,24 @@ function makeHandler(event: string, bodySchema?: z.ZodTypeAny, action?: RouteDef
       throw error
     }
   }
+}
+
+/**
+ * A press that chooses the target of an assignment (`targets`) assigns the
+ * ticket: it needs the right `ticket.assign` like the manual assignment.
+ */
+async function mayChooseTargets(
+  request: FastifyRequest,
+  database: Db,
+  targets: readonly StageTargetChoice[],
+): Promise<boolean> {
+  if (targets.length === 0) {
+    return true
+  }
+
+  const held = await effectivePermissions(request, database)
+
+  return held.includes(PERMISSIONS.ticket.assign as PermissionKey)
 }
 
 export type WorkflowRoutesOptions = {
@@ -290,6 +321,12 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
           return reply.code(404).send({ code: 'ticket_not_found', params: { ticketNo: request.params.ticketNo } })
         }
 
+        const targets = parsed.data.targets ?? []
+
+        if (!(await mayChooseTargets(request, database, targets))) {
+          return reply.code(403).send({ code: 'forbidden', params: {} })
+        }
+
         try {
           const fired = await enterStage(
             database,
@@ -297,6 +334,7 @@ export const workflowRoutes = fp<WorkflowRoutesOptions>(
             request.params.stageKey,
             parsed.data.fields ?? [],
             actor.id,
+            targets,
           )
 
           return reply.code(200).send({ fired })

@@ -462,7 +462,17 @@
       "pools": "Bereitschaftspools",
       "groups": "Benutzergruppen",
       "users": "Techniker",
-      "empty": "Keine Ziele vorhanden. Bitte einen Bereitschaftspool, eine Benutzergruppe oder einen Techniker anlegen."
+      "empty": "Keine Ziele vorhanden. Bitte einen Bereitschaftspool, eine Benutzergruppe oder einen Techniker anlegen.",
+      "offerTo": "Anbieten an",
+      "assignTo": "Zuweisen an",
+      "kinds": {
+        "pool": "Bereitschaftspool",
+        "group": "Benutzergruppe",
+        "user": "Techniker"
+      },
+      "onCall": "in Schicht: {{name}}",
+      "noShift": "keine Schicht besetzt",
+      "gone": "Ziel existiert nicht mehr"
     },
     "errors": {
       "notFound": "Meldung nicht gefunden.",

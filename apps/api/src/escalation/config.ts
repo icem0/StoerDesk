@@ -108,7 +108,11 @@ function actionConfig(action: EscalationActionConfig): Record<string, unknown> {
         ...(action.pinned === true ? { pinned: true } : {}),
       }
     case 'assign':
-      return { target: { kind: action.target.kind, id: action.target.id } }
+      // „Ziel beim Auslösen wählbar“: the presser may choose another target.
+      return {
+        target: { kind: action.target.kind, id: action.target.id },
+        ...(action.choosable === true ? { choosable: true } : {}),
+      }
     case 'request_location':
       // „Standort teilen“ (ADR-0089, §20.2, WP-M71-08): the presser shares his
       // own position — the action names the way of the share and, for a
