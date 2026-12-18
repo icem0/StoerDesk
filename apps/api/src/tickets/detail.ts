@@ -26,6 +26,7 @@ import {
   users,
 } from '../db/schema'
 import { isClosedTicketStatus } from './status-service'
+import { statusMarkersOf } from './timeline-markers'
 
 /**
  * Ticket detail (`PLAN.md` §6/§7, WP-M2-18a).
@@ -228,13 +229,6 @@ export async function getTicketDetail(
   const stoppedAt = ticketRow.acknowledgedAt ??
     (terminal ? (ticketRow.closedAt ?? ticketRow.updatedAt) : null)
   const openPause = pauses.find((pause) => pause.endedAt === null) ?? null
-  const markerTypes = new Set([
-    'created',
-    'review_started',
-    'work_order_set',
-    'accepted',
-    'acknowledged',
-  ])
   const timeline = computeTicketTimeline({
     reportedAt: ticketRow.reportedAt,
     deadlineAt: ticketRow.deadlineAt,
@@ -252,9 +246,9 @@ export async function getTicketDetail(
             reason: openPause.reason,
             startedAt: openPause.startedAt.toISOString(),
           },
-      markers: events
-        .filter((event) => markerTypes.has(event.type))
-        .map((event) => ({ type: event.type, at: event.createdAt.toISOString() })),
+      // The milestones are the changes of the status, each with the new
+      // status, so the web draws the dot in the colour of that status.
+      markers: statusMarkersOf(events),
     },
     // The request for a position of a colleague and — while the visibility
     // lasts — the position itself (§20.5, §20.7, ADR-0089). The customer views
