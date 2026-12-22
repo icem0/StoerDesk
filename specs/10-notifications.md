@@ -105,6 +105,11 @@ proof — otherwise the first code could never be sent. The administration repor
 `verified: boolean` next to `enabled`; a channel with usable settings but no
 proof is *unverified*, never *configured*.
 
+The mailbox follows the same rule (ADR-0077): only a successful test send of the
+administration verifies it. Until then nothing is sent over it — no outbox row, no
+confirmation code of a user (`channel_not_configured`) and no mail of the customer
+portal (`specs/19-customer-portal.md` §19.13).
+
 ## 11.3 The accounts of the users
 
 `notification_accounts` holds the link between a user and a channel:

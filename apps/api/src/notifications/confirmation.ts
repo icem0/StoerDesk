@@ -5,7 +5,13 @@ import { t, type ServerLocale } from '@stoerdesk/shared'
 import type { Env } from '../config/env'
 import type { Database } from '../db/client'
 import { notificationAccounts, pushSubscriptions, settings } from '../db/schema'
-import { readEffectiveChannel, readWebPushConfiguration, type EffectiveChannel } from './config'
+import { readMailbox } from '../customers/mail'
+import {
+  readEffectiveChannel,
+  readEmailChannelConfiguration,
+  readWebPushConfiguration,
+  type EffectiveChannel,
+} from './config'
 import { effectiveNtfyConfig } from './verification'
 import { sendNtfyNotification } from './channels/ntfy'
 import { sendTelegramNotification } from './channels/telegram'
@@ -238,28 +244,22 @@ async function sendCodeOverChannel(
     }
 
     case 'email': {
-      const effective = await readEffectiveChannel(database, env, 'email')
-      const from = effective.config.from ?? ''
-      const port = Number(effective.config.port ?? '')
-
-      if (from === '') {
+      // The gate (ADR-0077): a mailbox that no test send has verified sends no code.
+      if (!(await readEmailChannelConfiguration(database, env)).enabled) {
         throw new ConfirmationError(
           'channel_not_configured',
-          'email has no sender address',
+          'the mailbox is not set up, switched off or not verified',
         )
       }
 
+      // The one reader of the mailbox (ADR-0069 §4): it knows SMTP and Microsoft 365.
+      const mailbox = await readMailbox(database, env)
       const { readLegalMailFooter } = await import('../settings/legal-footer.js')
       await sendEmailNotification(
         {
+          ...mailbox.config,
           to: [account.externalId],
           footer: await readLegalMailFooter(database),
-          host: effective.config.host ?? '',
-          port: Number.isFinite(port) ? port : 587,
-          secure: (effective.config.secure ?? 'false') === 'true',
-          user: effective.config.user ?? '',
-          password: effective.secret,
-          from,
         },
         message,
         '',

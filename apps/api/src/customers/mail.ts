@@ -22,12 +22,13 @@ type Db = Database['database']
 /** The effective mailbox of the instance — the row wins over the environment. */
 export interface Mailbox {
   config: EmailConfig
-  /** `true` when the mailbox can send a mail at all. */
+  /** `true` when the mailbox can send a mail at all and a test send verified it (ADR-0077). */
   available: boolean
   /**
    * `true` when the mailbox is **cleanly set up** (`specs/19-customer-portal.md`
    * §19.13, ADR-0062): the channel exists, it is enabled, the host is set, the
-   * sender is an address and the login is complete. The registration of a
+   * sender is an address, the login is complete and a test send verified the
+   * mailbox (ADR-0077). The registration of a
    * customer needs it — a mailbox that cannot deliver cannot confirm an
    * account.
    */
@@ -104,6 +105,11 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
     }
   }
 
+  // The gate of ADR-0077: a mailbox that no test send has verified sends nothing.
+  if (!effective.verified) {
+    reasons.push('not_verified')
+  }
+
   if (from === '') {
     reasons.push('sender_missing')
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) {
@@ -112,7 +118,7 @@ export async function readMailbox(database: Db, env: Env): Promise<Mailbox> {
 
   return {
     config,
-    available: emailUsable(settings, effective.secret),
+    available: emailUsable(settings, effective.secret) && effective.verified,
     ready: reasons.length === 0,
     reasons,
   }

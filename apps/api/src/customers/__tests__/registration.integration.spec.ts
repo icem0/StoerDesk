@@ -14,6 +14,8 @@ import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
 import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
 import { SUSPICION_MAX } from '../../tickets/spam'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
+import { loadEnv } from '../../config/env'
 
 /** The account key of the throttle (ADR-0086) — the hash the route writes. */
 const accountKey = (email: string) => createHash('sha256').update(email).digest('hex')
@@ -90,6 +92,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         label: 'SMTP',
         config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
       })
+      // The gate (ADR-0077): only a tested mailbox sends.
+      await verifyMailbox(db, loadEnv({}))
     }
 
     /**

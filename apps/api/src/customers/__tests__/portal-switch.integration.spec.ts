@@ -11,6 +11,8 @@ import * as schema from '../../db/schema'
 import { seedRbac } from '../../db/seed-rbac'
 import { buildServer } from '../../index'
 import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
+import { loadEnv } from '../../config/env'
 
 const testDatabase = await openTestDatabase()
 
@@ -185,6 +187,18 @@ describe.skipIf(testDatabase.status === 'unavailable')(
           config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
         })
         .onConflictDoNothing()
+
+      // The gate (ADR-0077): a complete mailbox without a test send is not ready.
+      const untested = await app.inject({
+        method: 'GET',
+        url: '/api/v1/settings/customers',
+        headers: { cookie: adminCookie },
+      })
+
+      expect((untested.json() as PortalAnswer).mailReasons).toEqual(['not_verified'])
+      expect((await switchPortal(true, true)).statusCode).toBe(422)
+
+      await verifyMailbox(db, loadEnv({}))
 
       const answer = await app.inject({
         method: 'GET',

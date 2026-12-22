@@ -14,6 +14,8 @@ import { generateQrToken } from '../../objects/qr'
 import { buildServer } from '../../index'
 import { createPendingCustomer } from '../registration'
 import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
+import { loadEnv } from '../../config/env'
 
 /** The registration that starts at the QR code (ADR-0082 §1, §2, WP-M57-01). */
 
@@ -67,6 +69,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         label: 'SMTP',
         config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
       })
+      // The gate (ADR-0077): only a tested mailbox sends.
+      await verifyMailbox(db, loadEnv({}))
       await db.insert(settings).values([
         { key: 'customer.portal_enabled', value: true },
         { key: 'customer.registration_enabled', value: true },

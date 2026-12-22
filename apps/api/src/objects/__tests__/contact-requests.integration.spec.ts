@@ -19,6 +19,8 @@ import { generateQrToken } from '../qr'
 import { buildServer } from '../../index'
 import { approveContactRequest, contactMatchState, proposeContactChange } from '../contact-requests'
 import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
+import { loadEnv } from '../../config/env'
 
 /** „Ich bin der neue Ansprechpartner“ (ADR-0082 §4–§6, WP-M57-03). */
 
@@ -91,6 +93,8 @@ describe.skipIf(testDatabase.status === 'unavailable')('the new Ansprechpartner 
       label: 'SMTP',
       config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
     })
+    // The gate (ADR-0077): only a tested mailbox sends.
+    await verifyMailbox(db, loadEnv({}))
     await db.insert(settings).values([
       { key: 'customer.portal_enabled', value: true },
       { key: 'customer.registration_enabled', value: true },
