@@ -129,7 +129,8 @@
     "section": {
       "brand": "Brand",
       "colors": "Colours",
-      "ticket": "Ticket view"
+      "ticket": "Ticket view",
+      "readability": "Readability"
     },
     "gradient": {
       "none": "No gradient",
@@ -148,6 +149,24 @@
       "pick": "Pick colour {{color}}",
       "kind": "Kind",
       "angle": "Direction"
+    },
+    "hintReadability": "How well the text can be read with the chosen colours, separately for the dark and the light theme. The number is the contrast between text and surface (1:1 to 21:1): from 7:1 \"Very good\", from 4.5:1 \"Good\", from 3:1 \"Limited\" (only large text reads well), below that \"Poor\". The overall rating is the weakest place. Background colour and gradient act on \"Text on background\", the frame colour on the tiles, the accent colour on \"Links and active menu\" and \"Text on buttons\". The rating changes at once while you pick and does not prevent saving.",
+    "readability": {
+      "overall": "Overall rating",
+      "grade": {
+        "veryGood": "Very good",
+        "good": "Good",
+        "limited": "Limited",
+        "poor": "Poor"
+      },
+      "check": {
+        "textOnPage": "Text on background",
+        "textOnPanel": "Text on tiles",
+        "mutedOnPanel": "Secondary text on tiles",
+        "accentText": "Links and active menu",
+        "button": "Text on buttons",
+        "internalComment": "Internal comment"
+      }
     }
   },
   "auth": {

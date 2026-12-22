@@ -10,6 +10,7 @@ import { isInternalTicketEvent } from '@stoerdesk/shared'
 import type { MeResponse } from '@stoerdesk/shared'
 
 import { apiBaseUrl, apiFetch, ApiError } from '../../lib/api'
+import { inkOnColor } from '../../lib/readability'
 import { useMe, usePermission } from '../../auth/usePermission'
 import { useFaultCatalog } from './use-fault-catalog'
 import { useInternalActions } from './use-internal-actions'
@@ -40,7 +41,6 @@ import {
   isHistoryReasonKey,
   mapHref,
   DEFAULT_INTERNAL_COMMENT_COLOR,
-  textOnColor,
   capturePressId,
   type AssignTargetsResponse,
 } from './ticket-detail-helpers'
@@ -1686,12 +1686,13 @@ const assignTargets = useQuery({
               internalComment
                 ? {
                     backgroundColor: internalCommentColor,
+                    color: inkOnColor(internalCommentColor),
                     borderLeftColor: internalCommentColor,
                   }
                 : undefined
             }
           >
-            <span className={internalComment ? textOnColor(internalCommentColor) : 'text-slate-200'}>
+            <span className={internalComment ? undefined : 'text-slate-200'}>
               {fields.commentText ?? ''}
             </span>
           </p>
@@ -2201,7 +2202,7 @@ const assignTargets = useQuery({
             className="tile-inner-radius min-h-24 w-full resize-y border border-slate-600 bg-slate-950/40 px-3.5 py-3 text-base leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 sm:text-sm"
             style={
               internalComment
-                ? { backgroundColor: internalCommentColor, borderColor: internalCommentColor }
+                ? { backgroundColor: internalCommentColor, color: inkOnColor(internalCommentColor), borderColor: internalCommentColor }
                 : undefined
             }
             rows={3}
@@ -2403,7 +2404,7 @@ const assignTargets = useQuery({
                           <p
                             className={
                               event.type === 'internal_comment'
-                                ? `mt-2 whitespace-pre-wrap rounded-lg border-l-2 px-3 py-2 text-sm ${textOnColor(internalCommentColor)}`
+                                ? 'mt-2 whitespace-pre-wrap rounded-lg border-l-2 px-3 py-2 text-sm'
                                 : event.type === 'comment' || event.type === 'escalation_set'
                                   ? 'mt-2 whitespace-pre-wrap rounded-lg border-l-2 border-accent-500/60 bg-slate-800/60 px-3 py-2 text-sm text-slate-200'
                                   : 'mt-1 text-xs text-slate-400'
@@ -2412,6 +2413,7 @@ const assignTargets = useQuery({
                               event.type === 'internal_comment'
                                 ? {
                                     backgroundColor: internalCommentColor,
+                                    color: inkOnColor(internalCommentColor),
                                     borderLeftColor: internalCommentColor,
                                   }
                                 : undefined
@@ -2454,12 +2456,12 @@ const assignTargets = useQuery({
                         data-testid="history-captured-text"
                         className={
                           internal
-                            ? `mt-2 whitespace-pre-wrap rounded-lg border-l-2 px-3 py-2 text-sm ${textOnColor(internalCommentColor)}`
+                            ? 'mt-2 whitespace-pre-wrap rounded-lg border-l-2 px-3 py-2 text-sm'
                             : 'mt-2 whitespace-pre-wrap rounded-lg border-l-2 border-accent-500/60 bg-slate-800/60 px-3 py-2 text-sm text-slate-200'
                         }
                         style={
                           internal
-                            ? { backgroundColor: internalCommentColor, borderLeftColor: internalCommentColor }
+                            ? { backgroundColor: internalCommentColor, color: inkOnColor(internalCommentColor), borderLeftColor: internalCommentColor }
                             : undefined
                         }
                       >

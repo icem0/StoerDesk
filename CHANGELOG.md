@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **„Darstellung“ bewertet die Lesbarkeit der Farben (WP-M78-01).** Die neue Kachel „Lesbarkeit“ zeigt für das dunkle und das helle Design, wie gut sich Text auf Hintergrund und Kacheln, Nebentext, Links und aktives Menü, die Schrift auf Knöpfen und der interne Kommentar lesen lassen: mit Farbmuster, Kontrast und Wertung von „Sehr gut“ bis „Schlecht“. Die Gesamtwertung ist die schwächste Stelle. Sie ändert sich sofort beim Auswählen einer Farbe und verhindert das Speichern nicht.
+
+### Fixed
+- **Der interne Kommentar ist im hellen Design lesbar.** Auf dem dunklen Rot stand dort dunkle Schrift; Eingabefeld, Bestätigung und Verlauf wählen die Schriftfarbe jetzt passend zur eingestellten Farbe.
+
 ### Changed
 - **Der erfasste Text steht im Eintrag der Stufe (WP-M77-02).** Der Wert einer Aktion „Text erfassen“ (z. B. „Auftragsnummer: 0815“) erscheint im Verlauf jetzt direkt im Eintrag der gedrückten Stufe („Auftrag angelegt“ oder die Stufe selbst) statt als eigener Eintrag „Kommentiert“. Ältere Einträge ohne Verweis auf die Stufe bleiben eigene Zeilen; interne Werte folgen weiter dem Schalter „Intern“.
 - **Mehrere zutreffende Zuweisungen sind eine Auswahl, nie eine Doppelzuweisung.** Treffen beim Drücken einer Workflow-Stufe mehrere „Ticket zuweisen“-Aktionen zu (z. B. zwei Schichten überschneiden sich), zeigt die Ticketansicht jede als eigene Auswahl; nur die gewählte wird ausgeführt. Ohne Wahl geht der Druck nicht raus. Läuft die Stufe ohne Drücken (Eingang des Tickets, Minutenlauf), gewinnt die erste zutreffende Zuweisung; bisher liefen alle nacheinander und die letzte überschrieb das Angebot.
