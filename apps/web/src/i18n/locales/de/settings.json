@@ -1148,6 +1148,8 @@
       }
     },
     "contacts": {
+      "addTitle": "Ansprechpartner hinzufügen",
+      "listTitle": "Alle Ansprechpartner",
       "title": "Ansprechpartner",
       "loading": "Lädt …",
       "forbiddenNotice": "Keine Berechtigung für die Ansprechpartner.",
@@ -1396,7 +1398,7 @@
   },
   "logs": {
     "title": "System-Log",
-    "back": "Zurück",
+    "back": "Zurück zu den Einstellungen",
     "forbidden": "Ihnen fehlt die Berechtigung „Protokoll lesen“.",
     "level": {
       "heading": "Protokollstufe",

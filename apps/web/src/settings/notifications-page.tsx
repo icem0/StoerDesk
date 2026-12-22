@@ -52,7 +52,7 @@ import { helpTriggerClass } from '../components/help-trigger'
  * a saved row for a readiness event sees "the channels of the instance" (the fallback of
  * §11.4) and a channel that is not configured is not offered; the settings namespace keys
   * `settings.notifications.events.oncall.*` (de and en) carry the labels of the block.
-  * The administration link (WP-M14-54) names `/admin/channels` under the header hint and
+  * The administration link (WP-M14-54) names `/admin/channels` in the overview and
   * in the ntfy fallback line: the configuration of the channels itself, the write-only
   * secrets and the test message live there — the link is text only, it never fetches.
   */
@@ -441,12 +441,6 @@ const testReason = (code: string): string => {
           topic={t('notifications.title')}
           text={t('help:notifications.pageHint')}
         />
-        <Link
-          className="mt-1 inline-block text-xs text-sky-300 underline hover:text-sky-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          to="/admin/channels"
-        >
-          {t('notifications.administration.link')}
-        </Link>
       </div>
 
       {compliance.isSuccess && compliance.data.compliant === false ? (
@@ -689,7 +683,7 @@ const testReason = (code: string): string => {
           ) : null}
 
           <button
-            className="mt-2 rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="mt-2 rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
             disabled={telegramCode.isPending || link.isPending}
             onClick={() => link.mutate()}
             type="button"
@@ -752,7 +746,7 @@ const testReason = (code: string): string => {
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              className="min-h-11 rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+              className="min-h-11 rounded bg-accent-600 px-4 font-medium text-white disabled:opacity-50"
               disabled={saveMailAddress.isPending || mailAddress.trim() === ''}
               onClick={() => saveMailAddress.mutate(mailAddress.trim())}
               type="button"
@@ -840,7 +834,7 @@ const testReason = (code: string): string => {
           </label>
 
           <button
-            className="mt-2 rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="mt-2 rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
             disabled={
               accessToken === '' ||
               homeserver === '' ||
@@ -919,7 +913,7 @@ const testReason = (code: string): string => {
                   <li key={chat.id} className="flex items-center justify-between gap-2 text-sm">
                     <span>{name}</span>
                     <button
-                      className="rounded bg-sky-700 px-4 py-1 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      className="rounded bg-accent-600 px-4 py-1 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                       disabled={whatsappLinked || whatsappLink.isPending || whatsappRemove.isPending}
                       onClick={() => whatsappLink.mutate({ chatId: chat.id })}
                       type="button"
@@ -1021,7 +1015,7 @@ const testReason = (code: string): string => {
                       </label>
 
                       <button
-                        className="min-h-11 rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+                        className="min-h-11 rounded bg-accent-600 px-4 font-medium text-white disabled:opacity-50"
                         disabled={
                           verificationChannel !== kind ||
                           verificationCode.trim() === '' ||

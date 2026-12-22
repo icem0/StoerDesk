@@ -62,11 +62,12 @@ export function StatusCreatePage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/admin/statuses"
       >
         {t('admin.status.title')}
       </Link>
+      <h1 className="text-2xl font-semibold">{t('admin.status.createTitle')}</h1>
       {saved ? <p className="mt-2 text-sm text-emerald-300">{t('admin.status.saved')}</p> : null}
       <StatusForm
         status={null}

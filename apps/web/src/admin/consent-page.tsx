@@ -14,6 +14,7 @@ import {
 import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * The service register of the consent banner (`/admin/consent`, ADR-0084,
@@ -113,7 +114,7 @@ export function ConsentPage() {
     index: number,
     key: 'name' | 'provider' | 'storage' | 'retention' | 'privacyUrl' | 'scriptUrl',
   ) => (
-    <label className="text-xs text-slate-400">
+    <label className="flex flex-col gap-1 text-sm text-slate-300">
       {t(`admin.consent.fields.${key}`)}
       <input
         className={input}
@@ -131,9 +132,12 @@ export function ConsentPage() {
   const required = query.data?.required ?? false
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold">{t('admin.consent.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.consent.title')}</h1>
         <HelpPopover
           className={popoverClass}
           topic={t('admin.consent.title')}
@@ -142,13 +146,13 @@ export function ConsentPage() {
       </div>
       <p
         data-testid="consent-state"
-        className="rounded border border-slate-600 bg-slate-900 p-3 text-sm text-slate-200"
+        className="panel p-4 text-sm text-slate-200"
       >
         {required ? t('admin.consent.bannerOn') : t('admin.consent.bannerOff')}
       </p>
 
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-1 font-medium">{t('admin.consent.groups.general')}</legend>
+      <fieldset className="grid gap-3 panel p-4 sm:grid-cols-2">
+        <legend>{t('admin.consent.groups.general')}</legend>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input
             checked={data.forceBanner}
@@ -158,7 +162,7 @@ export function ConsentPage() {
           />
           {t('admin.consent.forceBanner')}
         </label>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.consent.renewalMonths')}
           <input
             className={input}
@@ -172,8 +176,8 @@ export function ConsentPage() {
         </label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('admin.consent.groups.services')}</legend>
+      <fieldset className="flex flex-col gap-3 panel p-4">
+        <legend>{t('admin.consent.groups.services')}</legend>
         {data.services.length === 0 ? (
           <p className="text-sm text-slate-400">{t('admin.consent.noServices')}</p>
         ) : null}
@@ -181,10 +185,10 @@ export function ConsentPage() {
           <div
             key={service.id}
             data-testid={`consent-service-${service.id}`}
-            className="grid gap-2 rounded border border-slate-700 p-3 sm:grid-cols-2"
+            className="grid gap-3 panel-inset p-3 sm:grid-cols-2"
           >
             {text(index, 'name')}
-            <label className="text-xs text-slate-400">
+            <label className="flex flex-col gap-1 text-sm text-slate-300">
               {t('admin.consent.fields.category')}
               <select
                 className={input}
@@ -214,7 +218,7 @@ export function ConsentPage() {
               text={t('admin.consent.scriptHint')}
             />
             {(['de', 'en'] as const).map((lang) => (
-              <label key={lang} className="text-xs text-slate-400 sm:col-span-2">
+              <label key={lang} className="flex flex-col gap-1 text-sm text-slate-300 sm:col-span-2">
                 {t('admin.consent.fields.purpose', { lang: lang.toUpperCase() })}
                 <textarea
                   className={input}
@@ -299,8 +303,8 @@ export function ConsentPage() {
         </button>
       )}
 
-      <div className="flex flex-col gap-2" data-testid="consent-preview">
-        <h2 className="font-medium">{t('admin.consent.preview')}</h2>
+      <div className="flex flex-col gap-2 panel p-4" data-testid="consent-preview">
+        <h2 className="text-lg font-semibold">{t('admin.consent.preview')}</h2>
         <ul className="list-disc pl-5 text-sm text-slate-300">
           {preview.data?.necessary.map((item) => (
             <li key={item.id}>{item.text}</li>

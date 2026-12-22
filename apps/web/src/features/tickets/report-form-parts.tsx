@@ -316,7 +316,7 @@ export function Confirmation({
         <p className="text-sm text-amber-300">{t('report.done.clockSkewed')}</p>
       ) : null}
       <Link
-        className="min-h-11 inline-flex items-center justify-center rounded bg-sky-700 px-4 font-medium text-white"
+        className="min-h-11 inline-flex items-center justify-center rounded bg-accent-600 px-4 font-medium text-white"
         data-testid="report-status-link"
         to={statusHref}
       >
@@ -355,7 +355,7 @@ export function DuplicateHint({
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-950/30 p-4"
+      className="flex flex-col gap-3 panel panel-attention p-4"
       data-testid="duplicate-hint"
     >
       <p className="text-sm font-semibold text-amber-200">{t('report.duplicate.title')}</p>

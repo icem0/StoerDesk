@@ -7,6 +7,8 @@ import { AUDIT_SOURCES, type AuditEntry, type AuditListResponse } from '@stoerde
 import { usePermission } from '../auth/usePermission'
 import { ApiError, apiFetch } from '../lib/api'
 import { CopyEntryButton } from './copy-entry-button'
+import { HelpPopover } from '../components/help-popover'
+import { helpTriggerClass } from '../components/help-trigger'
 
 /**
  * The protocol of the instance — „Protokoll (Log)“ (ADR-0071,
@@ -108,16 +110,20 @@ export function AuditPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
         className="back-link"
         to="/settings"
       >
         {t('admin.back')}
       </Link>
-      <div>
+      <div className="flex items-center gap-1">
         <h1 className="text-2xl font-semibold">{t('admin.audit.title')}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t('admin.audit.lead')}</p>
+        <HelpPopover
+          className={helpTriggerClass}
+          topic={t('admin.audit.title')}
+          text={t('admin.audit.lead')}
+        />
       </div>
 
       {!mayRead ? (
@@ -127,7 +133,7 @@ export function AuditPage() {
       ) : (
         <>
           <form
-            className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-700 p-3"
+            className="flex flex-wrap items-end gap-3 panel p-4"
             onSubmit={(event) => {
               event.preventDefault()
               updateFilter('q', search.trim())

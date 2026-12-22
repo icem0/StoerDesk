@@ -156,6 +156,52 @@
   }
 }
 
+/*
+ * One page, one build (WP-M79-01). A page of the interface is a column of
+ * tiles: the way back, the title, the action of the page and one tile per
+ * section. The distance comes from the column alone, so a margin a page wrote
+ * for one of its parts does not change it, and a button that stands directly
+ * in the column keeps its own width instead of growing over the whole page.
+ */
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tile-gap);
+}
+
+.page-stack > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* The title belongs to the way back above it: half a distance. */
+.page-stack > .back-link + * {
+  margin-top: calc(var(--tile-gap) * -0.5);
+}
+
+.page-stack > a,
+.page-stack > button {
+  align-self: flex-start;
+}
+
+/*
+ * The tone of a tile (WP-M79-01): `panel` sets the border itself, so a border
+ * utility beside it has no effect — a tile that asks for attention, reports a
+ * failure or is switched off says so with one of these classes.
+ */
+.panel.panel-attention {
+  border-color: var(--color-amber-600);
+}
+
+.panel.panel-danger {
+  border-color: var(--color-rose-500);
+}
+
+.panel.panel-off {
+  border-style: dashed;
+  opacity: 0.8;
+}
+
 /* A column of tiles: the page, a form, the ticket view. */
 .tile-stack {
   display: flex;
@@ -173,6 +219,8 @@
   border-radius: max(0px, calc(var(--tile-radius) - 0.25rem));
 }
 
+/* The public pages stand outside the shell and draw the same dark tiles. */
+:root,
 .shell-bg {
   --card-bg: #0f172a;
   --card-border: #1e293b;
@@ -191,10 +239,16 @@
   line-height: 1.5;
 }
 
+/* A fieldset grows with its content unless it is told not to. */
+fieldset.panel {
+  min-width: 0;
+}
+
 /* The heading of a section is the first line inside its tile. */
 fieldset.panel > legend {
   float: left;
   width: 100%;
+  grid-column: 1 / -1;
   padding: 0;
   margin: 0 0 0.25rem;
   font-size: 1.125rem;
@@ -207,7 +261,11 @@ fieldset.panel > legend + * {
   clear: both;
 }
 
+/* Every page title and every tile heading has one size (WP-M79-01). */
 .shell-main h1 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--color-slate-100);
 }
@@ -260,6 +318,64 @@ fieldset.panel > legend + * {
   }
 }
 
+/*
+ * The fields, the tables and the main buttons have one look on every page
+ * (WP-M79-01). Before, a field was a black area on one page, a grey one on the
+ * next and invisible where it had the colour of the page behind it. The outline
+ * sits in the base layer, so the red border of an invalid field still wins; the
+ * surface and the corner are the same for all.
+ */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--card-border);
+  }
+
+  input:not([type='checkbox'], [type='radio'], [type='color'], [type='range'], [type='file']),
+  select,
+  textarea {
+    border: 1px solid var(--field-border);
+  }
+
+  .data-table :is(th, td) {
+    padding: 0.5rem 0.75rem 0.5rem 0;
+  }
+
+  .data-table tbody tr:last-child {
+    border-bottom-width: 0;
+  }
+}
+
+:root {
+  --field-border: #334155;
+}
+
+.theme-light {
+  --field-border: #cbd5e1;
+}
+
+input:not([type='checkbox'], [type='radio'], [type='color'], [type='range'], [type='file']),
+select,
+textarea {
+  border-radius: 0.375rem;
+  background-color: var(--color-slate-950);
+}
+
+/* The main button: one height, one corner, one type size. */
+:is(a, button).bg-accent-600:is(.px-3, .px-4, .px-5):not(.hidden) {
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+a.bg-accent-600:is(.px-3, .px-4, .px-5):not(.hidden) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -285,14 +401,16 @@ body {
   --accent-600: color-mix(in oklab, var(--brand-accent) 88%, black);
   --accent-700: color-mix(in oklab, var(--brand-accent) 78%, black);
 
-  --color-slate-50: #f8fafc;
+  --color-slate-50: #0f172a;
   --color-slate-100: #0f172a;
   --color-slate-200: #1e293b;
   --color-slate-300: #334155;
   --color-slate-400: #475569;
   --color-slate-500: #64748b;
-  --color-slate-600: #64748b;
-  --color-slate-700: #475569;
+  /* The areas and lines of the dark theme: a button in slate 600/700 carries
+   * the dark text of this theme, so its area has to be light (WP-M79-01). */
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #cbd5e1;
   --color-slate-800: #e2e8f0;
   --color-slate-900: #f1f5f9;
   --color-slate-950: #f8fafc;
@@ -341,6 +459,40 @@ body {
   --color-red-200: #991b1b;
   --color-red-300: #b91c1c;
   --color-red-400: #b91c1c;
+
+  /* The dark areas of a notice or a badge turn into a light tint, the lightest
+   * text on them into the darkest one of the family (WP-M79-01). */
+  --color-amber-50: #78350f;
+  --color-amber-900: #fde68a;
+  --color-amber-950: #fef3c7;
+  --color-rose-50: #881337;
+  --color-rose-900: #fecdd3;
+  --color-rose-950: #ffe4e6;
+  --color-red-900: #fecaca;
+  --color-red-950: #fee2e2;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+  --color-emerald-950: #d1fae5;
+  --color-sky-800: #7dd3fc;
+  --color-sky-900: #bae6fd;
+  --color-sky-950: #e0f2fe;
+}
+
+/* The dark half of the preview under „Darstellung“ keeps its own text. */
+.theme-light .theme-dark {
+  color-scheme: dark;
+  --color-slate-100: #f1f5f9;
+  --color-slate-700: #334155;
+}
+
+/*
+ * The colours of the statuses are chosen for the dark theme. On a light page
+ * the badge keeps the colour and its tint, only the text is a darker shade of
+ * it, so a pale status stays readable (WP-M79-01).
+ */
+.theme-light .status-badge {
+  color: color-mix(in oklab, var(--status-color) 45%, black) !important;
+  border-color: color-mix(in oklab, var(--status-color) 80%, black) !important;
 }
 
 /* The page background of the light mode (the shell fills the viewport itself). */

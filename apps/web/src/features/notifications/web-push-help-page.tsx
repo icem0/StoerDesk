@@ -49,21 +49,26 @@ export function WebPushHelpPage() {
   ]
 
   return (
-    <AdminLayout className="mx-auto w-full max-w-3xl">
+    <AdminLayout>
+      <Link className="back-link" to="/notifications">
+        {t('help.webpush.inboxLink')}
+      </Link>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{t('help.webpush.title')}</h1>
         <p className="mt-1 text-sm text-slate-400">{t('help.webpush.hint')}</p>
       </div>
 
-      <ul className="mt-4 flex flex-col gap-1 text-sm">
-        <li>{t('help.webpush.publicKey')}</li>
-        <li>{t('help.webpush.privateKey')}</li>
-        <li>{t('help.webpush.subject')}</li>
-      </ul>
+      <div className="flex flex-col gap-2 panel p-4">
+        <ul className="flex flex-col gap-1 text-sm">
+          <li>{t('help.webpush.publicKey')}</li>
+          <li>{t('help.webpush.privateKey')}</li>
+          <li>{t('help.webpush.subject')}</li>
+        </ul>
 
-      <p className="mt-2 text-sm text-slate-300">{t('help.webpush.why')}</p>
+        <p className="text-sm text-slate-300">{t('help.webpush.why')}</p>
+      </div>
 
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="flex flex-col gap-2 panel p-4">
         <h2 className="text-lg font-semibold">{t('help.webpush.generateTitle')}</h2>
         <p className="text-sm text-slate-300">{t('help.webpush.generateHint')}</p>
         <div className="flex flex-col gap-3">
@@ -76,7 +81,7 @@ export function WebPushHelpPage() {
                 </code>
                 <button
                   aria-label={t('help.webpush.copyToClipboardCommand', { label: entry.label })}
-                  className="min-h-11 rounded-lg border border-slate-600 px-3 text-sm text-slate-200 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-600 px-3 text-sm text-slate-200 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                   onClick={() => {
                     void navigator.clipboard.writeText(entry.command).then(() => {
                       setCopied(entry.command)
@@ -94,12 +99,12 @@ export function WebPushHelpPage() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="flex flex-col gap-2 panel p-4">
         <h2 className="text-lg font-semibold">{t('help.webpush.envTitle')}</h2>
         <p className="text-sm text-slate-300">{t('help.webpush.envHint')}</p>
       </div>
 
-      <div className="mt-6 flex flex-col gap-2">
+      <div className="flex flex-col gap-2 panel p-4">
         <h2 className="text-lg font-semibold">{t('help.webpush.restartTitle')}</h2>
         <p className="text-sm text-slate-300">{t('help.webpush.restartHint')}</p>
       </div>
@@ -112,13 +117,6 @@ export function WebPushHelpPage() {
           to="/settings/notifications"
         >
           {t('help.webpush.settingsLink')}
-        </Link>
-
-        <Link
-          className="ml-2 inline-flex min-h-11 items-center rounded bg-slate-800 px-3 text-sm hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          to="/notifications"
-        >
-          {t('help.webpush.inboxLink')}
         </Link>
       </div>
     </AdminLayout>

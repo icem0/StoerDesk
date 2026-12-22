@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { ObjectSummary, TicketPriority } from '@stoerdesk/shared'
 import { apiFetch } from '../../lib/api'
 import { ObjectAssignments } from './object-assignments'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Object edit page (`specs/08-objects-api.md` §9.1, WP-M2-13).
@@ -130,21 +132,13 @@ export function ObjectEditPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-between sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">
-            {t('edit.title', { objectNo: object.objectNo })}
-          </h1>
-        </div>
-        <button
-          className="rounded bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-500"
-          type="button"
-          onClick={() => navigate('/objects')}
-        >
-          {t('edit.cancel')}
-        </button>
-      </div>
+    <section className="page-stack">
+      <Link className="back-link" to="/objects">
+        {t('list.title')}
+      </Link>
+      <h1 className="text-2xl font-semibold">
+        {t('edit.title', { objectNo: object.objectNo })}
+      </h1>
 
       {error !== null ? (
         <p className="text-rose-400 text-sm" role="alert">
@@ -152,16 +146,25 @@ export function ObjectEditPage() {
         </p>
       ) : null}
 
-      <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
+      <form className="grid gap-4 panel p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
         <div className="flex flex-col gap-2 col-span-full">
-          <label className="text-sm font-medium text-slate-200">{t('edit.fields.objectNo')}</label>
+          <div className="flex items-center gap-1">
+            <label className="text-sm font-medium text-slate-200" htmlFor="object-no">
+              {t('edit.fields.objectNo')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('edit.fields.objectNo')}
+              text={t('edit.hints.objectNo')}
+            />
+          </div>
           <input
+            id="object-no"
             className="rounded bg-slate-900 p-2 text-slate-100 font-mono"
             maxLength={32}
             value={object.objectNo}
             readOnly
           />
-          <p className="text-xs text-slate-500">{t('edit.hints.objectNo')}</p>
         </div>
 
         <div className="flex flex-col gap-2 col-span-full">

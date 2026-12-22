@@ -52,7 +52,7 @@ export function PortalActivatePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
       <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold">{t('auth.activate.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('auth.activate.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
           topic={t('auth.activate.title')}
@@ -61,14 +61,14 @@ export function PortalActivatePage() {
       </div>
 
       {tokenQuery.data !== undefined ? (
-        <p className="text-sm text-slate-700">{tokenQuery.data.email}</p>
+        <p className="text-sm text-slate-300">{tokenQuery.data.email}</p>
       ) : null}
 
       {done ? (
-        <p className="text-sm text-slate-700">{t('auth.activate.done')}</p>
+        <p className="text-sm text-slate-300">{t('auth.activate.done')}</p>
       ) : (
         <form
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-3 panel p-4"
           onSubmit={(event) => {
             event.preventDefault()
             setError(null)
@@ -80,7 +80,7 @@ export function PortalActivatePage() {
             <input
               type="password"
               autoComplete="new-password"
-              className="rounded border border-slate-300 px-2 py-1"
+              className="rounded border border-slate-600 p-2"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
@@ -96,13 +96,13 @@ export function PortalActivatePage() {
       )}
 
       {error !== null ? (
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           {t(`auth.errors.${error}`)}
         </p>
       ) : null}
 
       {tokenQuery.isError ? (
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           {t('auth.activate.forbidden')}
         </p>
       ) : null}

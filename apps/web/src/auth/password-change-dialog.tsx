@@ -237,7 +237,7 @@ export function PasswordChangeDialog(props: {
               {t('back')}
             </button>
             <button
-              className="rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50"
+              className="rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50"
               type="submit"
               disabled={disabled}
             >

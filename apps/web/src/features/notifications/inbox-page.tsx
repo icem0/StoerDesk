@@ -452,26 +452,23 @@ export function InboxPage() {
     'rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
 
   return (
-    <AdminLayout className="mx-auto w-full max-w-3xl">
+    <AdminLayout>
+      <Link className="back-link" to="/">
+        {t('back')}
+      </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-semibold">{t('inbox.title')}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            className="inline-flex min-h-11 items-center rounded border border-sky-600/60 px-3 text-sm text-sky-200 hover:bg-sky-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded border border-slate-600 px-3 text-sm text-slate-200 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-progress disabled:opacity-60"
             disabled={markAllRead.isPending}
             onClick={() => markAllRead.mutate()}
             type="button"
           >
             {t('inbox.markAllRead')}
           </button>
-          <Link
-            className="inline-flex min-h-11 items-center rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
-            to="/"
-          >
-            {t('back')}
-          </Link>
         </div>
       </div>
 
@@ -496,7 +493,7 @@ export function InboxPage() {
         </p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 panel p-4">
         <label className="flex w-fit items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm">
           <input
             checked={unread}
@@ -610,7 +607,7 @@ export function InboxPage() {
                       </span>
                     ) : null}
                     {disruption ? (
-                      <span className="inline-flex items-center rounded-full bg-rose-600/80 px-2 py-0.5 text-xs font-semibold text-rose-50">
+                      <span className="inline-flex items-center rounded-full bg-rose-600/80 px-2 py-0.5 text-xs font-semibold text-white">
                         {t('inbox.disruption.badge')}
                       </span>
                     ) : null}

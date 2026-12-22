@@ -209,8 +209,8 @@ export function TextTemplatesPage() {
         <EditTemplateForm template={editing} onClose={() => setEditing(null)} />
       ) : null}
 
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto panel p-4">
+        <table className="data-table w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-700 text-slate-400">
               <th>{t('admin.textTemplates.table.name')}</th>
@@ -225,7 +225,7 @@ export function TextTemplatesPage() {
               const name = localizedName(template.translations, i18n.language, template.key)
 
               return (
-                <tr key={template.id} className="border-b border-slate-800 align-top">
+                <tr key={template.id} className="border-b border-slate-800">
                   <td className="py-2">
                     {name}
                     <HelpPopover

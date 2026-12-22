@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   externalTypeCategory,
   type DeadlineHours,
@@ -523,133 +523,127 @@ export function InternalCreatePage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-between sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">{t('internal.create.title')}</h1>
-        </div>
-        <button
-          className="rounded bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-500"
-          type="button"
-          onClick={() => navigate('/objects')}
-        >
-          {t('internal.create.cancel')}
-        </button>
-      </div>
+    <section className="page-stack">
+      <Link className="back-link" to="/tickets">
+        {t('list.title')}
+      </Link>
+      <h1 className="text-2xl font-semibold">{t('internal.create.title')}</h1>
 
-      <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
-        <div className="flex flex-col gap-2 col-span-full">
-          <label className="text-sm font-medium text-slate-200">
-            {t('internal.create.fields.object')}
-          </label>
-          <ObjectPicker selected={pickedObject} onPick={pickObject} />
-        </div>
-        {pickedObject?.pinned === true ? (
+      <form className="tile-stack" onSubmit={handleSubmit}>
+        <div className="grid gap-4 panel p-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex flex-col gap-2 col-span-full">
-            <div className="flex items-center gap-1">
-              <label
-                className="text-sm font-medium text-slate-200"
-                htmlFor="internal-create-object-info"
-              >
-                {t('internal.create.fields.objectInfo')}
-              </label>
-              <HelpPopover
-                className={helpTriggerClass}
-                topic={t('internal.create.fields.objectInfo')}
-                text={t('internal.create.fields.objectInfoHint')}
+            <label className="text-sm font-medium text-slate-200">
+              {t('internal.create.fields.object')}
+            </label>
+            <ObjectPicker selected={pickedObject} onPick={pickObject} />
+          </div>
+          {pickedObject?.pinned === true ? (
+            <div className="flex flex-col gap-2 col-span-full">
+              <div className="flex items-center gap-1">
+                <label
+                  className="text-sm font-medium text-slate-200"
+                  htmlFor="internal-create-object-info"
+                >
+                  {t('internal.create.fields.objectInfo')}
+                </label>
+                <HelpPopover
+                  className={helpTriggerClass}
+                  topic={t('internal.create.fields.objectInfo')}
+                  text={t('internal.create.fields.objectInfoHint')}
+                />
+              </div>
+              <textarea
+                className="rounded bg-slate-900 p-2 text-slate-100"
+                id="internal-create-object-info"
+                maxLength={4000}
+                value={objectInfo}
+                onChange={(event) => setObjectInfo(event.target.value)}
+                rows={3}
               />
             </div>
+          ) : null}
+
+          {titleEnabled ? (
+            <div className="flex flex-col gap-2 col-span-full">
+              <label className="text-sm font-medium text-slate-200" htmlFor="internal-create-title">
+                {t('internal.create.fields.title')}
+              </label>
+              <input
+                className="rounded bg-slate-900 p-2 text-slate-100"
+                id="internal-create-title"
+                maxLength={200}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2 col-span-full">
+            <label className="text-sm font-medium text-slate-200">
+              {t('internal.create.fields.description')}
+            </label>
             <textarea
               className="rounded bg-slate-900 p-2 text-slate-100"
-              id="internal-create-object-info"
               maxLength={4000}
-              value={objectInfo}
-              onChange={(event) => setObjectInfo(event.target.value)}
-              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={4}
             />
           </div>
-        ) : null}
 
-        {titleEnabled ? (
           <div className="flex flex-col gap-2 col-span-full">
-            <label className="text-sm font-medium text-slate-200" htmlFor="internal-create-title">
-              {t('internal.create.fields.title')}
-            </label>
-            <input
-              className="rounded bg-slate-900 p-2 text-slate-100"
-              id="internal-create-title"
-              maxLength={200}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
+            <PhotoUpload
+              photos={photos}
+              onAdd={(photo) => setPhotos((current) => [...current, photo])}
+              onRemove={(index) =>
+                setPhotos((current) => current.filter((_, position) => position !== index))
+              }
             />
           </div>
-        ) : null}
 
-        <div className="flex flex-col gap-2 col-span-full">
-          <label className="text-sm font-medium text-slate-200">
-            {t('internal.create.fields.description')}
-          </label>
-          <textarea
-            className="rounded bg-slate-900 p-2 text-slate-100"
-            maxLength={4000}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={4}
-          />
-        </div>
+          <div className="flex flex-col gap-2 col-span-full">
+            <label className="text-sm font-medium text-slate-200">
+              {t('internal.create.fields.faults')}
+            </label>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {activeCatalog.map((entry) => (
+                <label key={entry.key} className="flex min-h-11 items-center gap-2 panel-inset px-3 py-2">
+                  <input
+                    type="checkbox"
+                    checked={faultKeys.includes(entry.key)}
+                    onChange={() => toggleFaultKey(entry.key)}
+                  />
+                  <span className="text-sm text-slate-200">{entry.text}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
-        <div className="flex flex-col gap-2 col-span-full">
-          <PhotoUpload
-            photos={photos}
-            onAdd={(photo) => setPhotos((current) => [...current, photo])}
-            onRemove={(index) =>
-              setPhotos((current) => current.filter((_, position) => position !== index))
-            }
-          />
-        </div>
-
-        <div className="flex flex-col gap-2 col-span-full">
-          <label className="text-sm font-medium text-slate-200">
-            {t('internal.create.fields.faults')}
-          </label>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {activeCatalog.map((entry) => (
-              <label key={entry.key} className="flex items-center gap-2 p-2 rounded bg-slate-800">
-                <input
-                  type="checkbox"
-                  checked={faultKeys.includes(entry.key)}
-                  onChange={() => toggleFaultKey(entry.key)}
-                />
-                <span className="text-sm text-slate-200">{entry.text}</span>
-              </label>
-            ))}
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-slate-200">
+              {t('internal.create.fields.priority')}
+            </label>
+            <select
+              className="rounded bg-slate-900 p-2 text-slate-100"
+              value={priority}
+              onChange={(event) => setPriority(event.target.value as TicketPriority)}
+            >
+              <option value="low">{priorityLabel('low', t('internal.create.priority.low'))}</option>
+              <option value="normal">
+                {priorityLabel('normal', t('internal.create.priority.normal'))}
+              </option>
+              <option value="high">
+                {priorityLabel('high', t('internal.create.priority.high'))}
+              </option>
+              <option value="critical">
+                {priorityLabel('critical', t('internal.create.priority.critical'))}
+              </option>
+            </select>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-slate-200">
-            {t('internal.create.fields.priority')}
-          </label>
-          <select
-            className="rounded bg-slate-900 p-2 text-slate-100"
-            value={priority}
-            onChange={(event) => setPriority(event.target.value as TicketPriority)}
-          >
-            <option value="low">{priorityLabel('low', t('internal.create.priority.low'))}</option>
-            <option value="normal">
-              {priorityLabel('normal', t('internal.create.priority.normal'))}
-            </option>
-            <option value="high">
-              {priorityLabel('high', t('internal.create.priority.high'))}
-            </option>
-            <option value="critical">
-              {priorityLabel('critical', t('internal.create.priority.critical'))}
-            </option>
-          </select>
-        </div>
-
-        <fieldset className="col-span-full rounded border border-slate-700 p-3">
-          <legend className="px-1 text-sm font-medium text-slate-200">
+        <fieldset className="panel p-4">
+          <legend>
             <span className="inline-flex items-center gap-1">
               {t('internal.create.fields.reporter')}
               <HelpPopover
@@ -806,8 +800,8 @@ export function InternalCreatePage() {
           ) : null}
         </fieldset>
 
-        <fieldset className="col-span-full rounded border border-slate-700 p-3">
-          <legend className="px-1 text-sm font-medium text-slate-200">
+        <fieldset className="panel p-4">
+          <legend>
             {t('internal.create.fields.reportedAt')}
           </legend>
           <div className="flex flex-col gap-2 sm:max-w-xs">
@@ -836,8 +830,8 @@ export function InternalCreatePage() {
           </div>
         </fieldset>
 
-        <fieldset className="col-span-full rounded border border-slate-700 p-3">
-          <legend className="px-1 text-sm font-medium text-slate-200">
+        <fieldset className="panel p-4">
+          <legend>
             {t('internal.create.fields.channel')}
           </legend>
           <div className="flex flex-wrap gap-4">
@@ -871,7 +865,7 @@ export function InternalCreatePage() {
           </div>
         </fieldset>
 
-        <div className="col-span-full flex gap-3">
+        <div className="flex gap-3">
           <button
             className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             type="submit"

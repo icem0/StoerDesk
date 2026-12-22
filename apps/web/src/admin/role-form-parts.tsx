@@ -67,7 +67,7 @@ export function PermissionCheckboxes({
         />
       </div>
       {PERMISSION_GROUPS.map(({ group, keys }) => (
-        <fieldset key={group} className="rounded border border-slate-700 p-2">
+        <fieldset key={group} className="panel-inset p-3">
           <legend className="px-1 text-sm font-semibold text-slate-200">
             {t(`admin.permissionGroups.${group}`)}
           </legend>
@@ -106,7 +106,7 @@ export function RoleMemberCheckboxes({
   const { t } = useTranslation('settings')
 
   return (
-    <fieldset className="flex flex-col gap-1 rounded border border-slate-700 p-2">
+    <fieldset className="flex flex-col gap-1 panel-inset p-3">
       <legend className="flex items-center gap-1 px-1 text-sm text-slate-400">
         {t('admin.roles.members')}
         <HelpPopover

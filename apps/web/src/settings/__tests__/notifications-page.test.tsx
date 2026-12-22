@@ -227,7 +227,7 @@ describe('NotificationsPage', () => {
     ).toBeTruthy()
   })
 
-  it('names the channel administration under the header and in the overview', async () => {
+  it('names the channel administration once, in the overview', async () => {
     vi.stubGlobal('fetch', stubTelegramFlow())
 
     renderPage()
@@ -235,7 +235,7 @@ describe('NotificationsPage', () => {
     const administrationLinks = screen.queryAllByRole('link', {
       name: 'Kanal-Administration (Administration → Kanäle)',
     })
-    expect(administrationLinks).toHaveLength(2)
+    expect(administrationLinks).toHaveLength(1)
 
     for (const link of administrationLinks) {
       expect(link.getAttribute('href')).toBe('/admin/channels')

@@ -77,10 +77,13 @@ export function CustomersSettingsPage() {
   const mailReady = settings?.mailReady === true
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-1">
-          <h1 className="text-xl font-semibold">{t('admin.customers.title')}</h1>
+          <h1 className="text-2xl font-semibold">{t('admin.customers.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
             topic={t('admin.customers.title')}
@@ -88,10 +91,6 @@ export function CustomersSettingsPage() {
           />
         </div>
       </div>
-
-      <Link className="back-link" to="/settings">
-        {t('admin.back')}
-      </Link>
 
       {!mayWrite ? (
         <p className="rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-slate-300">
@@ -110,7 +109,7 @@ export function CustomersSettingsPage() {
           {t('admin.customers.errors.unknown')}
         </p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 panel p-4">
           <div className="flex items-center gap-1">
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -151,7 +150,7 @@ export function CustomersSettingsPage() {
             />
           </div>
 
-          <div className="rounded-lg border border-slate-700 p-3">
+          <div className="panel-inset p-3">
             <p className="text-sm">
               {mailReady ? t('admin.customers.mailReady') : t('admin.customers.mailNotReady')}
             </p>

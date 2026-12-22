@@ -78,7 +78,10 @@ describe('readability', () => {
     const block = (selector: string, property: string) => {
       const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
         ([, head = '', body = '']) =>
-          head.replace(/\/\*[\s\S]*?\*\//g, '').trim() === selector && body.includes(`${property}:`),
+          head
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .split(',')
+            .some((part) => part.trim() === selector) && body.includes(`${property}:`),
       )
 
       return found?.[2] ?? ''

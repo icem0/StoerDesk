@@ -313,37 +313,39 @@ export function GroupsPage() {
           {errorMessage(t, groups.error)}
         </p>
       ) : null}
-      <table className="mt-4 w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-slate-700 text-slate-400">
-            <th>{t('admin.groups.table.name')}</th>
-            <th>{t('admin.groups.table.users')}</th>
-            {canWrite ? <th>{t('admin.groups.table.actions')}</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {(groups.data?.groups ?? []).map((group) => (
-            <tr key={group.id} className="border-b border-slate-800">
-              <td>{group.name}</td>
-              <td>{group.userCount}</td>
-              {canWrite ? (
-                <td>
-                  <RowMenu
-                    items={[
-                      {
-                        key: 'edit',
-                        label: t('admin.groups.edit'),
-                        onSelect: () =>
-                          setEditingGroup(editingGroup?.id === group.id ? null : group),
-                      },
-                    ]}
-                  />
-                </td>
-              ) : null}
+      <section className="panel p-4">
+        <table className="data-table w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-700 text-slate-400">
+              <th>{t('admin.groups.table.name')}</th>
+              <th>{t('admin.groups.table.users')}</th>
+              {canWrite ? <th>{t('admin.groups.table.actions')}</th> : null}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(groups.data?.groups ?? []).map((group) => (
+              <tr key={group.id} className="border-b border-slate-800">
+                <td>{group.name}</td>
+                <td>{group.userCount}</td>
+                {canWrite ? (
+                  <td>
+                    <RowMenu
+                      items={[
+                        {
+                          key: 'edit',
+                          label: t('admin.groups.edit'),
+                          onSelect: () =>
+                            setEditingGroup(editingGroup?.id === group.id ? null : group),
+                        },
+                      ]}
+                    />
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
       {canWrite && editingGroup ? (
         <>
           <EditGroupForm group={editingGroup} />

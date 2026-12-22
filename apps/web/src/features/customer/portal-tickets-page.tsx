@@ -9,6 +9,7 @@ import { ApiError, apiFetch } from '../../lib/api'
 import { useMe } from '../../auth/usePermission'
 import { HelpPopover } from '../../components/help-popover'
 import { helpTriggerClass } from '../../components/help-trigger'
+import { StatusBadge } from '../../components/status-badge'
 
 /**
  * The portal of the customer (`specs/19-customer-portal.md` §19.5, ADR-0053):
@@ -94,8 +95,8 @@ export function PortalTicketsPage() {
   if (portalOff) {
     return (
       <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-        <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
-        <p className="text-sm text-slate-600" data-testid="portal-disabled" role="status">
+        <h1 className="text-2xl font-semibold">{t('portal.title')}</h1>
+        <p className="text-sm text-slate-400" data-testid="portal-disabled" role="status">
           {t('portal.disabled')}
         </p>
       </main>
@@ -106,7 +107,7 @@ export function PortalTicketsPage() {
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-1">
-          <h1 className="text-xl font-semibold">{t('portal.title')}</h1>
+          <h1 className="text-2xl font-semibold">{t('portal.title')}</h1>
           <HelpPopover
             className={helpTriggerClass}
             topic={t('portal.title')}
@@ -116,7 +117,7 @@ export function PortalTicketsPage() {
       </div>
 
       {ticketsQuery.isError ? (
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           {portalNotice(t, ticketsQuery.error)}
         </p>
       ) : null}
@@ -124,19 +125,20 @@ export function PortalTicketsPage() {
       {ticketsQuery.isPending ? <p className="text-sm">{t('portal.loading')}</p> : null}
 
       {openTickets.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">{t('portal.open')}</h2>
+        <section className="flex flex-col gap-2 panel p-4">
+          <h2 className="text-lg font-semibold">{t('portal.open')}</h2>
           {openTickets.map((ticket) => (
             <Link
               key={ticket.ticketNo}
               to={`/portal/tickets/${ticket.ticketNo}`}
-              className="flex flex-col gap-1 rounded border border-slate-200 p-3"
+              className="flex flex-col gap-1 panel-inset p-3"
             >
               <span className="text-sm font-medium">
                 {`${ticket.ticketNo} — ${ticket.objectName}`}
               </span>
-              <span className="text-xs text-slate-600">
-                {`${ticket.status} · ${formatDate(ticket.reportedAt, i18n.language)}`}
+              <span className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <StatusBadge size="sm" status={ticket.status} />
+                {formatDate(ticket.reportedAt, i18n.language)}
               </span>
             </Link>
           ))}
@@ -144,19 +146,20 @@ export function PortalTicketsPage() {
       ) : null}
 
       {closedTickets.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">{t('portal.closed')}</h2>
+        <section className="flex flex-col gap-2 panel p-4">
+          <h2 className="text-lg font-semibold">{t('portal.closed')}</h2>
           {closedTickets.map((ticket) => (
             <Link
               key={ticket.ticketNo}
               to={`/portal/tickets/${ticket.ticketNo}`}
-              className="flex flex-col gap-1 rounded border border-slate-200 p-3"
+              className="flex flex-col gap-1 panel-inset p-3"
             >
               <span className="text-sm font-medium">
                 {`${ticket.ticketNo} — ${ticket.objectName}`}
               </span>
-              <span className="text-xs text-slate-600">
-                {`${ticket.status} · ${formatDate(ticket.reportedAt, i18n.language)}`}
+              <span className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <StatusBadge size="sm" status={ticket.status} />
+                {formatDate(ticket.reportedAt, i18n.language)}
               </span>
             </Link>
           ))}
@@ -164,13 +167,13 @@ export function PortalTicketsPage() {
       ) : null}
 
       {!ticketsQuery.isPending && tickets.length === 0 ? (
-        <p className="text-sm text-slate-600">{t('portal.empty')}</p>
+        <p className="text-sm text-slate-400">{t('portal.empty')}</p>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">{t('portal.objects')}</h2>
+      <section className="flex flex-col gap-2 panel p-4">
+        <h2 className="text-lg font-semibold">{t('portal.objects')}</h2>
         {objects.map((object) => (
-          <span key={object.objectNo} className="text-sm text-slate-700">
+          <span key={object.objectNo} className="text-sm text-slate-300">
             {`${object.objectNo} — ${object.name}`}
           </span>
         ))}
@@ -217,31 +220,33 @@ export function PortalTicketPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6">
-      <Link to="/portal" className="text-sm text-slate-600">
+      <Link to="/portal" className="back-link">
         {t('portal.ticket.back')}
       </Link>
 
       {ticketQuery.isError ? (
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           {portalNotice(t, ticketQuery.error)}
         </p>
       ) : null}
 
       {ticket !== undefined ? (
         <>
-          <h1 className="text-xl font-semibold">{`${ticket.ticketNo} — ${ticket.objectName}`}</h1>
+          <h1 className="text-2xl font-semibold">{`${ticket.ticketNo} — ${ticket.objectName}`}</h1>
 
-          <dl className="flex flex-col gap-1 text-sm">
+          <dl className="flex flex-col gap-1 panel p-4 text-sm">
             <div className="flex gap-2">
-              <dt className="text-slate-600">{t('portal.ticket.status')}</dt>
-              <dd>{ticket.status}</dd>
+              <dt className="text-slate-400">{t('portal.ticket.status')}</dt>
+              <dd>
+                <StatusBadge size="sm" status={ticket.status} />
+              </dd>
             </div>
             <div className="flex gap-2">
-              <dt className="text-slate-600">{t('portal.ticket.priority')}</dt>
-              <dd>{ticket.priority}</dd>
+              <dt className="text-slate-400">{t('portal.ticket.priority')}</dt>
+              <dd>{t(`ticket:priority.${ticket.priority}`, { defaultValue: ticket.priority })}</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="text-slate-600">{t('portal.ticket.reportedAt')}</dt>
+              <dt className="text-slate-400">{t('portal.ticket.reportedAt')}</dt>
               <dd>{formatDate(ticket.reportedAt, i18n.language)}</dd>
             </div>
           </dl>
@@ -259,11 +264,11 @@ export function PortalTicketPage() {
             <span>{t('portal.ticket.emailNotifications')}</span>
           </label>
 
-          <section className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold">{t('portal.ticket.history')}</h2>
+          <section className="flex flex-col gap-2 panel p-4">
+            <h2 className="text-lg font-semibold">{t('portal.ticket.history')}</h2>
             {ticket.events.map((event, index) => (
               <div key={`${event.at}-${index}`} className="flex flex-col gap-0.5">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-slate-400">
                   {formatDate(event.at, i18n.language)}
                 </span>
                 <span className="text-sm">{event.text}</span>

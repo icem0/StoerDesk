@@ -200,7 +200,7 @@ export function UpdatePanel({ onClose }: { onClose: () => void }) {
                   {t('admin.update.confirmYes')}
                 </button>
                 <button
-                  className="rounded bg-slate-700 px-3 py-2 font-medium text-white disabled:opacity-50"
+                  className="rounded bg-slate-700 px-3 py-2 font-medium text-slate-100 disabled:opacity-50"
                   disabled={start.isPending}
                   onClick={() => setConfirming(false)}
                   type="button"

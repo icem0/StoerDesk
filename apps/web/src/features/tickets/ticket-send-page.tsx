@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { BrandingResponse, TicketDetailResponse } from '@stoerdesk/shared'
 import { isInternalTicketEvent, type StandardTextLocale } from '@stoerdesk/shared'
@@ -136,6 +136,12 @@ export function TicketSendPage() {
 
   return (
     <section className="ticket-pdf flex flex-col gap-4">
+      <Link
+        className="back-link print:hidden"
+        to={`/tickets/${encodeURIComponent(ticket.ticketNo)}`}
+      >
+        {t('detail.title', { ticketNo: ticket.ticketNo })}
+      </Link>
       <style>{`
         @page {
           size: A4;
@@ -168,7 +174,7 @@ export function TicketSendPage() {
           for the e-mail (a `mailto:` body is text-only, WP-M14-23). */}
       <div className="flex flex-wrap items-center gap-2">
         <button
-          className="inline-flex items-center gap-1.5 rounded bg-slate-700 px-3 py-2 text-sm text-white hover:bg-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 print:hidden"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 print:hidden"
           onClick={() => window.print()}
           type="button"
         >
@@ -189,7 +195,7 @@ export function TicketSendPage() {
           {t('pdf.save')}
         </button>
         <button
-          className="inline-flex items-center gap-1.5 rounded bg-sky-600 px-3 py-2 text-sm text-white hover:bg-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 print:hidden"
+          className="inline-flex items-center gap-1.5 rounded bg-accent-600 px-3 py-2 text-sm text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 print:hidden"
           onClick={() => {
             void copyPreparedHtml()
           }}
@@ -211,7 +217,7 @@ export function TicketSendPage() {
       </div>
 
       {/* Everything the copy button selects: fields, photos and history. */}
-      <div data-testid="ticket-send-content" className="flex flex-col gap-4">
+      <div data-testid="ticket-send-content" className="flex flex-col gap-4 panel p-4">
       <table className="w-full border-collapse border border-slate-700">
         <tbody>
           <tr className="border-b border-slate-700">
