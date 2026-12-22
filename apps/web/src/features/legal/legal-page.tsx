@@ -26,7 +26,7 @@ export function PublicLegalPage({ kind }: { kind: 'imprint' | 'privacy' }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
       <nav className="text-sm">
-        <Link className="min-h-11 inline-flex items-center text-accent-300 hover:underline" to="/">
+        <Link className="back-link" to="/">
           {t('legalPage.back')}
         </Link>
       </nav>
@@ -37,8 +37,8 @@ export function PublicLegalPage({ kind }: { kind: 'imprint' | 'privacy' }) {
       ) : null}
 
       {document ? (
-        <article className="flex flex-col gap-4">
-          <h1 className="text-xl font-semibold">{document.title}</h1>
+        <article className="flex flex-col gap-4 panel p-4 sm:p-6">
+          <h1 className="text-2xl font-semibold">{document.title}</h1>
           {query.data?.updatedAt ? (
             <p className="text-xs text-slate-400">
               {t('legalPage.updated', {

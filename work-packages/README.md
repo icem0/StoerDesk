@@ -84,6 +84,7 @@ Dependencies: header `depends-on: WP-XX-YY, ...`
 | [m74](m74/) | Phase 74: the overlapping duty of a technician is a normal plan — the weekly plan offers a technician who already holds an overlapping duty in another pool without a marker and names the parallel pool as a fact (WP-M74-01, ADR-0078); the version of the shell reads the repository of its own directory, never an inherited `GIT_DIR` (WP-M74-02); a new workflow stage is created without an action (WP-M74-03) | 3 |
 | [m75](m75/) | Phase 75: one corner and one distance for every tile — the ticket view splits „Eskalation & Aktionen“ and „Kommentar erfassen“, every tile reads `--tile-radius` and `--tile-gap`, the corner is set under „Darstellung“ (WP-M75-01) | 1 |
 | [m78](m78/) | Phase 78: the colours carry a rating of their readability — „Darstellung“ rates the contrast of the chosen colours for the dark and the light theme before the save (WP-M78-01) | 1 |
+| [m79](m79/) | Phase 79: one build for every page — link back, title, action and one tile per section, one look of fields and buttons, a readable light theme (WP-M79-01) | 1 |
 
 | [m42](m42/) | Phase 42: the failed delivery reaches the mailbox of the administration — every outbox row that ends `FAILED` writes a task for the users with `notification.read_all` into their mailbox only (no channel, no outbox row), also when a later channel of the chain still delivers, throttled to one task per channel and machine code per hour; the settings page carries no warning badge any more (WP-M42-01, ADR-0062) — **out of band** | 1 |
 
@@ -209,6 +210,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M75-01 | one corner and one distance for every tile — two tiles for the actions and the comment, `--tile-radius`/`--tile-gap`, „Eckenrundung der Kacheln“ under „Darstellung“ | done | yes |
 | WP-M74-02 | the version reads the repository of its own directory — the git calls of the version and of its test run without an inherited `GIT_DIR`, so a git hook can never change which repository they answer | done | yes |
 | WP-M74-03 | a new stage starts without an action — the form „Stufe hinzufügen“ asks only for the names, the ID, active and the symbol; action and rules are defined on the stage after it exists | done | yes |
+| WP-M79-01 | one build for every page — `.page-stack`, tiles for every form, filter and table, one look of fields and buttons, a readable light theme, the guard `page-design.test.ts` | done | yes |
 
 ## Validation
 

@@ -233,7 +233,7 @@ export function ChannelsPage() {
   const failing = failingChannelsOf(statusQuery.data)
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="page-stack">
       <Link
         className="back-link"
         to="/settings"
@@ -411,7 +411,7 @@ export function ChannelsPage() {
                           {t(`admin.channels.server.states.${state}`)}
                         </span>
                         <Link
-                          className="ml-auto inline-flex min-h-11 items-center rounded bg-sky-700 px-4 text-sm font-medium text-white hover:bg-sky-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                          className="ml-auto inline-flex min-h-11 items-center rounded bg-accent-600 px-4 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                           to={channelConfigPath(kind)}
                         >
                           {t('admin.channels.server.configure', {
@@ -446,7 +446,7 @@ export function ChannelsPage() {
                 {t('admin.channels.policy.countLabel')}
                 <input
                   aria-invalid={minimumValid ? undefined : true}
-                  className={`rounded border bg-slate-950 p-2 ${minimumValid ? 'border-transparent' : 'border-rose-500'}`}
+                  className={`rounded border bg-slate-950 p-2 ${minimumValid ? '' : 'border-rose-500'}`}
                   disabled={!mayWriteSettings}
                   id="policy-minimum"
                   min={0}
@@ -545,7 +545,7 @@ export function ChannelsPage() {
                   {t('admin.channels.alarm.repeat')}
                   <input
                     aria-invalid={repeatValid ? undefined : true}
-                    className={`rounded border bg-slate-950 p-2 ${repeatValid ? 'border-transparent' : 'border-rose-500'}`}
+                    className={`rounded border bg-slate-950 p-2 ${repeatValid ? '' : 'border-rose-500'}`}
                     disabled={!mayWriteSettings}
                     min={15}
                     max={600}

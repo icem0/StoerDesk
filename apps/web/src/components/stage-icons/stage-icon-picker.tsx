@@ -75,7 +75,7 @@ export function StageIconPicker({
       <button
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
-        className="flex min-h-11 w-56 items-center gap-2 rounded bg-slate-950 p-2 text-left text-sm text-slate-100 disabled:opacity-60"
+        className="flex min-h-11 w-56 items-center gap-2 rounded-md border border-[var(--field-border)] bg-slate-950 p-2 text-left text-sm text-slate-100 disabled:opacity-60"
         data-testid="escalation-stage-icon"
         disabled={disabled}
         onClick={() => setOpen(!open)}

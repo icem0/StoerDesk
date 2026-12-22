@@ -236,7 +236,7 @@ export function DeliveryPage() {
     new Date(value).toLocaleString(i18n.language, timeFormat)
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
         className="back-link"
         to="/settings"
@@ -400,7 +400,7 @@ export function DeliveryPage() {
       ) : null}
 
       {mayReadAll ? (
-        <section className="flex scroll-mt-20 flex-col gap-3" id={PROTOCOL_ANCHOR}>
+        <section className="flex scroll-mt-20 flex-col gap-3 panel p-4" id={PROTOCOL_ANCHOR}>
           <div className="flex items-center gap-1">
             <h2 className="text-lg font-semibold">{t('admin.delivery.protocol.title')}</h2>
             <HelpPopover
@@ -410,7 +410,7 @@ export function DeliveryPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-700 p-3">
+          <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
               {t('admin.delivery.protocol.filter.recipient')}
               <select

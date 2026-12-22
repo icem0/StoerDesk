@@ -130,7 +130,7 @@ export function LoginForm() {
           </p>
         ) : null}
         <button
-          className="rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 w-full"
+          className="rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 w-full"
           type="submit"
           disabled={mutation.isPending}
         >

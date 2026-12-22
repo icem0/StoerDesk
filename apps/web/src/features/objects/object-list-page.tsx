@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { type ObjectListResponse, type ObjectSummary } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * Object list page (`specs/08-objects-api.md` §9.1, WP-M2-11 … WP-M2-14).
@@ -72,14 +73,14 @@ function ObjectRow({ object }: { object: ObjectSummary }) {
       <td className="p-3 text-sm">
         <div className="flex gap-2 justify-end">
           <button
-            className="rounded bg-slate-600 px-3 py-1 text-xs text-slate-200 hover:bg-slate-500"
+            className="min-h-9 rounded border border-slate-600 px-3 py-1 text-xs text-slate-200 hover:bg-slate-800"
             type="button"
             onClick={() => navigate(`/objects/${object.objectNo}/edit`)}
           >
             {t('list.actions.edit')}
           </button>
           <button
-            className="rounded bg-rose-600 px-3 py-1 text-xs text-white hover:bg-rose-500"
+            className="min-h-9 rounded border border-rose-800 px-3 py-1 text-xs text-rose-300 hover:border-rose-600"
             type="button"
             onClick={handleDelete}
           >
@@ -113,11 +114,13 @@ export function ObjectListPage() {
   }, [objects.data, search])
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-between sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">{t('list.title')}</h1>
-        </div>
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('common:branding.back')}
+      </Link>
+      <h1 className="text-2xl font-semibold">{t('list.title')}</h1>
+
+      <div className="flex flex-wrap gap-3">
         <button
           className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           type="button"
@@ -126,7 +129,7 @@ export function ObjectListPage() {
           {t('list.actions.create')}
         </button>
         <button
-          className="rounded bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-500"
+          className="min-h-11 rounded bg-slate-700 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-600"
           type="button"
           onClick={() => navigate('/objects/import')}
         >
@@ -134,7 +137,7 @@ export function ObjectListPage() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 panel p-4 sm:flex-row sm:items-end">
         <label className="flex flex-col gap-1 text-sm">
           {t('list.search')}
           <input
@@ -176,7 +179,7 @@ export function ObjectListPage() {
       ) : filtered.length === 0 ? (
         <p className="text-slate-400">{t('list.noObjects')}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto panel p-4">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-700">

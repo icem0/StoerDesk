@@ -145,6 +145,14 @@ export function StatusPage() {
           text={t('admin.status.hint')}
         />
       </div>
+      {canWrite ? (
+        <Link
+          className="mt-4 inline-block rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+          to="/admin/statuses/new"
+        >
+          {t('admin.status.createTitle')}
+        </Link>
+      ) : null}
       {!canWrite ? (
         <p className="mt-2 text-sm text-amber-300">{t('admin.status.readOnly')}</p>
       ) : null}
@@ -164,81 +172,83 @@ export function StatusPage() {
       {deleteStatus.isSuccess ? (
         <p className="mt-2 text-sm text-emerald-300">{t('admin.status.deleted')}</p>
       ) : null}
-      <table className="mt-4 w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-slate-700 text-slate-400">
-            <th>{t('admin.status.table.name')}</th>
-            <th>{t('admin.status.table.color')}</th>
-            <th>{t('admin.status.table.position')}</th>
-            <th>{t('admin.status.table.active')}</th>
-            <th>{t('admin.status.table.tickets')}</th>
-            {canWrite ? <th>{t('admin.status.table.actions')}</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const name = localizedName(
-              languageRecord({ de: row.nameDe, en: row.nameEn }),
-              i18n.language,
-              row.key,
-            )
+      <section className="panel p-4">
+        <table className="data-table w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-700 text-slate-400">
+              <th>{t('admin.status.table.name')}</th>
+              <th>{t('admin.status.table.color')}</th>
+              <th>{t('admin.status.table.position')}</th>
+              <th>{t('admin.status.table.active')}</th>
+              <th>{t('admin.status.table.tickets')}</th>
+              {canWrite ? <th>{t('admin.status.table.actions')}</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const name = localizedName(
+                languageRecord({ de: row.nameDe, en: row.nameEn }),
+                i18n.language,
+                row.key,
+              )
 
-            return (
-              <tr key={row.key} className="border-b border-slate-800">
-                <td className="py-2">
-                  {/* The name as the badge every page shows (WP-M66-01). */}
-                  <span
-                    className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
-                    style={statusBadgeStyle(row.color)}
-                  >
-                    {name}
-                  </span>
-                  <HelpPopover
-                    className={helpTriggerClass}
-                    topic={name}
-                    text={t('help:statuses.keyMore', { key: row.key })}
-                  />
-                </td>
-                <td>
-                  <span className="flex items-center gap-2">
+              return (
+                <tr key={row.key} className="border-b border-slate-800">
+                  <td className="py-2">
+                    {/* The name as the badge every page shows (WP-M66-01). */}
                     <span
-                      aria-hidden="true"
-                      className="inline-block h-4 w-4 rounded-full border border-slate-600"
-                      style={{ backgroundColor: row.color }}
-                    />
-                    <code className="font-mono text-xs text-slate-400">{row.color}</code>
-                  </span>
-                </td>
-                <td>{row.position}</td>
-                <td>{row.active ? t('admin.status.on') : t('admin.status.off')}</td>
-                <td>{row.ticketCount}</td>
-                {canWrite ? (
-                  <td>
-                    <RowMenu
-                      items={[
-                        {
-                          key: 'edit',
-                          label: t('admin.status.edit'),
-                          onSelect: () => setEditingKey(editingKey === row.key ? null : row.key),
-                        },
-                        {
-                          key: 'delete',
-                          label: t('admin.status.delete'),
-                          tone: 'danger',
-                          onSelect: () => setRemoveCandidate(row.key),
-                        },
-                      ]}
+                      className="status-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
+                      style={statusBadgeStyle(row.color)}
+                    >
+                      {name}
+                    </span>
+                    <HelpPopover
+                      className={helpTriggerClass}
+                      topic={name}
+                      text={t('help:statuses.keyMore', { key: row.key })}
                     />
                   </td>
-                ) : null}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-4 w-4 rounded-full border border-slate-600"
+                        style={{ backgroundColor: row.color }}
+                      />
+                      <code className="font-mono text-xs text-slate-400">{row.color}</code>
+                    </span>
+                  </td>
+                  <td>{row.position}</td>
+                  <td>{row.active ? t('admin.status.on') : t('admin.status.off')}</td>
+                  <td>{row.ticketCount}</td>
+                  {canWrite ? (
+                    <td>
+                      <RowMenu
+                        items={[
+                          {
+                            key: 'edit',
+                            label: t('admin.status.edit'),
+                            onSelect: () => setEditingKey(editingKey === row.key ? null : row.key),
+                          },
+                          {
+                            key: 'delete',
+                            label: t('admin.status.delete'),
+                            tone: 'danger',
+                            onSelect: () => setRemoveCandidate(row.key),
+                          },
+                        ]}
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
       {removeCandidate !== null ? (
         <div
-          className="mt-4 rounded border border-rose-500/60 bg-rose-950/20 p-3 text-sm text-rose-200"
+          className="panel panel-danger p-4 text-sm text-rose-200"
           role="alertdialog"
         >
           <p>{t('admin.status.removeHint', { key: removeCandidate })}</p>
@@ -269,14 +279,6 @@ export function StatusPage() {
           canWrite={canWrite}
           onSave={(body) => void writeStatus.mutate({ key: editing.key, body })}
         />
-      ) : null}
-      {canWrite ? (
-        <Link
-          className="mt-4 inline-block rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
-          to="/admin/statuses/new"
-        >
-          {t('admin.status.createTitle')}
-        </Link>
       ) : null}
     </AdminLayout>
   )

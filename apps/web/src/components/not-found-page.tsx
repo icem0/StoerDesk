@@ -12,14 +12,14 @@ export function NotFoundPage() {
   const { t } = useTranslation('common')
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <div>
-        <h1 className="text-xl font-semibold">{t('app.notFound.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('app.notFound.title')}</h1>
         <p className="mt-1 text-sm text-slate-400">{t('app.notFound.hint')}</p>
       </div>
 
       <Link
-        className="inline-flex min-h-11 w-fit items-center justify-center rounded-lg bg-sky-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="inline-flex min-h-11 w-fit items-center justify-center rounded-lg bg-accent-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
         to="/"
       >
         {t('app.notFound.back')}

@@ -408,7 +408,9 @@ function WarningsSection({
     ))
 
   return (
-    <section className="mt-6 rounded border border-amber-900/60 bg-amber-950/20 p-4">
+    <section
+      className={`panel p-4 ${unstaffed.length + unconfirmed.length > 0 ? 'panel-attention' : ''}`}
+    >
       <div className="flex items-center gap-1">
         <h2 className="text-lg font-semibold">{t('admin.warnings.title')}</h2>
         <HelpPopover

@@ -303,8 +303,8 @@ function RunTable({ runs, locale }: { runs: BmaSyncRunRow[]; locale: string }) {
     )
 
   return (
-    <div className="mt-6 overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="overflow-x-auto">
+      <table className="data-table w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-700 text-slate-400">
             <th>{t('admin.bma.table.started')}</th>
@@ -348,8 +348,8 @@ function ConflictTable({ conflicts }: { conflicts: BmaSyncRunSummary['conflicts'
   }
 
   return (
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="overflow-x-auto">
+      <table className="data-table w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-700 text-slate-400">
             <th>{t('admin.bma.conflicts.code')}</th>
@@ -400,9 +400,15 @@ function ContactsPushCard() {
   })
 
   return (
-    <section className="mt-6 flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
-      <h2 className="text-lg font-semibold">{t('admin.bma.contactsPushTitle')}</h2>
-      <p className="text-sm text-slate-400">{t('admin.bma.contactsPushText')}</p>
+    <section className="flex flex-col gap-3 panel p-4">
+      <div className="flex items-center gap-1">
+        <h2 className="text-lg font-semibold">{t('admin.bma.contactsPushTitle')}</h2>
+        <HelpPopover
+          className={helpTriggerClass}
+          topic={t('admin.bma.contactsPushTitle')}
+          text={t('admin.bma.contactsPushText')}
+        />
+      </div>
       <label className="flex items-center gap-2 text-sm">
         <input
           checked={push.data?.enabled === true}
@@ -507,19 +513,23 @@ export function BmaSyncPage() {
 
       {saved ? <p className="mt-2 text-sm text-emerald-400">{t('admin.bma.saved')}</p> : null}
 
-      <h2 className="mt-6 text-lg font-semibold">{t('admin.bma.runsTitle')}</h2>
-
-      {runs.isPending ? (
-        <p className="mt-2 text-sm text-slate-400">{t('admin.bma.loading')}</p>
-      ) : newestRuns.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-400">{t('admin.bma.noRuns')}</p>
-      ) : (
-        <>
+      <section className="flex flex-col gap-3 panel p-4">
+        <h2 className="text-lg font-semibold">{t('admin.bma.runsTitle')}</h2>
+        {runs.isPending ? (
+          <p className="text-sm text-slate-400">{t('admin.bma.loading')}</p>
+        ) : newestRuns.length === 0 ? (
+          <p className="text-sm text-slate-400">{t('admin.bma.noRuns')}</p>
+        ) : (
           <RunTable runs={newestRuns} locale={i18n.language} />
-          <h2 className="mt-6 text-lg font-semibold">{t('admin.bma.conflictsTitle')}</h2>
+        )}
+      </section>
+
+      {newestRuns.length > 0 ? (
+        <section className="flex flex-col gap-3 panel p-4">
+          <h2 className="text-lg font-semibold">{t('admin.bma.conflictsTitle')}</h2>
           <ConflictTable conflicts={newestRuns[0]?.conflicts ?? []} />
-        </>
-      )}
+        </section>
+      ) : null}
     </AdminLayout>
   )
 }

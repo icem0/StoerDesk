@@ -312,7 +312,7 @@ export function EscalationConditionBuilder({
             />
           </span>
         </legend>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.escalation.condition.timer.start')}
           <select
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -329,7 +329,7 @@ export function EscalationConditionBuilder({
           </select>
         </label>
         {start === TIMER_DEADLINE ? (
-          <label className="text-xs text-slate-400">
+          <label className="flex flex-col gap-1 text-sm text-slate-300">
             {t('admin.escalation.condition.timer.percent')}
             <input
               className={inputClass}
@@ -344,7 +344,7 @@ export function EscalationConditionBuilder({
           </label>
         ) : (
           TICKET_PRIORITIES.map((priority) => (
-            <label key={priority} className="text-xs text-slate-400">
+            <label key={priority} className="flex flex-col gap-1 text-sm text-slate-300">
               {t(`admin.escalation.condition.timer.minutes.${priority}`)}
               <input
                 className={inputClass}
@@ -440,7 +440,7 @@ export function EscalationConditionBuilder({
   return (
     <div className="flex flex-col gap-2">
       {leaves.length > 0 ? (
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.escalation.condition.join')}
           <select
             className="w-32 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -467,7 +467,7 @@ export function EscalationConditionBuilder({
             >
               {t('admin.escalation.condition.number', { number: numberOf(index) })}
             </span>
-            <label className="text-xs text-slate-400">
+            <label className="flex flex-col gap-1 text-sm text-slate-300">
               {t('admin.escalation.condition.field')}
               <select
                 className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -504,7 +504,7 @@ export function EscalationConditionBuilder({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-slate-400">
+            <label className="flex flex-col gap-1 text-sm text-slate-300">
               {t('admin.escalation.condition.operator')}
               <select
                 className="w-32 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -545,7 +545,7 @@ export function EscalationConditionBuilder({
             {leaf.field === 'timer_expired' ? (
               renderTimer(leaf, index)
             ) : (
-              <label className="text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-sm text-slate-300">
                 {t('admin.escalation.condition.value')}
                 {renderValue(leaf, index)}
               </label>

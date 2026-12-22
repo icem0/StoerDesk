@@ -13,6 +13,7 @@ import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { helpTriggerClass } from '../components/help-trigger'
 import { ApiError, apiFetch } from '../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * The standard values of the tickets (`specs/08-objects-api.md` §9.1, ADR-0029,
@@ -106,14 +107,17 @@ export function TicketDefaultsPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div>
-        <h1 className="text-xl font-semibold">{t('admin.defaults.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.defaults.title')}</h1>
       </div>
 
       {!canWrite ? <p className="text-sm text-slate-400">{t('admin.defaults.readOnly')}</p> : null}
 
-      <div className="flex flex-col gap-2 sm:max-w-xs">
+      <div className="flex flex-col gap-3 panel p-4">
         <div className="flex items-center gap-1">
           <label className="text-sm font-medium text-slate-200">
             {t('admin.defaults.standard')}
@@ -125,7 +129,7 @@ export function TicketDefaultsPage() {
           />
         </div>
         <select
-          className="rounded bg-slate-900 p-2 text-slate-100"
+          className="w-full rounded bg-slate-950 p-2 text-slate-100 sm:max-w-xs"
           value={standard}
           disabled={!canWrite}
           onChange={(event) => {
@@ -161,7 +165,7 @@ export function TicketDefaultsPage() {
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3 panel p-4">
         <div className="flex items-center gap-1">
           <h2 className="text-lg font-semibold">{t('admin.defaults.deviations')}</h2>
           <HelpPopover
@@ -174,7 +178,7 @@ export function TicketDefaultsPage() {
         {overrides.length === 0 ? (
           <p className="text-sm text-slate-400">{t('admin.defaults.empty')}</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="data-table w-full text-left text-sm">
             <thead className="text-slate-400">
               <tr>
                 <th className="py-2 pr-4">{t('admin.defaults.columns.objectNo')}</th>

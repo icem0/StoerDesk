@@ -461,7 +461,7 @@ export function ReportFormPage() {
               />
             ) : null}
 
-            <form className="flex flex-col gap-5" onSubmit={(event) => void submit(event)}>
+            <form className="flex flex-col gap-5 panel p-4" onSubmit={(event) => void submit(event)}>
               <FaultChips entries={catalog} onToggle={toggleFault} selected={faultKeys} />
               {titleEnabled ? <TitleField onChange={setTitle} value={title} /> : null}
               <FreeText onChange={setText} value={text} />
@@ -601,7 +601,7 @@ export function ReportFormPage() {
               ) : null}
 
               <button
-                className="min-h-12 rounded-lg bg-sky-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-50"
+                className="min-h-12 rounded-lg bg-accent-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-50"
                 disabled={pending}
                 type="submit"
               >

@@ -90,9 +90,9 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
   const assignments = assignmentsQuery.data?.assignments ?? []
 
   return (
-    <section className="mt-8 rounded-lg border border-slate-200 p-4">
+    <section className="panel p-4">
       <div className="flex items-center gap-1">
-        <h2 className="text-base font-semibold">{t('assignments.title')}</h2>
+        <h2 className="text-lg font-semibold">{t('assignments.title')}</h2>
         <HelpPopover
           className={helpTriggerClass}
           topic={t('assignments.title')}
@@ -101,7 +101,7 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
       </div>
 
       {assignmentsQuery.isError ? (
-        <p className="mt-3 text-sm text-slate-600">{t('assignments.loading')}</p>
+        <p className="mt-3 text-sm text-slate-400">{t('assignments.loading')}</p>
       ) : null}
 
       <ul className="mt-3 flex flex-col gap-2">
@@ -112,7 +112,7 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
             </span>
             <button
               type="button"
-              className="rounded border border-slate-300 px-2 py-1 text-sm"
+              className="min-h-11 rounded border border-slate-600 px-3 text-sm"
               onClick={() => removeMutation.mutate(assignment.userId)}
             >
               {t('assignments.remove')}
@@ -120,15 +120,15 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
           </li>
         ))}
         {assignments.length === 0 && !assignmentsQuery.isError ? (
-          <li className="text-sm text-slate-600">{t('assignments.empty')}</li>
+          <li className="text-sm text-slate-400">{t('assignments.empty')}</li>
         ) : null}
       </ul>
 
-      <div className="mt-3 flex items-end gap-2">
-        <label className="flex flex-col gap-1 text-sm">
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">
           {t('assignments.add')}
           <select
-            className="rounded border border-slate-300 px-2 py-1"
+            className="min-h-11 w-full px-2 py-1"
             value={selected}
             onChange={(event) => setSelected(event.target.value)}
           >
@@ -142,7 +142,7 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
         </label>
         <button
           type="button"
-          className="rounded bg-slate-800 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="min-h-11 rounded bg-slate-700 px-3 text-sm text-slate-100 disabled:opacity-50"
           disabled={selected === '' || addMutation.isPending}
           onClick={() => addMutation.mutate(selected)}
         >
@@ -151,7 +151,7 @@ export function ObjectAssignments({ objectNo }: { objectNo: string }) {
       </div>
 
       {error !== null ? (
-        <p className="mt-2 text-sm text-red-700">{t(`assignments.errors.${error}`)}</p>
+        <p className="mt-2 text-sm text-red-400">{t(`assignments.errors.${error}`)}</p>
       ) : null}
     </section>
   )

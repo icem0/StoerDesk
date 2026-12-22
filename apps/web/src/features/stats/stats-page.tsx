@@ -354,7 +354,7 @@ export function StatsPage() {
   ]
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="page-stack">
       <div>
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
       </div>
@@ -530,7 +530,7 @@ export function StatsPage() {
           </label>
 
           <button
-            className="min-h-11 rounded-lg bg-sky-600 px-4 font-semibold text-white transition-colors hover:bg-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="min-h-11 rounded-lg bg-accent-600 px-4 font-semibold text-white transition-colors hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
             type="submit"
           >
             {t('filters.apply')}
@@ -757,7 +757,7 @@ export function StatsPage() {
                   ) : null}
                 </p>
                 <button
-                  className="min-h-11 rounded-lg bg-sky-600 px-4 font-semibold text-white transition-colors hover:bg-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="min-h-11 rounded-lg bg-accent-600 px-4 font-semibold text-white transition-colors hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                   onClick={() => navigate(`/tickets?${drilldownQuery(selectedObject.objectNo)}`)}
                   type="button"
                 >

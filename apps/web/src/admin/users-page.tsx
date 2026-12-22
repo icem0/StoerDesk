@@ -362,121 +362,123 @@ export function UsersPage() {
           onClose={() => setTemporaryPassword(null)}
         />
       ) : null}
-      <label className="mt-4 flex items-center gap-2 text-sm">
-        {t('admin.users.filter.label')}
-        <select
-          className="rounded bg-slate-950 p-2 text-slate-100"
-          name="userFilter"
-          value={showCustomers ? 'all' : 'users'}
-          onChange={(event) => setShowCustomers(event.target.value === 'all')}
-        >
-          <option value="users">{t('admin.users.filter.users')}</option>
-          <option value="all">{t('admin.users.filter.all')}</option>
-        </select>
-      </label>
-      <table className="mt-4 w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-slate-700 text-slate-400">
-            <th>{t('admin.users.table.email')}</th>
-            <th>{t('admin.users.table.name')}</th>
-            <th>{t('admin.users.table.locale')}</th>
-            <th>{t('admin.users.table.active')}</th>
-            <th>{t('admin.users.table.roles')}</th>
-            <th>{t('admin.users.table.groups')}</th>
-            {mayReadNotifications ? <th>{t('admin.users.table.channels')}</th> : null}
-            {canWrite ? <th>{t('admin.users.table.actions')}</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {(users.data?.users ?? [])
-            .filter((user) => showCustomers || !user.roleKeys.includes('customer'))
-            .map((user) => (
-              <tr key={user.id} className="border-b border-slate-800">
-                <td>
-                  {user.email}
-                  {user.mustChangePassword ? (
-                    <span className="ml-2 rounded bg-amber-900/60 px-2 py-0.5 text-xs text-amber-200">
-                      {t('admin.users.resetPassword.badge')}
-                    </span>
+      <section className="panel p-4">
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          {t('admin.users.filter.label')}
+          <select
+            className="rounded bg-slate-950 p-2 text-slate-100"
+            name="userFilter"
+            value={showCustomers ? 'all' : 'users'}
+            onChange={(event) => setShowCustomers(event.target.value === 'all')}
+          >
+            <option value="users">{t('admin.users.filter.users')}</option>
+            <option value="all">{t('admin.users.filter.all')}</option>
+          </select>
+        </label>
+        <table className="data-table w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-700 text-slate-400">
+              <th>{t('admin.users.table.email')}</th>
+              <th>{t('admin.users.table.name')}</th>
+              <th>{t('admin.users.table.locale')}</th>
+              <th>{t('admin.users.table.active')}</th>
+              <th>{t('admin.users.table.roles')}</th>
+              <th>{t('admin.users.table.groups')}</th>
+              {mayReadNotifications ? <th>{t('admin.users.table.channels')}</th> : null}
+              {canWrite ? <th>{t('admin.users.table.actions')}</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {(users.data?.users ?? [])
+              .filter((user) => showCustomers || !user.roleKeys.includes('customer'))
+              .map((user) => (
+                <tr key={user.id} className="border-b border-slate-800">
+                  <td>
+                    {user.email}
+                    {user.mustChangePassword ? (
+                      <span className="ml-2 rounded bg-amber-900/60 px-2 py-0.5 text-xs text-amber-200">
+                        {t('admin.users.resetPassword.badge')}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>
+                    {user.givenName} {user.familyName}
+                  </td>
+                  <td>{t(`admin.users.locales.${user.locale}`)}</td>
+                  <td>{user.active ? t('admin.users.active') : t('admin.users.inactive')}</td>
+                  <td>
+                    {user.roleKeys
+                      .map((key) => {
+                        const role = roleByKey.get(key)
+                        return role === undefined ? key : roleLabel(role, i18n.language)
+                      })
+                      .join(', ')}
+                  </td>
+                  <td>{(memberships.data?.[user.id] ?? []).join(', ')}</td>
+                  {mayReadNotifications ? (
+                    <td>
+                      {(() => {
+                        const entry = complianceByUser.get(user.id)
+
+                        if (entry === undefined) {
+                          return <span className="text-slate-500">—</span>
+                        }
+
+                        return (
+                          <>
+                            <span className={entry.compliant ? 'text-emerald-400' : 'text-amber-400'}>
+                              {entry.compliant ? '✓' : '●'} {entry.channelCount}
+                            </span>
+                            <HelpPopover
+                              className={helpTriggerClass}
+                              topic={t('admin.users.table.channels')}
+                              text={
+                                entry.compliant
+                                  ? t('help:users.okMore', { count: entry.channelCount })
+                                  : t('help:users.missingMore', {
+                                      channels: entry.missing.join(', '),
+                                    })
+                              }
+                            />
+                          </>
+                        )
+                      })()}
+                    </td>
                   ) : null}
-                </td>
-                <td>
-                  {user.givenName} {user.familyName}
-                </td>
-                <td>{t(`admin.users.locales.${user.locale}`)}</td>
-                <td>{user.active ? t('admin.users.active') : t('admin.users.inactive')}</td>
-                <td>
-                  {user.roleKeys
-                    .map((key) => {
-                      const role = roleByKey.get(key)
-                      return role === undefined ? key : roleLabel(role, i18n.language)
-                    })
-                    .join(', ')}
-                </td>
-                <td>{(memberships.data?.[user.id] ?? []).join(', ')}</td>
-                {mayReadNotifications ? (
-                  <td>
-                    {(() => {
-                      const entry = complianceByUser.get(user.id)
-
-                      if (entry === undefined) {
-                        return <span className="text-slate-500">—</span>
-                      }
-
-                      return (
-                        <>
-                          <span className={entry.compliant ? 'text-emerald-400' : 'text-amber-400'}>
-                            {entry.compliant ? '✓' : '●'} {entry.channelCount}
-                          </span>
-                          <HelpPopover
-                            className={helpTriggerClass}
-                            topic={t('admin.users.table.channels')}
-                            text={
-                              entry.compliant
-                                ? t('help:users.okMore', { count: entry.channelCount })
-                                : t('help:users.missingMore', {
-                                    channels: entry.missing.join(', '),
-                                  })
-                            }
-                          />
-                        </>
-                      )
-                    })()}
-                  </td>
-                ) : null}
-                {canWrite ? (
-                  <td>
-                    <RowMenu
-                      items={[
-                        {
-                          key: 'edit',
-                          label: t('admin.users.edit'),
-                          onSelect: () => setEditingUser(editingUser?.id === user.id ? null : user),
-                        },
-                        {
-                          key: 'reset-password',
-                          label: t('admin.users.resetPassword.action'),
-                          disabled: resetPassword.isPending,
-                          onSelect: () => {
-                            if (
-                              !window.confirm(
-                                t('admin.users.resetPassword.confirm', { email: user.email }),
-                              )
-                            ) {
-                              return
-                            }
-
-                            resetPassword.mutate(user)
+                  {canWrite ? (
+                    <td>
+                      <RowMenu
+                        items={[
+                          {
+                            key: 'edit',
+                            label: t('admin.users.edit'),
+                            onSelect: () => setEditingUser(editingUser?.id === user.id ? null : user),
                           },
-                        },
-                      ]}
-                    />
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-        </tbody>
-      </table>
+                          {
+                            key: 'reset-password',
+                            label: t('admin.users.resetPassword.action'),
+                            disabled: resetPassword.isPending,
+                            onSelect: () => {
+                              if (
+                                !window.confirm(
+                                  t('admin.users.resetPassword.confirm', { email: user.email }),
+                                )
+                              ) {
+                                return
+                              }
+
+                              resetPassword.mutate(user)
+                            },
+                          },
+                        ]}
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </section>
       {canWrite && editingUser ? (
         <EditUserForm key={editingUser.id} user={editingUser} roles={roleList} />
       ) : null}

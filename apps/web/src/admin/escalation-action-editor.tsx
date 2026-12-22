@@ -326,7 +326,7 @@ export function EscalationActionEditor({
                 {t('admin.escalation.action.number', { number: index + 1 })}
               </span>
 
-              <label className="text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-sm text-slate-300">
                 {t('admin.escalation.action.type')}
                 <select
                   className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -367,7 +367,7 @@ export function EscalationActionEditor({
 
               {action.type === 'notify' ? (
                 <>
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.targetKind')}
                     <select
                       data-testid="escalation-notify-target-kind"
@@ -409,7 +409,7 @@ export function EscalationActionEditor({
                       {t('admin.escalation.action.targetAssigned')}
                     </p>
                   ) : (
-                    <label className="text-xs text-slate-400">
+                    <label className="flex flex-col gap-1 text-sm text-slate-300">
                       {t('admin.escalation.action.target')}
                       <select
                         data-testid="escalation-notify-target"
@@ -436,7 +436,7 @@ export function EscalationActionEditor({
                     </label>
                   )}
 
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.priority')}
                     <select
                       data-testid="escalation-notify-priority"
@@ -469,7 +469,7 @@ export function EscalationActionEditor({
                       text={t('help:escalation.notifyMore')}
                     />
                   ) : (
-                    <label className="text-xs text-slate-400">
+                    <label className="flex flex-col gap-1 text-sm text-slate-300">
                       {t('admin.escalation.action.channels')}
                       <select
                         multiple
@@ -504,7 +504,7 @@ export function EscalationActionEditor({
               ) : null}
 
               {action.type === 'webhook' ? (
-                <label className="text-xs text-slate-400">
+                <label className="flex flex-col gap-1 text-sm text-slate-300">
                   {t('admin.escalation.action.endpoints')}
                   <select
                     multiple
@@ -546,7 +546,7 @@ export function EscalationActionEditor({
 
               {action.type === 'history' ? (
                 <>
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.text')}
                     <input
                       className="w-56 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -561,7 +561,7 @@ export function EscalationActionEditor({
                       }
                     />
                   </label>
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.visibility')}
                     <select
                       data-testid="escalation-action-note-visibility"
@@ -594,7 +594,7 @@ export function EscalationActionEditor({
                   {/* „Text erfassen“ (ADR-0087): the name of the field per
                       language — the office sees it as the label of the input,
                       the history carries it with the value. */}
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.fieldNameDe')}
                     <input
                       className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -615,7 +615,7 @@ export function EscalationActionEditor({
                       }
                     />
                   </label>
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.fieldNameEn')}
                     <input
                       className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -678,7 +678,7 @@ export function EscalationActionEditor({
                     topic={t('admin.escalation.action.fieldPinned')}
                     text={t('help:escalation.pinnedField')}
                   />
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.visibility')}
                     <select
                       data-testid="escalation-action-field-visibility"
@@ -705,7 +705,7 @@ export function EscalationActionEditor({
               ) : null}
 
               {action.type === 'status_change' ? (
-                <label className="text-xs text-slate-400">
+                <label className="flex flex-col gap-1 text-sm text-slate-300">
                   {t('admin.escalation.action.statusTarget')}
                   <select
                     data-testid="escalation-action-status-target"
@@ -738,7 +738,7 @@ export function EscalationActionEditor({
 
               {action.type === 'assign' ? (
                 <>
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.targetKind')}
                     <select
                       data-testid="escalation-assign-target-kind"
@@ -770,7 +770,7 @@ export function EscalationActionEditor({
                     </select>
                   </label>
 
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.target')}
                     <select
                       data-testid="escalation-assign-target"
@@ -829,7 +829,7 @@ export function EscalationActionEditor({
                       colleague who presses the stage shares his own position —
                       no target. The office chooses a fixed point or a course
                       for some minutes. */}
-                  <label className="text-xs text-slate-400">
+                  <label className="flex flex-col gap-1 text-sm text-slate-300">
                     {t('admin.escalation.action.locationMode')}
                     <select
                       data-testid="escalation-location-mode"
@@ -856,7 +856,7 @@ export function EscalationActionEditor({
                   </label>
 
                   {action.mode === 'track' ? (
-                    <label className="text-xs text-slate-400">
+                    <label className="flex flex-col gap-1 text-sm text-slate-300">
                       {t('admin.escalation.action.locationMinutes')}
                       <input
                         className="w-28 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"

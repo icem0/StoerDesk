@@ -66,14 +66,14 @@ export function StatusForm({
         }
       }}
     >
-      <h2 className="text-lg font-semibold">
-        {status === null
-          ? t('admin.status.createTitle')
-          : t('admin.status.editTitle', { key: status.key })}
-      </h2>
+      {status === null ? null : (
+        <h2 className="text-lg font-semibold">
+          {t('admin.status.editTitle', { key: status.key })}
+        </h2>
+      )}
 
       {status === null ? (
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.status.fields.key')}
           <input
             className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -90,7 +90,7 @@ export function StatusForm({
           escalation stages and the tickets reference it. The edit shows it
           beside the names of every language (ADR-0043).
         */
-        <label className="flex flex-col gap-1 text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.status.fields.key')}
           <input
             className="w-40 rounded bg-slate-950 p-2 font-mono text-sm text-slate-100 read-only:opacity-60"
@@ -102,7 +102,7 @@ export function StatusForm({
       )}
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.status.fields.nameDe')}
           <input
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -115,7 +115,7 @@ export function StatusForm({
             }
           />
         </label>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.status.fields.nameEn')}
           <input
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -133,7 +133,7 @@ export function StatusForm({
           badge in it. A picker and the `#rrggbb` text stay in step; the badge
           beside them shows the result with the name of the interface language.
         */}
-        <div className="flex flex-col gap-1 text-xs text-slate-400">
+        <div className="flex flex-col gap-1 text-sm text-slate-300">
           <label htmlFor="status-color">{t('admin.status.fields.color')}</label>
           <span className="flex items-center gap-2">
             <input
@@ -158,7 +158,7 @@ export function StatusForm({
             />
             {/^#[0-9a-fA-F]{6}$/.test(values.color) ? (
               <span
-                className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
+                className="status-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium"
                 data-testid="status-color-preview"
                 style={statusBadgeStyle(values.color)}
               >
@@ -167,7 +167,7 @@ export function StatusForm({
             ) : null}
           </span>
         </div>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.status.fields.position')}
           <input
             className="w-16 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
@@ -182,10 +182,8 @@ export function StatusForm({
             }
           />
         </label>
-        <label className="text-xs text-slate-400">
-          {t('admin.status.fields.active')}
+        <label className="flex min-h-10 items-center gap-2 text-sm text-slate-300">
           <input
-            className="w-16 rounded bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60"
             checked={values.active}
             disabled={!canWrite}
             type="checkbox"
@@ -193,6 +191,7 @@ export function StatusForm({
               setValues((current) => ({ ...current, active: event.target.checked }))
             }
           />
+          {t('admin.status.fields.active')}
         </label>
       </div>
 
@@ -203,7 +202,7 @@ export function StatusForm({
       ) : null}
 
       <button
-        className="min-h-11 rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+        className="min-h-11 self-start rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
         disabled={values.nameDe === ''}
         type="submit"
       >

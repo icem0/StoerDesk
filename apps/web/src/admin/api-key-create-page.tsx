@@ -96,9 +96,9 @@ export function ApiKeyCreatePage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
-        className="inline-flex min-h-11 items-center self-start rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
+        className="back-link"
         to="/admin/api-keys"
       >
         {t('apiKeys.title')}
@@ -139,7 +139,7 @@ export function ApiKeyCreatePage() {
                 onChange={() => toggle(scope)}
                 type="checkbox"
               />
-              {t(`apiKeys.scopeLabels.${scope}`)}
+              {t(`apiKeys.scopeLabels.${scope}`, { nsSeparator: false })}
             </label>
           ))}
         </fieldset>

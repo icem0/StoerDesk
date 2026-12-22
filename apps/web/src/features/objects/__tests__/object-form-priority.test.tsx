@@ -64,9 +64,13 @@ function prioritySelect(): HTMLSelectElement {
   return screen.getByRole('combobox', { name: 'Priorität' }) as HTMLSelectElement
 }
 
-/** The input below the label — the labels of the form carry no `for`. */
+/** The input of the label: by its `for`, else the one below the label. */
 function field(label: string): HTMLInputElement {
   const element = screen.getByText(label)
+
+  if (element instanceof HTMLLabelElement && element.control instanceof HTMLInputElement) {
+    return element.control
+  }
 
   return element.parentElement?.querySelector('input') as HTMLInputElement
 }
