@@ -5,12 +5,14 @@ import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { migrationsFolder, openTestDatabase } from '../../db/__tests__/helpers/testDatabase'
 import * as schema from '../../db/schema'
 import { buildServer } from '../../index'
 import { createSession } from '../../auth/session'
+import { loadEnv } from '../../config/env'
+import { verifyMailbox } from './verify-mailbox'
 
 const testDatabase = await openTestDatabase()
 
@@ -312,6 +314,64 @@ describe.skipIf(testDatabase.status === 'unavailable')(
               eq(notificationAccounts.channel, 'webpush'),
             ),
           )
+      }
+    })
+
+    it('sends the mail code only over a tested mailbox, also over Microsoft 365 (WP-M48-07)', async () => {
+      await db.insert(notificationAccounts).values({
+        userId,
+        channel: 'email',
+        externalId: 'colleague@example.invalid',
+      })
+      await db.insert(notificationChannels).values({
+        name: 'email',
+        kind: 'email',
+        enabled: true,
+        config: {
+          transport: 'm365',
+          tenantId: 'tenant-1',
+          clientId: 'client-1',
+          from: 'desk@example.invalid',
+        },
+        secret: 'client-secret',
+      })
+
+      const calls: string[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: string | URL | Request) => {
+          calls.push(String(input))
+
+          return String(input).includes('/oauth2/')
+            ? Response.json({ access_token: 'token', expires_in: 3600 })
+            : new Response(null, { status: 202 })
+        }),
+      )
+
+      const app = await build()
+      const requestCode = () =>
+        app.inject({
+          method: 'POST',
+          url: '/api/v1/notifications/accounts/email/verification',
+          headers: { cookie },
+        })
+
+      try {
+        const untested = await requestCode()
+
+        expect(untested.statusCode).toBeGreaterThanOrEqual(400)
+        expect(untested.body).toContain('channel_not_configured')
+        expect(calls).toEqual([])
+
+        await verifyMailbox(db, loadEnv({}))
+
+        expect((await requestCode()).statusCode).toBe(200)
+        expect(calls.some((call) => call.endsWith('/sendMail'))).toBe(true)
+      } finally {
+        vi.unstubAllGlobals()
+        await app.close()
+        await db.delete(notificationChannels).where(eq(notificationChannels.kind, 'email'))
+        await db.delete(notificationAccounts).where(eq(notificationAccounts.channel, 'email'))
       }
     })
   },
