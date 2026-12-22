@@ -166,6 +166,7 @@ running phase are implemented in numeric order before the next phase starts.
 | WP-M60-17f | the tickets, the statistics and the settings pages name the place of their help — `topic` instead of the accessible name | done | yes |
 | WP-M60-17g | the settings menu names the place of its help and the old name goes — `topic` instead of the accessible name | done | yes |
 | WP-M60-18 | the Dependabot updates of 14 December land together — pdfkit 0.21, rate-limit, react-query, tailwind, playwright, lint | done | yes |
+| WP-M60-19 | the Dependabot updates of 22 December land together — web-push 4 (ES module), argon2, swagger, helmet, eslint, tsx | done | yes |
 | WP-M61-01 | the unauthenticated write paths of the API share one brake — the customer portal counts its attempts in the throttle of the report path, the honeypot stays invisible, the Altcha proof guards the account (ADR-0086) | done | yes |
 | WP-M62-01 | the ticket names the contact and the way to the object — the detail answer carries the object address, the view shows the reporter's phone (`tel:`) and e-mail (`mailto:`) and links the address into Apple Maps on iOS/macOS or Google Maps elsewhere | done | yes |
 | WP-M63-01 | the stage of the work order names the action — the default chain says „Auftrag anlegen“, migration `0097` renames an installed stage that still carries the former default | done | yes |

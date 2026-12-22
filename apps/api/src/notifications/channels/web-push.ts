@@ -1,7 +1,7 @@
 import { createECDH } from 'node:crypto'
 
 import { t, type ServerLocale } from '@stoerdesk/shared'
-import webPush from 'web-push'
+import { sendNotification } from 'web-push'
 
 /**
  * The socket timeout of one push request (10 s) — the ntfy channel uses the
@@ -144,23 +144,18 @@ export interface WebPushSendResult {
  * (WP-M14-176). The operator reads the cause in the log of the API and
  * on the page of the delivery problems.
  *
- * **The transport of the library.** `web-push` is a CommonJS package whose
- * `module.exports` carries `sendNotification` as a call expression
- * (`webPush.sendNotification.bind(webPush)`). Node's ESM loader exposes such a
- * property only through the **default** export — the named exports of a
- * CommonJS module are the ones its lexer can read statically. The built API
- * (`esbuild --format=esm`, Node ESM) therefore knows `sendNotification` only as
- * the default export: a namespace import left it `undefined` there, every send
- * died with a `TypeError` before the request, and the failure was reported as
- * the unreachable push service (WP-M14-176). The guard above turns such a
- * build into the named code `push_send_failed` instead of a silent misdiagnosis.
+ * **The transport of the library.** Since version 4 `web-push` is an ES module
+ * with named exports only: a default import does not link and the API would not
+ * start. The import has to stay the named one. The guard on `sendImpl` turns a
+ * build without the transport into the named code `push_send_failed` instead of
+ * a silent misdiagnosis (WP-M14-176).
  */
 export async function sendWebPushNotification(
   config: WebPushConfig,
   message: NotificationMessage,
   pwaUrl: string,
   subscriptions: WebPushSubscription[],
-  sendImpl: typeof webPush.sendNotification = webPush.sendNotification,
+  sendImpl: typeof sendNotification = sendNotification,
 ): Promise<WebPushSendResult> {
   if (config.publicKey === '' || config.privateKey === '' || config.subject === '') {
     throw new WebPushError('no_keys', 'No VAPID keys configured')
