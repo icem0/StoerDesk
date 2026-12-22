@@ -129,7 +129,8 @@
     "section": {
       "brand": "Marke",
       "colors": "Farben",
-      "ticket": "Ticketansicht"
+      "ticket": "Ticketansicht",
+      "readability": "Lesbarkeit"
     },
     "gradient": {
       "none": "Kein Verlauf",
@@ -148,6 +149,24 @@
       "pick": "Farbe {{color}} wählen",
       "kind": "Art",
       "angle": "Richtung"
+    },
+    "hintReadability": "Wie gut sich die Schrift mit den gewählten Farben lesen lässt, getrennt für das dunkle und das helle Design. Die Zahl ist der Kontrast zwischen Schrift und Fläche (1:1 bis 21:1): ab 7:1 „Sehr gut“, ab 4,5:1 „Gut“, ab 3:1 „Eingeschränkt“ (nur große Schrift ist gut lesbar), darunter „Schlecht“. Die Gesamtwertung ist die schwächste Stelle. Hintergrundfarbe und Farbverlauf wirken auf „Text auf Hintergrund“, die Rahmenfarbe auf die Kacheln, die Akzentfarbe auf „Links und aktives Menü“ und „Schrift auf Knöpfen“. Die Wertung ändert sich sofort beim Auswählen und verhindert das Speichern nicht.",
+    "readability": {
+      "overall": "Gesamtwertung",
+      "grade": {
+        "veryGood": "Sehr gut",
+        "good": "Gut",
+        "limited": "Eingeschränkt",
+        "poor": "Schlecht"
+      },
+      "check": {
+        "textOnPage": "Text auf Hintergrund",
+        "textOnPanel": "Text auf Kacheln",
+        "mutedOnPanel": "Nebentext auf Kacheln",
+        "accentText": "Links und aktives Menü",
+        "button": "Schrift auf Knöpfen",
+        "internalComment": "Interner Kommentar"
+      }
     }
   },
   "auth": {

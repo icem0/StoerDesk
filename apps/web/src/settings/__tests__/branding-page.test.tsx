@@ -617,4 +617,23 @@ describe('BrandingPage', () => {
       }),
     )
   })
+
+  it('rates the readability of a colour while it is picked, before the save', async () => {
+    const fetchMock = stubSessionAndBranding(['settings.read', 'settings.write'], {
+      companyName: 'Beispiel GmbH',
+      titleEnabled: false,
+      accentColor: '#1d4ed8',
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage()
+
+    const field = (await screen.findByLabelText(/^(Akzentfarbe|Accent colour)/i)) as HTMLInputElement
+    const button = screen.getByTestId('readability-light-button')
+    expect(button.textContent).toMatch(/Sehr gut|Very good/)
+
+    fireEvent.change(field, { target: { value: '#ffff00' } })
+    expect(button.textContent).toMatch(/Schlecht|Poor/)
+    expect(screen.getByRole('status').textContent).toMatch(/Schlecht|Poor/)
+  })
 })

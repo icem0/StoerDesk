@@ -164,27 +164,6 @@ export function isHistoryReasonKey(reason: string): boolean {
 }
 
 /**
- * The text colour that stays readable on the configured background — the
- * contrast rule of `PLAN.md` §14. A dark colour takes a light text, a light
- * colour a dark one.
- */
-export function textOnColor(color: string): string {
-  const hex = /^#([0-9a-fA-F]{6})$/.exec(color)
-
-  if (hex === null) {
-    return 'text-slate-100'
-  }
-
-  const value = hex[1] ?? ''
-  const red = Number.parseInt(value.slice(0, 2), 16)
-  const green = Number.parseInt(value.slice(2, 4), 16)
-  const blue = Number.parseInt(value.slice(4, 6), 16)
-  const brightness = (red * 299 + green * 587 + blue * 114) / 1000
-
-  return brightness > 140 ? 'text-slate-900' : 'text-slate-100'
-}
-
-/**
  * The event of the press a captured text belongs to (WP-M77-02): the action
  * „Text erfassen“ writes the id of the press next to the field, so the history
  * shows the text inside the entry of the stage. `null` for every other entry.
