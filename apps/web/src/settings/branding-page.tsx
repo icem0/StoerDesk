@@ -25,6 +25,7 @@ import { HelpPopover } from '../components/help-popover'
 import { fitImage, type FitImageOptions } from '../lib/fit-image'
 import { helpTriggerClass } from '../components/help-trigger'
 import { GradientPicker } from './gradient-picker'
+import { ReadabilityRating } from './readability-rating'
 
 /**
  * Administration page for the public branding (WP-M2-30). An administrator
@@ -560,6 +561,23 @@ export function BrandingPage() {
               </div>
             ))}
           </div>
+        </Section>
+
+        {/* Lesbarkeit: the contrast of the colours above, before the save (WP-M78-01).
+            A value that is no hex colour yet counts like the default. */}
+        <Section title={t('branding.section.readability')}>
+          <ReadabilityRating
+            colors={{
+              accent: HEX_COLOR.test(currentAccent) ? currentAccent : DEFAULT_ACCENT_COLOR,
+              background: HEX_COLOR.test(currentBackground) ? currentBackground : '',
+              gradient: currentGradient,
+              gradientColor: HEX_COLOR.test(currentGradientColor) ? currentGradientColor : '',
+              panel: HEX_COLOR.test(currentPanel) ? currentPanel : '',
+              internalComment: HEX_COLOR.test(currentColor)
+                ? currentColor
+                : DEFAULT_INTERNAL_COMMENT_COLOR,
+            }}
+          />
         </Section>
 
         {/* Ticketansicht: the title switch, the internal comment and the history. */}
