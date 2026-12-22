@@ -536,9 +536,12 @@ export function EscalationPage() {
   const saveFailure = saveDraft.error as { step?: 'stages' | 'rules'; error?: unknown } | null
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div>
-        <h1 className="text-xl font-semibold">{t('admin.escalation.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.escalation.title')}</h1>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="escalation-tabs">
@@ -635,8 +638,8 @@ export function EscalationPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4">
-        <ol className="flex flex-col" data-testid="escalation-stage-list">
+      <div className="tile-stack">
+        <ol className="tile-stack" data-testid="escalation-stage-list">
           {config.stages.map((stage, stageIndex) => {
             const key = stage.key
             const isFirst = stage.key === firstStageKey
@@ -650,7 +653,7 @@ export function EscalationPage() {
             return (
               <li
                 key={key}
-                className={`pb-4 ${dragStageKey !== null && dragStageKey !== key && !isFirst ? 'rounded-lg outline-dashed outline-1 outline-slate-700' : ''}`}
+                className={`${dragStageKey !== null && dragStageKey !== key && !isFirst ? 'rounded-lg outline-dashed outline-1 outline-slate-700' : ''}`}
                 data-testid={`escalation-stage-${key}`}
                 onDragOver={(event) => {
                   // The start stage stays on top: nothing is dropped onto it.
@@ -670,12 +673,12 @@ export function EscalationPage() {
               >
                 <div
                   aria-invalid={invalidStageKey === key ? true : undefined}
-                  className={`min-w-0 rounded-lg border bg-slate-900 ${
+                  className={`min-w-0 panel ${
                     invalidStageKey === key
-                      ? 'border-rose-500'
+                      ? 'panel-danger'
                       : stage.active
-                        ? 'border-slate-700'
-                        : 'border-dashed border-slate-700 opacity-80'
+                        ? ''
+                        : 'panel-off'
                   }`}
                   data-testid={`escalation-stage-card-${key}`}
                 >
@@ -712,7 +715,7 @@ export function EscalationPage() {
                         </span>
                       ) : null}
                       <StageIcon className="h-5 w-5 shrink-0 text-slate-300" name={stage.icon} />
-                      <h2 className="text-base font-semibold text-slate-100">{stageName(key)}</h2>
+                      <h2 className="text-lg font-semibold text-slate-100">{stageName(key)}</h2>
                       <code
                         className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-400"
                         data-testid={`escalation-stage-id-${key}`}
@@ -781,8 +784,8 @@ export function EscalationPage() {
 
                   <div className="flex flex-col gap-4 p-3">
                     {editingStageKey === key ? (
-                      <div className="flex flex-wrap items-end gap-2 rounded border border-slate-700 bg-slate-950/40 p-3">
-                        <label className="text-xs text-slate-400">
+                      <div className="flex flex-wrap items-end gap-2 panel-inset p-3">
+                        <label className="flex flex-col gap-1 text-sm text-slate-300">
                           {t('admin.escalation.stage.key')}
                           <input
                             className="w-40 rounded bg-slate-950 p-2 text-sm text-slate-100 read-only:opacity-60"
@@ -791,7 +794,7 @@ export function EscalationPage() {
                           />
                         </label>
                         {languagesOf(stage.names).map((locale) => (
-                          <label className="text-xs text-slate-400" key={locale}>
+                          <label className="flex flex-col gap-1 text-sm text-slate-300" key={locale}>
                             {locale === 'de'
                               ? t('admin.escalation.stage.nameDe')
                               : locale === 'en'
@@ -1112,13 +1115,12 @@ export function AddStageForm({
 
   return (
     <form
-      className="rounded border border-dashed p-3 border-slate-600 bg-slate-900/60"
+      className="panel p-4"
       data-testid="escalation-stage-add"
       onSubmit={submit}
     >
-      <p className="mb-2 text-sm font-medium text-slate-200">{t('admin.escalation.stage.add')}</p>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.escalation.stage.nameDe')}
           <input
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100"
@@ -1133,7 +1135,7 @@ export function AddStageForm({
             }}
           />
         </label>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.escalation.stage.nameEn')}
           <input
             className="w-48 rounded bg-slate-950 p-2 text-sm text-slate-100"
@@ -1142,7 +1144,7 @@ export function AddStageForm({
             onChange={(event) => setNameEn(event.target.value)}
           />
         </label>
-        <label className="text-xs text-slate-400">
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.escalation.stage.key')}
           <input
             className="w-48 rounded bg-slate-950 p-2 font-mono text-sm text-slate-100"
@@ -1223,9 +1225,7 @@ function RuleForm({
 
   return (
     <div
-      className={`rounded border bg-slate-950/40 ${
-        rule.active ? 'border-slate-700' : 'border-dashed border-slate-700'
-      }`}
+      className={`panel-inset ${rule.active ? '' : 'border-dashed'}`}
       data-testid={`escalation-rule-${rule.key}`}
     >
       <header className="flex items-center justify-end border-b border-slate-800 px-3 py-1">

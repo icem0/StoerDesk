@@ -303,7 +303,7 @@ export function PortalAuthPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
       <div className="flex items-center gap-1">
-        <h1 className="text-xl font-semibold">{t('auth.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('auth.title')}</h1>
         <HelpPopover
           className={helpTriggerClass}
           topic={t('auth.title')}
@@ -318,8 +318,8 @@ export function PortalAuthPage() {
           aria-selected={tab === 'login'}
           className={
             tab === 'login'
-              ? 'rounded bg-slate-800 px-3 py-1 text-sm text-white'
-              : 'rounded border border-slate-300 px-3 py-1 text-sm'
+              ? 'rounded bg-slate-800 min-h-11 px-3 text-sm text-white'
+              : 'rounded border border-slate-600 min-h-11 px-3 text-sm'
           }
           onClick={() => setTab('login')}
         >
@@ -332,8 +332,8 @@ export function PortalAuthPage() {
           disabled={!registerAvailable}
           className={
             tab === 'register'
-              ? 'rounded bg-slate-800 px-3 py-1 text-sm text-white'
-              : 'rounded border border-slate-300 px-3 py-1 text-sm'
+              ? 'rounded bg-slate-800 min-h-11 px-3 text-sm text-white'
+              : 'rounded border border-slate-600 min-h-11 px-3 text-sm'
           }
           onClick={() => setTab('register')}
         >
@@ -345,8 +345,8 @@ export function PortalAuthPage() {
           aria-selected={tab === 'reset'}
           className={
             tab === 'reset'
-              ? 'rounded bg-slate-800 px-3 py-1 text-sm text-white'
-              : 'rounded border border-slate-300 px-3 py-1 text-sm'
+              ? 'rounded bg-slate-800 min-h-11 px-3 text-sm text-white'
+              : 'rounded border border-slate-600 min-h-11 px-3 text-sm'
           }
           onClick={() => setTab('reset')}
         >
@@ -370,7 +370,7 @@ export function PortalAuthPage() {
       {tab === 'register' && qr !== null && registerAvailable ? (
         <ReportRegistration qrToken={qr} prefill={{ name: '', email: '' }} />
       ) : (
-        <form className="flex flex-col gap-3" onSubmit={submit}>
+        <form className="flex flex-col gap-3 panel p-4" onSubmit={submit}>
           <label className="flex flex-col gap-1 text-sm">
             {t('auth.fields.email')}
             <input
@@ -380,7 +380,7 @@ export function PortalAuthPage() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              className="rounded border border-slate-300 px-2 py-1"
+              className="rounded border border-slate-600 p-2"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -394,7 +394,7 @@ export function PortalAuthPage() {
                 name="password"
                 type="password"
                 autoComplete="current-password"
-                className="rounded border border-slate-300 px-2 py-1"
+                className="rounded border border-slate-600 p-2"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
@@ -408,7 +408,7 @@ export function PortalAuthPage() {
                 <input
                   name="given-name"
                   autoComplete="given-name"
-                  className="rounded border border-slate-300 px-2 py-1"
+                  className="rounded border border-slate-600 p-2"
                   value={givenName}
                   onChange={(event) => setGivenName(event.target.value)}
                 />
@@ -418,7 +418,7 @@ export function PortalAuthPage() {
                 <input
                   name="family-name"
                   autoComplete="family-name"
-                  className="rounded border border-slate-300 px-2 py-1"
+                  className="rounded border border-slate-600 p-2"
                   value={familyName}
                   onChange={(event) => setFamilyName(event.target.value)}
                 />
@@ -432,7 +432,7 @@ export function PortalAuthPage() {
                 />
                 <span>
                   {t('auth.register.privacy')}{' '}
-                  <Link className="text-accent-700 underline" target="_blank" to="/datenschutz">
+                  <Link className="text-accent-300 underline" target="_blank" to="/datenschutz">
                     {t('auth.register.privacyLink')}
                   </Link>
                 </span>
@@ -495,13 +495,13 @@ export function PortalAuthPage() {
       ) : null}
 
       {tab === 'register' && !registerAvailable ? (
-        <p className="text-sm text-slate-600">{t('auth.register.unavailable')}</p>
+        <p className="text-sm text-slate-400">{t('auth.register.unavailable')}</p>
       ) : null}
 
-      {notice !== null ? <p className="text-sm text-slate-700">{notice}</p> : null}
+      {notice !== null ? <p className="text-sm text-slate-300">{notice}</p> : null}
 
       {error !== null ? (
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           {t(`auth.errors.${error}`)}
         </p>
       ) : null}

@@ -194,7 +194,7 @@ export function WebhooksPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
         className="back-link"
         to="/settings"

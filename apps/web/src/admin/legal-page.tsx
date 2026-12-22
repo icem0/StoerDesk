@@ -15,6 +15,7 @@ import {
 import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * The legal data of the instance (`/admin/legal`, ADR-0081, WP-M56-02): the
@@ -193,9 +194,12 @@ export function LegalPage() {
   const missing = query.data?.missing ?? []
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold">{t('admin.legal.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.legal.title')}</h1>
         <HelpPopover
           className={popoverClass}
           topic={t('admin.legal.title')}
@@ -207,7 +211,7 @@ export function LegalPage() {
         <div
           role="alert"
           data-testid="legal-incomplete"
-          className="rounded border border-amber-400 bg-amber-950/80 p-3 text-sm text-amber-50"
+          className="tile-radius border border-amber-400 bg-amber-950/80 p-3 text-sm text-amber-50"
         >
           <p className="font-semibold">{t('admin.legal.incomplete')}</p>
           <p>
@@ -221,19 +225,19 @@ export function LegalPage() {
         <p
           role="alert"
           data-testid="legal-ntfy-warning"
-          className="rounded border border-amber-400 bg-amber-950/80 p-3 text-sm text-amber-50"
+          className="tile-radius border border-amber-400 bg-amber-950/80 p-3 text-sm text-amber-50"
         >
           {t('admin.legal.publicNtfy')}
         </p>
       ) : null}
 
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.provider')}</legend>
+      <fieldset className="grid gap-3 panel p-4 sm:grid-cols-2">
+        <legend>{t('admin.legal.groups.provider')}</legend>
         {PROVIDER_FIELDS.map((key) => field('provider', key))}
       </fieldset>
 
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.controller')}</legend>
+      <fieldset className="grid gap-3 panel p-4 sm:grid-cols-2">
+        <legend>{t('admin.legal.groups.controller')}</legend>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input
             checked={data.controller.sameAsProvider}
@@ -250,8 +254,8 @@ export function LegalPage() {
           : CONTROLLER_FIELDS.map((key) => field('controller', key))}
       </fieldset>
 
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.dpo')}</legend>
+      <fieldset className="grid gap-3 panel p-4 sm:grid-cols-2">
+        <legend>{t('admin.legal.groups.dpo')}</legend>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input
             checked={data.dpo.appointed}
@@ -264,14 +268,14 @@ export function LegalPage() {
         {data.dpo.appointed ? DPO_FIELDS.map((key) => field('dpo', key)) : null}
       </fieldset>
 
-      <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.authority')}</legend>
+      <fieldset className="grid gap-3 panel p-4 sm:grid-cols-2">
+        <legend>{t('admin.legal.groups.authority')}</legend>
         {AUTHORITY_FIELDS.map((key) => field('authority', key))}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.retention')}</legend>
-        <label className="text-xs text-slate-400">
+      <fieldset className="flex flex-col gap-3 panel p-4">
+        <legend>{t('admin.legal.groups.retention')}</legend>
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
           {t('admin.legal.fields.retention.locationMonths')}
           <input
             className={input}
@@ -291,8 +295,8 @@ export function LegalPage() {
         ) : null}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 font-medium">{t('admin.legal.groups.extra')}</legend>
+      <fieldset className="flex flex-col gap-3 panel p-4">
+        <legend>{t('admin.legal.groups.extra')}</legend>
         {data.extra.map((row, index) => (
           <div key={index} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
             <input
@@ -345,8 +349,8 @@ export function LegalPage() {
       </fieldset>
 
       {(['imprint', 'privacy'] as const).map((page) => (
-        <fieldset key={page} className="flex flex-col gap-2">
-          <legend className="mb-1 font-medium">{t(`admin.legal.texts.${page}`)}</legend>
+        <fieldset key={page} className="flex flex-col gap-3 panel p-4">
+          <legend>{t(`admin.legal.texts.${page}`)}</legend>
           <HelpPopover
             className={popoverClass}
             topic={t('admin.legal.texts.imprint')}
@@ -354,7 +358,7 @@ export function LegalPage() {
           />
           {LEGAL_LANGUAGES.map((lang) => (
             <div key={lang} className="grid gap-2 sm:grid-cols-2">
-              <label className="text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-sm text-slate-300">
                 {t('admin.legal.addition', { lang: lang.toUpperCase() })}
                 <textarea
                   className={input}
@@ -364,7 +368,7 @@ export function LegalPage() {
                   onChange={(event) => setText(page, lang, 'addition', event.target.value)}
                 />
               </label>
-              <label className="text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-sm text-slate-300">
                 {t('admin.legal.override', { lang: lang.toUpperCase() })}
                 <textarea
                   className={input}
@@ -397,9 +401,9 @@ export function LegalPage() {
         </button>
       )}
 
-      <div className="flex flex-col gap-2" data-testid="legal-preview">
+      <div className="flex flex-col gap-3 panel p-4" data-testid="legal-preview">
         <div className="flex items-center gap-2">
-          <h2 className="font-medium">{t('admin.legal.preview')}</h2>
+          <h2 className="text-lg font-semibold">{t('admin.legal.preview')}</h2>
           {LEGAL_LANGUAGES.map((lang) => (
             <button
               key={lang}

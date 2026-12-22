@@ -206,11 +206,13 @@ function MyShiftsPageContent({
 
   return (
     <AdminLayout>
-      <div>
+      <div className="flex items-center gap-1">
         <h1 className="text-2xl font-semibold">{t('readiness.pageTitle')}</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          {mayShowNames ? t('readiness.pageHint') : t('readiness.pageHintWithoutNames')}
-        </p>
+        <HelpPopover
+          className={helpTriggerClass}
+          topic={t('readiness.pageTitle')}
+          text={mayShowNames ? t('readiness.pageHint') : t('readiness.pageHintWithoutNames')}
+        />
       </div>
 
       {/* What waits for the own answer comes first (WP-M53-15, WP-M69-01):
@@ -362,10 +364,10 @@ function MyShiftsPageContent({
           className="mt-10 border-t border-slate-700 pt-6"
           data-testid="oncall-manage"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <div className="flex items-center gap-1">
-                <h2 className="text-2xl font-semibold" id="oncall-manage-title">
+                <h2 className="text-lg font-semibold" id="oncall-manage-title">
                   {t('readiness.manage.title')}
                 </h2>
                 <HelpPopover

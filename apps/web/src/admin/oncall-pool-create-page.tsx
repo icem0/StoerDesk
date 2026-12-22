@@ -74,14 +74,14 @@ export function OncallPoolCreatePage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/admin/oncall"
       >
         {t('admin.pools.title')}
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">{t('admin.pools.createTitle')}</h1>
       <form
-        className="mt-4 flex max-w-xl flex-wrap items-end gap-3"
+        className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
           create.mutate()
@@ -134,7 +134,7 @@ export function OncallPoolCreatePage() {
           ) : null}
         </div>
         <button
-          className="rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+          className="self-start rounded bg-accent-600 px-4 py-2 font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
           type="submit"
           disabled={create.isPending || name.trim() === ''}
         >

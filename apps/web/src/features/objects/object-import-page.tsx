@@ -190,9 +190,9 @@ export function ObjectImportPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
-        className="inline-flex min-h-11 items-center self-start rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
+        className="back-link"
         to="/objects"
       >
         {t('import.back')}
@@ -217,24 +217,26 @@ export function ObjectImportPage() {
         </p>
       ) : null}
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="inline-flex items-center gap-1">
-          {t('import.fileLabel')}
-          <HelpPopover
-            className={helpTriggerClass}
-            topic={t('import.fileLabel')}
-            text={t('import.fileHint')}
+      <section className="panel p-4">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="inline-flex items-center gap-1">
+            {t('import.fileLabel')}
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('import.fileLabel')}
+              text={t('import.fileHint')}
+            />
+          </span>
+          <input
+            accept="text/csv,text/plain"
+            className="rounded bg-slate-900 p-2 text-slate-100"
+            data-testid="csv-file"
+            disabled={!mayImport}
+            onChange={handleFile}
+            type="file"
           />
-        </span>
-        <input
-          accept="text/csv,text/plain"
-          className="rounded bg-slate-900 p-2 text-slate-100"
-          data-testid="csv-file"
-          disabled={!mayImport}
-          onChange={handleFile}
-          type="file"
-        />
-      </label>
+        </label>
+      </section>
 
       {columns.length === 0 ? null : (
         <section className="panel p-4">
@@ -245,6 +247,7 @@ export function ObjectImportPage() {
                 <label className="flex flex-col gap-1 text-sm">
                   {label}
                   <select
+                    className="min-h-10 p-2 text-slate-100"
                     data-testid="csv-map"
                     onChange={(event) => chooseColumn(label, event.target.value)}
                     value={mapping[label] ?? ''}
@@ -270,7 +273,7 @@ export function ObjectImportPage() {
 
       <div className="flex gap-2">
         <button
-          className="min-h-11 rounded-lg bg-sky-600 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+          className="min-h-11 rounded bg-slate-700 px-4 text-sm font-medium text-slate-100 hover:bg-slate-600 disabled:opacity-50"
           disabled={!mayImport || busy || csv === ''}
           onClick={handlePreview}
           type="button"
@@ -278,7 +281,7 @@ export function ObjectImportPage() {
           {t('import.preview')}
         </button>
         <button
-          className="min-h-11 rounded-lg bg-emerald-600 px-3 py-1 text-sm font-semibold text-white disabled:opacity-50"
+          className="min-h-11 rounded bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
           disabled={!mayImport || busy || preview === null}
           onClick={handleCommit}
           type="button"

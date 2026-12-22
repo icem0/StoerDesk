@@ -123,7 +123,7 @@ export function QrLandingPage() {
               <section className="flex flex-col gap-3">
                 {tickets.map((ticket, index) => (
                   <article
-                    className="flex flex-col gap-2 rounded-lg border border-amber-700 bg-amber-950/30 p-4"
+                    className="flex flex-col gap-2 panel panel-attention p-4"
                     data-testid={index === 0 ? 'landing-open-ticket' : 'landing-open-ticket'}
                     key={ticket.ticketId}
                   >
@@ -157,7 +157,7 @@ export function QrLandingPage() {
           ) : null}
 
           <Link
-            className="min-h-11 rounded bg-sky-800 px-3 py-2 text-center text-slate-100"
+            className="min-h-11 rounded bg-accent-600 px-3 py-2 text-center text-slate-100"
             data-testid="landing-new-report"
             to={tickets.length > 0 ? `/m/${token}/neu?neu=1` : `/m/${token}/neu`}
           >
@@ -175,7 +175,7 @@ export function QrLandingPage() {
           ) : null}
 
           {registration.data?.available === true ? (
-            <section className="flex flex-col gap-2 rounded-lg border border-slate-800 p-4">
+            <section className="flex flex-col gap-2 panel p-4">
               <p className="text-sm text-slate-300">{t('report.landing.account')}</p>
               <div className="flex gap-2">
                 <Link

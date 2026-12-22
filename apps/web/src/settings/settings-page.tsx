@@ -120,7 +120,7 @@ export function SettingsPage() {
   })
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="page-stack">
       <div>
         <h1 className="text-2xl font-semibold">{t('app.settings.title')}</h1>
         {me.data ? (
@@ -161,7 +161,7 @@ export function SettingsPage() {
             />
           </div>
           <button
-            className="min-h-11 w-fit rounded bg-sky-700 px-4 text-sm font-medium text-white"
+            className="min-h-11 w-fit rounded bg-accent-600 px-4 text-sm font-medium text-white"
             onClick={() => {
               setAlarmToneEnabled(true)
               setToneUnlocked(true)

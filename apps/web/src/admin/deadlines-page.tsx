@@ -11,6 +11,7 @@ import {
 import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * The deadlines of the priorities (`/admin/deadlines`): the hours a ticket may
@@ -93,9 +94,12 @@ export function DeadlinesPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold">{t('admin.deadlines.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.deadlines.title')}</h1>
         <HelpPopover
           className={popoverClass}
           topic={t('admin.deadlines.title')}
@@ -109,62 +113,64 @@ export function DeadlinesPage() {
         </p>
       ) : null}
 
-      <div className="grid gap-2 sm:grid-cols-4" data-testid="deadline-hours">
-        {TICKET_PRIORITIES.map((priority) => (
-          <label key={priority} className="text-xs text-slate-400">
-            {t(`admin.escalation.hours.${priority}`)}
-            <input
-              aria-invalid={showInvalid && invalidHour(hours[priority]) ? true : undefined}
-              className={`w-28 rounded border bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60 ${
-                showInvalid && invalidHour(hours[priority])
-                  ? 'border-rose-500'
-                  : 'border-transparent'
-              }`}
-              disabled={!canWrite}
-              max={8760}
-              min={1}
-              required
-              step={1}
-              type="number"
-              value={hours[priority]}
-              onChange={(event) => {
-                setJustSaved(false)
-                setSavedHours({
-                  ...hours,
-                  [priority]: event.target.value === '' ? 0 : Number(event.target.value),
-                })
-              }}
-            />
-          </label>
-        ))}
-      </div>
-
-      {!canWrite ? (
-        <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
-            disabled={saveHours.isPending}
-            onClick={submit}
-            type="button"
-          >
-            {t('admin.escalation.save')}
-          </button>
-          <span aria-live="polite" className="text-sm text-slate-300">
-            {saveHours.isPending
-              ? t('admin.escalation.draft.saving')
-              : justSaved
-                ? t('admin.escalation.draft.saved')
-                : ''}
-          </span>
-          {showInvalid && anyInvalid ? (
-            <p role="alert" className="text-sm text-rose-400">
-              {t('admin.deadlines.invalid')}
-            </p>
-          ) : null}
+      <div className="flex flex-col gap-4 panel p-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="deadline-hours">
+          {TICKET_PRIORITIES.map((priority) => (
+            <label key={priority} className="flex flex-col gap-1 text-sm text-slate-300">
+              {t(`admin.escalation.hours.${priority}`)}
+              <input
+                aria-invalid={showInvalid && invalidHour(hours[priority]) ? true : undefined}
+                className={`w-full rounded border bg-slate-950 p-2 text-sm text-slate-100 disabled:opacity-60 ${
+                  showInvalid && invalidHour(hours[priority])
+                    ? 'border-rose-500'
+                    : ''
+                }`}
+                disabled={!canWrite}
+                max={8760}
+                min={1}
+                required
+                step={1}
+                type="number"
+                value={hours[priority]}
+                onChange={(event) => {
+                  setJustSaved(false)
+                  setSavedHours({
+                    ...hours,
+                    [priority]: event.target.value === '' ? 0 : Number(event.target.value),
+                  })
+                }}
+              />
+            </label>
+          ))}
         </div>
-      )}
+
+        {!canWrite ? (
+          <p className="text-sm text-amber-300">{t('admin.escalation.readOnly')}</p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              className="min-h-11 w-fit rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-50"
+              disabled={saveHours.isPending}
+              onClick={submit}
+              type="button"
+            >
+              {t('admin.escalation.save')}
+            </button>
+            <span aria-live="polite" className="text-sm text-slate-300">
+              {saveHours.isPending
+                ? t('admin.escalation.draft.saving')
+                : justSaved
+                  ? t('admin.escalation.draft.saved')
+                  : ''}
+            </span>
+            {showInvalid && anyInvalid ? (
+              <p role="alert" className="text-sm text-rose-400">
+                {t('admin.deadlines.invalid')}
+              </p>
+            ) : null}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

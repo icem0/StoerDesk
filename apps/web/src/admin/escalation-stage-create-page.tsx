@@ -100,11 +100,12 @@ export function EscalationStageCreatePage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/admin/workflow"
       >
         {t('admin.escalation.title')}
       </Link>
+      <h1 className="text-2xl font-semibold">{t('admin.escalation.stage.add')}</h1>
       {save.isError ? (
         <p role="alert" className="mt-2 text-sm text-rose-400">
           {t('admin.escalation.errors.stageChainInvalid')}

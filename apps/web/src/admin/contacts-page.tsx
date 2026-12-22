@@ -6,6 +6,7 @@ import type { ContactChangeRequest, ObjectContact } from '@stoerdesk/shared'
 import { useMe, usePermission } from '../auth/usePermission'
 import { HelpPopover } from '../components/help-popover'
 import { ApiError, apiFetch } from '../lib/api'
+import { Link } from 'react-router-dom'
 
 /**
  * The contacts of the objects (`/admin/contacts`, ADR-0076, WP-M51-02): every
@@ -57,7 +58,7 @@ function ContactFields({ draft, onChange }: { draft: Draft; onChange: (draft: Dr
   return (
     <>
       {(['givenName', 'familyName', 'email', 'phone', 'role'] as const).map((field) => (
-        <label className="text-xs text-slate-400" key={field}>
+        <label className="flex flex-col gap-1 text-sm text-slate-300" key={field}>
           {t(`admin.contacts.fields.${field}`)}
           <input
             className={inputClass}
@@ -104,10 +105,10 @@ function ContactRequests({ canWrite }: { canWrite: boolean }) {
 
   return (
     <section
-      className="flex flex-col gap-2 rounded-lg border border-amber-600 p-3"
+      className="flex flex-col gap-3 panel panel-attention p-4"
       data-testid="contact-requests"
     >
-      <h2 className="font-semibold">
+      <h2 className="text-lg font-semibold">
         {t('admin.contacts.requests.title', { count: list.length })}
       </h2>
       {decide.isError ? (
@@ -119,7 +120,7 @@ function ContactRequests({ canWrite }: { canWrite: boolean }) {
         {list.map((request) => (
           <li
             key={request.id}
-            className="flex flex-col gap-1 rounded border border-slate-800 p-2 text-sm"
+            className="flex flex-col gap-1 panel-inset p-3 text-sm"
           >
             <p className="text-xs text-slate-400">
               {request.objectNo} · {request.objectName}
@@ -234,9 +235,12 @@ export function ContactsPage() {
   const failed = save.error ?? add.error ?? remove.error
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
+      <Link className="back-link" to="/settings">
+        {t('admin.back')}
+      </Link>
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold">{t('admin.contacts.title')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.contacts.title')}</h1>
         <HelpPopover
           className={popoverClass}
           topic={t('admin.contacts.title')}
@@ -254,14 +258,15 @@ export function ContactsPage() {
 
       {canWrite ? (
         <form
-          className="grid gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-3"
+          className="grid gap-3 panel p-4 sm:grid-cols-3"
           data-testid="contact-add"
           onSubmit={(event) => {
             event.preventDefault()
             add.mutate()
           }}
         >
-          <label className="text-xs text-slate-400">
+          <h2 className="text-lg font-semibold sm:col-span-3">{t('admin.contacts.addTitle')}</h2>
+          <label className="flex flex-col gap-1 text-sm text-slate-300">
             {t('admin.contacts.fields.objectNo')}
             <input
               className={inputClass}
@@ -282,93 +287,96 @@ export function ContactsPage() {
         <p className="text-sm text-amber-300">{t('admin.contacts.readOnly')}</p>
       )}
 
-      <label className="text-xs text-slate-400">
-        {t('admin.contacts.search')}
-        <input
-          className={inputClass}
-          onChange={(event) => setSearch(event.target.value)}
-          type="search"
-          value={search}
-        />
-      </label>
+      <section className="flex flex-col gap-3 panel p-4">
+        <h2 className="text-lg font-semibold">{t('admin.contacts.listTitle')}</h2>
+        <label className="flex flex-col gap-1 text-sm text-slate-300">
+          {t('admin.contacts.search')}
+          <input
+            className={inputClass}
+            onChange={(event) => setSearch(event.target.value)}
+            type="search"
+            value={search}
+          />
+        </label>
 
-      {contacts.data !== undefined && contacts.data.contacts.length === 0 ? (
-        <p className="text-sm text-slate-400">{t('admin.contacts.empty')}</p>
-      ) : null}
+        {contacts.data !== undefined && contacts.data.contacts.length === 0 ? (
+          <p className="text-sm text-slate-400">{t('admin.contacts.empty')}</p>
+        ) : null}
 
-      <ul className="flex flex-col gap-2" data-testid="contact-list">
-        {contacts.data?.contacts.map((contact) => (
-          <li
-            className="flex flex-col gap-2 rounded-lg border border-slate-800 p-3"
-            key={contact.id}
-          >
-            <p className="text-xs text-slate-400">
-              {contact.objectNo} · {contact.objectName} ·{' '}
-              {t(`admin.contacts.sources.${contact.source}`)}
-            </p>
-            {editing?.id === contact.id ? (
-              <form
-                className="grid gap-2 sm:grid-cols-3"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  save.mutate(editing)
-                }}
-              >
-                <ContactFields
-                  draft={editing.draft}
-                  onChange={(draft) => setEditing({ id: contact.id, draft })}
-                />
-                <div className="flex gap-2 sm:col-span-3">
-                  <button className={`${buttonClass} bg-accent-600 text-white`} type="submit">
-                    {t('admin.contacts.save')}
-                  </button>
-                  <button
-                    className={`${buttonClass} border border-slate-700`}
-                    onClick={() => setEditing(null)}
-                    type="button"
-                  >
-                    {t('admin.contacts.cancel')}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm">
-                  <span className="font-semibold">{contact.name}</span>
-                  {contact.role !== null ? ` (${contact.role})` : ''}
-                  {[contact.email, contact.phone]
-                    .filter((value) => value !== null)
-                    .map((value) => ` · ${value ?? ''}`)}
-                </p>
-                {canWrite ? (
-                  <div className="flex gap-2">
+        <ul className="flex flex-col gap-2" data-testid="contact-list">
+          {contacts.data?.contacts.map((contact) => (
+            <li
+              className="flex flex-col gap-2 panel-inset p-3"
+              key={contact.id}
+            >
+              <p className="text-xs text-slate-400">
+                {contact.objectNo} · {contact.objectName} ·{' '}
+                {t(`admin.contacts.sources.${contact.source}`)}
+              </p>
+              {editing?.id === contact.id ? (
+                <form
+                  className="grid gap-2 sm:grid-cols-3"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    save.mutate(editing)
+                  }}
+                >
+                  <ContactFields
+                    draft={editing.draft}
+                    onChange={(draft) => setEditing({ id: contact.id, draft })}
+                  />
+                  <div className="flex gap-2 sm:col-span-3">
+                    <button className={`${buttonClass} bg-accent-600 text-white`} type="submit">
+                      {t('admin.contacts.save')}
+                    </button>
                     <button
                       className={`${buttonClass} border border-slate-700`}
-                      onClick={() => setEditing({ id: contact.id, draft: draftOf(contact) })}
+                      onClick={() => setEditing(null)}
                       type="button"
                     >
-                      {t('admin.contacts.edit')}
-                    </button>
-                    <button
-                      className={`${buttonClass} border border-rose-800 text-rose-300`}
-                      onClick={() => {
-                        if (
-                          window.confirm(t('admin.contacts.confirmDelete', { name: contact.name }))
-                        ) {
-                          remove.mutate(contact.id)
-                        }
-                      }}
-                      type="button"
-                    >
-                      {t('admin.contacts.delete')}
+                      {t('admin.contacts.cancel')}
                     </button>
                   </div>
-                ) : null}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm">
+                    <span className="font-semibold">{contact.name}</span>
+                    {contact.role !== null ? ` (${contact.role})` : ''}
+                    {[contact.email, contact.phone]
+                      .filter((value) => value !== null)
+                      .map((value) => ` · ${value ?? ''}`)}
+                  </p>
+                  {canWrite ? (
+                    <div className="flex gap-2">
+                      <button
+                        className={`${buttonClass} border border-slate-700`}
+                        onClick={() => setEditing({ id: contact.id, draft: draftOf(contact) })}
+                        type="button"
+                      >
+                        {t('admin.contacts.edit')}
+                      </button>
+                      <button
+                        className={`${buttonClass} border border-rose-800 text-rose-300`}
+                        onClick={() => {
+                          if (
+                            window.confirm(t('admin.contacts.confirmDelete', { name: contact.name }))
+                          ) {
+                            remove.mutate(contact.id)
+                          }
+                        }}
+                        type="button"
+                      >
+                        {t('admin.contacts.delete')}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   )
 }

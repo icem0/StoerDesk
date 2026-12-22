@@ -229,47 +229,49 @@ export function RolesPage() {
           {errorMessage(t, roles.error)}
         </p>
       ) : null}
-      <table className="mt-4 w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-slate-700 text-slate-400">
-            <th>{t('admin.roles.table.label')}</th>
-            <th>{t('admin.roles.table.key')}</th>
-            <th>{t('admin.roles.table.kind')}</th>
-            <th>{t('admin.roles.table.permissions')}</th>
-            <th>{t('admin.roles.table.users')}</th>
-            {canWrite ? <th>{t('admin.roles.table.actions')}</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {(roles.data?.roles ?? []).map((role) => (
-            <tr key={role.key} className="border-b border-slate-800">
-              <td>{roleLabel(role, i18n.language)}</td>
-              <td className="font-mono text-xs text-slate-400">{role.key}</td>
-              <td>{role.isSystem ? t('admin.roles.system') : t('admin.roles.custom')}</td>
-              <td>{role.permissionKeys.length}</td>
-              <td>{role.userCount}</td>
-              {canWrite ? (
-                <td>
-                  {role.key === 'admin' ? (
-                    <span className="text-xs text-slate-400">{t('admin.roles.readOnly')}</span>
-                  ) : (
-                    <RowMenu
-                      items={[
-                        {
-                          key: 'edit',
-                          label: t('admin.roles.edit'),
-                          onSelect: () =>
-                            setEditingRoleKey(editingRoleKey === role.key ? null : role.key),
-                        },
-                      ]}
-                    />
-                  )}
-                </td>
-              ) : null}
+      <section className="panel p-4">
+        <table className="data-table w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-700 text-slate-400">
+              <th>{t('admin.roles.table.label')}</th>
+              <th>{t('admin.roles.table.key')}</th>
+              <th>{t('admin.roles.table.kind')}</th>
+              <th>{t('admin.roles.table.permissions')}</th>
+              <th>{t('admin.roles.table.users')}</th>
+              {canWrite ? <th>{t('admin.roles.table.actions')}</th> : null}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(roles.data?.roles ?? []).map((role) => (
+              <tr key={role.key} className="border-b border-slate-800">
+                <td>{roleLabel(role, i18n.language)}</td>
+                <td className="font-mono text-xs text-slate-400">{role.key}</td>
+                <td>{role.isSystem ? t('admin.roles.system') : t('admin.roles.custom')}</td>
+                <td>{role.permissionKeys.length}</td>
+                <td>{role.userCount}</td>
+                {canWrite ? (
+                  <td>
+                    {role.key === 'admin' ? (
+                      <span className="text-xs text-slate-400">{t('admin.roles.readOnly')}</span>
+                    ) : (
+                      <RowMenu
+                        items={[
+                          {
+                            key: 'edit',
+                            label: t('admin.roles.edit'),
+                            onSelect: () =>
+                              setEditingRoleKey(editingRoleKey === role.key ? null : role.key),
+                          },
+                        ]}
+                      />
+                    )}
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
       {canWrite && editingRole && editingRole.key !== 'admin' && usersReady ? (
         <EditRoleForm key={editingRole.key} role={editingRole} members={members} />
       ) : null}

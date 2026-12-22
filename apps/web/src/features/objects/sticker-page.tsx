@@ -116,10 +116,13 @@ export function StickerPage() {
   const selected = visible.filter((object) => !deselected.includes(object.objectNo))
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold print:hidden">{t('sticker.title')}</h1>
+    <section className="page-stack">
+      <Link className="back-link print:hidden" to="/settings">
+        {t('common:branding.back')}
+      </Link>
+      <h1 className="text-2xl font-semibold print:hidden">{t('sticker.title')}</h1>
 
-      <div className="flex flex-col gap-3 print:hidden sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 panel p-4 print:hidden sm:flex-row sm:flex-wrap sm:items-end">
         <label className="flex flex-col gap-1 text-sm">
           {t('sticker.search')}
           <input
@@ -174,7 +177,7 @@ export function StickerPage() {
           </select>
         </label>
         <button
-          className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded bg-accent-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           type="button"
           disabled={selected.length === 0 || objects.isPending}
           onClick={() => window.print()}
@@ -197,13 +200,13 @@ export function StickerPage() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 print:hidden">
+      <div className="flex flex-col gap-3 panel p-4 print:hidden">
         <p className="text-sm text-slate-400">
           {t('sticker.selectedCount', { selected: selected.length, total: visible.length })}
         </p>
         <div className="flex gap-2">
           <button
-            className="rounded bg-slate-800 px-3 py-1 text-sm text-slate-200 disabled:opacity-50"
+            className="min-h-11 rounded bg-slate-700 px-3 text-sm text-slate-100 disabled:opacity-50"
             type="button"
             disabled={visible.length === 0}
             onClick={() => setDeselected([])}
@@ -211,7 +214,7 @@ export function StickerPage() {
             {t('sticker.selectAll')}
           </button>
           <button
-            className="rounded bg-slate-800 px-3 py-1 text-sm text-slate-200 disabled:opacity-50"
+            className="min-h-11 rounded bg-slate-700 px-3 text-sm text-slate-100 disabled:opacity-50"
             type="button"
             disabled={visible.length === 0}
             onClick={() => setDeselected(visible.map((object) => object.objectNo))}
@@ -245,7 +248,9 @@ export function StickerPage() {
       {selected.length === 0 ? (
         <p className="text-slate-400">{t('sticker.empty')}</p>
       ) : (
-        <StickerSheet template={sheetTemplate} objects={selected} />
+        <div className="max-w-full overflow-x-auto print:overflow-visible">
+          <StickerSheet template={sheetTemplate} objects={selected} />
+        </div>
       )}
     </section>
   )

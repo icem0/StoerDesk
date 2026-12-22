@@ -230,9 +230,9 @@ export function TicketListPage() {
   }, [tickets.data?.tickets, search])
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold">{t('list.title')}</h1>
+    <section className="page-stack">
+      <div className="page-stack">
+        <h1 className="text-2xl font-semibold">{t('list.title')}</h1>
         {statisticsActive ? (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-800 bg-sky-950/40 px-3 py-2 text-sm text-sky-100"

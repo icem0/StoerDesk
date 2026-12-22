@@ -60,14 +60,14 @@ export function DetectedErrorCreatePage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/admin/detected-errors"
       >
         {t('detectedErrors.title')}
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">{t('detectedErrors.createTitle')}</h1>
       <form
-        className="mt-4 flex max-w-xl flex-col gap-3"
+        className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
           mutation.mutate({ key, labelDe, labelEn })

@@ -35,7 +35,7 @@ function KeyRow(props: {
           <span className="font-mono text-xs text-slate-400">{props.entry.prefix}…</span>
         </p>
         <p className="text-xs text-slate-400">
-          {props.entry.scopes.map((scope) => t(`apiKeys.scopeLabels.${scope}`)).join(', ')}
+          {props.entry.scopes.map((scope) => t(`apiKeys.scopeLabels.${scope}`, { nsSeparator: false })).join(', ')}
         </p>
         <p className="text-xs text-slate-500">
           {props.entry.lastUsedAt === null
@@ -102,7 +102,7 @@ export function ApiKeysPage() {
   })
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="page-stack">
       <Link
         className="back-link"
         to="/settings"

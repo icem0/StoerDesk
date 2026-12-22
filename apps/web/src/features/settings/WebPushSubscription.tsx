@@ -266,7 +266,7 @@ export function WebPushSubscription() {
 
           {supported && endpoint === null ? (
             <button
-              className="self-start rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="self-start rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
               disabled={subscribe.isPending}
               onClick={() => subscribe.mutate()}
               type="button"
@@ -281,7 +281,7 @@ export function WebPushSubscription() {
                 <>
                   <p className="text-sm text-amber-400">{t('notifications.webpush.keyChanged')}</p>
                   <button
-                    className="self-start rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    className="self-start rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                     disabled={subscribe.isPending}
                     onClick={() => subscribe.mutate()}
                     type="button"
@@ -299,7 +299,7 @@ export function WebPushSubscription() {
                 <>
                   <p className="text-sm text-amber-400">{t('notifications.webpush.notRegistered')}</p>
                   <button
-                    className="self-start rounded bg-sky-700 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    className="self-start rounded bg-accent-600 px-4 py-2 font-medium text-white disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                     disabled={subscribe.isPending}
                     onClick={() => subscribe.mutate()}
                     type="button"

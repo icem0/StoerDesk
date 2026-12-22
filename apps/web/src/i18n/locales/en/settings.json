@@ -1144,6 +1144,8 @@
       }
     },
     "contacts": {
+      "addTitle": "Add contact",
+      "listTitle": "All contacts",
       "title": "Contacts",
       "loading": "Loading …",
       "forbiddenNotice": "No permission for the contacts.",
@@ -1392,7 +1394,7 @@
   },
   "logs": {
     "title": "System log",
-    "back": "Back",
+    "back": "Back to settings",
     "forbidden": "You lack the “Read the log” permission.",
     "level": {
       "heading": "Log level",

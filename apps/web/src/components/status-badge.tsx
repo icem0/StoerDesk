@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { TICKET_STATUS_VALUES, type TicketStatusDisplayListResponse } from '@stoerdesk/shared'
@@ -54,9 +55,17 @@ export function useStatusDisplay() {
   }
 }
 
-/** The inline style of a badge in a colour: the text in the colour, a tint behind it. */
-export function statusBadgeStyle(color: string) {
-  return { color, backgroundColor: `${color}26`, borderColor: `${color}66` }
+/**
+ * The inline style of a badge in a colour: the text in the colour, a tint behind
+ * it. Together with the class `status-badge` the light theme darkens the text.
+ */
+export function statusBadgeStyle(color: string): CSSProperties {
+  return {
+    color,
+    backgroundColor: `${color}26`,
+    borderColor: `${color}66`,
+    '--status-color': color,
+  } as CSSProperties
 }
 
 export function StatusBadge({
@@ -75,7 +84,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium ${sizeClass} ${className}`}
+      className={`status-badge inline-flex items-center rounded-full border font-medium ${sizeClass} ${className}`}
       data-status={status}
       data-testid={testId}
       style={statusBadgeStyle(display.color(status))}

@@ -425,7 +425,7 @@ export function EmailPage() {
                         : st('admin.email.loginNone')}
                     </p>
                     <button
-                      className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+                      className="min-h-11 self-start rounded bg-accent-600 px-4 font-medium text-white disabled:opacity-50"
                       disabled={
                         !mayWrite ||
                         startLogin.isPending ||
@@ -789,7 +789,7 @@ export function EmailPage() {
             </label>
 
             <button
-              className="min-h-11 self-start rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+              className="min-h-11 self-start rounded bg-accent-600 px-4 font-medium text-white disabled:opacity-50"
               disabled={!mayWrite || sendTest.isPending || testAddress.trim() === ''}
               onClick={() => sendTest.mutate(testAddress.trim())}
               type="button"
@@ -844,7 +844,7 @@ export function EmailPage() {
 
           <div className="flex items-center gap-3">
             <button
-              className="min-h-11 rounded bg-sky-700 px-4 font-medium text-white disabled:opacity-50"
+              className="min-h-11 rounded bg-accent-600 px-4 font-medium text-white disabled:opacity-50"
               disabled={!mayWrite || save.isPending}
               onClick={() => save.mutate({ config, secret })}
               type="button"

@@ -44,7 +44,7 @@ export function ChannelPage() {
 
   const back = (
     <Link
-      className="inline-flex min-h-11 items-center self-start rounded bg-slate-800 px-3 text-sm hover:bg-slate-700"
+      className="back-link"
       to="/admin/channels"
     >
       {t('admin.channels.backToOverview')}
@@ -53,9 +53,9 @@ export function ChannelPage() {
 
   if (!parsed.success) {
     return (
-      <section className="mt-6 flex flex-col gap-6">
+      <section className="page-stack">
         {back}
-        <h1 className="text-xl font-semibold">{t('admin.channels.channelNotFound')}</h1>
+        <h1 className="text-2xl font-semibold">{t('admin.channels.channelNotFound')}</h1>
         <p className="text-sm text-slate-400">{t('admin.channels.channelNotFoundHint')}</p>
       </section>
     )
@@ -65,9 +65,9 @@ export function ChannelPage() {
 
   if (isComingSoonChannel(parsed.data)) {
     return (
-      <section className="mt-6 flex flex-col gap-6">
+      <section className="page-stack">
         {back}
-        <h1 className="text-xl font-semibold">{name}</h1>
+        <h1 className="text-2xl font-semibold">{name}</h1>
         <p className="text-sm text-slate-400">{t('admin.channels.comingSoonPage', { name })}</p>
       </section>
     )
@@ -75,7 +75,7 @@ export function ChannelPage() {
 
   if (mayRead && query.isLoading) {
     return (
-      <section className="mt-6 flex flex-col gap-6">
+      <section className="page-stack">
         {back}
         <p className="text-sm text-slate-400">{t('admin.channels.loading')}</p>
       </section>
@@ -94,9 +94,9 @@ export function ChannelPage() {
   }
 
   return (
-    <section className="mt-6 flex flex-col gap-6">
+    <section className="page-stack">
       {back}
-      <h1 className="text-xl font-semibold">{name}</h1>
+      <h1 className="text-2xl font-semibold">{name}</h1>
       <ChannelCard
         channel={channel}
         key={stored === undefined ? 'new' : 'stored'}

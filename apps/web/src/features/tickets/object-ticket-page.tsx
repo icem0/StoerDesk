@@ -255,7 +255,7 @@ export function ObjectTicketPage() {
                 </p>
               ) : null}
               <button
-                className="min-h-11 rounded bg-sky-800 px-3 text-slate-100 disabled:opacity-50"
+                className="min-h-11 rounded bg-accent-600 px-3 text-slate-100 disabled:opacity-50"
                 disabled={comment.isPending || text.trim() === ''}
                 type="button"
                 onClick={() => comment.mutate()}

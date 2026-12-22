@@ -80,14 +80,14 @@ export function UserCreatePage() {
   return (
     <AdminLayout>
       <Link
-        className="text-sm text-accent-300 underline-offset-2 hover:text-accent-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        className="back-link"
         to="/admin/users"
       >
         {t('admin.users.title')}
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">{t('admin.users.createTitle')}</h1>
       <form
-        className="mt-4 flex max-w-xl flex-col gap-3"
+        className="flex flex-col gap-3 panel p-4"
         onSubmit={(event) => {
           event.preventDefault()
           mutation.mutate(values)

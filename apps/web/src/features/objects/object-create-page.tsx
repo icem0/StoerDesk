@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { type CreateObjectRequest, type TicketPriority } from '@stoerdesk/shared'
 
 import { apiFetch } from '../../lib/api'
+import { HelpPopover } from '../../components/help-popover'
+import { helpTriggerClass } from '../../components/help-trigger'
 
 /**
  * Object create page (`specs/08-objects-api.md` §9.1, WP-M2-12).
@@ -81,19 +83,11 @@ export function ObjectCreatePage() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-between sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">{t('create.title')}</h1>
-        </div>
-        <button
-          className="rounded bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-500"
-          type="button"
-          onClick={() => navigate('/objects')}
-        >
-          {t('create.cancel')}
-        </button>
-      </div>
+    <section className="page-stack">
+      <Link className="back-link" to="/objects">
+        {t('list.title')}
+      </Link>
+      <h1 className="text-2xl font-semibold">{t('create.title')}</h1>
 
       {error !== null ? (
         <p className="text-rose-400 text-sm" role="alert">
@@ -101,19 +95,26 @@ export function ObjectCreatePage() {
         </p>
       ) : null}
 
-      <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
+      <form className="grid gap-4 panel p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
         <div className="flex flex-col gap-2 col-span-full">
-          <label className="text-sm font-medium text-slate-200">
-            {t('create.fields.objectNo')}
-          </label>
+          <div className="flex items-center gap-1">
+            <label className="text-sm font-medium text-slate-200" htmlFor="object-no">
+              {t('create.fields.objectNo')}
+            </label>
+            <HelpPopover
+              className={helpTriggerClass}
+              topic={t('create.fields.objectNo')}
+              text={t('create.hints.objectNo')}
+            />
+          </div>
           <input
+            id="object-no"
             className="rounded bg-slate-900 p-2 text-slate-100"
             maxLength={32}
             value={objectNo}
             onChange={(event) => setObjectNo(event.target.value.toUpperCase())}
             placeholder="12345_01"
           />
-          <p className="text-xs text-slate-500">{t('create.hints.objectNo')}</p>
         </div>
 
         <div className="flex flex-col gap-2 col-span-full">
