@@ -21,7 +21,7 @@ with a plain `fetch` call, and `PLAN.md` §19 fixes no Web Push library.
 
 ## Decision
 
-`apps/api` depends on `web-push` (`^3.6.7`, types from `@types/web-push` as a
+`apps/api` depends on `web-push` (`^4.0.0` since WP-M60-19, types from `@types/web-push` as a
 development dependency). The adapter in `apps/api/src/notifications/channels/web-push.ts`
 keeps the shape of the other adapters — a `WebPushConfig` built from the existing
 `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` keys plus the optional `locale`
