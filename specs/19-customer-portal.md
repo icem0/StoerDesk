@@ -298,7 +298,8 @@ customer portal keeps none.
 
 - The **registration needs a cleanly set up mailbox**: the channel row of the
   e-mail exists, is enabled, carries a host, carries a valid sender address
-  and a complete login (a user without a password is no login). The switch of
+  and a complete login (a user without a password is no login), and a test
+  send verified it (ADR-0077). The switch of
   the registration is refused while the mailbox is broken
   (`422 mail_not_ready`), and the page names the reasons.
 - The public route `GET /api/v1/public/auth/registration` answers `available`

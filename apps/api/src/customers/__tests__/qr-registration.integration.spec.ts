@@ -11,6 +11,8 @@ import { seedRbac } from '../../db/seed-rbac'
 import { generateQrToken } from '../../objects/qr'
 import { buildServer } from '../../index'
 import { COMPLETE_LEGAL } from '../../settings/__tests__/helpers/legal-fixture'
+import { verifyMailbox } from '../../notifications/__tests__/verify-mailbox'
+import { loadEnv } from '../../config/env'
 
 const testDatabase = await openTestDatabase()
 
@@ -52,6 +54,8 @@ describe.skipIf(testDatabase.status === 'unavailable')(
         label: 'SMTP',
         config: { host: '127.0.0.1', port: '1', from: 'stoerdesk@example.org' },
       })
+      // The gate (ADR-0077): only a tested mailbox sends.
+      await verifyMailbox(db, loadEnv({}))
 
       // §19.13 (ADR-0062): the portal of the customer is switched off by
       // default — the tests of the portal switch it on.

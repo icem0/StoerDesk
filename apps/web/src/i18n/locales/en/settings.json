@@ -747,7 +747,8 @@
         "states": {
           "active": "set up and active",
           "disabled": "set up, switched off",
-          "missing": "not set up"
+          "missing": "not set up",
+          "unverified": "set up, not verified"
         }
       },
       "colors": {
@@ -959,6 +960,8 @@
       "templateReadiness": "Readiness message",
       "templateTest": "Test message",
       "test": "Test mail",
+      "verified": "The mailbox is verified and sends.",
+      "unverified": "The mailbox is not verified: it sends only after a successful test mail.",
       "testAddress": "The recipient of the test mail",
       "save": "Save the mailbox",
       "saved": "The mailbox is saved.",
@@ -1032,7 +1035,8 @@
         "sender_missing": "The sender address is missing.",
         "sender_invalid": "The sender address is not a valid address.",
         "password_missing": "The user of the mailbox has no password.",
-        "m365_missing": "Tenant or client of Microsoft 365 is missing."
+        "m365_missing": "Tenant or client of Microsoft 365 is missing.",
+        "not_verified": "The mailbox was not verified with a successful test mail yet."
       }
     },
     "audit": {

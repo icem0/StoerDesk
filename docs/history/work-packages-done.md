@@ -898,6 +898,7 @@ Archived verbatim out of the `Open follow-ups` table of `work-packages/README.md
 | WP-M48-04 | the channel overview shows the users, the channels and the rule — user × channel table, configure button per channel, rule with every channel, Signal/Telegram/Matrix/WhatsApp „coming soon“, no channel form on the overview | done | yes |
 | WP-M48-05 | a mail goes to a confirmed address only — no broadcast to login addresses, no e-mail row without a confirmed address, never a mail as fallback, ADR-0075 | done | yes |
 | WP-M48-06 | the sign-in names the account without User.Read — ID token (`openid profile email`), public-client error text, AADSTS number on the page | done | yes |
+| WP-M48-07 | the customer portal and the confirmation code wait for the tested mailbox — reason `not_verified`, the code also over Microsoft 365, the state on `/admin/email` and `/admin/channels` | done | yes |
 | WP-M53-01 | the admin offers a shift to the pool — offer, first claim wins, `GET /offers`, three readiness events (API) | done | yes |
 | WP-M53-02 | the pool sees and takes the offer — dialog button, section „Angebotene Schichten“, inbox labels (web) | done | yes |
 | WP-M53-03 | the user stores his mobile number — `users.mobile_phone`, `/settings/me` | done | yes |

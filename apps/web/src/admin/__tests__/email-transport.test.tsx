@@ -21,7 +21,11 @@ function renderPage() {
   )
 }
 
-function stub(emailConfig: Record<string, string>, polls: Array<Record<string, unknown>> = []) {
+function stub(
+  emailConfig: Record<string, string>,
+  polls: Array<Record<string, unknown>> = [],
+  verified = true,
+) {
   const patches: unknown[] = []
 
   vi.stubGlobal(
@@ -69,7 +73,7 @@ function stub(emailConfig: Record<string, string>, polls: Array<Record<string, u
               config: emailConfig,
               enabled: true,
               secretSet: true,
-              verified: true,
+              verified,
             },
           ],
         })
@@ -97,6 +101,14 @@ describe('EmailPage — the way to send (ADR-0069)', () => {
     expect(await screen.findByLabelText(/Standard-SMTP/)).toHaveProperty('checked', true)
     expect(document.getElementById('email-host')).not.toBeNull()
     expect(document.getElementById('email-tenant-id')).toBeNull()
+  })
+
+  it('names the state of the mailbox beside the test send (ADR-0077)', async () => {
+    stub({ host: 'mail.example.org', from: 'a@example.org' }, [], false)
+
+    renderPage()
+
+    expect((await screen.findByTestId('mailbox-state')).textContent).toMatch(/nicht geprüft/)
   })
 
   it('shows the Microsoft 365 fields instead of the SMTP fields', async () => {

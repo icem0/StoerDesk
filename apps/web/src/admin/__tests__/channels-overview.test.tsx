@@ -46,7 +46,7 @@ const compliance = {
   ],
 }
 
-function stub(permissions: string[]) {
+function stub(permissions: string[], mailbox = email) {
   const puts: unknown[] = []
 
   vi.stubGlobal(
@@ -66,7 +66,7 @@ function stub(permissions: string[]) {
         })
       }
       if (url.includes('/v1/admin/notifications/compliance')) return Response.json(compliance)
-      if (url.includes('/v1/admin/channels')) return Response.json({ channels: [email] })
+      if (url.includes('/v1/admin/channels')) return Response.json({ channels: [mailbox] })
       if (url.includes('/v1/notifications/status')) return Response.json({ channels: [] })
       if (url.includes('/channel-policy')) {
         if (init?.method === 'PUT') {
@@ -102,6 +102,14 @@ afterEach(() => vi.unstubAllGlobals())
 const all = ['notification.read', 'notification.write', 'settings.read', 'settings.write']
 
 describe('ChannelsPage — the overview (WP-M48-04)', () => {
+  it('names a mailbox without a successful test send as not verified (WP-M48-07)', async () => {
+    stub(all, { ...email, verified: false })
+    renderPage()
+
+    expect(await screen.findByText('eingerichtet, nicht geprüft')).toBeTruthy()
+    expect(screen.queryByText('eingerichtet und aktiv')).toBeNull()
+  })
+
   it('shows which user has set up which channel', async () => {
     stub(all)
     renderPage()

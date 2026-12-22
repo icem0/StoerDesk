@@ -747,7 +747,8 @@
         "states": {
           "active": "eingerichtet und aktiv",
           "disabled": "eingerichtet, abgeschaltet",
-          "missing": "nicht eingerichtet"
+          "missing": "nicht eingerichtet",
+          "unverified": "eingerichtet, nicht geprüft"
         }
       },
       "colors": {
@@ -959,6 +960,8 @@
       "templateReadiness": "Bereitschaft",
       "templateTest": "Testnachricht",
       "test": "Testnachricht",
+      "verified": "Das Postfach ist geprüft und sendet.",
+      "unverified": "Das Postfach ist nicht geprüft: Es sendet erst nach einer erfolgreichen Testnachricht.",
       "testAddress": "Empfänger der Testnachricht",
       "save": "Postfach speichern",
       "saved": "Das Postfach ist gespeichert.",
@@ -1032,7 +1035,8 @@
         "sender_missing": "Die Absenderadresse fehlt.",
         "sender_invalid": "Die Absenderadresse ist keine gültige Adresse.",
         "password_missing": "Zum Benutzernamen des Postfachs fehlt das Passwort.",
-        "m365_missing": "Mandant oder Client von Microsoft 365 fehlt."
+        "m365_missing": "Mandant oder Client von Microsoft 365 fehlt.",
+        "not_verified": "Das Postfach wurde noch nicht mit einer erfolgreichen Testnachricht geprüft."
       }
     },
     "audit": {

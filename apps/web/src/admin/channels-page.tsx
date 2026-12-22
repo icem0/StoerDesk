@@ -43,20 +43,26 @@ const channelConfigPath = (kind: string): string =>
   kind === 'email' ? '/admin/email' : `/admin/channels/${kind}`
 
 /** The state of a channel of the server, out of the effective configuration. */
-type ServerState = 'active' | 'disabled' | 'missing'
+type ServerState = 'active' | 'disabled' | 'missing' | 'unverified'
 
 function serverStateOf(channel: ChannelConfiguration | undefined): ServerState {
   if (channel === undefined) {
     return 'missing'
   }
 
-  return channel.enabled ? 'active' : 'disabled'
+  if (!channel.enabled) {
+    return 'disabled'
+  }
+
+  // A mailbox without a successful test send sends nothing (ADR-0077).
+  return channel.kind === 'email' && !channel.verified ? 'unverified' : 'active'
 }
 
 const serverStateClass: Record<ServerState, string> = {
   active: 'bg-emerald-900/60 text-emerald-300',
   disabled: 'bg-amber-900/60 text-amber-300',
   missing: 'bg-slate-800 text-slate-400',
+  unverified: 'bg-amber-900/60 text-amber-300',
 }
 
 const userStateMark: Record<NotificationChannelState, { mark: string; className: string }> = {

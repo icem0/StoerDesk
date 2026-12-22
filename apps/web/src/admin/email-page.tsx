@@ -153,8 +153,8 @@ export function EmailPage() {
   const [secret, setSecret] = useState('')
 
   const config = values ?? configOf(channels.data?.channels ?? [])
-  const secretSet =
-    (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')?.secretSet === true
+  const mailbox = (channels.data?.channels ?? []).find((entry) => entry.kind === 'email')
+  const secretSet = mailbox?.secretSet === true
   const isM365 = config.transport === 'm365'
   const isDelegated = isM365 && config.authMode === 'delegated'
   /** Signed in once the stored way is the delegated one and a token is stored. */
@@ -261,6 +261,10 @@ export function EmailPage() {
         headers: jsonHeaders,
         body: JSON.stringify({ address }),
       }),
+    // A successful test verifies the mailbox (ADR-0077): the state is read again.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-channels'] })
+    },
   })
 
   function update(
@@ -775,6 +779,15 @@ export function EmailPage() {
 
           <section className="flex flex-col gap-3 panel p-4">
             <h2 className="text-lg font-semibold">{st('admin.email.test')}</h2>
+
+            {mailbox !== undefined ? (
+              <p
+                className={`text-sm ${mailbox.verified ? 'text-emerald-400' : 'text-amber-400'}`}
+                data-testid="mailbox-state"
+              >
+                {mailbox.verified ? st('admin.email.verified') : st('admin.email.unverified')}
+              </p>
+            ) : null}
 
             <label className="flex flex-col gap-1 text-sm" htmlFor="email-test-address">
               {st('admin.email.testAddress')}
